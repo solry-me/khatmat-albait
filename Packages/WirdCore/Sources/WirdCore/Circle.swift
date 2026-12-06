@@ -31,9 +31,13 @@ public struct ReadingCircle: Codable, Hashable, Sendable, Identifiable {
     public var members: [CircleMember]
     public var khatmah: [JuzSlot]
     public var khatmahsCompleted: Int
+    /// Optional line such as «ختمة لروح الوالد» (a common reason families do a khatmah together).
+    public var dedication: String?
 
-    public init(id: String, name: String, code: String, members: [CircleMember], khatmah: [JuzSlot], khatmahsCompleted: Int = 0) {
-        self.id = id; self.name = name; self.code = code; self.members = members; self.khatmah = khatmah; self.khatmahsCompleted = khatmahsCompleted
+    public init(id: String, name: String, code: String, members: [CircleMember], khatmah: [JuzSlot],
+                khatmahsCompleted: Int = 0, dedication: String? = nil) {
+        self.id = id; self.name = name; self.code = code; self.members = members; self.khatmah = khatmah
+        self.khatmahsCompleted = khatmahsCompleted; self.dedication = dedication
     }
 
     public var doneTodayCount: Int { members.filter(\.isDoneToday).count }

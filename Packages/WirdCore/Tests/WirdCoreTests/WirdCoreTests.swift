@@ -266,6 +266,22 @@ final class CircleTests: XCTestCase {
         XCTAssertEqual(KhatmahSplit.makeCode().count, 6)
     }
 
+    func testDecodeCirclesFromSupabase() throws {
+        let json = """
+        [{"id":"c1","name":"عائلة","dedication":"ختمة لروح الوالد","code":"K7Q2MX","max_members":5,"khatmahs_completed":1,
+          "members":[{"id":"u1","name":"حمزة","day":"2027-02-19","today_pages":12,"today_target":20,"streak":11},
+                     {"id":"u2","name":"نورة","day":"2027-02-18","today_pages":20,"today_target":20,"streak":4}],
+          "juz":[{"juz":1,"user_id":"u1","done":true},{"juz":2,"user_id":null,"done":false}]}]
+        """
+        let circles = try SupabaseCircles.decodeCircles(Data(json.utf8), today: "2027-02-19")
+        XCTAssertEqual(circles.count, 1)
+        XCTAssertEqual(circles[0].dedication, "ختمة لروح الوالد")
+        XCTAssertEqual(circles[0].members[0].todayPages, 12)
+        XCTAssertEqual(circles[0].members[1].todayPages, 0) // yesterday's progress doesn't count today
+        XCTAssertEqual(circles[0].khatmah[1].memberID, nil)
+        XCTAssertEqual(try SupabaseCircles.decodeCircles(Data("[]".utf8)).count, 0)
+    }
+
     func testArabicNumerals() {
         XCTAssertEqual(ArabicNumerals.string(2027), "٢٠٢٧")
         XCTAssertEqual(20.ar, "٢٠")
