@@ -344,6 +344,7 @@ private struct WelcomeStep: View {
                     .foregroundStyle(Palette.ink)
                     .multilineTextAlignment(.center)
                     .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(FeatureFlags.lock ? Copy.Onboarding.welcomeBody : Copy.Onboarding.welcomeBodyNoLock)
                     .font(Typo.body)
                     .foregroundStyle(Palette.ink2)
@@ -395,13 +396,14 @@ private struct WhoStep: View {
                     StickerIcon(name: icon, fallback: fallback, size: 56)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title).font(Typo.display(23)).foregroundStyle(Palette.ink)
+                            .lineLimit(1).minimumScaleFactor(0.8).fixedSize()
                         Text(line).font(Typo.captionBold).foregroundStyle(Palette.ink2)
                     }
                     Spacer(minLength: 4)
                     if family {
-                        HStack(spacing: -12) {
+                        HStack(spacing: -11) {
                             ForEach([AvatarKind.baba, .mama, .son, .daughter]) { k in
-                                Avatar(name: k.label, colorIndex: 0, kind: k, size: 34, ring: Palette.card)
+                                Avatar(name: k.label, colorIndex: 0, kind: k, size: 30, ring: Palette.card)
                             }
                         }
                         .fixedSize()

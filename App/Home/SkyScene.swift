@@ -82,7 +82,8 @@ struct StarField: View {
         TimelineView(.animation(minimumInterval: 1 / 15, paused: reduceMotion)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             Canvas { ctx, size in
-                for (x, y, r, phase) in Self.stars {
+                for (x, y, r, phase) in Self.stars where !(x > 0.3 && y > 0.22 && y < 0.8) || size.height < 120 {
+                    // (Keeps the band behind the right-aligned greeting and date clear of stars.)
                     let twinkle = reduceMotion ? 0.8 : 0.35 + 0.65 * abs(sin(t * (0.6 + phase.truncatingRemainder(dividingBy: 1.3)) + phase))
                     let alpha = dawn ? twinkle * (1 - Double(y)) * 0.7 : twinkle
                     let rect = CGRect(x: x * size.width - r, y: y * size.height - r, width: r * 2, height: r * 2)
