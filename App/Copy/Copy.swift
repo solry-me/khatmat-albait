@@ -1,0 +1,294 @@
+import Foundation
+import WirdCore
+
+// ┌──────────────────────────────────────────────────────────────────────────┐
+// │ كل نصوص التطبيق في ملف واحد — للمراجعة اللغوية بسهولة.                    │
+// │ All app text lives here so Hamza can proofread it in one place.          │
+// │ Religious text (du'a, dhikr) must be copied word for word with a source. │
+// └──────────────────────────────────────────────────────────────────────────┘
+
+enum Copy {
+    static let appName = "بعد وِردك"
+    static let tagline = "جوالك يفتح بعد وِردك"
+
+    enum Common {
+        static let start = "ابدأ"
+        static let next = "التالي"
+        static let ok = "تمام"
+        static let later = "لاحقًا"
+        static let skip = "تخطَّ"
+        static let done = "تم"
+        static let cancel = "إلغاء"
+        static let close = "إغلاق"
+        static let save = "حفظ"
+        static let edit = "تعديل"
+        static func pages(_ n: Int) -> String {
+            switch n {
+            case 1: return "صفحة واحدة"
+            case 2: return "صفحتان"
+            case 3...10: return "\(n.ar) صفحات"
+            default: return "\(n.ar) صفحة"
+            }
+        }
+        static func days(_ n: Int) -> String {
+            switch n {
+            case 1: return "يوم واحد"
+            case 2: return "يومان"
+            case 3...10: return "\(n.ar) أيام"
+            default: return "\(n.ar) يومًا"
+            }
+        }
+        static func people(_ n: Int) -> String {
+            switch n {
+            case 1: return "شخص واحد"
+            case 2: return "شخصان"
+            case 3...10: return "\(n.ar) أشخاص"
+            default: return "\(n.ar) شخصًا"
+            }
+        }
+    }
+
+    enum Onboarding {
+        static let welcomeTitle = "اجعل القرآن أول ما تفتحه كل يوم"
+        static let welcomeBody = "تطبيقاتك المشتّتة تنتظر حتى تُنهي وِردك اليومي. بعدها يعود جوالك كما كان."
+        static let welcomeBodyNoLock = "وِرد يومي يناسبك، وتذكير لطيف بعد كل صلاة، وحلقة تختم معها مع أهلك."
+
+        static let goalTitle = "ما هدفك؟"
+        static let goalSubtitle = "يمكنك تغييره في أي وقت."
+        static let goalOneKhatmah = "ختمة واحدة في رمضان"
+        static let goalTwoKhatmahs = "ختمتان"
+        static let goalThreeKhatmahs = "ثلاث ختمات"
+        static let goalDaily = "وِرد يومي ثابت"
+        static let goalDailyHint = "اختر عدد الصفحات"
+        static func khatmahsBy(_ n: Int) -> String {
+            switch n { case 1: return goalOneKhatmah; case 2: return goalTwoKhatmahs; default: return goalThreeKhatmahs }
+        }
+
+        static let planTitle = "خطتك"
+        static func planLine(_ pages: Int) -> String { "\(Common.pages(pages)) يوميًا" }
+        static func planSplit(_ perPrayer: Int) -> String { "أي \(Common.pages(perPrayer)) بعد كل صلاة" }
+        static func planSplitUneven(_ min: Int, _ max: Int) -> String { "أي \(min.ar)–\(max.ar) صفحات بعد كل صلاة" }
+        static let planReassure = "إن فاتك يوم، نوزّع الباقي على الأيام القادمة بهدوء."
+
+        static let appsTitle = "اختر التطبيقات التي تُشغلك"
+        static let appsNote = "المكالمات لا تُقفل أبدًا. ويمكنك الفتح المؤقت في أي وقت."
+
+        static let locationTitle = "أين تصلّي؟"
+        static let locationBody = "لنحسب أوقات الصلاة ونقسّم وِردك عليها."
+        static let useMyLocation = "استخدم موقعي"
+        static let pickCity = "اختر مدينتك"
+
+        static let notifyTitle = "تذكير لطيف"
+        static let notifyBody = "نذكّرك بالصلاة وبوِردك، بلطف وبلا إزعاج."
+        static let notifyAllow = "فعّل التذكير"
+    }
+
+    enum Home {
+        static let title = "اليوم"
+        static let continueReading = "أكمل القراءة"
+        static let startReading = "ابدأ وِرد اليوم"
+        static let readMore = "زِد من الخير"
+        static func progress(_ read: Int, _ target: Int) -> String { "\(read.ar) / \(target.ar)" }
+        static let wirdLabel = "وِرد اليوم"
+        static func pagesLeft(_ n: Int) -> String { "باقي \(Common.pages(n))" }
+        static let wirdDone = "أتممتَ وِرد اليوم"
+        static let accepted = "تقبّل الله"
+        static func streak(_ n: Int) -> String { n == 1 ? "يوم واحد" : "\(Common.days(n)) متتالية" }
+        static let streakLabel = "على التوالي"
+        static func circleSummary(_ done: Int, _ total: Int) -> String { "\(done.ar) من \(total.ar) أنهوا وِردهم اليوم" }
+        static let circleEmpty = "اختم مع أهلك"
+        static let circleEmptyBody = "حلقة صغيرة، كل واحد يقرأ أجزاءه، والختمة تكتمل معًا."
+        static func nextPrayer(_ name: String) -> String { "\(name) بعد" }
+        static func afterPrayer(_ name: String) -> String { "بعد \(name)" }
+        static let prayersTitle = "صلوات اليوم"
+        static let unlockedNote = "تطبيقاتك مفتوحة الآن"
+        static let lockedNote = "تطبيقاتك تنتظر وِردك"
+    }
+
+    enum Season {
+        static func ramadanDay(_ day: Int, _ length: Int) -> String { "رمضان — اليوم \(day.ar) من \(length.ar)" }
+        static let lastTen = "العشر الأواخر"
+        static let maybeQadr = "لعلّها ليلة القدر"
+        static func night(_ n: Int) -> String { "ليلة \(n.ar)" }
+        static func preRamadan(_ days: Int) -> String { days == 1 ? "رمضان غدًا" : "رمضان بعد \(Common.days(days))" }
+        static let preRamadanBody = "ابدأ عادتك من الآن، ليأتي رمضان وأنت مستعد."
+        static func eid(_ day: Int) -> String { "عيدكم مبارك" }
+        static let eidBody = "تقبّل الله منا ومنكم"
+        static let shawwal = "شوال"
+    }
+
+    enum Reader {
+        static func page(_ n: Int) -> String { "صفحة \(n.ar)" }
+        static func juz(_ n: Int) -> String { "الجزء \(n.ar)" }
+        static func sura(_ name: String) -> String { "سورة \(name)" }
+        static let markRead = "قرأتُ هذه الصفحة"
+        static let marked = "قُرئت"
+        static let doneTitle = "أتممتَ وِرد اليوم — تقبّل الله"
+        static let doneUnlocked = "تطبيقاتك مفتوحة الآن."
+        static let keepReading = "أكمل القراءة"
+        static let backHome = "العودة"
+        static let khatmahDone = "ختمتَ القرآن — تقبّل الله"
+        static let khatmahBody = "ما أجمل أن تبدأ ختمة جديدة."
+        static let fontSize = "حجم الخط"
+        static let theme = "المظهر"
+        static let themeAuto = "تلقائي"
+        static let themePaper = "ورقي"
+        static let themeNight = "ليلي"
+        static let source = "نص المصحف من مشروع تنزيل (tanzil.net) — برواية حفص عن عاصم، الرسم العثماني."
+        static func todayCounter(_ read: Int, _ target: Int) -> String { "\(read.ar) من \(target.ar)" }
+    }
+
+    enum Circle {
+        static let title = "حلقتي"
+        static let invite = "ادعُ أهلك وأصحابك"
+        static func inviteMessage(code: String, link: String) -> String {
+            "انضمّ لحلقتي في تطبيق بعد وِردك، نختم القرآن معًا هذا رمضان 🤍 الرمز: \(code) — \(link)"
+        }
+        static let khatmahTitle = "الختمة المشتركة"
+        static func juzDone(_ done: Int) -> String { "\(done.ar) من ٣٠ جزءًا" }
+        static let todayTitle = "وِرد اليوم"
+        static let createTitle = "أنشئ حلقتك"
+        static let createBody = "ادعُ أهلك أو أصحابك. نوزّع الأجزاء الثلاثين بينكم، وكل واحد يرى تقدّم الآخرين."
+        static let createButton = "أنشئ حلقة"
+        static let joinButton = "عندي رمز"
+        static let namePlaceholder = "اسم الحلقة (مثلًا: عائلة أبو خالد)"
+        static let yourName = "اسمك كما يراه أهلك"
+        static let codeLabel = "رمز الحلقة"
+        static let you = "أنت"
+        static let redistribute = "وزّع الأجزاء من جديد"
+        static let joinSoon = "الانضمام بالرمز يحتاج اتصالًا بالخادم، وسيعمل قريبًا."
+        static func members(_ n: Int, _ limit: Int) -> String { "\(n.ar) من \(limit.ar)" }
+    }
+
+    enum LastTen {
+        static let title = "العشر الأواخر"
+        // ⚠️ VERIFY (Hamza/dad): copy the du'a and its wording word for word from the source
+        // before release. Narrations differ slightly (e.g. «عفوٌّ كريم» in some prints of
+        // al-Tirmidhi). AI must not write or "fix" this text.
+        static let dua = "اللهم إنك عفوٌّ تحب العفو فاعفُ عني"
+        static let duaSource = "رواه الترمذي"
+        static let checklistTitle = "الليلة"
+        static func deed(_ d: NightDeed) -> String {
+            switch d {
+            case .qiyam: return "قيام"
+            case .quran: return "قرآن"
+            case .dua: return "دعاء"
+            case .sadaqah: return "صدقة"
+            }
+        }
+        static let reminder = "تذكير القيام"
+    }
+
+    enum Shawwal {
+        static let sixTitle = "صيام الست من شوال"
+        static let continueTitle = "واصل بعد رمضان"
+        static let continueBody = "وِرد أخف يحفظ العادة: ٥ صفحات يوميًا، أي صفحة بعد كل صلاة."
+        static let continueButton = "اجعل وِردي ٥ صفحات"
+    }
+
+    enum Prayer {
+        static func name(_ slot: PrayerSlot) -> String {
+            switch slot {
+            case .fajr: return "الفجر"
+            case .dhuhr: return "الظهر"
+            case .asr: return "العصر"
+            case .maghrib: return "المغرب"
+            case .isha: return "العشاء"
+            case .taraweeh: return "التراويح"
+            case .qiyam: return "القيام"
+            }
+        }
+        static func method(_ m: PrayerMethod) -> String {
+            switch m {
+            case .ummAlQura: return "أم القرى"
+            case .dubai: return "دبي"
+            case .kuwait: return "الكويت"
+            case .qatar: return "قطر"
+            case .egyptian: return "الهيئة المصرية العامة للمساحة"
+            case .muslimWorldLeague: return "رابطة العالم الإسلامي"
+            case .karachi: return "جامعة العلوم الإسلامية، كراتشي"
+            case .northAmerica: return "أمريكا الشمالية (ISNA)"
+            case .turkey: return "رئاسة الشؤون الدينية التركية"
+            case .singapore: return "سنغافورة"
+            case .tehran: return "طهران"
+            case .moonsightingCommittee: return "لجنة رؤية الهلال"
+            }
+        }
+    }
+
+    enum Notify {
+        static func prayer(_ slot: PrayerSlot) -> String { "حان وقت صلاة \(Prayer.name(slot))" }
+        static func prayerWithPages(_ slot: PrayerSlot, pages: Int) -> String {
+            "حان وقت صلاة \(Prayer.name(slot)) · وِردك بعدها: \(Common.pages(pages))"
+        }
+        static let wirdTitle = "وِردك ينتظرك"
+        static let wirdBody = "بضع صفحات قبل النوم، وتختم يومك بالقرآن."
+    }
+
+    enum Paywall {
+        static let title = "بعد وِردك بلس"
+        static let subtitle = "القرآن والأذكار مجانية دائمًا. بلس أدواتٌ تعينك على الثبات."
+        static let benefitApps = "قفل عدد غير محدود من التطبيقات"
+        static let benefitCircles = "حلقات أكبر — حتى ٣٠ شخصًا"
+        static let benefitStats = "إحصاءات وأدوات (ويدجت) لشاشتك"
+        static let benefitSchedules = "جداول قفل مخصّصة"
+        static let yearly = "سنوي"
+        static let monthly = "شهري"
+        static let best = "الأوفر"
+        static let trialBadge = "٣ أيام مجانًا"
+        static func perYear(_ price: String) -> String { "\(price) سنويًا" }
+        static func perMonth(_ price: String) -> String { "\(price) شهريًا" }
+        static func monthlyEquivalent(_ price: String) -> String { "أي \(price) في الشهر" }
+        static let ctaTrial = "ابدأ ٣ أيام مجانًا"
+        static let ctaBuy = "اشترك الآن"
+        static func smallPrintTrial(_ price: String) -> String {
+            "تجربة مجانية ٣ أيام، ثم \(price) سنويًا، ويتجدد الاشتراك تلقائيًا. يمكنك الإلغاء في أي وقت من إعدادات Apple، قبل انتهاء التجربة بـ ٢٤ ساعة على الأقل."
+        }
+        static func smallPrint(_ price: String, period: String) -> String {
+            "\(price) \(period)، ويتجدد الاشتراك تلقائيًا ما لم تُلغِه قبل نهاية المدة بـ ٢٤ ساعة على الأقل. يمكنك الإلغاء في أي وقت من إعدادات Apple."
+        }
+        static let restore = "استعادة المشتريات"
+        static let terms = "الشروط"
+        static let privacy = "الخصوصية"
+        static let cantAfford = "لا تستطيع الدفع؟ احصل عليه مجانًا"
+        static let cantAffordTitle = "بلس مجانًا لك"
+        static let cantAffordBody = "إن كان الاشتراك صعبًا عليك الآن، فهو لك مجانًا. لا نسأل عن السبب ولا نطلب إثباتًا."
+        static let cantAffordButton = "فعّل بلس مجانًا"
+        static let cantAffordThanks = "تم التفعيل. نسأل الله أن ينفعك به."
+        static let active = "بلس مفعّل — جزاك الله خيرًا"
+    }
+
+    enum Settings {
+        static let title = "الإعدادات"
+        static let prayer = "الصلاة"
+        static let method = "طريقة الحساب"
+        static let automatic = "تلقائي"
+        static let asrHanafi = "العصر بالمذهب الحنفي"
+        static let hijriAdjust = "تعديل التاريخ الهجري"
+        static let location = "المدينة"
+        static let reminders = "تذكير الصلوات"
+        static let split = "تقسيم الوِرد على الصلوات"
+        static let wird = "الوِرد"
+        static let goal = "الهدف"
+        static let resetTime = "يبدأ اليوم الجديد"
+        static let resetAfterFajr = "بعد الفجر"
+        static let resetMidnight = "منتصف الليل"
+        static let pauseDays = "أيام إيقاف مؤقت"
+        static let pauseToday = "أوقف اليوم"
+        static let pauseHint = "لا يُحسب اليوم الموقوف ولا ينقطع تتابعك."
+        static let lock = "القفل"
+        static let subscription = "الاشتراك"
+        static let about = "عن التطبيق"
+        static let tanzilCredit = "نص القرآن: مشروع تنزيل — tanzil.net (رخصة CC BY 3.0). يُعرض كما هو دون أي تعديل."
+        static let fontCredit = "خط المصحف: Amiri Quran (رخصة OFL)."
+        static let prayerCredit = "أوقات الصلاة: Adhan (رخصة MIT)."
+    }
+
+    enum Lock {
+        static let shieldTitle = "بعد وِردك"
+        static func shieldBody(_ left: Int) -> String { "باقي \(Common.pages(left)) ويُفتح جوالك." }
+        static let openReader = "افتح المصحف"
+        static let emergency = "فتح مؤقت لـ ٥ دقائق"
+        static func emergencyLeft(_ n: Int) -> String { "متبقٍ اليوم: \(n.ar)" }
+    }
+}

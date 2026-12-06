@@ -1,0 +1,85 @@
+import Foundation
+import WirdCore
+
+/// Launch with `-screenshot <screen>` to open straight onto a screen with demo data.
+/// Used by CI (.github/workflows/ios.yml) and for App Store screenshots. Never touches real data.
+enum ScreenshotMode {
+    static var screen: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-screenshot"), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
+}
+
+/// A frozen moment with believable data: Riyadh, 12 Ramadan 1448 (19 Feb 2027) in the afternoon.
+struct DemoScenario {
+    var now: Date
+    var state: WirdState
+    var settings: AppSettings
+    var circles: [ReadingCircle]
+
+    static func make(for screen: String) -> DemoScenario {
+        let tz = TimeZone(identifier: "Asia/Riyadh")!
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = tz
+        let start = DayKey(year: 2027, month: 2, day: 8)          // 1 Ramadan 1448
+        var day = start.adding(days: 11)                           // 12 Ramadan
+        var hour = 17, minute = 5
+        var readToday = 12
+
+        switch screen {
+        case "lastten":
+            day = start.adding(days: 19)                           // 20 Ramadan evening -> tonight is night 21
+            hour = 21; minute = 40
+        case "home-done", "reader-done":
+            readToday = 20
+        case "preramadan":
+            day = start.adding(days: -9)
+            hour = 10; minute = 15
+        case "shawwal":
+            day = start.adding(days: 36)
+            hour = 10
+        default:
+            break
+        }
+        let now = cal.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: hour, minute: minute))!
+
+        let end = start.adding(days: 29)
+        var state = WirdState(goal: .khatmah(count: 1, start: start, end: end))
+        var page = 1
+        var d = start
+        while d < day {
+            let target = state.record(for: d).target
+            for _ in 0..<target { state.markRead(page: page, day: d); page += 1 }
+            d = d.next
+        }
+        if screen != "preramadan" && screen != "shawwal" {
+            for _ in 0..<readToday { state.markRead(page: page, day: day); page += 1 }
+            state.togglePrayer(.fajr, day: day)
+            state.togglePrayer(.dhuhr, day: day)
+            state.togglePrayer(.asr, day: day)
+        }
+        if screen == "preramadan" {
+            state = WirdState(goal: .daily(pages: 5))
+            for i in 0..<6 { let dd = day.adding(days: -6 + i); for _ in 0..<5 { state.markRead(page: page, day: dd); page += 1 } }
+            for _ in 0..<3 { state.markRead(page: page, day: day); page += 1 }
+        }
+
+        var settings = AppSettings()
+        settings.onboardingDone = !screen.hasPrefix("onboarding")
+        settings.displayName = "حمزة"
+        settings.location = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: "الرياض")
+
+        let me = "me"
+        let names = [(me, "حمزة", 12, 20, 11), ("m2", "أم خالد", 20, 20, 12), ("m3", "أبو فهد", 20, 20, 9),
+                     ("m4", "نورة", 7, 20, 4), ("m5", "عبدالله", 20, 20, 12)]
+        let members = names.map { CircleMember(id: $0.0, name: $0.1, todayPages: $0.2, todayTarget: $0.3, streak: $0.4) }
+        var khatmah = KhatmahSplit.assign(memberIDs: members.map(\.id))
+        for i in khatmah.indices {
+            let j = khatmah[i].juz
+            khatmah[i].done = [1, 2, 3, 7, 8, 9, 10, 13, 14, 19, 20, 25, 26, 27].contains(j)
+        }
+        let circle = ReadingCircle(id: "demo", name: "عائلة أبو خالد", code: "K7Q2MX", members: members, khatmah: khatmah, khatmahsCompleted: 1)
+
+        return DemoScenario(now: now, state: state, settings: settings, circles: screen == "circle-empty" ? [] : [circle])
+    }
+}

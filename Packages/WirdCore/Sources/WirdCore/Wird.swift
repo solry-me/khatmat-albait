@@ -23,14 +23,17 @@ public enum WirdPlanner {
             if remaining == 0 { return 0 }
             let from = max(day, start)
             let daysLeft = max(1, end.days(since: from) + 1)
-            return Int((Double(remaining) / Double(daysLeft)).rounded(.up))
+            // Nearest, not up: 604/30 -> 20 a day (the familiar "4 pages after each prayer").
+            // Re-planning every day absorbs the remainder in the last week, and the last day's
+            // target is always exactly what's left.
+            return max(1, Int((Double(remaining) / Double(daysLeft)).rounded()))
         }
     }
 
-    /// Pages per day for a fresh khatmah goal, e.g. 1 khatmah in 30 days -> 21 (20.1 rounded up),
-    /// 1 in 29 days -> 21. Shown in onboarding as the plan preview.
+    /// Pages per day for a fresh khatmah goal, e.g. 1 khatmah in 30 days -> 20, in 29 days -> 21.
+    /// Shown in onboarding as the plan preview.
     public static func pagesPerDay(khatmahs: Int, days: Int) -> Int {
-        Int((Double(khatmahs * Quran.pageCount) / Double(max(1, days))).rounded(.up))
+        max(1, Int((Double(khatmahs * Quran.pageCount) / Double(max(1, days))).rounded()))
     }
 
     /// Splits a day's pages across the five prayers as evenly as possible, larger parts first.

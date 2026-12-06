@@ -103,11 +103,12 @@ final class PlannerTests: XCTestCase {
 
     func testKhatmahTarget() {
         let goal = WirdGoal.khatmah(count: 1, start: start, end: end)
-        XCTAssertEqual(WirdPlanner.target(for: goal, on: start, pagesReadBefore: 0), 21) // 604/30 = 20.13
-        XCTAssertEqual(WirdPlanner.pagesPerDay(khatmahs: 1, days: 30), 21)
-        XCTAssertEqual(WirdPlanner.pagesPerDay(khatmahs: 2, days: 30), 41)
-        // Fell behind: 10 days in, only 100 pages read -> 504 / 20 days.
-        XCTAssertEqual(WirdPlanner.target(for: goal, on: start.adding(days: 10), pagesReadBefore: 100), 26)
+        XCTAssertEqual(WirdPlanner.target(for: goal, on: start, pagesReadBefore: 0), 20) // 604/30 = 20.13
+        XCTAssertEqual(WirdPlanner.pagesPerDay(khatmahs: 1, days: 30), 20)
+        XCTAssertEqual(WirdPlanner.pagesPerDay(khatmahs: 1, days: 29), 21)
+        XCTAssertEqual(WirdPlanner.pagesPerDay(khatmahs: 2, days: 30), 40)
+        // Fell behind: 10 days in, only 100 pages read -> 504 / 20 days = 25.2.
+        XCTAssertEqual(WirdPlanner.target(for: goal, on: start.adding(days: 10), pagesReadBefore: 100), 25)
         // Finished early.
         XCTAssertEqual(WirdPlanner.target(for: goal, on: start.adding(days: 25), pagesReadBefore: 604), 0)
         // After the end date, the remainder is due "today".
@@ -160,16 +161,32 @@ final class StateTests: XCTestCase {
         XCTAssertEqual(s.longestStreak(), 4)
     }
 
+    func testReadingExactlyTheTargetFinishesOnTheLastDay() {
+        let d1 = DayKey(year: 2027, month: 2, day: 8)
+        let goal = WirdGoal.khatmah(count: 1, start: d1, end: d1.adding(days: 29))
+        var s = WirdState(goal: goal)
+        var page = 1
+        for i in 0..<30 {
+            let day = d1.adding(days: i)
+            let target = s.record(for: day).target
+            XCTAssertTrue((20...21).contains(target) || i == 29, "day \(i): \(target)")
+            for _ in 0..<target where page <= 604 { s.markRead(page: page, day: day); page += 1 }
+        }
+        XCTAssertEqual(page, 605)
+        XCTAssertEqual(s.khatmahsCompleted, 1)
+        XCTAssertEqual(s.streak(asOf: d1.adding(days: 29)), 30)
+    }
+
     func testTargetFixedForTheDay() {
         let goal = WirdGoal.khatmah(count: 1, start: d1, end: d1.adding(days: 29))
         var s = WirdState(goal: goal)
-        XCTAssertEqual(s.record(for: d1).target, 21)
-        for p in 1...21 { s.markRead(page: p, day: d1) }
+        XCTAssertEqual(s.record(for: d1).target, 20)
+        for p in 1...20 { s.markRead(page: p, day: d1) }
         // Target for today doesn't move as pages are read.
-        XCTAssertEqual(s.record(for: d1).target, 21)
+        XCTAssertEqual(s.record(for: d1).target, 20)
         XCTAssertTrue(s.record(for: d1).isComplete)
-        // Tomorrow: 583 left over 29 days -> 21.
-        XCTAssertEqual(s.record(for: d1.next).target, 21)
+        // Tomorrow: 584 left over 29 days -> 20.1.
+        XCTAssertEqual(s.record(for: d1.next).target, 20)
     }
 
     func testStateRoundTripsAsJSON() throws {
