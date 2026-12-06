@@ -56,15 +56,20 @@ struct PaywallView: View {
                         .multilineTextAlignment(.center).lineSpacing(3)
                         .padding(.horizontal, 20).padding(.top, 4)
 
+                    // Only tools that exist today. Worship stays free, said right beside the price.
                     VStack(alignment: .leading, spacing: 13) {
-                        benefit(Copy.Paywall.benefitApps)
+                        if FeatureFlags.lock { benefit(Copy.Paywall.benefitApps) }
                         benefit(Copy.Paywall.benefitCircles)
                         benefit(Copy.Paywall.benefitStats)
-                        benefit(Copy.Paywall.benefitSchedules)
+                        if FeatureFlags.lock { benefit(Copy.Paywall.benefitSchedules) }
                     }
                     .padding(.top, 22)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 8)
+                    Text(Copy.Paywall.alwaysFree + (FeatureFlags.lock ? "" : "\n" + Copy.Paywall.comingSoon))
+                        .font(Typo.caption).foregroundStyle(Palette.onNight.opacity(0.7))
+                        .multilineTextAlignment(.center).lineSpacing(3)
+                        .padding(.top, 16).padding(.horizontal, 8)
 
                     VStack(spacing: 10) {
                         planCard(.yearly, title: Copy.Paywall.yearly, badge: Copy.Paywall.best,
@@ -112,7 +117,7 @@ struct PaywallView: View {
             .scrollIndicators(.hidden)
         }
         .environment(\.layoutDirection, .rightToLeft)
-        .sheet(isPresented: $showCantAfford) { CantAffordSheet { finish() } }
+        .sheet(isPresented: $showCantAfford) { CantAffordSheet { finish() }.paperSheet() }
         .task { Analytics.track(.paywallShown); await model.store.load() }
     }
 

@@ -12,13 +12,7 @@ struct ReaderView: View {
 
     static let autoReadSeconds: TimeInterval = 20
 
-    private var night: Bool {
-        switch model.settings.readerTheme {
-        case .auto: return colorScheme == .dark
-        case .paper: return false
-        case .night: return true
-        }
-    }
+    private var night: Bool { model.settings.readerIsNight(system: colorScheme) }
 
     var body: some View {
         let page = visiblePage ?? model.readerPage
@@ -40,6 +34,7 @@ struct ReaderView: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $visiblePage)
             .scrollIndicators(.hidden)
+            .simultaneousGesture(TapGesture().onEnded { if model.readerFocus { model.readerFocus = false } })
         }
         .background((night ? Color(Palette.pageNight) : Palette.paper).ignoresSafeArea())
         .onAppear {
@@ -55,8 +50,9 @@ struct ReaderView: View {
             }
             arrivedAt = .now
             if let new { model.readerPage = new }
+            if old != nil { model.readerFocus = true }
         }
-        .sheet(isPresented: $showSettings) { ReaderSettingsSheet().presentationDetents([.height(320)]) }
+        .sheet(isPresented: $showSettings) { ReaderSettingsSheet().presentationDetents([.height(320)]).paperSheet(Palette.card) }
     }
 
     private func topBar(page: Int) -> some View {
@@ -92,6 +88,17 @@ struct ReaderView: View {
         .padding(.horizontal, Metrics.gutter)
         .padding(.top, 6)
         .padding(.bottom, 8)
+    }
+}
+
+extension AppSettings {
+    /// Whether the mushaf shows its night page, given the system appearance.
+    func readerIsNight(system: ColorScheme) -> Bool {
+        switch readerTheme {
+        case .auto: return system == .dark
+        case .paper: return false
+        case .night: return true
+        }
     }
 }
 

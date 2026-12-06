@@ -115,6 +115,33 @@ final class PlannerTests: XCTestCase {
         XCTAssertEqual(WirdPlanner.target(for: goal, on: end.adding(days: 3), pagesReadBefore: 600), 4)
     }
 
+    func testCatchUp() {
+        let start = DayKey(year: 2027, month: 2, day: 8)
+        let end = start.adding(days: 28) // 29 days: pace 21
+        let goal = WirdGoal.khatmah(count: 1, start: start, end: end)
+        // On pace on day 5 (84 pages read): nothing to say.
+        XCTAssertNil(WirdPlanner.catchUp(for: goal, on: start.adding(days: 4), pagesReadBefore: 84))
+        // Day 12 with only 120 read: 484 left over 18 days = 27 a day.
+        let c = WirdPlanner.catchUp(for: goal, on: start.adding(days: 11), pagesReadBefore: 120)
+        XCTAssertEqual(c, CatchUp(perDay: 27, pace: 21, daysLeft: 18, perDayIfExtended: 19))
+        // Daily goals never "fall behind".
+        XCTAssertNil(WirdPlanner.catchUp(for: .daily(pages: 5), on: start, pagesReadBefore: 0))
+    }
+
+    func testMoveFinishKeepsProgress() {
+        let start = DayKey(year: 2027, month: 2, day: 8)
+        var s = WirdState(goal: .khatmah(count: 1, start: start, end: start.adding(days: 28)))
+        let day12 = start.adding(days: 11)
+        s.goalPagesRead = 120
+        _ = s.record(for: day12)
+        XCTAssertEqual(s.days[day12]?.target, 27)
+        s.markRead(page: 121, day: day12)
+        s.moveFinish(to: start.adding(days: 35), today: day12)
+        XCTAssertEqual(s.goalPagesRead, 121)
+        XCTAssertEqual(s.days[day12]?.target, 19)   // 484 over 25 days
+        XCTAssertEqual(s.days[day12]?.pages.count, 1)
+    }
+
     func testPrayerSplit() {
         XCTAssertEqual(WirdPlanner.prayerSplit(20), [4, 4, 4, 4, 4])
         XCTAssertEqual(WirdPlanner.prayerSplit(13), [3, 3, 3, 2, 2])

@@ -6,6 +6,8 @@ struct SettingsView: View {
     @State private var paywall = false
     @State private var cityPicker = false
     @State private var goalSheet = false
+    @State private var record = false
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         @Bindable var model = model
@@ -17,11 +19,10 @@ struct SettingsView: View {
                     } else {
                         Button { paywall = true } label: {
                             HStack(spacing: 14) {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Palette.night)
-                                    ArchShape().stroke(Color(hex: 0xF0B47A), lineWidth: 1.5).padding(.horizontal, 10).padding(.vertical, 7)
-                                }
-                                .frame(width: 40, height: 40)
+                                Image("AppIconPreview").resizable().scaledToFill()
+                                    .frame(width: 40, height: 40)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.2))
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(Copy.Paywall.title).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                                     Text(Copy.Paywall.trialBadge).font(Typo.caption).foregroundStyle(Palette.ink2)
@@ -30,8 +31,13 @@ struct SettingsView: View {
                         }
                     }
                 }
+                .listRowBackground(Palette.card)
 
                 Section(Copy.Settings.wird) {
+                    Button { record = true } label: {
+                        LabeledContent(Copy.Record.title, value: Copy.Home.streak(model.streak))
+                    }
+                    .foregroundStyle(Palette.ink)
                     Button { goalSheet = true } label: {
                         LabeledContent(Copy.Settings.goal, value: goalDescription)
                     }
@@ -47,6 +53,7 @@ struct SettingsView: View {
                         }
                     }
                 }
+                .listRowBackground(Palette.card)
 
                 Section(Copy.Settings.prayer) {
                     Button { cityPicker = true } label: {
@@ -68,6 +75,7 @@ struct SettingsView: View {
                     Toggle(Copy.Settings.reminders, isOn: $model.settings.prayerReminders)
                     Toggle(Copy.Settings.split, isOn: $model.settings.splitAfterPrayers)
                 }
+                .listRowBackground(Palette.card)
 
                 Section(Copy.Settings.subscription) {
                     Button(Copy.Paywall.restore) { Task { await model.store.restore() } }
@@ -77,6 +85,7 @@ struct SettingsView: View {
                     Link(Copy.Paywall.privacy, destination: Config.privacyURL)
                     Link(Copy.Paywall.terms, destination: Config.termsURL)
                 }
+                .listRowBackground(Palette.card)
 
                 Section(Copy.Settings.about) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -88,15 +97,24 @@ struct SettingsView: View {
                     .foregroundStyle(Palette.ink2)
                     Link("tanzil.net", destination: Config.tanzilURL)
                 }
+                .listRowBackground(Palette.card)
             }
             .scrollContentBackground(.hidden)
+            .tint(Palette.saffron)
             .background(Palette.paper.ignoresSafeArea())
             .navigationTitle(Copy.Settings.title)
-            .sheet(isPresented: $paywall) { PaywallView() }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(Copy.Common.done) { dismiss() }.font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                }
+            }
+            .sheet(isPresented: $record) { RecordView().paperSheet() }
+            .sheet(isPresented: $paywall) { PaywallView().paperSheet(Palette.night) }
             .sheet(isPresented: $cityPicker) {
                 CityPicker { city in model.settings.location = city.location; cityPicker = false }
             }
-            .sheet(isPresented: $goalSheet) { GoalEditor() }
+            .sheet(isPresented: $goalSheet) { GoalEditor().paperSheet() }
             .onChange(of: model.settings) { _, _ in Task { await model.rescheduleNotifications() } }
         }
     }

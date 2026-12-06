@@ -131,6 +131,20 @@ final class AppModel {
     var isWirdDone: Bool { todayRecord.isComplete }
     var streak: Int { state.streak(asOf: today) }
 
+    /// Set when a khatmah has fallen behind (the plan already spread the missed pages).
+    var catchUp: CatchUp? {
+        guard !state.pausedDays.contains(today) else { return nil }
+        return WirdPlanner.catchUp(for: state.goal, on: today,
+                                   pagesReadBefore: state.goalPagesRead - todayRecord.pages.count)
+    }
+
+    /// Lighter load: finish the khatmah a week later. Nothing already read is lost.
+    func moveFinishAWeekLater() {
+        guard case let .khatmah(_, _, end) = state.goal else { return }
+        state.moveFinish(to: end.adding(days: 7), today: today)
+        Analytics.track(.goalSet, ["goal": "khatmah", "moved": "7"])
+    }
+
     /// Pages to read after each prayer, e.g. [4,4,4,4,4].
     var prayerSplit: [Int] { WirdPlanner.prayerSplit(targetToday) }
 
@@ -163,6 +177,8 @@ final class AppModel {
 
     /// The page the reader shows. Set before switching to the Mushaf tab.
     var readerPage: Int = 1
+    /// True while the user is reading: the tab tray steps aside. A tap on the page brings it back.
+    var readerFocus = false
 
     func openReaderAtBookmark() {
         readerPage = state.nextPage

@@ -36,6 +36,21 @@ public enum WirdPlanner {
         max(1, Int((Double(khatmahs * Quran.pageCount) / Double(max(1, days))).rounded()))
     }
 
+    /// When someone has fallen behind a khatmah, the plan has already spread the missed pages over
+    /// the days left. This says so kindly, with the numbers, so the bigger target isn't a surprise.
+    /// Nil when on pace (a page or so above pace is just rounding).
+    public static func catchUp(for goal: WirdGoal, on day: DayKey, pagesReadBefore: Int) -> CatchUp? {
+        guard case let .khatmah(count, start, end) = goal, day >= start, day <= end else { return nil }
+        let pace = pagesPerDay(khatmahs: count, days: end.days(since: start) + 1)
+        let today = target(for: goal, on: day, pagesReadBefore: pagesReadBefore)
+        guard today >= pace + 2 else { return nil }
+        let daysLeft = end.days(since: day) + 1
+        // Moving the finish a week later: what the daily load would become.
+        let remaining = max(0, count * Quran.pageCount - pagesReadBefore)
+        let relaxed = max(1, Int((Double(remaining) / Double(daysLeft + 7)).rounded()))
+        return CatchUp(perDay: today, pace: pace, daysLeft: daysLeft, perDayIfExtended: relaxed)
+    }
+
     /// Splits a day's pages across the five prayers as evenly as possible, larger parts first.
     /// 20 -> [4,4,4,4,4]; 13 -> [3,3,3,2,2].
     public static func prayerSplit(_ pages: Int, parts: Int = 5) -> [Int] {
@@ -43,6 +58,16 @@ public enum WirdPlanner {
         let base = pages / parts, extra = pages % parts
         return (0..<parts).map { $0 < extra ? base + 1 : base }
     }
+}
+
+public struct CatchUp: Equatable, Sendable {
+    /// Today's target, with the missed pages already spread over the days left.
+    public let perDay: Int
+    /// The even pace the goal started with.
+    public let pace: Int
+    public let daysLeft: Int
+    /// The daily target if the finish moves 7 days later.
+    public let perDayIfExtended: Int
 }
 
 public enum PrayerSlot: String, Codable, CaseIterable, Sendable, Hashable {
@@ -118,6 +143,17 @@ public struct WirdState: Codable, Equatable, Sendable {
         goalPagesRead = today_.pages.count
         if today_.pages.count < today_.target { today_.completedAt = nil }
         days[today] = today_
+    }
+
+    /// Moves a khatmah's finish day, keeping every page already read. Today's target is re-planned
+    /// (pages already read today still count).
+    public mutating func moveFinish(to newEnd: DayKey, today: DayKey) {
+        guard case let .khatmah(count, start, _) = goal else { return }
+        goal = .khatmah(count: count, start: start, end: newEnd)
+        var r = days[today] ?? DayRecord(target: 0)
+        r.target = WirdPlanner.target(for: goal, on: today, pagesReadBefore: goalPagesRead - r.pages.count)
+        r.completedAt = r.pages.count >= r.target ? (r.completedAt ?? Date()) : nil
+        days[today] = r
     }
 
     /// Marks a page as read today. Re-reading the same page on the same day doesn't count twice.

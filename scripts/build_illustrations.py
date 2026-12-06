@@ -112,6 +112,73 @@ def square(name, size, fmt="jpg", inset=0.0):
         img = img.crop((d, d, w - d, w - d))
     imageset(name, img.resize((size, size), Image.LANCZOS), fmt=fmt)
 
+def imageset_variants(name, entries):
+    """entries: list of (PIL image, fmt, appearance or None). Writes one imageset with a dark variant."""
+    d = os.path.join(ASSETS, f"{name}.imageset")
+    os.makedirs(d, exist_ok=True)
+    images = []
+    for img, fmt, appearance in entries:
+        fn = f"{name}{'-dark' if appearance == 'dark' else ''}.{'jpg' if fmt == 'jpg' else 'png'}"
+        path = os.path.join(d, fn)
+        if fmt == "jpg":
+            img.convert("RGB").save(path, "JPEG", quality=84, optimize=True, progressive=True)
+        else:
+            img.save(path, "PNG", optimize=True)
+        entry = {"idiom": "universal", "filename": fn, "scale": "3x"}
+        if appearance:
+            entry["appearances"] = [{"appearance": "luminosity", "value": appearance}]
+        images.append(entry)
+    json.dump({"images": images, "info": {"author": "xcode", "version": 1}},
+              open(os.path.join(d, "Contents.json"), "w"), indent=2)
+
+def blend_bottom(img, color, start=0.84):
+    """Fades the bottom of a full-bleed scene into the app's exact page colour, so it melts into the UI."""
+    img = img.convert("RGB")
+    w, h = img.size
+    solid = Image.new("RGB", (w, h), color)
+    mask = Image.new("L", (1, h), 0)
+    for y in range(h):
+        t = (y / h - start) / (1 - start)
+        mask.putpixel((0, y), int(255 * max(0, min(1, t)) ** 1.3))
+    return Image.composite(solid, img, mask.resize((w, h)))
+
+def hero(name, day, night):
+    if not (os.path.exists(os.path.join(GPT, day + ".png")) and os.path.exists(os.path.join(GPT, night + ".png"))):
+        return
+    d = blend_bottom(Image.open(os.path.join(GPT, day + ".png")), (0xF3, 0xE9, 0xD7))
+    n = blend_bottom(Image.open(os.path.join(GPT, night + ".png")), (0x14, 0x17, 0x2A))
+    imageset_variants(name, [(d, "jpg", None), (n, "jpg", "dark")])
+
+def cutout(name, max_side=600):
+    g = os.path.join(GPT, name + ".png")
+    if not os.path.exists(g):
+        return
+    img = Image.open(g).convert("RGBA")
+    box = img.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
+    pad = int(max(img.size) * 0.01)
+    box = (max(0, box[0] - pad), max(0, box[1] - pad), min(img.width, box[2] + pad), min(img.height, box[3] + pad))
+    img = img.crop(box)
+    sc = max_side / max(img.size)
+    if sc < 1:
+        img = img.resize((round(img.width * sc), round(img.height * sc)), Image.LANCZOS)
+    imageset(name, img)
+
+def window_pair(names=("window-dark", "window-lit"), height=180):
+    paths = [os.path.join(GPT, n + ".png") for n in names]
+    if not all(os.path.exists(p) for p in paths):
+        return
+    imgs = [Image.open(p).convert("RGBA") for p in paths]
+    boxes = [i.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox() for i in imgs]
+    box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+    for n, i in zip(names, imgs):
+        c = i.crop(box)
+        imageset(n, c.resize((round(c.width * height / c.height), height), Image.LANCZOS))
+
+def texture(name, size=1024):
+    g = os.path.join(GPT, name + ".png")
+    if os.path.exists(g):
+        imageset(name, center_square(Image.open(g).convert("RGB")).resize((size, size), Image.LANCZOS), fmt="jpg")
+
 def app_icon():
     g = os.path.join(GPT, "app-icon.png")
     if not os.path.exists(g):
@@ -136,6 +203,13 @@ def main():
     square("house-roof", 1024)
     for s in ["scene-family", "scene-rehal", "scene-lastten", "scene-reminder", "scene-eid", "scene-town", "scene-night"]:
         square(s, 900)
+    # v2: composed with the layout.
+    hero("hero-closed", "hero-day-closed", "hero-night-closed")
+    hero("hero-open", "hero-day-open", "hero-night-open")
+    window_pair()
+    texture("wall-plaster")
+    for c in ["cut-door-ajar", "cut-rehal", "cut-lantern-hanging", "cut-town", "cut-family", "cut-house", "cut-eid"]:
+        cutout(c)
     app_icon()
     print("done:", sorted(os.listdir(ASSETS)))
 

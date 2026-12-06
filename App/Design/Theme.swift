@@ -4,8 +4,8 @@ import UIKit
 // Design language «نجد»: the warmth of an old Najdi home. Mud-plaster sand, painted-door colours
 // (Sadu red, Najdi blue, saffron, palm), illustrated family and places, and tactile UI: raised
 // "step" buttons, sticker cards with a hard edge, dashed cards for what's still to do.
-// Illustrations are generated (FLUX.1 schnell) from design/illustrations/raw via
-// scripts/build_illustrations.py.
+// Illustrations are generated with gpt-image (design/illustrations/gpt) and built into the asset
+// catalog by scripts/build_illustrations.py.
 
 extension UIColor {
     convenience init(hex: UInt32, alpha: CGFloat = 1) {
@@ -129,6 +129,25 @@ enum Art {
     static let eid = "scene-eid"
     static let town = "scene-town"
     static let night = "scene-night"
+
+    // v2: composed with the layout (see design/illustrations/gpt-brief-v2.md).
+    /// Full-bleed home scene; the asset holds a day version and a night (dark mode) version.
+    static let heroClosed = "hero-closed"
+    static let heroOpen = "hero-open"
+    static let windowDark = "window-dark"
+    static let windowLit = "window-lit"
+    static let wallPlaster = "wall-plaster"
+    // Cut-outs on transparent backgrounds that sit on the page or overlap a card edge.
+    static let cutDoor = "cut-door-ajar"
+    static let cutRehal = "cut-rehal"
+    static let cutLantern = "cut-lantern-hanging"
+    static let cutTown = "cut-town"
+    static let cutFamily = "cut-family"
+    static let cutHouse = "cut-house"
+    static let cutEid = "cut-eid"
+
+    /// Cut-outs that hang from above (a chain runs off the top) rather than stand on the page.
+    static func hangs(_ name: String) -> Bool { name == cutLantern }
 
     static func sky(_ slot: String) -> String { "sky-\(slot)" }
 }

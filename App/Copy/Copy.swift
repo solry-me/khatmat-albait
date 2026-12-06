@@ -98,6 +98,12 @@ enum Copy {
         static let readMore = "المزيد من القراءة"
         static func progress(_ read: Int, _ target: Int) -> String { "\(read.ar) / \(target.ar)" }
         static let wirdLabel = "وِرد اليوم"
+        static func endsAt(_ page: Int) -> String { "ينتهي عند صفحة \(page.ar)" }
+        static func catchUpTitle(_ perDay: Int, _ daysLeft: Int) -> String {
+            "وزّعنا ما فات على ما بقي: \(Common.pages(perDay)) يوميًا، وباقي \(Common.days(daysLeft))."
+        }
+        static let catchUpBody = "لا بأس، المهم أن تواصل."
+        static func catchUpLighter(_ perDay: Int) -> String { "خفّفها: أكمل بعد أسبوع (\(Common.pages(perDay)) يوميًا)" }
         static func pagesLeft(_ n: Int) -> String { "باقي \(Common.pages(n))" }
         static let wirdDone = "تمّ وِرد اليوم"
         static let accepted = "تقبّل الله"
@@ -126,6 +132,7 @@ enum Copy {
     }
 
     enum Reader {
+        static let tab = "المصحف"
         static func page(_ n: Int) -> String { "صفحة \(n.ar)" }
         static func juz(_ n: Int) -> String { "الجزء \(n.ar)" }
         static func sura(_ name: String) -> String { "سورة \(name)" }
@@ -169,6 +176,37 @@ enum Copy {
         static let redistribute = "إعادة توزيع الأجزاء"
         static let joinSoon = "الانضمام بالرمز يحتاج اتصالًا بالخادم، وسيعمل قريبًا."
         static func members(_ n: Int, _ limit: Int) -> String { "\(n.ar) من \(limit.ar)" }
+        static let nextJuz = "جزؤك التالي"
+        static let readJuz = "اقرأ الجزء"
+        static let markJuzRead = "قرأته"
+        static let undo = "تراجع"
+        static let release = "اتركه لغيري"
+        static let take = "أتولّى هذا الجزء"
+        static let takeNote = "يصير الجزء عندك، ويبقى الأجر للجميع."
+        static let yours = "جزؤك"
+        static func with(_ name: String) -> String { "مع \(name)" }
+        static func pageRange(_ from: Int, _ to: Int) -> String { "من صفحة \(from.ar) إلى \(to.ar)" }
+        static let legendRead = "مقروء"
+        static let legendMine = "أجزاؤك"
+        static let legendOthers = "عند الأهل"
+        static let legendFree = "متاح لمن يريده"
+        static let allMineDone = "أتممت أجزاءك، ما شاء الله"
+        static let helpBody = "بقيت أجزاء عند الأهل. تساعد بجزء؟"
+        static let helpButton = "أساعد"
+        static let khatmahAlmost = "الختمة تكتمل بكم."
+        static let privacy = "يرى أهل الحلقة الأجزاء وإنجاز وِرد اليوم فقط. صلاتك وأيام الإيقاف تبقى لك."
+    }
+
+    enum Record {
+        static let title = "سجلّك"
+        static let subtitle = "آخر ٣٠ يومًا: كل نافذة يوم، تضيء حين يتمّ الوِرد."
+        static let streak = "أيام متتالية"
+        static let longest = "أطول سلسلة"
+        static let daysDone = "أيام أتممت فيها الوِرد"
+        static let pages = "صفحات قرأتها"
+        static let khatmahs = "ختمات"
+        static let prayers = "صلوات سجّلتها"
+        static let unlock = "سجلّك كاملًا مع بلس"
     }
 
     enum LastTen {
@@ -241,7 +279,10 @@ enum Copy {
         static let subtitle = "القرآن والأذكار مجانية دائمًا. بلس أدواتٌ تعينك على الثبات."
         static let benefitApps = "قفل عدد غير محدود من التطبيقات"
         static let benefitCircles = "حلقات أكبر — حتى ٣٠ شخصًا"
-        static let benefitStats = "إحصاءات وأدوات (ويدجت) لشاشتك"
+        static let benefitStats = "سجلّ قراءتك كاملًا: أطول سلسلة، الصفحات، الختمات"
+        static let alwaysFree = "المصحف والوِرد والتذكير والحلقة العائلية ومواسم رمضان مجانية دائمًا."
+        static let comingSoon = "وقريبًا لمشتركي بلس: قفل التطبيقات حتى تُنهي وِردك."
+        static let plusShort = "بلس"
         static let benefitSchedules = "جداول قفل مخصّصة"
         static let yearly = "سنوي"
         static let monthly = "شهري"

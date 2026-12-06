@@ -94,6 +94,14 @@ public actor SupabaseCircles {
         _ = try await rpc("toggle_juz", ["c": circleID, "j": juz])
     }
 
+    public func takeJuz(circleID: String, juz: Int) async throws {
+        _ = try await rpc("take_juz", ["c": circleID, "j": juz])
+    }
+
+    public func releaseJuz(circleID: String, juz: Int) async throws {
+        _ = try await rpc("release_juz", ["c": circleID, "j": juz])
+    }
+
     public func leave(circleID: String) async throws {
         _ = try await rpc("leave_circle", ["c": circleID])
     }

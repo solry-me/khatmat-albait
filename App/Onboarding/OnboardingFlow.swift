@@ -100,14 +100,14 @@ private struct WelcomeStep: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Image(Art.doorClosed)
+            // The home scene, already composed to melt into the page at its foot.
+            Image(Art.heroClosed)
                 .resizable().scaledToFill()
                 .frame(maxWidth: .infinity)
-                .frame(height: 430, alignment: .bottom)
+                .frame(height: 470, alignment: .bottom)
                 .clipped()
-                .overlay(alignment: .bottom) {
-                    LinearGradient(colors: [.clear, Palette.paper], startPoint: .top, endPoint: .bottom).frame(height: 80)
-                }
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
                 .scaleEffect(appear ? 1 : 1.04)
                 .ignoresSafeArea(edges: .top)
             VStack(spacing: 0) {
@@ -160,12 +160,18 @@ private struct StepScaffold<Content: View>: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     if let art {
-                        Image(art).resizable().scaledToFill()
-                            .frame(height: 170).frame(maxWidth: .infinity).clipped()
-                            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.5))
-                            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Palette.edge.opacity(0.85)).offset(y: 4))
-                            .padding(.top, 18)
+                        // A cut-out that stands on the page (soft contact shadow), or hangs into it.
+                        ZStack(alignment: .bottom) {
+                            if !Art.hangs(art) {
+                                Ellipse().fill(Palette.edge.opacity(0.12))
+                                    .frame(width: 200, height: 14).blur(radius: 6).offset(y: 3)
+                            }
+                            Image(art).resizable().scaledToFit()
+                                .frame(height: Art.hangs(art) ? 190 : 176)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, Art.hangs(art) ? -24 : 14)
+                        .accessibilityHidden(true)
                     }
                     Text(title).font(Typo.display(30)).foregroundStyle(Palette.ink).padding(.top, 20)
                     if let subtitle {
@@ -198,7 +204,7 @@ private struct GoalStep: View {
     var next: () -> Void
 
     var body: some View {
-        StepScaffold(step: .goal, art: Art.rehal, title: Copy.Onboarding.goalTitle, subtitle: Copy.Onboarding.goalSubtitle,
+        StepScaffold(step: .goal, art: Art.cutRehal, title: Copy.Onboarding.goalTitle, subtitle: Copy.Onboarding.goalSubtitle,
                      primary: Copy.Common.next, onPrimary: next) {
             VStack(spacing: 10) {
                 if let window = model.ramadanWindow {
@@ -262,14 +268,19 @@ private struct GoalStep: View {
     }
 }
 
-/// Selected options are solid stickers; the rest are dashed.
+/// Selected options are raised saffron stickers; the rest lie flat on the page with a thin line.
+/// (Dashes are kept for things still to do.)
 private struct OptionBackground: ViewModifier {
     let selected: Bool
     @ViewBuilder func body(content: Content) -> some View {
         if selected {
             content.sticker(padding: 14, fill: Palette.saffronSoft, radius: 18)
         } else {
-            content.dashed(padding: 14, radius: 18)
+            content
+                .padding(14)
+                .background(Palette.card.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Palette.line, lineWidth: 1.5))
+                .padding(.bottom, 3)
         }
     }
 }
@@ -336,7 +347,7 @@ private struct LocationStep: View {
     @State private var locator = LocationService()
 
     var body: some View {
-        StepScaffold(step: .location, art: Art.town, title: Copy.Onboarding.locationTitle, subtitle: Copy.Onboarding.locationBody,
+        StepScaffold(step: .location, art: Art.cutTown, title: Copy.Onboarding.locationTitle, subtitle: Copy.Onboarding.locationBody,
                      primary: Copy.Onboarding.useMyLocation, secondary: Copy.Onboarding.pickCity,
                      onPrimary: {
                          locating = true
@@ -400,7 +411,7 @@ private struct NotifyStep: View {
     var next: () -> Void
 
     var body: some View {
-        StepScaffold(step: .notify, art: Art.reminder, title: Copy.Onboarding.notifyTitle, subtitle: Copy.Onboarding.notifyBody,
+        StepScaffold(step: .notify, art: Art.cutLantern, title: Copy.Onboarding.notifyTitle, subtitle: Copy.Onboarding.notifyBody,
                      primary: Copy.Onboarding.notifyAllow, secondary: Copy.Common.later,
                      onPrimary: {
                          Task {
@@ -444,7 +455,7 @@ private struct PlusStep: View {
     @State private var paywall = false
 
     var body: some View {
-        StepScaffold(step: .plus, art: Art.night, title: Copy.Onboarding.plusTitle,
+        StepScaffold(step: .plus, art: Art.cutDoor, title: Copy.Onboarding.plusTitle,
                      primary: Copy.Onboarding.startFree, secondary: Copy.Paywall.ctaTrial,
                      onPrimary: done, onSecondary: { paywall = true }) {
             VStack(alignment: .leading, spacing: 14) {
@@ -463,14 +474,17 @@ private struct PlusStep: View {
                         Text("\(model.store.yearly?.displayPrice ?? "٩٩ ر.س") سنويًا · \(Copy.Paywall.trialBadge)")
                             .font(Typo.captionBold).foregroundStyle(Palette.ink2)
                     }
-                    ForEach([Copy.Paywall.benefitApps, Copy.Paywall.benefitCircles, Copy.Paywall.benefitStats], id: \.self) { item in
+                    // Only what exists today: the lock is listed once it ships.
+                    ForEach((FeatureFlags.lock ? [Copy.Paywall.benefitApps] : []) + [Copy.Paywall.benefitCircles, Copy.Paywall.benefitStats], id: \.self) { item in
                         Label(item, systemImage: "plus").font(Typo.body).foregroundStyle(Palette.ink)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .dashed(padding: 14)
+                .padding(14)
+                .background(Palette.card.opacity(0.6), in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).stroke(Palette.line, lineWidth: 1.5))
             }
         }
-        .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }) }
+        .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }).paperSheet(Palette.night) }
     }
 }

@@ -121,6 +121,23 @@ begin
   end if;
 end $$;
 
+-- Helping: a member takes a juz nobody has finished (someone else's, or one left free).
+create or replace function take_juz(c uuid, j int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists(select 1 from circle_members where circle_id = c and user_id = auth.uid()) then
+    raise exception 'not a member';
+  end if;
+  update circle_juz set user_id = auth.uid() where circle_id = c and juz = j and not done;
+end $$;
+
+-- Giving a juz back without explaining why: it becomes free for anyone to take.
+create or replace function release_juz(c uuid, j int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update circle_juz set user_id = null where circle_id = c and juz = j and user_id = auth.uid() and not done;
+end $$;
+
 create or replace function leave_circle(c uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -148,5 +165,5 @@ language sql stable security definer set search_path = public as $$
   from circles c where is_member(c.id);
 $$;
 
-grant execute on function create_circle, join_circle, toggle_juz, leave_circle, my_circles to authenticated;
+grant execute on function create_circle, join_circle, toggle_juz, take_juz, release_juz, leave_circle, my_circles to authenticated;
 revoke execute on function redistribute_juz from public, anon, authenticated;

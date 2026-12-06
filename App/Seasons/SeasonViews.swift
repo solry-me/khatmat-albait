@@ -9,10 +9,8 @@ struct LastTenCard: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: 14) {
-                Image(Art.lastTen).resizable().scaledToFill()
-                    .frame(width: 64, height: 64)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.2))
+                // Room for the lantern that hangs into the card from above.
+                Color.clear.frame(width: 50, height: 52)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(Copy.LastTen.title).font(Typo.display(17)).foregroundStyle(Palette.ink)
                     Text(Copy.LastTen.dua).font(Typo.naskh(15)).foregroundStyle(Palette.ink2).lineLimit(1)
@@ -25,7 +23,14 @@ struct LastTenCard: View {
                     .background(Palette.saffron, in: Capsule())
                     .overlay(Capsule().stroke(Palette.edge, lineWidth: 1.2))
             }
-            .sticker(padding: 12)
+            .sticker(padding: 12, fill: Palette.card)
+            .overlay(alignment: .topLeading) {
+                Image(Art.cutLantern).resizable().scaledToFit()
+                    .frame(width: 64)
+                    .padding(.leading, 10)
+                    .offset(y: -30)
+                    .accessibilityHidden(true)
+            }
         }
         .buttonStyle(.plain)
     }
@@ -140,11 +145,9 @@ struct ShawwalCard: View {
         let year = model.hijriToday.year
         let done = model.state.shawwalFasts[year] ?? []
         VStack(alignment: .leading, spacing: 14) {
-            Image(Art.eid).resizable().scaledToFill()
-                .frame(height: 140).frame(maxWidth: .infinity).clipped()
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(alignment: .topLeading) { TapeLabel(text: Copy.Season.eidBody, angle: 3).padding(10) }
             Text(Copy.Shawwal.sixTitle).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                .padding(.top, 14)
+                .padding(.trailing, 100)
             HStack(spacing: 8) {
                 ForEach(0..<6, id: \.self) { i in
                     let on = done.contains(i)
@@ -168,5 +171,14 @@ struct ShawwalCard: View {
             }
         }
         .sticker(padding: 12)
+        .overlay(alignment: .topLeading) { TapeLabel(text: Copy.Season.eidBody, angle: -3).padding(.leading, 14).offset(y: -10) }
+        // Dates, a gift and a paper lantern sit on the card's corner.
+        .overlay(alignment: .topTrailing) {
+            Image(Art.cutEid).resizable().scaledToFit()
+                .frame(width: 104)
+                .padding(.trailing, 4)
+                .offset(y: -44)
+                .accessibilityHidden(true)
+        }
     }
 }

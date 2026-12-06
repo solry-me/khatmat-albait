@@ -8,6 +8,16 @@ select string_agg(juz::text || ':' || left(user_id::text,1), ' ' order by juz) a
 select toggle_juz((select id from circles), 16) as toggled_own;
 select toggle_juz((select id from circles), 1) as toggled_other_noop;
 select juz, done from circle_juz where done;
+select release_juz((select id from circles), 17) as released_own;
+select user_id is null as juz17_free from circle_juz where juz = 17;
+select release_juz((select id from circles), 1) as release_other_noop;
+select user_id = '11111111-1111-1111-1111-111111111111' as juz1_still_owned from circle_juz where juz = 1;
+select take_juz((select id from circles), 1) as took_other;
+select user_id = '22222222-2222-2222-2222-222222222222' as juz1_now_mine from circle_juz where juz = 1;
+select take_juz((select id from circles), 16) as take_done_noop;
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+do $$ begin perform take_juz((select id from circles), 2); raise exception 'outsider took a juz'; exception when others then if sqlerrm = 'outsider took a juz' then raise; end if; end $$;
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 -- RLS: user 3 (not a member) sees nothing directly
 set role authenticated;
 set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';

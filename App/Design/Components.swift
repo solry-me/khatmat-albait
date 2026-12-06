@@ -288,3 +288,17 @@ enum ArabicDate {
 extension String {
     var arabicDigits: String { ArabicNumerals.convert(self) }
 }
+
+/// Painted mud-plaster wall behind the juz and day windows: the facade colour of the house art with
+/// the generated plaster texture laid over it (one stretched image, so no tiling seams).
+struct PlasterWall: View {
+    var body: some View {
+        Color(hex: 0xE5B06A)
+            .overlay {
+                Image(Art.wallPlaster).resizable().scaledToFill()
+                    .opacity(0.6).blendMode(.multiply)
+            }
+            .clipped()
+            .accessibilityHidden(true)
+    }
+}

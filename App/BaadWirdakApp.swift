@@ -52,13 +52,13 @@ struct BaadWirdakApp: App {
     }
 }
 
-enum AppTab: Hashable { case today, mushaf, circle, settings }
-
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
     @State private var tab: AppTab = .today
     @State private var paywall = false
+    @State private var showSettings = false
     @State private var joinCode: String?
 
     var body: some View {
@@ -76,7 +76,7 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.35), value: model.celebration)
-        .sheet(isPresented: $paywall) { PaywallView() }
+        .sheet(isPresented: $paywall) { PaywallView().paperSheet(Palette.night) }
         .onAppear(perform: applyScreenshotRoute)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.tick(); Task { await model.rescheduleNotifications() } }
@@ -103,27 +103,49 @@ struct RootView: View {
 
     private var tabs: some View {
         TabView(selection: $tab) {
-            HomeView(openReader: { model.openReaderAtBookmark(); tab = .mushaf }, openCircle: { tab = .circle })
-                .tabItem { Label(Copy.Home.title, systemImage: "sun.horizon") }
+            HomeView(openReader: { model.openReaderAtBookmark(); tab = .mushaf },
+                     openCircle: { tab = .circle },
+                     openSettings: { showSettings = true })
+                .tabBarInset()
+                .toolbar(.hidden, for: .tabBar)
                 .tag(AppTab.today)
             ReaderView()
-                .tabItem { Label("المصحف", systemImage: "book.closed") }
+                .tabBarInset()
+                .toolbar(.hidden, for: .tabBar)
                 .tag(AppTab.mushaf)
-            CircleView(pendingJoinCode: $joinCode)
-                .tabItem { Label(Copy.Circle.title, systemImage: "house") }
+            CircleView(pendingJoinCode: $joinCode, openReaderAt: { page in model.readerPage = page; tab = .mushaf })
+                .tabBarInset()
+                .toolbar(.hidden, for: .tabBar)
                 .tag(AppTab.circle)
-            SettingsView()
-                .tabItem { Label(Copy.Settings.title, systemImage: "gearshape") }
-                .tag(AppTab.settings)
         }
+        .overlay(alignment: .bottom) {
+            // While reading, the tray steps aside so nothing sits on the mushaf; a tap brings it back.
+            let away = tab == .mushaf && model.readerFocus
+            ZStack(alignment: .bottom) {
+                TabBarFade(color: barBackdrop)
+                NajdTabBar(selection: $tab)
+            }
+            .offset(y: away ? 160 : 0)
+            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: away)
+            // In the night mushaf the tray turns dark with the page.
+            .environment(\.colorScheme, tab == .mushaf && model.settings.readerIsNight(system: colorScheme) ? .dark : colorScheme)
+        }
+        .sheet(isPresented: $showSettings) { SettingsView().paperSheet() }
+        .onChange(of: tab) { _, _ in model.readerFocus = false }
+    }
+
+    /// The colour the content fades into under the tray.
+    private var barBackdrop: Color {
+        if tab == .mushaf && model.settings.readerIsNight(system: colorScheme) { return Color(Palette.pageNight) }
+        return Palette.paper
     }
 
     private func applyScreenshotRoute() {
         guard let screen = ScreenshotMode.screen else { return }
         switch screen {
         case "reader", "reader-dark": model.openReaderAtBookmark(); tab = .mushaf
-        case "circle", "circle-empty": tab = .circle
-        case "settings": tab = .settings
+        case "circle", "circle-empty", "juz": tab = .circle
+        case "settings": showSettings = true
         case "paywall": paywall = true
         case "completion": model.celebration = .wird
         default: tab = .today

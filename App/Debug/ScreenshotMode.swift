@@ -46,17 +46,19 @@ struct DemoScenario {
         }
         let now = cal.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: hour, minute: minute))!
 
-        let end = start.adding(days: 29)
+        let end = start.adding(days: 28)                           // Ramadan 1448 has 29 days (Umm al-Qura)
         var state = WirdState(goal: .khatmah(count: 1, start: start, end: end))
         var page = 1
         var d = start
         while d < day {
             let target = state.record(for: d).target
-            for _ in 0..<target { state.markRead(page: page, day: d); page += 1 }
+            // "home-behind": a few busy days with nothing read, to show the catch-up note.
+            let skipped = screen == "home-behind" && (4...7).contains(d.days(since: start))
+            if !skipped { for _ in 0..<target { state.markRead(page: page, day: d); page += 1 } }
             d = d.next
         }
         if screen != "preramadan" && screen != "shawwal" && !screen.hasPrefix("onboarding") {
-            for _ in 0..<readToday { state.markRead(page: page, day: day); page += 1 }
+            for _ in 0..<(screen == "home-behind" ? 4 : readToday) { state.markRead(page: page, day: day); page += 1 }
             state.togglePrayer(.fajr, day: day)
             state.togglePrayer(.dhuhr, day: day)
             state.togglePrayer(.asr, day: day)

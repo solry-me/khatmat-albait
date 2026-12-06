@@ -5,159 +5,228 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     var openReader: () -> Void
     var openCircle: () -> Void
+    var openSettings: () -> Void
     @State private var showLastTen = false
+    @State private var showRecord = false
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    header
-                    seasonStrip.padding(.top, 12)
-                    WirdHero(openReader: openReader).padding(.top, 14)
-                    if model.season.isLastTenNights {
-                        LastTenCard { showLastTen = true }.padding(.top, 16)
+            GeometryReader { geo in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        // The painted door runs edge to edge behind the status bar and the date. The
+                        // sky is left empty for the header; the ground melts into the page, and the
+                        // wird panel stands on that threshold.
+                        ZStack(alignment: .top) {
+                            DoorScene(done: model.isWirdDone, progress: model.todayRecord.progress)
+                                .frame(height: DoorScene.height(width: geo.size.width) + geo.safeAreaInsets.top)
+                            header
+                                .padding(.top, geo.safeAreaInsets.top + 4)
+                                .padding(.horizontal, Metrics.gutter)
+                        }
+                        WirdPanel(openReader: openReader)
+                            .padding(.horizontal, Metrics.gutter)
+                            .padding(.top, -DoorScene.overlap)
+                        VStack(alignment: .leading, spacing: 0) {
+                            if model.season.isLastTenNights {
+                                LastTenCard { showLastTen = true }.padding(.top, 26)
+                            }
+                            switch model.season {
+                            case .eid, .shawwal: ShawwalCard().padding(.top, 26)
+                            default: EmptyView()
+                            }
+                            PrayerStrip().padding(.top, 24)
+                            CircleSummaryCard(open: openCircle).padding(.top, 30)
+                        }
+                        .padding(.horizontal, Metrics.gutter)
+                        .padding(.bottom, 24)
                     }
-                    switch model.season {
-                    case .eid, .shawwal: ShawwalCard().padding(.top, 16)
-                    default: EmptyView()
-                    }
-                    PrayerStrip().padding(.top, 22)
-                    CircleSummaryCard(open: openCircle).padding(.top, 22)
                 }
-                .padding(.horizontal, Metrics.gutter)
-                .padding(.bottom, 96)
+                .ignoresSafeArea(edges: .top)
+                .scrollIndicators(.hidden)
             }
             .background(Palette.paper.ignoresSafeArea())
-            .scrollIndicators(.hidden)
-            .sheet(isPresented: $showLastTen) { LastTenView() }
-            .onAppear { if ScreenshotMode.screen == "lastten" { showLastTen = true } }
+            .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $showLastTen) { LastTenView().paperSheet(Palette.night) }
+            .sheet(isPresented: $showRecord) { RecordView().presentationDetents([.large]).paperSheet() }
+            .onAppear {
+                if ScreenshotMode.screen == "lastten" { showLastTen = true }
+                if ScreenshotMode.screen == "record" { showRecord = true }
+            }
         }
     }
 
     private var header: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 1) {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(model.settings.displayName.isEmpty
                      ? ArabicDate.greeting(model.now, tz: model.timeZone)
                      : "\(ArabicDate.greeting(model.now, tz: model.timeZone))، \(model.settings.displayName)")
                     .font(Typo.caption).foregroundStyle(Palette.ink2)
                 Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.now, tz: model.timeZone))
-                    .font(Typo.display(23))
+                    .font(Typo.display(24))
                     .foregroundStyle(Palette.ink)
             }
             Spacer()
-            StreakChip(days: model.streak)
+            HStack(spacing: 8) {
+                Button { showRecord = true } label: { StreakChip(days: model.streak) }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Copy.Record.title)
+                RoundStepButton(glyph: .sliders, label: Copy.Settings.title, action: openSettings)
+            }
+            .padding(.top, 4)
         }
-        .padding(.top, 6)
+    }
+}
+
+/// Full-bleed painted Najdi wall with the door, closed until today's wird is done. Light gathers
+/// behind the door as pages are read. Stretches when the page is pulled down.
+struct DoorScene: View {
+    let done: Bool
+    let progress: Double
+
+    /// How far the wird panel stands on the scene's ground.
+    static let overlap: CGFloat = 66
+    /// Scene height below the status bar: the 2:3 painting minus some of its sky.
+    static func height(width: CGFloat) -> CGFloat { width * 1.5 * 0.86 - 50 }
+
+    var body: some View {
+        GeometryReader { g in
+            let pull = max(0, g.frame(in: .scrollView).minY)
+            ZStack {
+                Image(done ? Art.heroOpen : Art.heroClosed)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: g.size.width, height: g.size.height + pull, alignment: .bottom)
+                    .clipped()
+                    .id(done)
+                    .transition(.opacity)
+                if !done && progress > 0 {
+                    RadialGradient(colors: [Color(hex: 0xFFD27A, alpha: 0.7 * progress), .clear],
+                                   center: UnitPoint(x: 0.5, y: 0.62), startRadius: 4, endRadius: 40 + 110 * progress)
+                        .blendMode(.screen)
+                        .allowsHitTesting(false)
+                }
+            }
+            .frame(width: g.size.width, height: g.size.height + pull)
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.8),
+                                         .init(color: .clear, location: 1)],
+                                 startPoint: .top, endPoint: .bottom))
+            .offset(y: -pull)
+            .animation(.easeInOut(duration: 0.8), value: done)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Today's wird, standing on the threshold of the door: count, the page it ends on, progress and
+/// the one button that matters.
+struct WirdPanel: View {
+    @Environment(AppModel.self) private var model
+    var openReader: () -> Void
+
+    var body: some View {
+        let done = model.isWirdDone
+        VStack(alignment: .leading, spacing: 12) {
+            seasonLine
+            HStack(alignment: .lastTextBaseline) {
+                if done {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Copy.Home.wirdDone).font(Typo.display(26)).foregroundStyle(Palette.ink)
+                        Text(Copy.Home.streak(model.streak)).font(Typo.caption).foregroundStyle(Palette.ink2)
+                    }
+                } else {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(model.pagesReadToday.ar).font(Typo.display(44)).foregroundStyle(Palette.ink)
+                        Text("\u{200F}/ \(model.targetToday.ar)").font(Typo.display(22)).foregroundStyle(Palette.ink3)
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(Copy.Home.pagesLeft(model.pagesLeftToday) + " ويُفتح الباب")
+                            .font(Typo.captionBold).foregroundStyle(Palette.ink)
+                        Text(Copy.Home.endsAt(min(Quran.pageCount, model.state.nextPage + model.pagesLeftToday - 1)))
+                            .font(Typo.small).foregroundStyle(Palette.ink2)
+                    }
+                }
+            }
+            ChunkyProgress(value: model.todayRecord.progress)
+            if !done, let catchUp = model.catchUp {
+                CatchUpNote(info: catchUp)
+            }
+            Button(action: openReader) {
+                HStack(spacing: 8) {
+                    Text(done ? Copy.Home.readMore : (model.pagesReadToday == 0 ? Copy.Home.startReading : Copy.Home.continueReading))
+                    Text("· \(Copy.Reader.page(model.state.nextPage))")
+                        .font(Typo.ui(14, .medium))
+                        .opacity(0.65)
+                }
+            }
+            .buttonStyle(PrimaryButtonStyle())
+        }
+        .padding(.top, 8)
+        .sticker(padding: 16, radius: Metrics.heroRadius, lift: 4)
+        .overlay(alignment: .topLeading) {
+            TapeLabel(text: done ? Copy.Home.accepted : Copy.Home.wirdLabel, angle: -4)
+                .padding(.leading, 18).offset(y: -11)
+        }
+        .overlay(alignment: .topTrailing) {
+            if FeatureFlags.lock && model.settings.lockEnabled {
+                Badge(text: done ? Copy.Home.unlockedNote : Copy.Home.lockedNote,
+                      fill: done ? Palette.palmSoft : Palette.redSoft, icon: done ? "lock.open.fill" : "lock.fill")
+                    .padding(.trailing, 14).offset(y: -10)
+            }
+        }
     }
 
-    @ViewBuilder private var seasonStrip: some View {
+    @ViewBuilder private var seasonLine: some View {
         switch model.season {
         case let .ramadan(day, length, tonight):
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 7) {
                 HStack {
-                    Text(model.season.isLastTenNights ? Copy.Season.lastTen : Copy.Season.ramadanDay(day, length))
-                        .font(Typo.captionBold).foregroundStyle(Palette.ink2)
                     Spacer()
                     if model.season.isOddLastTenNight, let tonight {
                         Badge(text: "\(Copy.Season.night(tonight)) · \(Copy.Season.maybeQadr)", icon: "moon.stars.fill")
+                    } else {
+                        Text(model.season.isLastTenNights ? Copy.Season.lastTen : Copy.Season.ramadanDay(day, length))
+                            .font(Typo.smallBold).foregroundStyle(Palette.ink2)
                     }
                 }
                 BeadBar(total: length, filled: day - 1, current: day)
             }
         case let .preRamadan(daysLeft):
-            HStack(spacing: 10) {
-                Badge(text: Copy.Season.preRamadan(daysLeft), icon: "moon.stars.fill")
-                Text(Copy.Season.preRamadanBody).font(Typo.caption).foregroundStyle(Palette.ink2).lineLimit(1)
-            }
+            HStack { Spacer(); Badge(text: Copy.Season.preRamadan(daysLeft), icon: "moon.stars.fill") }
         case .eid:
-            Badge(text: "\(Copy.Season.eid(1)) · \(Copy.Season.eidBody)", fill: Palette.palmSoft, icon: "sparkles")
+            HStack { Spacer(); Badge(text: "\(Copy.Season.eid(1)) · \(Copy.Season.eidBody)", fill: Palette.palmSoft, icon: "sparkles") }
         case .shawwal, .regular:
             EmptyView()
         }
     }
 }
 
-/// The signature card: a painted Najdi door. Light leaks through as pages are read; when the
-/// wird is done the door is open.
-struct WirdHero: View {
+/// Shown inside the wird panel when a khatmah has fallen behind: the new numbers, said kindly, and
+/// one way to make it lighter. Never red, never a warning.
+struct CatchUpNote: View {
     @Environment(AppModel.self) private var model
-    var openReader: () -> Void
+    let info: CatchUp
 
     var body: some View {
-        let done = model.isWirdDone
-        let progress = model.todayRecord.progress
-        VStack(spacing: 0) {
-            ZStack(alignment: .topLeading) {
-                ZStack {
-                    Image(done ? Art.doorOpen : Art.doorClosed)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(height: 236, alignment: .bottom)
-                        .frame(maxWidth: .infinity)
-                        .clipped()
-                        .transition(.opacity)
-                        .id(done)
-                    if !done && progress > 0 {
-                        // Warm light gathering behind the door as the wird fills up.
-                        RadialGradient(colors: [Color(hex: 0xFFD27A, alpha: 0.75 * progress), .clear],
-                                       center: UnitPoint(x: 0.5, y: 0.78), startRadius: 4, endRadius: 40 + 120 * progress)
-                            .blendMode(.screen)
-                            .allowsHitTesting(false)
-                    }
+        VStack(alignment: .leading, spacing: 8) {
+            Text(Copy.Home.catchUpTitle(info.perDay, info.daysLeft))
+                .font(Typo.captionBold).foregroundStyle(Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                Text(Copy.Home.catchUpBody).font(Typo.caption).foregroundStyle(Palette.ink2)
+                Spacer(minLength: 4)
+                Button(Copy.Home.catchUpLighter(info.perDayIfExtended)) {
+                    withAnimation(.spring(response: 0.4)) { model.moveFinishAWeekLater() }
                 }
-                .frame(height: 236)
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: Metrics.heroRadius - 2, topTrailingRadius: Metrics.heroRadius - 2, style: .continuous))
-
-                TapeLabel(text: done ? Copy.Home.accepted : Copy.Home.wirdLabel, angle: 4)
-                    .padding(.top, 14).padding(.leading, 14)
-                if FeatureFlags.lock && model.settings.lockEnabled {
-                    HStack { Spacer()
-                        Badge(text: done ? Copy.Home.unlockedNote : Copy.Home.lockedNote,
-                              fill: done ? Palette.palmSoft : Palette.redSoft, icon: done ? "lock.open.fill" : "lock.fill")
-                    }
-                    .padding(14)
-                }
+                .font(Typo.smallBold)
+                .foregroundStyle(Palette.blue)
+                .buttonStyle(.plain)
             }
-            .animation(.easeInOut(duration: 0.8), value: done)
-
-            Rectangle().fill(Palette.edge.opacity(0.85)).frame(height: 1.5)
-
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .lastTextBaseline) {
-                    if done {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(Copy.Home.wirdDone).font(Typo.display(26)).foregroundStyle(Palette.ink)
-                            Text(Copy.Home.streak(model.streak)).font(Typo.caption).foregroundStyle(Palette.ink2)
-                        }
-                    } else {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(model.pagesReadToday.ar).font(Typo.display(44)).foregroundStyle(Palette.ink)
-                            Text("\u{200F}/ \(model.targetToday.ar)").font(Typo.display(22)).foregroundStyle(Palette.ink3)
-                        }
-                        Spacer()
-                        Text(Copy.Home.pagesLeft(model.pagesLeftToday) + " ويُفتح الباب")
-                            .font(Typo.captionBold).foregroundStyle(Palette.ink2)
-                    }
-                }
-                ChunkyProgress(value: progress)
-                Button(action: openReader) {
-                    HStack(spacing: 8) {
-                        Text(done ? Copy.Home.readMore : (model.pagesReadToday == 0 ? Copy.Home.startReading : Copy.Home.continueReading))
-                        Text("· \(Copy.Reader.page(model.state.nextPage))")
-                            .font(Typo.ui(14, .medium))
-                            .opacity(0.65)
-                    }
-                }
-                .buttonStyle(PrimaryButtonStyle())
-            }
-            .padding(16)
         }
-        .background(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous).fill(Palette.card))
-        .clipShape(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.5))
-        .background(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous).fill(Palette.edge.opacity(0.85)).offset(y: 4))
-        .padding(.bottom, 4)
+        .padding(12)
+        .background(Palette.saffronSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -327,19 +396,33 @@ struct CircleSummaryCard: View {
                         Image(systemName: "chevron.left").font(.footnote.weight(.bold)).foregroundStyle(Palette.ink3)
                     }
                     .sticker(padding: 14)
+                    // The family house peeks over the card's top edge, its base hidden behind the card.
+                    .background(alignment: .topTrailing) {
+                        Image(Art.cutHouse).resizable().scaledToFit()
+                            .frame(width: 92)
+                            .padding(.trailing, 18)
+                            .offset(y: -58)
+                            .accessibilityHidden(true)
+                    }
                 } else {
                     HStack(spacing: 14) {
-                        Image(Art.family).resizable().scaledToFill()
-                            .frame(width: 64, height: 64)
-                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                         VStack(alignment: .leading, spacing: 3) {
                             Text(Copy.Home.circleEmpty).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                             Text(Copy.Home.circleEmptyBody).font(Typo.caption).foregroundStyle(Palette.ink2)
                                 .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        Spacer(minLength: 0)
+                        Spacer(minLength: 96)
                     }
-                    .dashed(padding: 12)
+                    .sticker(padding: 14)
+                    // The family sits on the card's corner, spilling over its top edge.
+                    .overlay(alignment: .bottomTrailing) {
+                        Image(Art.cutFamily).resizable().scaledToFit()
+                            .frame(width: 118)
+                            .padding(.trailing, 6)
+                            .padding(.bottom, 8)
+                            .accessibilityHidden(true)
+                    }
                 }
             }
             .buttonStyle(.plain)

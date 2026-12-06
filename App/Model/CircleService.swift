@@ -64,6 +64,29 @@ final class CircleService {
         save()
     }
 
+    /// Takes a juz nobody has finished yet (someone else's, or a free one), to help.
+    func takeJuz(_ juz: Int, in circleID: String) {
+        guard let c = circles.firstIndex(where: { $0.id == circleID }),
+              let j = circles[c].khatmah.firstIndex(where: { $0.juz == juz }),
+              !circles[c].khatmah[j].done else { return }
+        circles[c].khatmah[j].memberID = myID
+        save()
+    }
+
+    /// Gives one of my unfinished juz back; it becomes free for anyone to take. No reason asked.
+    func releaseJuz(_ juz: Int, in circleID: String) {
+        guard let c = circles.firstIndex(where: { $0.id == circleID }),
+              let j = circles[c].khatmah.firstIndex(where: { $0.juz == juz }),
+              circles[c].khatmah[j].memberID == myID, !circles[c].khatmah[j].done else { return }
+        circles[c].khatmah[j].memberID = nil
+        save()
+    }
+
+    /// My next unfinished juz in a circle, lowest first.
+    func nextJuz(in circle: ReadingCircle) -> JuzSlot? {
+        circle.khatmah.first { $0.memberID == myID && !$0.done }
+    }
+
     /// Re-splits the 30 juz between the current members.
     func redistribute(_ circleID: String) {
         guard let c = circles.firstIndex(where: { $0.id == circleID }) else { return }
