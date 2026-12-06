@@ -443,7 +443,7 @@ extension Copy.Onboarding {
     static let costHope = "لم يفُت شيء. وهذا ما سنفعله معًا."
     static let costShare = "مشاركة"
     static func costShareText(_ h: Int, _ days: Int) -> String {
-        "جوالي \(Copy.Common.hours(h)) يوميًا. بنفس الوقت أختم القرآن في \(Copy.Common.days(days)). أجرّب «بعد وِردك» هذا رمضان."
+        "جوالي \(Copy.Common.hours(h)) يوميًا. " + costKhatm(days) + ". أجرّب «بعد وِردك» هذا رمضان."
     }
     static let showMeHow = "أرِني كيف"
 
