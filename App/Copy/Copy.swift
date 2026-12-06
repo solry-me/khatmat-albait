@@ -432,18 +432,18 @@ extension Copy.Onboarding {
         switch days {
         case 1: span = "يوم واحد"
         case 2: span = "يومين"
-        default: span = Common.days(days)
+        default: span = Copy.Common.days(days)
         }
         return "بوقت جوالك هذا تختم القرآن كاملًا في \(span)"
     }
     static func costRamadan(_ minutes: Int, _ percent: Int) -> String {
-        "وختمة رمضان تحتاج نحو \(Common.minutes(minutes)) يوميًا، أي \(percent.ar)٪ فقط من وقت جوالك."
+        "وختمة رمضان تحتاج نحو \(Copy.Common.minutes(minutes)) يوميًا، أي \(percent.ar)٪ فقط من وقت جوالك."
     }
     static let costNote = "بحساب دقيقتين للصفحة تقريبًا."
     static let costHope = "لم يفُت شيء. وهذا ما سنفعله معًا."
     static let costShare = "مشاركة"
     static func costShareText(_ h: Int, _ days: Int) -> String {
-        "جوالي \(Common.hours(h)) يوميًا. بنفس الوقت أختم القرآن في \(Common.days(days)). أجرّب «بعد وِردك» هذا رمضان."
+        "جوالي \(Copy.Common.hours(h)) يوميًا. بنفس الوقت أختم القرآن في \(Copy.Common.days(days)). أجرّب «بعد وِردك» هذا رمضان."
     }
     static let showMeHow = "أرِني كيف"
 
@@ -471,12 +471,12 @@ extension Copy.Onboarding {
 
     static func building(_ name: String) -> String { name.isEmpty ? "نجهّز خطتك…" : "نجهّز خطة \(name)…" }
     static func buildingPrayerTimes(_ city: String) -> String { "أوقات الصلاة في \(city)" }
-    static func buildingSplit(_ pages: Int) -> String { "توزيع \(Common.pages(pages)) على صلواتك" }
+    static func buildingSplit(_ pages: Int) -> String { "توزيع \(Copy.Common.pages(pages)) على صلواتك" }
     static let buildingReminders = "تذكير بعد كل صلاة"
     static let buildingHouse = "بيت العائلة جاهز للدعوة"
     static func readyTitle(_ name: String) -> String { name.isEmpty ? "خطتك جاهزة" : "خطة \(name) جاهزة" }
     static let readySubtitle = "بداية هادئة، وتغيّرها متى شئت."
-    static func readyRamadan(_ days: Int) -> String { "يبدأ رمضان بعد \(Common.days(days))، وتبدأ الختمة فيه تلقائيًا. حتى ذلك الحين: ٥ صفحات يوميًا للتهيئة." }
+    static func readyRamadan(_ days: Int) -> String { "يبدأ رمضان بعد \(Copy.Common.days(days))، وتبدأ الختمة فيه تلقائيًا. حتى ذلك الحين: ٥ صفحات يوميًا للتهيئة." }
     static let readyFamily = "بعدها مباشرة: ننشئ بيت العائلة وتدعو أهلك."
     static let readyJoin = "بعدها مباشرة: تُدخل رمز الدعوة وتنضم لبيت أهلك."
     static let readyGo = "ممتاز"
