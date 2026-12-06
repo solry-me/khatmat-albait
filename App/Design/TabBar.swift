@@ -76,7 +76,7 @@ struct NajdTabBar: View {
         } label: {
             Image(systemName: AppTab.mushaf.symbol)
                 .font(.system(size: 26, weight: .bold))
-                .foregroundStyle(Palette.onAccent)
+                .foregroundStyle(on ? Palette.onAccent : Palette.ink)   // ink adapts on the dark tray
                 .frame(width: 72, height: 72)
                 .background(Circle().fill(on ? AppTab.mushaf.tint : Palette.card))
                 .overlay(Circle().strokeBorder(Palette.edge, lineWidth: 2))

@@ -292,15 +292,12 @@ extension String {
     var arabicDigits: String { ArabicNumerals.convert(self) }
 }
 
-/// Painted mud-plaster wall behind the juz and day windows: the facade colour of the house art with
-/// the generated plaster texture laid over it (one stretched image, so no tiling seams).
+/// The house's plaster wall (cut from the lower wall of the house painting, so the record and the
+/// onboarding windows sit on the same wall as the family house).
 struct PlasterWall: View {
     var body: some View {
-        Color(hex: 0xE5B06A)
-            .overlay {
-                Image(Art.wallPlaster).resizable().scaledToFill()
-                    .opacity(0.6).blendMode(.multiply)
-            }
+        Color(hex: 0xFAB664)
+            .overlay { Image(Art.wallPlaster).resizable().scaledToFill() }
             .clipped()
             .accessibilityHidden(true)
     }

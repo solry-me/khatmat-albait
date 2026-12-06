@@ -224,7 +224,14 @@ def main():
         if n.startswith("icon-") and n.endswith(".png"):
             cutout(n[:-4], max_side=300)
     window_pair()
-    texture("wall-plaster")
+    # The plaster behind the record and onboarding windows: the house painting's own lower wall.
+    house_day = os.path.join(GPT, "house-day.png")
+    if os.path.exists(house_day):
+        img = Image.open(house_day).convert("RGB")
+        w, h = img.size
+        imageset("wall-plaster", img.crop((0, int(h * 0.56), w, h)), fmt="jpg")
+    else:
+        texture("wall-plaster")
     for c in ["cut-door-ajar", "cut-rehal", "cut-lantern-hanging", "cut-town", "cut-family", "cut-house", "cut-eid"]:
         cutout(c)
     app_icon()
