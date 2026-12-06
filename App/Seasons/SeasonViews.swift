@@ -17,7 +17,7 @@ struct LastTenCard: View {
                 }
                 Spacer(minLength: 0)
                 let done = model.todayRecord.night.count
-                Text("\(done.ar)/\(NightDeed.allCases.count.ar)")
+                Text(verbatim: "\(done.ar)/\(NightDeed.allCases.count.ar)")
                     .font(Typo.display(15)).foregroundStyle(Palette.edge)
                     .padding(.horizontal, 10).padding(.vertical, 6)
                     .background(Palette.saffron, in: Capsule())

@@ -167,6 +167,10 @@ enum Copy {
         static let layout = "طريقة العرض"
         static let layoutVerses = "آية آية"
         static let layoutPages = "صفحات المصحف"
+        static let settings = "إعدادات القراءة"
+        static func todayPages(_ read: Int, _ target: Int) -> String { "اليوم \(read.ar) من \(target.ar) صفحة" }
+        static let readTitle = "الآيات المقروءة"
+        static let readHint = "سحبة على الآية تعيدها إلى القراءة."
     }
 
     enum Circle {

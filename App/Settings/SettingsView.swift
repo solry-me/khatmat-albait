@@ -67,7 +67,7 @@ struct SettingsView: View {
                     }
                     .foregroundStyle(Palette.ink)
                     Picker(Copy.Settings.method, selection: $model.settings.method) {
-                        Text("\(Copy.Settings.automatic) (\(Copy.Prayer.method(PrayerMethod.forCountry(model.settings.location?.countryCode))))")
+                        Text(verbatim: "\(Copy.Settings.automatic) (\(Copy.Prayer.method(PrayerMethod.forCountry(model.settings.location?.countryCode))))")
                             .tag(PrayerMethod?.none)
                         ForEach(PrayerMethod.allCases, id: \.self) { m in
                             Text(Copy.Prayer.method(m)).tag(PrayerMethod?.some(m))
@@ -178,7 +178,7 @@ struct GoalEditor: View {
                 }
                 Section(Copy.Onboarding.goalDaily) {
                     ForEach([2, 5, 10, 20], id: \.self) { p in
-                        Button("\(Copy.Common.pages(p)) يوميًا") {
+                        Button(String("\(Copy.Common.pages(p)) يوميًا")) {
                             model.setGoal(.daily(pages: p))
                             model.settings.scheduledGoal = nil
                             dismiss()

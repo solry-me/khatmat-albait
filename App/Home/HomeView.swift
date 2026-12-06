@@ -221,7 +221,7 @@ struct WirdPanel: View {
                 } else {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(model.pagesReadToday.ar).font(Typo.display(44)).foregroundStyle(Palette.ink)
-                        Text("\u{200F}/ \(model.targetToday.ar)").font(Typo.display(22)).foregroundStyle(Palette.ink3)
+                        Text(verbatim: "\u{200F}/ \(model.targetToday.ar)").font(Typo.display(22)).foregroundStyle(Palette.ink3)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
@@ -239,7 +239,7 @@ struct WirdPanel: View {
             Button(action: openReader) {
                 HStack(spacing: 8) {
                     Text(done ? Copy.Home.readMore : (model.pagesReadToday == 0 ? Copy.Home.startReading : Copy.Home.continueReading))
-                    Text("· \(Copy.Reader.page(model.state.nextPage))")
+                    Text(verbatim: "· \(Copy.Reader.page(model.state.nextPage))")
                         .font(Typo.ui(14, .medium))
                         .opacity(0.65)
                 }

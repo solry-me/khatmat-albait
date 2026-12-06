@@ -1,67 +1,79 @@
 import SwiftUI
 import WirdCore
 
-/// The mushaf one verse per card, a sura per scroll. Swiping a verse (either way) marks it read,
-/// and swiping again undoes it; the number badge does the same on tap. A page counts toward today
-/// once all its verses are read, or at once with «قرأتُ هذه الصفحة» at the page's end. The bar at
-/// the top shows how far through the sura you are.
+/// The mushaf one verse per card, read in order. The current verse is bright and raised; the
+/// ones after it wait, dimmed. Swiping the current verse sends it off the screen (it's read) and
+/// the next one comes forward. Read verses leave the list; the chip at the right of the header
+/// counts them, and opens them to undo one. A page counts toward today once all its verses are
+/// read. The bar in the sura card shows how far through the sura you are.
 struct VerseReader: View {
     @Environment(AppModel.self) private var model
     let night: Bool
     var openSettings: () -> Void
 
     @State private var sura = 1
-    @State private var visible: Set<VerseRef> = []
-    @State private var topVerse = VerseRef(1, 1)
+    /// Reading starts here (the page you opened); the first unread verse from here is current.
+    @State private var anchor = VerseRef(1, 1)
     @State private var scrollTarget: String?
     @State private var showIndex = false
+    @State private var showRead = false
     @State private var didAppear = false
-    /// False while a jump is landing, so the visibility churn doesn't hide the tray.
-    @State private var settled = false
 
     private enum Item: Identifiable {
         case opening(Int)
+        case page(Int)
         case verse(VerseRef)
-        case pageEnd(Int)
+        case done(Int)
         case next(Int)
 
         var id: String {
             switch self {
             case .opening(let s): return "o\(s)"
+            case .page(let p): return "p\(p)"
             case .verse(let r): return "v\(r.sura):\(r.aya)"
-            case .pageEnd(let p): return "p\(p)"
+            case .done(let s): return "d\(s)"
             case .next(let s): return "n\(s)"
             }
         }
     }
 
+    /// The sura's unread verses, with a slim divider where a new mushaf page begins.
     private func items(for sura: Int) -> [Item] {
         let quran = model.quran
-        let n = quran.sura(sura).ayas
         var out: [Item] = [.opening(sura)]
-        for aya in 1...n {
+        var lastPage: Int?
+        for aya in 1...quran.sura(sura).ayas {
             let ref = VerseRef(sura, aya)
-            out.append(.verse(ref))
+            guard !model.readVerses.contains(ref) else { continue }
             let page = quran.page(of: ref)
-            let following = aya < n ? quran.page(of: VerseRef(sura, aya + 1))
-                : (sura < 114 ? quran.page(of: VerseRef(sura + 1, 1)) : Quran.pageCount + 1)
-            if following != page { out.append(.pageEnd(page)) }
+            if let lastPage, page != lastPage { out.append(.page(page)) }
+            lastPage = page
+            out.append(.verse(ref))
         }
+        if lastPage == nil { out.append(.done(sura)) }
         if sura < 114 { out.append(.next(sura + 1)) }
         return out
+    }
+
+    /// The verse being read: the first unread one from the anchor (else the first unread at all).
+    private var current: VerseRef? {
+        let n = model.quran.sura(sura).ayas
+        let unread = (1...n).map { VerseRef(sura, $0) }.filter { !model.readVerses.contains($0) }
+        return unread.first { $0 >= anchor } ?? unread.first
     }
 
     private var ink: Color { night ? Color(Palette.pageNightInk) : Palette.ink }
 
     var body: some View {
         let info = model.quran.sura(sura)
+        let focus = current
         VStack(spacing: 0) {
-            header(info)
+            header(info, focus: focus)
             ScrollViewReader { proxy in
                 List {
                     ForEach(items(for: sura)) { item in
-                        row(item)
-                            .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
+                        row(item, focus: focus)
+                            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                     }
@@ -74,7 +86,7 @@ struct VerseReader: View {
                 .onChange(of: scrollTarget) { _, id in
                     guard let id else { return }
                     DispatchQueue.main.async {
-                        proxy.scrollTo(id, anchor: .top)
+                        withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(id, anchor: .top) }
                         scrollTarget = nil
                     }
                 }
@@ -86,139 +98,204 @@ struct VerseReader: View {
             jump(to: model.readerPage)
         }
         .onChange(of: model.readerJump) { _, _ in jump(to: model.readerPage) }
-        .onChange(of: visible) { _, now in
-            guard let top = now.min(), top != topVerse else { return }
-            topVerse = top
-            model.readerPage = model.quran.page(of: top)
-            if settled { model.readerFocus = true }
+        .onChange(of: focus) { _, new in
+            if let new { model.readerPage = model.quran.page(of: new) }
         }
         .sheet(isPresented: $showIndex) {
             SuraIndexSheet(current: sura) { goToSura($0) }
                 .presentationDetents([.large])
                 .paperSheet()
         }
+        .sheet(isPresented: $showRead) {
+            ReadVersesSheet(sura: sura)
+                .presentationDetents([.medium, .large])
+                .paperSheet()
+        }
     }
 
     // MARK: Header
 
-    private func header(_ info: SuraInfo) -> some View {
+    private func header(_ info: SuraInfo, focus: VerseRef?) -> some View {
         let read = model.versesRead(inSura: sura)
-        let done = read == info.ayas
-        let page = model.quran.page(of: topVerse)
+        let page = model.quran.page(of: focus ?? anchor)
+        let place = "\(Copy.Reader.juz(model.quran.juz(ofPage: page))) · \(Copy.Reader.page(page))"
+        let cream = Color(hex: 0xFFF6E3)
         return VStack(spacing: 10) {
-            HStack(spacing: 12) {
-                RoundStepButton(symbol: "list.bullet", label: Copy.Reader.suraIndex) { showIndex = true }
-                Spacer(minLength: 0)
-                VStack(spacing: 1) {
-                    Text(Copy.Reader.sura(info.name)).font(Typo.display(22)).foregroundStyle(ink)
-                    Text("\(Copy.Reader.juz(model.quran.juz(ofPage: page))) · \(Copy.Reader.page(page))")
-                        .font(Typo.caption).foregroundStyle(ink.opacity(0.6))
+            // One card holds the sura: index, name and place, settings, and progress.
+            VStack(spacing: 12) {
+                HStack(spacing: 12) {
+                    HeaderTile(symbol: "list.bullet", label: Copy.Reader.suraIndex) { showIndex = true }
+                    Spacer(minLength: 0)
+                    VStack(spacing: 2) {
+                        Text(Copy.Reader.sura(info.name))
+                            .font(Typo.display(24)).foregroundStyle(cream)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                        Text(place).font(Typo.captionBold).foregroundStyle(cream.opacity(0.7))
+                    }
+                    Spacer(minLength: 0)
+                    HeaderTile(symbol: "gearshape.fill", label: Copy.Reader.settings, action: openSettings)
                 }
-                Spacer(minLength: 0)
-                // (Not textformat.size: in Arabic it draws «عع», which reads like "٤٤".)
-                RoundStepButton(symbol: "slider.horizontal.3", label: Copy.Reader.fontSize, action: openSettings)
+                SlimProgress(value: Double(read) / Double(info.ayas))
             }
-            // How far through the sura.
-            HStack(spacing: 10) {
-                ChunkyProgress(value: Double(read) / Double(info.ayas), fill: done ? Palette.palm : Palette.saffron)
-                    .scaleEffect(y: 0.85)
-                Text(done ? Copy.Reader.suraDone : Copy.Reader.suraProgress(read, info.ayas))
-                    .font(Typo.smallBold).foregroundStyle(ink.opacity(0.85))
-                    .fixedSize()
-            }
-            // Today's pages, and the hint until the first swipe.
-            HStack(spacing: 6) {
-                Image(systemName: model.isWirdDone ? "checkmark.circle.fill" : "sun.horizon.fill")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(model.isWirdDone ? Palette.palm : Palette.saffron)
-                Text("\(Copy.Home.wirdLabel): \(Copy.Reader.todayCounter(model.pagesReadToday, model.targetToday))")
-                    .font(Typo.smallBold).foregroundStyle(ink.opacity(0.7))
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Palette.teal))
+            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
+            .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Palette.edge).offset(y: 4))
+            .padding(.bottom, 4)
+
+            // Read verses on the right (they went that way), today's pages on the left.
+            HStack(spacing: 8) {
+                Button { showRead = true } label: {
+                    Label(read == info.ayas ? Copy.Reader.suraDone : Copy.Reader.suraProgress(read, info.ayas),
+                          systemImage: "checkmark.circle.fill")
+                        .font(Typo.smallBold)
+                        .foregroundStyle(ink.opacity(0.85))
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(Capsule().fill(read > 0 ? Palette.palmSoft : Color.clear))
+                        .overlay(Capsule().strokeBorder(read > 0 ? Palette.palm.opacity(0.6) : ink.opacity(0.2), lineWidth: 1.5))
+                        .keyframeAnimator(initialValue: CGFloat(1), trigger: read) { view, s in
+                            view.scaleEffect(s)
+                        } keyframes: { _ in
+                            KeyframeTrack {
+                                SpringKeyframe(1.12, duration: 0.15)
+                                SpringKeyframe(1.0, duration: 0.3)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+                .disabled(read == 0)
                 Spacer(minLength: 8)
-                if model.readVerses.isEmpty {
-                    Label(Copy.Reader.swipeHint, systemImage: "hand.draw.fill")
-                        .font(Typo.small).foregroundStyle(ink.opacity(0.6))
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                }
+                Label(Copy.Reader.todayPages(model.pagesReadToday, model.targetToday),
+                      systemImage: model.isWirdDone ? "checkmark.seal.fill" : "book.fill")
+                    .font(Typo.smallBold)
+                    .foregroundStyle(ink.opacity(0.7))
+            }
+            if model.readVerses.isEmpty {
+                Label(Copy.Reader.swipeHint, systemImage: "hand.draw.fill")
+                    .font(Typo.small).foregroundStyle(ink.opacity(0.6))
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(.horizontal, Metrics.gutter)
+        .padding(.horizontal, 16)
         .padding(.top, 6)
-        .padding(.bottom, 8)
+        .padding(.bottom, 4)
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: read)
-        .animation(.spring(response: 0.4), value: model.pagesReadToday)
     }
 
     // MARK: Rows
 
-    @ViewBuilder private func row(_ item: Item) -> some View {
+    @ViewBuilder private func row(_ item: Item, focus: VerseRef?) -> some View {
         switch item {
         case .opening(let s):
             SuraOpening(sura: s, night: night, fontSize: model.settings.readerFontSize)
+        case .page(let p):
+            PageDivider(page: p, night: night)
         case .verse(let ref):
-            let read = model.readVerses.contains(ref)
-            VerseCard(ref: ref, text: model.quran.displayParts(ref).body, read: read, night: night,
-                      fontSize: model.settings.readerFontSize) { toggle(ref) }
-                .onAppear { visible.insert(ref) }
-                .onDisappear { visible.remove(ref) }
-                .swipeActions(edge: .leading, allowsFullSwipe: true) { swipeButton(ref, read: read) }
-                .swipeActions(edge: .trailing, allowsFullSwipe: true) { swipeButton(ref, read: read) }
-        case .pageEnd(let p):
-            PageEndRow(page: p, done: model.isPageFullyRead(p), night: night) {
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { model.markPageVerses(p) }
+            let isCurrent = ref == focus
+            VerseCard(ref: ref, text: model.quran.displayParts(ref).body, current: isCurrent, night: night,
+                      fontSize: model.settings.readerFontSize) {
+                // A tap on a waiting verse starts reading from there.
+                if !isCurrent { withAnimation(.easeOut(duration: 0.25)) { anchor = ref } }
             }
+            .swipeActions(edge: .leading, allowsFullSwipe: true) { if isCurrent { swipeButton(ref) } }
+            .swipeActions(edge: .trailing, allowsFullSwipe: true) { if isCurrent { swipeButton(ref) } }
+        case .done:
+            Label(Copy.Reader.suraDone, systemImage: "checkmark.seal.fill")
+                .font(Typo.display(18))
+                .foregroundStyle(Palette.palm)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 18)
         case .next(let s):
             NextSuraRow(name: model.quran.sura(s).name, night: night) { goToSura(s) }
         }
     }
 
-    private func swipeButton(_ ref: VerseRef, read: Bool) -> some View {
-        Button { toggle(ref) } label: {
-            Label(read ? Copy.Reader.unmarkVerse : Copy.Reader.markVerse,
-                  systemImage: read ? "arrow.uturn.backward" : "checkmark")
+    /// Full swipe: the card flies off the screen and leaves the list.
+    private func swipeButton(_ ref: VerseRef) -> some View {
+        Button(role: .destructive) { markRead(ref) } label: {
+            Label(Copy.Reader.markVerse, systemImage: "checkmark")
         }
-        .tint(read ? Color(hex: 0x8A8478) : Palette.palm)
+        .tint(Palette.palm)
     }
 
-    private func toggle(_ ref: VerseRef) {
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { model.toggleVerse(ref) }
+    private func markRead(_ ref: VerseRef) {
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+            model.toggleVerse(ref)
+            anchor = ref
+        }
+        model.readerFocus = true
     }
 
     // MARK: Navigation
 
     private func jump(to page: Int) {
         let first = model.quran.firstVerse(onPage: page)
-        settled = false
         sura = first.sura
-        topVerse = first
-        scrollTarget = first.aya == 1 ? "o\(first.sura)" : "v\(first.sura):\(first.aya)"
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { settled = true }
+        anchor = first
+        let target = current ?? first
+        scrollTarget = target.aya == 1 ? "o\(target.sura)" : "v\(target.sura):\(target.aya)"
     }
 
     private func goToSura(_ s: Int) {
-        settled = false
         sura = s
-        topVerse = VerseRef(s, 1)
+        anchor = VerseRef(s, 1)
         model.readerPage = model.quran.page(of: VerseRef(s, 1))
         scrollTarget = "o\(s)"
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { settled = true }
     }
 }
 
-/// One verse on a card: the text, and its number in a badge that turns into a check once read.
+/// A square mustard tile on the sura card.
+private struct HeaderTile: View {
+    let symbol: String
+    let label: String
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 19, weight: .bold))
+                .foregroundStyle(Palette.onAccent)
+                .frame(width: 46, height: 46)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.saffron))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
+        }
+        .buttonStyle(StepButtonStyle(radius: 14, lift: 3))
+        .accessibilityLabel(label)
+    }
+}
+
+/// Thin progress through the sura, inside the teal card (fills from the right).
+private struct SlimProgress: View {
+    let value: Double
+
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color(hex: 0xFFF6E3).opacity(0.18))
+                Capsule().fill(Palette.saffron)
+                    .frame(width: value > 0 ? max(10, g.size.width * min(1, value)) : 0)
+            }
+        }
+        .frame(height: 8)
+        .animation(.spring(response: 0.5, dampingFraction: 0.85), value: value)
+        .accessibilityHidden(true)
+    }
+}
+
+/// One verse on a card. The current verse is bright and raised; the ones after it wait, dimmed.
 struct VerseCard: View {
     let ref: VerseRef
     let text: String
-    let read: Bool
+    let current: Bool
     let night: Bool
     let fontSize: Double
-    var toggle: () -> Void
+    var tap: () -> Void
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         let ink = night ? Color(Palette.pageNightInk) : Color(Palette.pageInk)
-        let fill = read ? (night ? Color(hex: 0x1E3A2B) : Color(hex: 0xE2F3E7))
-                        : (night ? Color(hex: 0x1F2235) : Color(hex: 0xFFFCF5))
-        let stroke = read ? Palette.palm : (night ? Color.white.opacity(0.16) : Color(hex: 0x141414).opacity(0.85))
+        let fill = night ? Color(hex: 0x1F2235) : Color(hex: 0xFFFCF5)
+        let edge = night ? Color.white.opacity(current ? 0.3 : 0.14) : Color(hex: 0x141414).opacity(current ? 1 : 0.6)
         HStack(alignment: .center, spacing: 12) {
             Text(text)
                 .font(Typo.quran(fontSize))
@@ -227,28 +304,28 @@ struct VerseCard: View {
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 4)
-            Button(action: toggle) {
-                ZStack {
-                    Circle().fill(read ? Palette.palm : (night ? Color(hex: 0x2A2E45) : Color(hex: 0xFFE7B3)))
-                    Circle().strokeBorder(read ? Palette.palm : (night ? Color.white.opacity(0.3) : Color(hex: 0x141414)), lineWidth: 1.5)
-                    if read {
-                        Image(systemName: "checkmark").font(.system(size: 14, weight: .heavy)).foregroundStyle(.white)
-                            .transition(.scale.combined(with: .opacity))
-                    } else {
-                        Text(ref.aya.ar).font(Typo.display(ref.aya > 99 ? 11 : 13)).foregroundStyle(ink)
-                    }
-                }
+            Text(ref.aya.ar)
+                .font(Typo.display(ref.aya > 99 ? 11 : 13))
+                .foregroundStyle(Palette.onAccent)
                 .frame(width: 36, height: 36)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(read ? Copy.Reader.unmarkVerse : Copy.Reader.markVerse)
+                .background(Circle().fill(current ? Palette.saffron : (night ? Color(hex: 0x8A8478) : Color(hex: 0xF3E9D6))))
+                .overlay(Circle().strokeBorder(Palette.edge, lineWidth: 1.5))
         }
         .padding(.leading, 16)
         .padding(.trailing, 12)
         .padding(.vertical, 12)
         .background(shape.fill(fill))
-        .overlay(shape.strokeBorder(stroke, lineWidth: 1.5))
-        .sensoryFeedback(.success, trigger: read) { _, new in new }
+        .overlay(shape.strokeBorder(edge, lineWidth: current ? 2 : 1.5))
+        .background {
+            if current { shape.fill(night ? Color.black.opacity(0.6) : Palette.edge).offset(y: 3) }
+        }
+        .padding(.bottom, current ? 3 : 0)
+        .opacity(current ? 1 : 0.38)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: tap)
+        .animation(.easeOut(duration: 0.3), value: current)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(current ? Copy.Reader.swipeHint : "")
     }
 }
 
@@ -276,38 +353,20 @@ struct SuraOpening: View {
     }
 }
 
-/// Where a mushaf page ends: its number in the star, and one tap to count the whole page.
-struct PageEndRow: View {
+/// Where a new mushaf page begins: a hairline with the page number.
+struct PageDivider: View {
     let page: Int
-    let done: Bool
     let night: Bool
-    var markAll: () -> Void
 
     var body: some View {
         let gold = Color(night ? Palette.markerNight : Palette.markerPaper)
-        let ink = night ? Color(Palette.pageNightInk) : Color(Palette.pageInk)
-        VStack(spacing: 8) {
-            HStack(spacing: 10) {
-                Rectangle().fill(gold.opacity(0.4)).frame(height: 1)
-                PageMedallion(page: page, color: gold, ink: ink)
-                Rectangle().fill(gold.opacity(0.4)).frame(height: 1)
-            }
-            if done {
-                Label(Copy.Reader.marked, systemImage: "checkmark.circle.fill")
-                    .font(Typo.smallBold).foregroundStyle(Palette.palm)
-            } else {
-                Button(action: markAll) {
-                    Label(Copy.Reader.markRead, systemImage: "checkmark")
-                        .font(Typo.smallBold)
-                        .foregroundStyle(Palette.onAccent)
-                        .padding(.horizontal, 14).padding(.vertical, 7)
-                        .background(Capsule().fill(Palette.saffron))
-                        .overlay(Capsule().strokeBorder(Palette.edge, lineWidth: 1.5))
-                }
-                .buttonStyle(.borderless)
-            }
+        HStack(spacing: 10) {
+            Rectangle().fill(gold.opacity(0.35)).frame(height: 1)
+            Text(Copy.Reader.page(page)).font(Typo.small).foregroundStyle(gold).fixedSize()
+            Rectangle().fill(gold.opacity(0.35)).frame(height: 1)
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 2)
+        .accessibilityHidden(true)
     }
 }
 
@@ -329,11 +388,56 @@ struct NextSuraRow: View {
                 Image(systemName: "chevron.forward").font(.system(size: 16, weight: .bold)).foregroundStyle(ink)
             }
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(night ? Color(hex: 0x1F2235) : Palette.saffronSoft))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(night ? Color.white.opacity(0.2) : Palette.edge, lineWidth: 2))
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(night ? Color(hex: 0x1F2235) : Palette.saffronSoft))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(night ? Color.white.opacity(0.2) : Palette.edge, lineWidth: 2))
         }
         .buttonStyle(.borderless)
         .padding(.vertical, 10)
+    }
+}
+
+/// The verses of this sura already read; swipe one to put it back.
+struct ReadVersesSheet: View {
+    @Environment(AppModel.self) private var model
+    let sura: Int
+
+    var body: some View {
+        let quran = model.quran
+        let refs = (1...quran.sura(sura).ayas).map { VerseRef(sura, $0) }.filter { model.readVerses.contains($0) }
+        VStack(alignment: .leading, spacing: 0) {
+            Text(Copy.Reader.readTitle).font(Typo.display(24)).foregroundStyle(Palette.ink)
+                .padding(.horizontal, 22).padding(.top, 22)
+            Text(Copy.Reader.readHint).font(Typo.small).foregroundStyle(Palette.ink2)
+                .padding(.horizontal, 22).padding(.top, 2).padding(.bottom, 8)
+            List(refs, id: \.self) { ref in
+                HStack(spacing: 12) {
+                    Text(quran.displayParts(ref).body)
+                        .font(Typo.quran(20))
+                        .foregroundStyle(Palette.ink)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(ref.aya.ar)
+                        .font(Typo.display(12))
+                        .foregroundStyle(Palette.onAccent)
+                        .frame(width: 30, height: 30)
+                        .background(Circle().fill(Palette.palmSoft))
+                        .overlay(Circle().strokeBorder(Palette.edge, lineWidth: 1.5))
+                }
+                .listRowBackground(Color.clear)
+                .swipeActions(edge: .leading, allowsFullSwipe: true) { undo(ref) }
+                .swipeActions(edge: .trailing, allowsFullSwipe: true) { undo(ref) }
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+
+    private func undo(_ ref: VerseRef) -> some View {
+        Button { withAnimation { model.toggleVerse(ref) } } label: {
+            Label(Copy.Reader.unmarkVerse, systemImage: "arrow.uturn.backward")
+        }
+        .tint(Color(hex: 0x8A8478))
     }
 }
 

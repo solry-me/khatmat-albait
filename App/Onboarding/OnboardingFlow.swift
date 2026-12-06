@@ -514,7 +514,7 @@ private struct PhoneStep: View {
                 HStack(alignment: .lastTextBaseline, spacing: 8) {
                     Text(hours.ar).font(Typo.display(72)).foregroundStyle(Palette.ink)
                         .contentTransition(.numericText())
-                    Text("\(hours >= 3 && hours <= 10 ? "ساعات" : "ساعة") \(Copy.Onboarding.phoneUnit)")
+                    Text(verbatim: "\(hours >= 3 && hours <= 10 ? "ساعات" : "ساعة") \(Copy.Onboarding.phoneUnit)")
                         .font(Typo.display(20, bold: false)).foregroundStyle(Palette.ink2)
                 }
                 .frame(maxWidth: .infinity)
@@ -1113,7 +1113,7 @@ private struct PlusStep: View {
                     HStack {
                         Badge(text: Copy.Onboarding.plusPaidHeader)
                         Spacer()
-                        Text("\(model.store.yearly?.displayPrice ?? "٩٩ ر.س") سنويًا · \(Copy.Paywall.trialBadge)")
+                        Text(verbatim: "\(model.store.yearly?.displayPrice ?? "٩٩ ر.س") سنويًا · \(Copy.Paywall.trialBadge)")
                             .font(Typo.captionBold).foregroundStyle(Palette.ink2)
                     }
                     // Only what exists today: the lock is listed once it ships.

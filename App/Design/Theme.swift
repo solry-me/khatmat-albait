@@ -25,7 +25,7 @@ extension Color {
 
 enum Palette {
     // «ختمة البيت» v3: clean cream pages, near-black ink and 2pt outlines with hard shadows,
-    // saturated Najdi-door accents. Dark is a real night theme (also used by the Today screen
+    // muted earthy Najdi-door accents (mustard, brick, slate, sage). Dark is a real night theme (also used by the Today screen
     // after Maghrib, when it follows the time of day).
     static let paper = Color(light: 0xFBF4E6, dark: 0x131524)
     static let card = Color(light: 0xFFFCF5, dark: 0x1F2235)
@@ -38,18 +38,20 @@ enum Palette {
     /// Outlines and the hard edge under raised buttons and sticker cards.
     static let edge = Color(light: 0x141414, dark: 0x05060B)
 
-    static let saffron = Color(light: 0xFFB224, dark: 0xFFB830)
-    static let saffronSoft = Color(light: 0xFFE7B3, dark: 0x4A3A17)
-    static let red = Color(light: 0xE4572E, dark: 0xF0735A)
-    static let redSoft = Color(light: 0xFBD9CD, dark: 0x45231D)
-    static let blue = Color(light: 0x2F6DB5, dark: 0x7FB0E8)
-    static let blueSoft = Color(light: 0xD6E6F7, dark: 0x1D2C45)
-    static let palm = Color(light: 0x2E9E6A, dark: 0x5CC98F)
-    static let palmSoft = Color(light: 0xD5F0E1, dark: 0x1E3A2B)
-    static let lilac = Color(light: 0x9C83E0, dark: 0xB4A0EE)
-    static let sky = Color(light: 0x8CC7EA, dark: 0x8CC7EA)
+    static let saffron = Color(light: 0xEDAA33, dark: 0xF0B446)
+    static let saffronSoft = Color(light: 0xF6E0B0, dark: 0x4A3A17)
+    static let red = Color(light: 0xCC6047, dark: 0xE08470)
+    static let redSoft = Color(light: 0xF3D9CF, dark: 0x45231D)
+    static let blue = Color(light: 0x4F8396, dark: 0x86B3C2)
+    static let blueSoft = Color(light: 0xDCE8EB, dark: 0x1E3036)
+    static let palm = Color(light: 0x5B9A72, dark: 0x7DBB92)
+    static let palmSoft = Color(light: 0xDDEBDD, dark: 0x22352A)
+    static let lilac = Color(light: 0x8E7BB8, dark: 0xA897CC)
+    static let sky = Color(light: 0x9CC3D2, dark: 0x9CC3D2)
     /// Text drawn on saturated fills (always dark, in both themes).
     static let onAccent = Color(hex: 0x141414)
+    /// Deep teal for header cards (the reader's sura card).
+    static let teal = Color(light: 0x2F5E58, dark: 0x2B524D)
 
     // Legacy names used across views.
     static var dawn: Color { saffron }
@@ -70,7 +72,7 @@ enum Palette {
     static let markerNight = UIColor(hex: 0xD9AE62)
 
     /// Member colours in circles (the painted-door palette).
-    static let members: [Color] = ([0xFFB224, 0x2F6DB5, 0xE4572E, 0x2E9E6A, 0x9C83E0, 0xF28C8C, 0x3FA7B5, 0x8A5A3B] as [UInt32])
+    static let members: [Color] = ([0xEDAA33, 0x4F8396, 0xCC6047, 0x5B9A72, 0x8E7BB8, 0xD98C86, 0x5E9FA6, 0x8A5A3B] as [UInt32])
         .map { Color(hex: $0) }
     static func member(_ index: Int) -> Color { members[abs(index) % members.count] }
 }

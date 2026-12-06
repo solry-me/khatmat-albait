@@ -21,8 +21,8 @@ enum AppTab: Hashable, CaseIterable, Identifiable {
     var tint: Color {
         switch self {
         case .today: return Palette.saffron
-        case .mushaf: return Color(hex: 0x8CC79F)      // soft palm
-        case .circle: return Color(hex: 0xEE8B6E)      // door-red, softened
+        case .mushaf: return Color(hex: 0xA9CBB1)      // soft sage
+        case .circle: return Color(hex: 0xE3967F)      // soft brick
         }
     }
 
