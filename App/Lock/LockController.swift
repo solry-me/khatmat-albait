@@ -39,9 +39,9 @@ final class LockController {
         }
     }
 
-    /// How many picks are in the selection (the demo shows a typical set of four).
+    /// How many picks are in the selection (the demo shows a typical free set of three).
     var chosenCount: Int {
-        live ? selection.applicationTokens.count + selection.categoryTokens.count + selection.webDomainTokens.count : 4
+        live ? selection.applicationTokens.count + selection.categoryTokens.count + selection.webDomainTokens.count : 3
     }
 
     func requestAccess() async {

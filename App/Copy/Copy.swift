@@ -121,6 +121,8 @@ enum Copy {
         static let prayersTitle = "صلوات اليوم"
         static let unlockedNote = "تطبيقاتك مفتوحة الآن"
         static let lockedNote = "تطبيقاتك تنتظر قراءتك"
+        static let andDoorOpens = " ويُفتح الباب"
+        static let andAppsOpen = " وتُفتح تطبيقاتك"
     }
 
     enum Season {

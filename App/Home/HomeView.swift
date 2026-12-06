@@ -225,7 +225,9 @@ struct WirdPanel: View {
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(Copy.Home.pagesLeft(model.pagesLeftToday) + " ويُفتح الباب")
+                        // With the lock on, the apps open with the door.
+                        Text(Copy.Home.pagesLeft(model.pagesLeftToday)
+                             + (FeatureFlags.lock && model.settings.lockEnabled ? Copy.Home.andAppsOpen : Copy.Home.andDoorOpens))
                             .font(Typo.captionBold).foregroundStyle(Palette.ink)
                         Text(Copy.Home.endsAt(min(Quran.pageCount, model.state.nextPage + model.pagesLeftToday - 1)))
                             .font(Typo.small).foregroundStyle(Palette.ink2)
@@ -251,13 +253,6 @@ struct WirdPanel: View {
         .overlay(alignment: .topLeading) {
             TapeLabel(text: done ? Copy.Home.accepted : Copy.Home.wirdLabel, angle: -4)
                 .padding(.leading, 18).offset(y: -11)
-        }
-        .overlay(alignment: .topTrailing) {
-            if FeatureFlags.lock && model.settings.lockEnabled {
-                Badge(text: done ? Copy.Home.unlockedNote : Copy.Home.lockedNote,
-                      fill: done ? Palette.palmSoft : Palette.redSoft, textColor: Palette.ink, icon: done ? "lock.open.fill" : "lock.fill")
-                    .padding(.trailing, 14).offset(y: -10)
-            }
         }
     }
 

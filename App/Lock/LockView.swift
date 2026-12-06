@@ -17,11 +17,8 @@ struct LockView: View {
         let lock = model.lock
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(Copy.Lock.title).font(Typo.display(28)).foregroundStyle(Palette.ink)
-                    Text(Copy.Lock.subtitle).font(Typo.body).foregroundStyle(Palette.ink2)
-                }
-                .padding(.top, 8)
+                Text(Copy.Lock.title).font(Typo.display(28)).foregroundStyle(Palette.ink)
+                    .padding(.top, 8)
 
                 if lock.access != .approved { accessCard }
                 statusCard
@@ -141,9 +138,9 @@ struct LockView: View {
                         }
                     } else {
                         // Screenshot demo: stand-ins for a typical choice.
-                        let symbols = ["play.rectangle.fill", "camera.fill", "music.note", "bubble.left.and.bubble.right.fill"]
-                        let colors = [Palette.red, Palette.blue, Palette.lilac, Palette.saffron]
-                        ForEach(0..<4, id: \.self) { i in
+                        let symbols = ["play.rectangle.fill", "camera.fill", "music.note"]
+                        let colors = [Palette.red, Palette.blue, Palette.lilac]
+                        ForEach(0..<3, id: \.self) { i in
                             IconTile(symbol: symbols[i], color: colors[i], size: 56)
                         }
                     }
