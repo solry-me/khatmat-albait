@@ -43,6 +43,11 @@ targets:
           - AmiriQuran.ttf
           - Amiri-Regular.ttf
           - Amiri-Bold.ttf
+          - Alexandria-ExtraBold.ttf
+          - Alexandria-SemiBold.ttf
+          - IBMPlexSansArabic-Regular.ttf
+          - IBMPlexSansArabic-Medium.ttf
+          - IBMPlexSansArabic-Bold.ttf
         NSLocationWhenInUseUsageDescription: نستخدم موقعك التقريبي لحساب أوقات الصلاة في مدينتك فقط، ولا يغادر جهازك.
         CFBundleURLTypes:
           - CFBundleURLName: app.baadwirdak.invite

@@ -30,6 +30,7 @@ struct BaadWirdakApp: App {
     @State private var model: AppModel
 
     init() {
+        Typo.applyUIKitAppearance()
         if let screen = ScreenshotMode.screen {
             Analytics.enabled = false
             _model = State(initialValue: AppModel(storage: .scratch, demo: DemoScenario.make(for: screen)))
@@ -45,6 +46,7 @@ struct BaadWirdakApp: App {
                 // The app is Arabic-only: always right-to-left, Arabic formatting.
                 .environment(\.layoutDirection, .rightToLeft)
                 .environment(\.locale, Locale(identifier: "ar"))
+                .font(Typo.body)
                 .tint(Palette.ink)
         }
     }
@@ -105,10 +107,10 @@ struct RootView: View {
                 .tabItem { Label(Copy.Home.title, systemImage: "sun.horizon") }
                 .tag(AppTab.today)
             ReaderView()
-                .tabItem { Label("المصحف", systemImage: "book") }
+                .tabItem { Label("المصحف", systemImage: "book.closed") }
                 .tag(AppTab.mushaf)
             CircleView(pendingJoinCode: $joinCode)
-                .tabItem { Label(Copy.Circle.title, systemImage: "person.3") }
+                .tabItem { Label(Copy.Circle.title, systemImage: "house") }
                 .tag(AppTab.circle)
             SettingsView()
                 .tabItem { Label(Copy.Settings.title, systemImage: "gearshape") }

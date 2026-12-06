@@ -121,6 +121,7 @@ public actor SupabaseCircles {
     private struct MemberDTO: Decodable {
         let id: String; let name: String; let day: String
         let today_pages: Int; let today_target: Int; let streak: Int
+        let avatar: String?
     }
     private struct JuzDTO: Decodable { let juz: Int; let user_id: String?; let done: Bool }
 
@@ -131,7 +132,7 @@ public actor SupabaseCircles {
             let members = (c.members ?? []).map { m in
                 let current = today == nil || m.day == today
                 return CircleMember(id: m.id, name: m.name, todayPages: current ? m.today_pages : 0,
-                                    todayTarget: m.today_target, streak: m.streak)
+                                    todayTarget: m.today_target, streak: m.streak, avatar: m.avatar)
             }
             var circle = ReadingCircle(id: c.id, name: c.name, code: c.code, members: members,
                                        khatmah: (c.juz ?? []).map { JuzSlot(juz: $0.juz, memberID: $0.user_id, done: $0.done) },

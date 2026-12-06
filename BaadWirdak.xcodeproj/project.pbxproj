@@ -12,6 +12,7 @@
 		0A4BA24D81B7F6BF86AB8115 /* Amiri-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0B741E6DFAB046101C13C80E /* Amiri-Bold.ttf */; };
 		0D7195278B9C92500D461262 /* Copy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6EFD6A5A3D3397CD67D0D04 /* Copy.swift */; };
 		1C9707B141486AC4B5672328 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5BA6203D421AA2438F4AFDA /* HomeView.swift */; };
+		1FF46E353DB2F50F8A5BED12 /* IBMPlexSansArabic-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A5342913CBDEB91D20D384CB /* IBMPlexSansArabic-Medium.ttf */; };
 		21B855C9E5C90DD82B4D44EB /* CompletionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DF4E5D2DB51AEB06DD4DD5B /* CompletionView.swift */; };
 		21DB7258C54E4E20D8D564A2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 45D452D6D33E2EAD29C3B484 /* Assets.xcassets */; };
 		249CEC56DDE0854DCAC3B3B3 /* NotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 987D677C66549503EAABF9C5 /* NotificationScheduler.swift */; };
@@ -27,16 +28,20 @@
 		7D0D402450A4B20BE64F9537 /* ScreenshotMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79FB06D69AED1250331D64A7 /* ScreenshotMode.swift */; };
 		7DFCCB5C9114A7B515EA192C /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06B9E21F591CCB22F39B8F71 /* LocationService.swift */; };
 		8674ED7841EB4B91952671A5 /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FADEE1B697D904C2E7D7E7A /* ReaderView.swift */; };
+		8F9087DA11B2666F770C9C27 /* Alexandria-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 54715CC278714B553A8B84D9 /* Alexandria-SemiBold.ttf */; };
 		90BAC4797DD479163BE3B7E1 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10671CDB395087C86A31578C /* AppModel.swift */; };
 		9FCEDF90A29E9F78CD53A1C6 /* WirdCore in Frameworks */ = {isa = PBXBuildFile; productRef = DE150D57C1D0D9B2977B9B57 /* WirdCore */; };
 		A112A947E32739DA88F8F06B /* SeasonViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5699CD55223F2F21FCD38A03 /* SeasonViews.swift */; };
+		A1DAB1E1B85D4E14D0D6479B /* IBMPlexSansArabic-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7BFADAFCD8D7DEEA122F85BA /* IBMPlexSansArabic-Regular.ttf */; };
 		B3371667CDA8C46DCA9209E7 /* CircleService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8E6FEF135C0B0D940F5B688 /* CircleService.swift */; };
 		C8ED82A25593B83B2924CC68 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 391108013A5D3541C5EF3BF5 /* Theme.swift */; };
 		CAD74A24034361CB61BFD1C0 /* Amiri-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A194571E7D7098C76F6DE509 /* Amiri-Regular.ttf */; };
 		CDF005BF6F8D509B1C348EF5 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04131B41F7CB8ABA38150286 /* SettingsView.swift */; };
 		D1447BCA3E0595D971CA2E3B /* Products.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 85C562FC725D4D4707EA4C7E /* Products.storekit */; };
+		D7207D4B2C36C5AA9811E412 /* IBMPlexSansArabic-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D53762C527B40ADD8F8764E3 /* IBMPlexSansArabic-Bold.ttf */; };
 		DB09394A8A9541FECFC5788B /* CircleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 533F12B3FC64220EEEEE10AA /* CircleView.swift */; };
 		DCE081A4FBA4F26EECA7D6ED /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E23BE67F123F309F1334EDD7 /* PaywallView.swift */; };
+		E3ACC794C644E1B976FD9459 /* Alexandria-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 64E9C920548AA05658D9A063 /* Alexandria-ExtraBold.ttf */; };
 		F56690AA1FD49602D9423CEB /* Storage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 767FF7D5EC24698AC6A99FF4 /* Storage.swift */; };
 /* End PBXBuildFile section */
 
@@ -56,20 +61,25 @@
 		45D452D6D33E2EAD29C3B484 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		524667FF7E89FB96F06F27FA /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		533F12B3FC64220EEEEE10AA /* CircleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircleView.swift; sourceTree = "<group>"; };
+		54715CC278714B553A8B84D9 /* Alexandria-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Alexandria-SemiBold.ttf"; sourceTree = "<group>"; };
 		54C08A64B235B936B490FCB3 /* OnboardingFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingFlow.swift; sourceTree = "<group>"; };
 		5699CD55223F2F21FCD38A03 /* SeasonViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonViews.swift; sourceTree = "<group>"; };
+		64E9C920548AA05658D9A063 /* Alexandria-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Alexandria-ExtraBold.ttf"; sourceTree = "<group>"; };
 		767FF7D5EC24698AC6A99FF4 /* Storage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Storage.swift; sourceTree = "<group>"; };
 		78CC6AD80948FFFB2BC6533C /* BaadWirdakApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BaadWirdakApp.swift; sourceTree = "<group>"; };
 		79FB06D69AED1250331D64A7 /* ScreenshotMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotMode.swift; sourceTree = "<group>"; };
+		7BFADAFCD8D7DEEA122F85BA /* IBMPlexSansArabic-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-Regular.ttf"; sourceTree = "<group>"; };
 		7DF4E5D2DB51AEB06DD4DD5B /* CompletionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionView.swift; sourceTree = "<group>"; };
 		85C562FC725D4D4707EA4C7E /* Products.storekit */ = {isa = PBXFileReference; path = Products.storekit; sourceTree = "<group>"; };
 		987D677C66549503EAABF9C5 /* NotificationScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationScheduler.swift; sourceTree = "<group>"; };
 		A194571E7D7098C76F6DE509 /* Amiri-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Amiri-Regular.ttf"; sourceTree = "<group>"; };
 		A2B03C92B2BDFA0351734B87 /* Arch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Arch.swift; sourceTree = "<group>"; };
+		A5342913CBDEB91D20D384CB /* IBMPlexSansArabic-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-Medium.ttf"; sourceTree = "<group>"; };
 		B6EFD6A5A3D3397CD67D0D04 /* Copy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Copy.swift; sourceTree = "<group>"; };
 		B8B2AFE79A06BCCB4724CD09 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		BAAF024256D6033F18F7BD6F /* StoreService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreService.swift; sourceTree = "<group>"; };
 		CB3388355D5C2601EAA78B4A /* Sky.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sky.swift; sourceTree = "<group>"; };
+		D53762C527B40ADD8F8764E3 /* IBMPlexSansArabic-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-Bold.ttf"; sourceTree = "<group>"; };
 		D8E6FEF135C0B0D940F5B688 /* CircleService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircleService.swift; sourceTree = "<group>"; };
 		E23BE67F123F309F1334EDD7 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
 		F4EBF52CAC118FE85BE37FA4 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
@@ -219,9 +229,14 @@
 		92CA496FB79A65B32B211994 /* Fonts */ = {
 			isa = PBXGroup;
 			children = (
+				64E9C920548AA05658D9A063 /* Alexandria-ExtraBold.ttf */,
+				54715CC278714B553A8B84D9 /* Alexandria-SemiBold.ttf */,
 				0B741E6DFAB046101C13C80E /* Amiri-Bold.ttf */,
 				A194571E7D7098C76F6DE509 /* Amiri-Regular.ttf */,
 				3AD115594D9EC4624B601415 /* AmiriQuran.ttf */,
+				D53762C527B40ADD8F8764E3 /* IBMPlexSansArabic-Bold.ttf */,
+				A5342913CBDEB91D20D384CB /* IBMPlexSansArabic-Medium.ttf */,
+				7BFADAFCD8D7DEEA122F85BA /* IBMPlexSansArabic-Regular.ttf */,
 			);
 			path = Fonts;
 			sourceTree = "<group>";
@@ -319,10 +334,15 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E3ACC794C644E1B976FD9459 /* Alexandria-ExtraBold.ttf in Resources */,
+				8F9087DA11B2666F770C9C27 /* Alexandria-SemiBold.ttf in Resources */,
 				0A4BA24D81B7F6BF86AB8115 /* Amiri-Bold.ttf in Resources */,
 				CAD74A24034361CB61BFD1C0 /* Amiri-Regular.ttf in Resources */,
 				01DEB4731B93A23F141C9785 /* AmiriQuran.ttf in Resources */,
 				21DB7258C54E4E20D8D564A2 /* Assets.xcassets in Resources */,
+				D7207D4B2C36C5AA9811E412 /* IBMPlexSansArabic-Bold.ttf in Resources */,
+				1FF46E353DB2F50F8A5BED12 /* IBMPlexSansArabic-Medium.ttf in Resources */,
+				A1DAB1E1B85D4E14D0D6479B /* IBMPlexSansArabic-Regular.ttf in Resources */,
 				4A63F892E0523B4CD53E42E9 /* InfoPlist.strings in Resources */,
 				D1447BCA3E0595D971CA2E3B /* Products.storekit in Resources */,
 			);

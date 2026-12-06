@@ -8,6 +8,8 @@ struct AppSettings: Codable, Equatable {
 
     var onboardingDone = false
     var displayName = ""
+    /// Illustrated avatar in circles (AvatarKind raw value).
+    var avatar: String?
 
     // Prayer
     var location: PrayerLocation?

@@ -126,7 +126,7 @@ struct MushafPage: View {
                         }
                     }
                     Text(page.ar)
-                        .font(Typo.display(16))
+                        .font(Typo.naskh(17))
                         .foregroundStyle(Color(style.ink).opacity(0.5))
                         .padding(.top, 8)
                 }
@@ -187,7 +187,7 @@ struct SuraHeader: View {
             HStack {
                 StarShape().fill(color).frame(width: 9, height: 9)
                 Spacer()
-                Text(Copy.Reader.sura(name)).font(Typo.display(19)).foregroundStyle(color)
+                Text(Copy.Reader.sura(name)).font(Typo.naskh(20)).foregroundStyle(color)
                 Spacer()
                 StarShape().fill(color).frame(width: 9, height: 9)
             }

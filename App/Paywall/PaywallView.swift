@@ -27,10 +27,14 @@ struct PaywallView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(hex: 0x13142C), Color(hex: 0x1E1D42), Color(hex: 0x3B2F5E), Color(hex: 0x8E5A6E)],
-                           startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
-            StarField().opacity(0.6).frame(height: 300).frame(maxHeight: .infinity, alignment: .top).ignoresSafeArea()
+            Palette.night.ignoresSafeArea()
+            VStack(spacing: 0) {
+                Image(Art.night).resizable().scaledToFill()
+                    .frame(height: 300).frame(maxWidth: .infinity).clipped()
+                    .overlay(LinearGradient(colors: [.clear, Palette.night], startPoint: .center, endPoint: .bottom))
+                Spacer()
+            }
+            .ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 0) {
@@ -38,19 +42,15 @@ struct PaywallView: View {
                         Spacer()
                         Button(Copy.Common.later) { finish() }
                             .font(Typo.bodyBold)
-                            .foregroundStyle(Palette.onNight.opacity(0.7))
+                            .foregroundStyle(Palette.onNight)
+                            .padding(.horizontal, 12).padding(.vertical, 6)
+                            .background(.black.opacity(0.3), in: Capsule())
                     }
                     .padding(.top, 8)
 
-                    ZStack {
-                        ArchShape().fill(Color(hex: 0xFFE2B8, alpha: 0.12))
-                        ArchShape().stroke(Color(hex: 0xF0B47A), lineWidth: 2.5)
-                        Circle().fill(Color(hex: 0xF0B47A)).frame(width: 18, height: 18).offset(y: 14)
-                    }
-                    .frame(width: 74, height: 88)
-                    .padding(.top, 4)
-
-                    Text(Copy.Paywall.title).font(Typo.display(36)).foregroundStyle(Palette.onNight).padding(.top, 14)
+                    Spacer().frame(height: 150)
+                    TapeLabel(text: Copy.Paywall.trialBadge, angle: -4)
+                    Text(Copy.Paywall.title).font(Typo.display(34)).foregroundStyle(Palette.onNight).padding(.top, 10)
                     Text(Copy.Paywall.subtitle)
                         .font(Typo.body).foregroundStyle(Palette.onNight.opacity(0.75))
                         .multilineTextAlignment(.center).lineSpacing(3)
@@ -82,7 +82,7 @@ struct PaywallView: View {
                             Text(plan == .yearly ? Copy.Paywall.ctaTrial : Copy.Paywall.ctaBuy)
                         }
                     }
-                    .buttonStyle(PrimaryButtonStyle(fill: Color(hex: 0xF0B47A), text: Color(hex: 0x26170C)))
+                    .buttonStyle(PrimaryButtonStyle())
                     .disabled(purchasing)
                     .padding(.top, 18)
 
@@ -94,6 +94,7 @@ struct PaywallView: View {
 
                     HStack(spacing: 18) {
                         Button(Copy.Paywall.restore) { Task { await model.store.restore(); if model.store.hasPlus { finish() } } }
+                            .foregroundStyle(Palette.onNight.opacity(0.7))
                         Link(Copy.Paywall.terms, destination: Config.termsURL)
                         Link(Copy.Paywall.privacy, destination: Config.privacyURL)
                     }
@@ -102,7 +103,7 @@ struct PaywallView: View {
 
                     Button(Copy.Paywall.cantAfford) { showCantAfford = true }
                         .font(Typo.captionBold)
-                        .foregroundStyle(Color(hex: 0xF0B47A))
+                        .foregroundStyle(Palette.saffron)
                         .padding(.top, 14)
                 }
                 .padding(.horizontal, Metrics.gutter)
@@ -119,9 +120,10 @@ struct PaywallView: View {
         HStack(spacing: 12) {
             Image(systemName: "checkmark")
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Color(hex: 0xF0B47A))
-                .frame(width: 26, height: 26)
-                .background(Color(hex: 0xF0B47A, alpha: 0.16), in: Circle())
+                .foregroundStyle(Palette.edge)
+                .frame(width: 24, height: 24)
+                .background(Palette.saffron, in: Circle())
+                .overlay(Circle().stroke(Palette.edge, lineWidth: 1.2))
             Text(text).font(Typo.body).foregroundStyle(Palette.onNight)
         }
     }
@@ -135,9 +137,10 @@ struct PaywallView: View {
                         Text(title).font(.system(size: 16, weight: .bold))
                         if let badge {
                             Text(badge).font(.system(size: 11, weight: .heavy))
-                                .foregroundStyle(Color(hex: 0x2A1B10))
+                                .foregroundStyle(Palette.edge)
                                 .padding(.horizontal, 8).padding(.vertical, 2)
-                                .background(Color(hex: 0xF0B47A), in: Capsule())
+                                .background(Palette.saffron, in: Capsule())
+                                .overlay(Capsule().stroke(Palette.edge, lineWidth: 1))
                         }
                     }
                     Text(detail).font(Typo.caption).opacity(0.7)
@@ -148,12 +151,13 @@ struct PaywallView: View {
                     Text(priceNote).font(Typo.small).opacity(0.7)
                 }
             }
-            .foregroundStyle(Palette.onNight)
+            .foregroundStyle(selected ? Palette.edge : Palette.onNight)
             .padding(.horizontal, 16).padding(.vertical, 14)
-            .background(selected ? Color(hex: 0xF0B47A, alpha: 0.12) : .white.opacity(0.05),
+            .background(selected ? Color(hex: 0xFBF3E4) : .white.opacity(0.05),
                         in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(selected ? Color(hex: 0xF0B47A) : .white.opacity(0.18), lineWidth: 1.5))
+                .strokeBorder(selected ? Palette.saffron : .white.opacity(0.3),
+                              style: StrokeStyle(lineWidth: selected ? 3 : 1.5, dash: selected ? [] : [6, 5])))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])

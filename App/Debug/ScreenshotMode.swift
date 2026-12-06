@@ -73,9 +73,9 @@ struct DemoScenario {
         settings.location = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: "الرياض")
 
         let me = "me"
-        let names = [(me, "حمزة", 12, 20, 11), ("m2", "أم خالد", 20, 20, 12), ("m3", "أبو فهد", 20, 20, 9),
-                     ("m4", "نورة", 7, 20, 4), ("m5", "عبدالله", 20, 20, 12)]
-        let members = names.map { CircleMember(id: $0.0, name: $0.1, todayPages: $0.2, todayTarget: $0.3, streak: $0.4) }
+        let names = [(me, "حمزة", 12, 20, 11, "son"), ("m2", "أم خالد", 20, 20, 12, "mama"), ("m3", "أبو خالد", 20, 20, 9, "baba"),
+                     ("m4", "نورة", 7, 20, 4, "daughter"), ("m5", "جدّي", 20, 20, 12, "jadd")]
+        let members = names.map { CircleMember(id: $0.0, name: $0.1, todayPages: $0.2, todayTarget: $0.3, streak: $0.4, avatar: $0.5) }
         var khatmah = KhatmahSplit.assign(memberIDs: members.map(\.id))
         for i in khatmah.indices {
             let j = khatmah[i].juz

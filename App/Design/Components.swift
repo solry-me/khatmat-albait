@@ -1,45 +1,81 @@
 import SwiftUI
 import WirdCore
 
-struct CardBackground: ViewModifier {
+// MARK: Cards
+
+/// A tactile card with a thin ink outline and a hard bottom edge, like a sticker on paper.
+struct StickerCard: ViewModifier {
     var padding: CGFloat = 16
+    var fill: Color = Palette.card
+    var radius: CGFloat = Metrics.cardRadius
+    var lift: CGFloat = 3
+
     func body(content: Content) -> some View {
         content
             .padding(padding)
-            .background(Palette.card, in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).stroke(Palette.line, lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.5))
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.edge.opacity(0.85)).offset(y: lift))
+            .padding(.bottom, lift)
+    }
+}
+
+/// A card for things still to do: dashed outline, no fill.
+struct DashedCard: ViewModifier {
+    var padding: CGFloat = 16
+    var radius: CGFloat = Metrics.cardRadius
+    var color: Color = Palette.ink3
+
+    func body(content: Content) -> some View {
+        content
+            .padding(padding)
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.card.opacity(0.4)))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .strokeBorder(color, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
     }
 }
 
 extension View {
-    func card(padding: CGFloat = 16) -> some View { modifier(CardBackground(padding: padding)) }
-}
-
-struct SectionHeader: View {
-    let title: String
-    var trailing: String?
-    var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title).font(Typo.title).foregroundStyle(Palette.ink)
-            Spacer()
-            if let trailing { Text(trailing).font(Typo.caption).foregroundStyle(Palette.ink2) }
-        }
+    func card(padding: CGFloat = 16) -> some View { modifier(StickerCard(padding: padding)) }
+    func sticker(padding: CGFloat = 16, fill: Color = Palette.card, radius: CGFloat = Metrics.cardRadius, lift: CGFloat = 3) -> some View {
+        modifier(StickerCard(padding: padding, fill: fill, radius: radius, lift: lift))
+    }
+    func dashed(padding: CGFloat = 16, radius: CGFloat = Metrics.cardRadius, color: Color = Palette.ink3) -> some View {
+        modifier(DashedCard(padding: padding, radius: radius, color: color))
     }
 }
 
+// MARK: Buttons
+
+/// Raised "step" button: a coloured face with an ink outline sitting on a hard edge.
+/// Pressing pushes the face down onto the edge.
 struct PrimaryButtonStyle: ButtonStyle {
-    var fill: Color = Palette.ink
-    var text: Color = Palette.paper
+    var fill: Color = Palette.saffron
+    var text: Color = Palette.edge
+    var height: CGFloat = 56
+    var radius: CGFloat = 18
+
     func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
         configuration.label
-            .font(.system(size: 17, weight: .bold))
+            .font(Typo.ui(17, .bold))
             .foregroundStyle(text)
             .frame(maxWidth: .infinity)
-            .frame(height: 54)
-            .background(fill, in: Capsule())
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .opacity(configuration.isPressed ? 0.9 : 1)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+            .frame(height: height)
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Palette.edge, lineWidth: 2))
+            .offset(y: pressed ? 4 : 0)
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.edge).offset(y: 4))
+            .padding(.bottom, 4)
+            .animation(.spring(response: 0.18, dampingFraction: 0.7), value: pressed)
+            .sensoryFeedback(.impact(weight: .light), trigger: pressed) { _, new in new }
+    }
+}
+
+/// Secondary raised button: paper face.
+struct SecondaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        PrimaryButtonStyle(fill: Palette.card, text: Palette.ink).makeBody(configuration: configuration)
     }
 }
 
@@ -53,20 +89,113 @@ struct QuietButtonStyle: ButtonStyle {
     }
 }
 
-/// Initial-letter avatar for circle members.
+/// Small raised square button (prayer steps, juz windows, chips).
+struct StepButtonStyle: ButtonStyle {
+    var radius: CGFloat = 16
+    var lift: CGFloat = 3
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        configuration.label
+            .offset(y: pressed ? lift : 0)
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.edge.opacity(0.85)).offset(y: lift))
+            .padding(.bottom, lift)
+            .animation(.spring(response: 0.16, dampingFraction: 0.7), value: pressed)
+    }
+}
+
+// MARK: Small pieces
+
+struct SectionHeader: View {
+    let title: String
+    var trailing: String?
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).font(Typo.display(17)).foregroundStyle(Palette.ink)
+            Spacer()
+            if let trailing { Text(trailing).font(Typo.caption).foregroundStyle(Palette.ink2) }
+        }
+    }
+}
+
+/// A strip of masking tape with a label, slightly rotated, stuck on a card corner.
+struct TapeLabel: View {
+    let text: String
+    var color: Color = Palette.saffron
+    var angle: Double = -4
+
+    var body: some View {
+        Text(text)
+            .font(Typo.smallBold)
+            .foregroundStyle(Palette.edge)
+            .padding(.horizontal, 12).padding(.vertical, 5)
+            .background(color.opacity(0.85))
+            .rotationEffect(.degrees(angle))
+    }
+}
+
+/// Pill badge with an ink outline.
+struct Badge: View {
+    let text: String
+    var fill: Color = Palette.saffron
+    var textColor: Color = Palette.edge
+    var icon: String?
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let icon { Image(systemName: icon).font(.system(size: 10, weight: .bold)) }
+            Text(text).font(Typo.smallBold)
+        }
+        .foregroundStyle(textColor)
+        .padding(.horizontal, 9).padding(.vertical, 4)
+        .background(fill, in: Capsule())
+        .overlay(Capsule().stroke(Palette.edge, lineWidth: 1.2))
+    }
+}
+
+/// Sadu weaving band: alternating triangles in red, ink and cream.
+struct SaduBand: View {
+    var height: CGFloat = 10
+    var body: some View {
+        Canvas { ctx, size in
+            let w = height
+            var x: CGFloat = 0
+            var i = 0
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0xF6EBD6)))
+            while x < size.width {
+                var up = Path()
+                up.move(to: CGPoint(x: x, y: size.height))
+                up.addLine(to: CGPoint(x: x + w / 2, y: 0))
+                up.addLine(to: CGPoint(x: x + w, y: size.height))
+                up.closeSubpath()
+                ctx.fill(up, with: .color(i % 3 == 2 ? Color(hex: 0x2B211A) : Color(hex: 0xA8392B)))
+                x += w
+                i += 1
+            }
+        }
+        .frame(height: height)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Illustrated family avatar (falls back to an initial on a colour disc).
 struct Avatar: View {
     let name: String
     let colorIndex: Int
-    var size: CGFloat = 32
-    var ring: Color? = nil
+    var kind: AvatarKind? = nil
+    var size: CGFloat = 34
+    var ring: Color? = Palette.card
 
     var body: some View {
-        Text(String(name.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "أم ", with: "").replacingOccurrences(of: "أبو ", with: "").prefix(1)))
-            .font(.system(size: size * 0.42, weight: .bold))
-            .foregroundStyle(.white)
+        let k = kind ?? AvatarKind.forIndex(colorIndex)
+        Image(k.asset)
+            .resizable()
+            .scaledToFill()
             .frame(width: size, height: size)
-            .background(Palette.member(colorIndex), in: Circle())
-            .overlay { if let ring { Circle().stroke(ring, lineWidth: 2) } }
+            .clipShape(Circle())
+            .overlay(Circle().stroke(Palette.edge.opacity(0.85), lineWidth: 1.2))
+            .padding(ring == nil ? 0 : 2)
+            .background { if let ring { Circle().fill(ring) } }
+            .accessibilityLabel(name)
     }
 }
 
@@ -75,14 +204,14 @@ struct BeadBar: View {
     let total: Int
     let filled: Int
     var current: Int? = nil
-    var fill: Color = Palette.dawn
+    var fill: Color = Palette.saffron
 
     var body: some View {
         HStack(spacing: 3) {
             ForEach(1...max(1, total), id: \.self) { i in
                 Capsule()
-                    .fill(i == current ? Palette.ink : (i <= filled ? fill : Palette.line))
-                    .frame(height: 4)
+                    .fill(i == current ? Palette.red : (i <= filled ? fill : Palette.line))
+                    .frame(height: i == current ? 7 : 5)
             }
         }
     }
@@ -92,21 +221,23 @@ struct StreakChip: View {
     let days: Int
     var body: some View {
         HStack(spacing: 6) {
-            StarShape().fill(Palette.dawn).frame(width: 13, height: 13)
+            StarShape().fill(Palette.saffron).overlay(StarShape().stroke(Palette.edge, lineWidth: 1.2))
+                .frame(width: 15, height: 15)
             Text(days == 0 ? "ابدأ اليوم" : Copy.Common.days(days))
                 .font(Typo.captionBold)
                 .foregroundStyle(Palette.ink)
         }
-        .padding(.horizontal, 12).padding(.vertical, 7)
+        .padding(.horizontal, 11).padding(.vertical, 6)
         .background(Palette.card, in: Capsule())
-        .overlay(Capsule().stroke(Palette.line, lineWidth: 1))
+        .overlay(Capsule().stroke(Palette.edge.opacity(0.85), lineWidth: 1.2))
+        .background(Capsule().fill(Palette.edge.opacity(0.85)).offset(y: 2))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Copy.Home.streak(days))
     }
 }
 
 extension Date {
-    /// "5:12" in the given time zone, Western digits (as on Gulf phones' clocks).
+    /// "5:12" in the given time zone.
     func clock(_ tz: TimeZone) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -144,6 +275,13 @@ enum ArabicDate {
         let h = minutes / 60, m = minutes % 60
         if h == 0 { return "\(m.ar) د" }
         return "\(h.ar):\(String(format: "%02d", m).arabicDigits) س"
+    }
+
+    /// Greeting by time of day.
+    static func greeting(_ date: Date, tz: TimeZone) -> String {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = tz
+        let h = cal.component(.hour, from: date)
+        return h < 12 ? "صباح الخير" : "مساء الخير"
     }
 }
 

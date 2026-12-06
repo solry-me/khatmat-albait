@@ -20,6 +20,7 @@ create table if not exists circle_members (
   circle_id uuid not null references circles(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
   name text not null check (char_length(name) between 1 and 40),
+  avatar text check (avatar in ('baba','mama','son','daughter','jadd','jaddah')),
   day text not null default '',            -- the member's wird day, e.g. 2027-02-19
   today_pages int not null default 0 check (today_pages between 0 and 604),
   today_target int not null default 0 check (today_target between 0 and 604),
@@ -138,7 +139,7 @@ language sql stable security definer set search_path = public as $$
   select coalesce(json_agg(json_build_object(
     'id', c.id, 'name', c.name, 'dedication', c.dedication, 'code', c.code,
     'max_members', c.max_members, 'khatmahs_completed', c.khatmahs_completed,
-    'members', (select json_agg(json_build_object('id', m.user_id, 'name', m.name, 'day', m.day,
+    'members', (select json_agg(json_build_object('id', m.user_id, 'name', m.name, 'avatar', m.avatar, 'day', m.day,
                   'today_pages', m.today_pages, 'today_target', m.today_target, 'streak', m.streak)
                   order by m.joined_at) from circle_members m where m.circle_id = c.id),
     'juz', (select json_agg(json_build_object('juz', j.juz, 'user_id', j.user_id, 'done', j.done) order by j.juz)

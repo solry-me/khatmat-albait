@@ -1,0 +1,267 @@
+<!doctype html>
+<html dir="rtl" lang="ar"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Alex;src:url(fonts/Alexandria.ttf);font-weight:100 900}
+@font-face{font-family:Plex;src:url(fonts/IBMPlexSansArabic-Regular.ttf);font-weight:400}
+@font-face{font-family:Plex;src:url(fonts/IBMPlexSansArabic-Medium.ttf);font-weight:500}
+@font-face{font-family:Plex;src:url(fonts/IBMPlexSansArabic-Bold.ttf);font-weight:700}
+@font-face{font-family:AQ;src:url(AmiriQuran.ttf)}
+:root{--sand:#F3E9D7;--card:#FBF6EC;--ink:#2B211A;--ink2:#7A6A5C;--ink3:#B3A391;--line:#E6D8C1;
+--red:#A8392B;--blue:#26557A;--saffron:#E2A23B;--palm:#5F7A4E;--night:#1C2340;--plaster:#E8D5B2;--clay:#C99A6B;--wood:#6E4428}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#cfc6b8;display:flex;gap:26px;padding:26px;font-family:Plex,sans-serif;align-items:flex-start;flex-wrap:nowrap}
+.phone{width:390px;height:844px;border-radius:44px;overflow:hidden;position:relative;background:var(--sand);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.2);flex:none}
+.status{height:50px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 30px 6px;font-weight:700;font-size:15px;direction:ltr;font-family:-apple-system,sans-serif}
+.pad{padding:0 18px}
+h1,h2,.alex{font-family:Alex}
+.top{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.hello{font-size:12.5px;color:var(--ink2)}
+.date{font-family:Alex;font-weight:700;font-size:21px;margin-top:1px}
+.chip{display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:5px 11px 5px 9px;font-weight:700;font-size:13px}
+.sadu{height:10px;background:
+ linear-gradient(135deg,var(--red) 25%,transparent 25%) 0 0/10px 10px,
+ linear-gradient(225deg,var(--red) 25%,transparent 25%) 0 0/10px 10px,
+ linear-gradient(315deg,var(--ink) 25%,transparent 25%) 5px 5px/10px 10px,
+ linear-gradient(45deg,var(--ink) 25%,transparent 25%) 5px 5px/10px 10px, var(--card)}
+.rm{margin-top:12px;display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.rm .beads{flex:1;display:flex;gap:3px}
+.rm .beads i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.rm .beads i.on{background:var(--saffron)} .rm .beads i.t{background:var(--red)}
+.hero{margin-top:12px;border-radius:28px;background:var(--card);border:1.5px solid var(--line);overflow:hidden;position:relative}
+.hero .scene{height:282px;position:relative;background:linear-gradient(180deg,#F6C78B 0%,#F3D9AE 55%,#EAD2AA 100%)}
+.hero .info{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 6px}
+.hero .big{font-family:Alex;font-weight:800;font-size:40px;line-height:1}
+.hero .big small{font-size:22px;color:var(--ink3);font-weight:700}
+.hero .lbl{font-size:13px;color:var(--ink2);margin-top:4px}
+.hero .lock{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--red);background:#F7E3DA;border-radius:14px;padding:5px 10px}
+.cta{margin:10px 18px 16px;height:54px;border-radius:18px;background:var(--ink);color:#FBF6EC;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:16.5px}
+.cta span{opacity:.6;font-weight:500;font-size:13.5px}
+.sec{margin-top:16px;display:flex;justify-content:space-between;align-items:baseline}
+.sec h3{font-family:Alex;font-weight:700;font-size:16px}
+.sec span{font-size:12px;color:var(--ink2)}
+.prayers{margin-top:8px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.pr{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:6px 4px 8px;text-align:center;position:relative}
+.pr svg{display:block;margin:0 auto}
+.pr b{display:block;font-size:12.5px;margin-top:3px}
+.pr em{display:block;font-style:normal;font-size:11px;color:var(--ink2)}
+.pr .pg{position:absolute;top:-7px;left:-5px;min-width:22px;height:22px;border-radius:11px;background:var(--saffron);color:var(--ink);font-family:Alex;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid var(--sand)}
+.pr.done .pg{background:var(--palm);color:#fff}
+.pr.next{border-color:var(--saffron);background:#FFF6E6}
+.circle{margin-top:8px;background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:12px 14px;display:flex;align-items:center;gap:12px}
+.avs{display:flex}.avs svg{margin-left:-10px;border:2.5px solid var(--card);border-radius:50%}
+.circle b{font-size:14px;display:block}.circle span{font-size:12px;color:var(--ink2)}
+.tabbar{position:absolute;bottom:14px;left:18px;right:18px;height:62px;border-radius:31px;background:rgba(251,246,236,.92);border:1.5px solid var(--line);display:flex;justify-content:space-around;align-items:center;font-size:10.5px;color:var(--ink3);box-shadow:0 8px 24px rgba(60,40,20,.12)}
+.tabbar div{text-align:center;font-weight:700}.tabbar .on{color:var(--ink);background:#EFE2CB;border-radius:22px;padding:6px 14px}
+.tabbar i{display:block;width:20px;height:20px;margin:0 auto 2px;border-radius:6px;border:2px solid currentColor}
+/* circle screen */
+.ch{margin-top:6px}
+.ch .k{font-size:12.5px;color:var(--ink2)}
+.ch h1{font-weight:800;font-size:28px;margin-top:2px}
+.ch .ded{font-family:Alex;font-weight:500;font-size:14px;color:var(--red);margin-top:2px}
+.house{margin-top:12px;border-radius:26px;overflow:hidden;border:1.5px solid var(--line)}
+.mem{display:flex;gap:10px;margin-top:12px;overflow:hidden}
+.m{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:8px 10px;display:flex;align-items:center;gap:8px;flex:none}
+.m b{font-size:12.5px;display:block}.m span{font-size:11px;color:var(--ink2)}
+.m .done{color:var(--palm);font-weight:700}
+.inv{margin-top:12px;height:52px;border-radius:18px;background:#1F7A4F;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+/* welcome */
+.wel{background:linear-gradient(180deg,#F5C27E 0%,#F3DDB5 60%,var(--sand) 100%)}
+.wel h1{font-weight:800;font-size:38px;line-height:1.2;text-align:center;margin-top:18px}
+.wel p{text-align:center;color:var(--ink2);font-size:15px;line-height:1.7;margin:12px 34px 0}
+.wel .btn{position:absolute;bottom:62px;left:22px;right:22px;height:56px;border-radius:18px;background:var(--ink);color:#FBF6EC;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px}
+.wel .free{position:absolute;bottom:30px;left:0;right:0;text-align:center;font-size:11.5px;color:var(--ink2)}
+/* shield */
+.shield{background:var(--night);color:#FBF6EC}
+.shield h1{font-weight:800;font-size:30px;text-align:center;margin-top:22px}
+.shield p{text-align:center;opacity:.75;font-size:14.5px;margin:8px 30px 0;line-height:1.6}
+.shield .b1{position:absolute;bottom:110px;left:24px;right:24px;height:54px;border-radius:18px;background:var(--saffron);color:var(--ink);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}
+.shield .b2{position:absolute;bottom:62px;left:0;right:0;text-align:center;color:var(--saffron);font-weight:700;font-size:14px}
+</style></head><body>
+
+<!-- ============ shared SVG defs ============ -->
+<svg width="0" height="0" style="position:absolute">
+ <defs>
+  <pattern id="plaster" width="40" height="40" patternUnits="userSpaceOnUse">
+   <rect width="40" height="40" fill="#E9D3AC"/>
+   <circle cx="7" cy="9" r="1.1" fill="#D9BF92"/><circle cx="29" cy="17" r="0.9" fill="#D7BB8C"/><circle cx="18" cy="33" r="1.2" fill="#DCC398"/><circle cx="36" cy="36" r="0.8" fill="#D5B987"/>
+   <path d="M2 24 q6 -2 11 1" stroke="#DDC59C" stroke-width="1" fill="none"/>
+  </pattern>
+  <pattern id="shemagh" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#fff"/><rect width="3" height="3" fill="#C0392B"/><rect x="3" y="3" width="3" height="3" fill="#C0392B"/></pattern>
+  <linearGradient id="light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1D2"/><stop offset="1" stop-color="#F6B25E"/></linearGradient>
+  <radialGradient id="glow" cx="50%" cy="70%" r="60%"><stop offset="0" stop-color="#FFE3A6" stop-opacity=".9"/><stop offset="1" stop-color="#FFE3A6" stop-opacity="0"/></radialGradient>
+  <!-- painted door leaf -->
+  <g id="leaf">
+   <rect x="0" y="0" width="52" height="132" fill="#EFD9A6" stroke="#4A2E1B" stroke-width="2"/>
+   <rect x="5" y="5" width="42" height="122" fill="none" stroke="#4A2E1B" stroke-width="1"/>
+   <path d="M5 5 L26 22 L47 5 Z" fill="#A8392B"/>
+   <path d="M5 26 L15.5 38 L26 26 L36.5 38 L47 26 V40 H5 Z" fill="#26557A"/>
+   <rect x="5" y="44" width="42" height="7" fill="#E2A23B"/>
+   <path d="M5 55 L26 72 L47 55 V61 L26 78 L5 61 Z" fill="#A8392B"/>
+   <path d="M5 84 L15.5 96 L26 84 L36.5 96 L47 84 V98 H5 Z" fill="#5F7A4E"/>
+   <rect x="5" y="102" width="42" height="7" fill="#E2A23B"/>
+   <path d="M5 127 L26 110 L47 127 Z" fill="#26557A"/>
+  </g>
+  <!-- avatars -->
+  <g id="av-baba"><circle cx="24" cy="24" r="24" fill="#C9A27E"/><path d="M10 48 Q12 30 24 30 Q36 30 38 48Z" fill="#fff"/><circle cx="24" cy="22" r="8.5" fill="#B9825A"/><path d="M12 26 Q12 8 24 8 Q36 8 36 26 L38 40 Q30 30 24 31 Q18 30 10 40Z" fill="url(#shemagh)"/><ellipse cx="24" cy="21.5" rx="7.2" ry="8.2" fill="#B9825A"/><rect x="13.5" y="11" width="21" height="3.6" rx="1.8" fill="#1d1d1d"/></g>
+  <g id="av-mama"><circle cx="24" cy="24" r="24" fill="#8FA7B8"/><path d="M8 48 Q8 28 24 28 Q40 28 40 48Z" fill="#2F3A4A"/><path d="M13 24 Q13 9 24 9 Q35 9 35 24 Q35 34 24 35 Q13 34 13 24Z" fill="#2F3A4A"/><ellipse cx="24" cy="23" rx="7" ry="8.3" fill="#D6A57C"/></g>
+  <g id="av-boy"><circle cx="24" cy="24" r="24" fill="#E2A23B"/><path d="M11 48 Q12 32 24 32 Q36 32 37 48Z" fill="#fff"/><circle cx="24" cy="23" r="8" fill="#C68B60"/><path d="M15.5 19 Q16 12 24 12 Q32 12 32.5 19Z" fill="#fff" stroke="#E6E0D4"/></g>
+  <g id="av-girl"><circle cx="24" cy="24" r="24" fill="#D98C7B"/><path d="M9 48 Q9 29 24 29 Q39 29 39 48Z" fill="#F3D3C8"/><path d="M14 25 Q14 10 24 10 Q34 10 34 25 Q34 34 24 35 Q14 34 14 25Z" fill="#F3D3C8"/><ellipse cx="24" cy="24" rx="6.6" ry="7.8" fill="#C98E66"/></g>
+  <g id="av-jadd"><circle cx="24" cy="24" r="24" fill="#7F8F6A"/><path d="M10 48 Q12 30 24 30 Q36 30 38 48Z" fill="#F4F1EA"/><path d="M12 26 Q12 8 24 8 Q36 8 36 26 L38 40 Q30 30 24 31 Q18 30 10 40Z" fill="#fff"/><ellipse cx="24" cy="21.5" rx="7.2" ry="8.2" fill="#A97650"/><path d="M17.5 24 Q24 34 30.5 24 Q30 30 24 31.5 Q18 30 17.5 24Z" fill="#EDEAE3"/><rect x="13.5" y="11" width="21" height="3.6" rx="1.8" fill="#1d1d1d"/></g>
+ </defs>
+</svg>
+
+<!-- ============ HOME ============ -->
+<div class="phone">
+ <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+ <div class="pad">
+  <div class="top">
+   <div><div class="hello">مساء الخير، حمزة</div><div class="date">الجمعة ١٢ رمضان</div></div>
+   <div class="chip"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2l2.4 4.4L19 4.5l-1.6 4.9L22 12l-4.6 2.6L19 19.5l-4.6-1.9L12 22l-2.4-4.4L5 19.5l1.6-4.9L2 12l4.6-2.6L5 4.5l4.6 1.9z" fill="#E2A23B" stroke="#2B211A" stroke-width="1.4"/></svg>١١ يومًا</div>
+  </div>
+  <div class="rm"><span>رمضان · اليوم ١٢ من ٢٩</span><div class="beads"><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i class=t></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+
+  <div class="hero">
+   <div class="scene">
+    <svg width="352" height="282" viewBox="0 0 352 282" style="position:absolute;inset:0">
+     <!-- sun low (asr) -->
+     <circle cx="300" cy="62" r="22" fill="#FFE7B0" opacity=".9"/>
+     <circle cx="300" cy="62" r="40" fill="#FFE7B0" opacity=".25"/>
+     <!-- distant palms -->
+     <g fill="#C8A577" opacity=".7"><path d="M34 196 q2 -40 6 -60" stroke="#B9946A" stroke-width="4" fill="none"/><path d="M40 136 q-22 -4 -30 8 q16 -6 30 -5 q-18 6 -22 20 q12 -14 22 -15 q2 14 -6 24 q14 -10 12 -26 q12 6 16 18 q0 -16 -14 -22 q18 -2 26 6 q-8 -14 -28 -10 q8 -10 26 -12 q-18 -6 -28 6z"/></g>
+     <!-- wall -->
+     <path d="M0 98 L14 86 L28 98 L42 86 L56 98 L70 86 L84 98 L98 86 L112 98 L126 86 L140 98 L154 86 L168 98 L182 86 L196 98 L210 86 L224 98 L238 86 L252 98 L266 86 L280 98 L294 86 L308 98 L322 86 L336 98 L352 86 V282 H0Z" fill="url(#plaster)"/>
+     <path d="M0 98 L14 86 L28 98 L42 86 L56 98 L70 86 L84 98 L98 86 L112 98 L126 86 L140 98 L154 86 L168 98 L182 86 L196 98 L210 86 L224 98 L238 86 L252 98 L266 86 L280 98 L294 86 L308 98 L322 86 L336 98 L352 86" fill="none" stroke="#B48D5E" stroke-width="2"/>
+     <rect x="0" y="108" width="352" height="6" fill="#DCC193"/>
+     <!-- triangle vents -->
+     <g fill="#7A5A3A"><path d="M60 130 l8 -12 l8 12z"/><path d="M80 130 l8 -12 l8 12z"/><path d="M256 130 l8 -12 l8 12z"/><path d="M276 130 l8 -12 l8 12z"/></g>
+     <!-- beams -->
+     <g fill="#6E4428"><rect x="120" y="140" width="10" height="6" rx="2"/><rect x="171" y="140" width="10" height="6" rx="2"/><rect x="222" y="140" width="10" height="6" rx="2"/></g>
+     <!-- doorway: opening with light (progress 60%) -->
+     <rect x="118" y="150" width="116" height="132" fill="#4A2E1B"/>
+     <rect x="122" y="154" width="108" height="128" fill="url(#light)"/>
+     <ellipse cx="176" cy="250" rx="80" ry="40" fill="url(#glow)"/>
+     <!-- inside: lantern & cushion silhouettes -->
+     <g opacity=".35" fill="#B4692E"><rect x="150" y="248" width="52" height="16" rx="6"/><path d="M176 186 l6 8 h-12z"/><rect x="170" y="194" width="12" height="16" rx="3"/></g>
+     <!-- leaves opened ~60%: drawn in perspective -->
+     <g transform="translate(122 154)"><g transform="matrix(0.42 -0.10 0 1 0 0)"><use href="#leaf"/></g></g>
+     <g transform="translate(230 154)"><g transform="matrix(-0.42 -0.10 0 1 0 0)"><use href="#leaf"/></g></g>
+     <!-- door frame -->
+     <rect x="114" y="146" width="124" height="8" fill="#6E4428"/>
+     <path d="M114 146 h124 l-10 -10 h-104z" fill="#8A5A36"/>
+     <!-- ground light spill -->
+     <path d="M122 282 L96 282 L130 270 Z" fill="#F6C27A" opacity=".5"/>
+    </svg>
+   </div>
+   <div class="info">
+    <div><div class="big">١٢ <small>/ ٢٠</small></div><div class="lbl">وِرد اليوم · الباب يُفتح بعد ٨ صفحات</div></div>
+    <div class="lock">🔒 ٤ تطبيقات تنتظر</div>
+   </div>
+   <div class="cta">متابعة القراءة <span>· صفحة ٢٣٣</span></div>
+  </div>
+
+  <div class="sec"><h3>بعد كل صلاة</h3><span>المغرب بعد ٤٥ د</span></div>
+  <div class="prayers">
+   <div class="pr done"><div class="pg">✓</div><svg width="40" height="34" viewBox="0 0 40 34"><rect width="40" height="34" rx="10" fill="#3B3F6B"/><circle cx="20" cy="34" r="9" fill="#F4A261"/><path d="M0 34 h40" stroke="#F4A261"/></svg><b>الفجر</b><em>٥:٠٦</em></div>
+   <div class="pr done"><div class="pg">✓</div><svg width="40" height="34" viewBox="0 0 40 34"><rect width="40" height="34" rx="10" fill="#9CC3DE"/><circle cx="20" cy="9" r="6" fill="#FFE08A"/></svg><b>الظهر</b><em>١٢:٠٧</em></div>
+   <div class="pr done"><div class="pg">✓</div><svg width="40" height="34" viewBox="0 0 40 34"><rect width="40" height="34" rx="10" fill="#E9C48F"/><circle cx="29" cy="16" r="6" fill="#FFF1C8"/></svg><b>العصر</b><em>٣:٢٤</em></div>
+   <div class="pr next"><div class="pg">٤</div><svg width="40" height="34" viewBox="0 0 40 34"><rect width="40" height="34" rx="10" fill="#E98B5A"/><path d="M8 34 a12 12 0 0 1 24 0z" fill="#FFD27A"/></svg><b>المغرب</b><em>٥:٥٠</em></div>
+   <div class="pr"><div class="pg">٤</div><svg width="40" height="34" viewBox="0 0 40 34"><rect width="40" height="34" rx="10" fill="#1C2340"/><path d="M24 8 a8 8 0 1 0 6 14 a6.5 6.5 0 1 1 -6 -14z" fill="#FFE7B0"/><circle cx="10" cy="10" r="1" fill="#fff"/><circle cx="14" cy="24" r=".8" fill="#fff"/></svg><b>العشاء</b><em>٧:٢٠</em></div>
+  </div>
+
+  <div class="sec"><h3>بيت العائلة</h3><span>١٤ من ٣٠ جزءًا</span></div>
+  <div class="circle">
+   <div class="avs">
+    <svg width="34" height="34" viewBox="0 0 48 48"><use href="#av-baba"/></svg>
+    <svg width="34" height="34" viewBox="0 0 48 48"><use href="#av-mama"/></svg>
+    <svg width="34" height="34" viewBox="0 0 48 48"><use href="#av-boy"/></svg>
+    <svg width="34" height="34" viewBox="0 0 48 48"><use href="#av-girl"/></svg>
+   </div>
+   <div><b>٣ من ٥ أنهوا وِردهم اليوم</b><span>ماما وبابا وعبدالله · باقي نورة</span></div>
+  </div>
+ </div>
+ <div class="tabbar"><div class="on"><i></i>اليوم</div><div><i></i>المصحف</div><div><i></i>العائلة</div><div><i></i>المزيد</div></div>
+</div>
+
+<!-- ============ FAMILY HOUSE ============ -->
+<div class="phone">
+ <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+ <div class="pad">
+  <div class="ch"><div class="k">بيت العائلة · الرمز K7Q2MX</div><h1>عائلة أبو خالد</h1><div class="ded">ختمة لروح جدّي، رحمه الله</div></div>
+  <div class="house">
+   <svg width="352" height="372" viewBox="0 0 352 372" id="houseSvg">
+    <rect width="352" height="372" fill="#1C2340"/>
+    <g fill="#fff"><circle cx="30" cy="30" r="1.2"/><circle cx="90" cy="18" r="1"/><circle cx="160" cy="34" r="1.4"/><circle cx="250" cy="16" r="1"/><circle cx="318" cy="40" r="1.2"/><circle cx="210" cy="50" r=".9"/></g>
+    <path d="M300 26 a14 14 0 1 0 10 24 a11 11 0 1 1 -10 -24z" fill="#FFE7B0"/>
+    <path d="M18 92 L30 80 L42 92 L54 80 L66 92 L78 80 L90 92 L102 80 L114 92 L126 80 L138 92 L150 80 L162 92 L174 80 L186 92 L198 80 L210 92 L222 80 L234 92 L246 80 L258 92 L270 80 L282 92 L294 80 L306 92 L318 80 L334 92 V372 H18Z" fill="url(#plaster)"/>
+    <rect x="18" y="100" width="316" height="5" fill="#D6BB8D"/>
+    <g id="wins"></g>
+    <rect x="18" y="352" width="316" height="20" fill="#CDAE80"/>
+   </svg>
+  </div>
+  <div class="mem">
+   <div class="m"><svg width="30" height="30" viewBox="0 0 48 48"><use href="#av-baba"/></svg><div><b>بابا</b><span class="done">✓ تم</span></div></div>
+   <div class="m"><svg width="30" height="30" viewBox="0 0 48 48"><use href="#av-mama"/></svg><div><b>ماما</b><span class="done">✓ تم</span></div></div>
+   <div class="m"><svg width="30" height="30" viewBox="0 0 48 48"><use href="#av-boy"/></svg><div><b>حمزة</b><span>١٢ / ٢٠</span></div></div>
+   <div class="m"><svg width="30" height="30" viewBox="0 0 48 48"><use href="#av-girl"/></svg><div><b>نورة</b><span>٧ / ٢٠</span></div></div>
+  </div>
+  <div class="inv">دعوة الأهل عبر واتساب</div>
+ </div>
+</div>
+
+<!-- ============ WELCOME ============ -->
+<div class="phone wel">
+ <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+ <svg width="390" height="330" viewBox="0 0 390 330" style="display:block;margin-top:10px">
+  <circle cx="195" cy="120" r="70" fill="#FFE7B0" opacity=".45"/>
+  <path d="M60 120 L75 106 L90 120 L105 106 L120 120 L135 106 L150 120 L165 106 L180 120 L195 106 L210 120 L225 106 L240 120 L255 106 L270 120 L285 106 L300 120 L315 106 L330 120 V330 H60Z" fill="url(#plaster)"/>
+  <path d="M60 120 L75 106 L90 120 L105 106 L120 120 L135 106 L150 120 L165 106 L180 120 L195 106 L210 120 L225 106 L240 120 L255 106 L270 120 L285 106 L300 120 L315 106 L330 120" fill="none" stroke="#B48D5E" stroke-width="2"/>
+  <g fill="#6E4428"><rect x="132" y="160" width="10" height="6" rx="2"/><rect x="190" y="160" width="10" height="6" rx="2"/><rect x="248" y="160" width="10" height="6" rx="2"/></g>
+  <rect x="133" y="168" width="124" height="162" fill="#4A2E1B"/>
+  <g transform="translate(137 172)"><use href="#leaf" transform="scale(1.12 1.19)"/></g>
+  <g transform="translate(195 172)"><use href="#leaf" transform="scale(1.12 1.19)"/></g>
+  <circle cx="190" cy="252" r="3.5" fill="#2B211A"/><circle cx="200" cy="252" r="3.5" fill="#2B211A"/>
+  <path d="M129 168 h132 l-10 -10 h-112z" fill="#8A5A36"/>
+ </svg>
+ <h1>القرآن أولًا،<br>وجوالك بعد وِردك</h1>
+ <p>تطبيقاتك المشتّتة تنتظر خلف الباب حتى تُنهي وِردك اليومي.</p>
+ <div class="btn">لنبدأ</div>
+ <div class="free">المصحف والتذكير والحلقة مجانية · بلس اختياري ٩٩ ر.س سنويًا</div>
+</div>
+
+<!-- ============ LOCK SHIELD ============ -->
+<div class="phone shield">
+ <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+ <svg width="390" height="300" viewBox="0 0 390 300" style="display:block;margin-top:40px">
+  <circle cx="195" cy="150" r="120" fill="#26305A"/>
+  <path d="M95 150 L110 136 L125 150 L140 136 L155 150 L170 136 L185 150 L200 136 L215 150 L230 136 L245 150 L260 136 L275 150 L290 136 L295 150 V300 H95Z" fill="url(#plaster)" opacity=".95"/>
+  <rect x="140" y="178" width="110" height="122" fill="#4A2E1B"/>
+  <g transform="translate(144 182)"><use href="#leaf" transform="scale(0.98 0.9)"/></g>
+  <g transform="translate(195 182)"><use href="#leaf" transform="scale(0.98 0.9)"/></g>
+  <rect x="186" y="232" width="18" height="20" rx="4" fill="#E2A23B" stroke="#2B211A" stroke-width="2"/>
+  <path d="M189 232 v-6 a6 6 0 0 1 12 0 v6" fill="none" stroke="#2B211A" stroke-width="2.5"/>
+ </svg>
+ <h1>باقي ٤ صفحات من وِردك</h1>
+ <p>هذا اختيارك، وجوالك يفتح بعد وِردك.</p>
+ <div class="b1">فتح المصحف</div>
+ <div class="b2">طوارئ (٢ متبقية)</div>
+</div>
+
+<script>
+const D='٠١٢٣٤٥٦٧٨٩',ar=n=>String(n).split('').map(c=>D[+c]).join('');
+const owners=['#8A5A36','#26557A','#E2A23B','#D98C7B','#5F7A4E'];
+const done=[1,2,3,7,8,9,10,13,14,19,20,25,26,27];
+let g='';
+for(let j=1;j<=30;j++){
+ const idx=j-1,row=Math.floor(idx/6),col=idx%6;
+ const x=334-38-col*50, y=118+row*46; // RTL: juz 1 top-right
+ const owner=Math.floor(idx/6), lit=done.includes(j);
+ g+=`<g transform="translate(${x} ${y})">`
+ +`<path d="M0 34 V10 L14 0 L28 10 V34Z" fill="${lit?'#FFD27A':'#5A3E28'}" stroke="#4A2E1B" stroke-width="2"/>`
+ +(lit?`<path d="M0 34 V10 L14 0 L28 10 V34Z" fill="#FFB547" opacity=".35"/><circle cx="14" cy="22" r="18" fill="#FFD27A" opacity=".18"/>`:'')
+ +`<text x="14" y="27" text-anchor="middle" font-family="Alex" font-weight="800" font-size="12" fill="${lit?'#4A2E1B':'#C9A27E'}">${ar(j)}</text>`
+ +`<rect x="2" y="36" width="24" height="3.5" rx="1.75" fill="${owners[owner]}"/>`
+ +`</g>`;
+}
+document.getElementById('wins').innerHTML=g;
+</script>
+</body></html>

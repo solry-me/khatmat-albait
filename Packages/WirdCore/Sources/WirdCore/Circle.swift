@@ -6,9 +6,12 @@ public struct CircleMember: Codable, Hashable, Sendable, Identifiable {
     public var todayPages: Int
     public var todayTarget: Int
     public var streak: Int
+    /// Illustrated avatar the member picked: baba, mama, son, daughter, jadd, jaddah.
+    public var avatar: String?
 
-    public init(id: String, name: String, todayPages: Int, todayTarget: Int, streak: Int) {
+    public init(id: String, name: String, todayPages: Int, todayTarget: Int, streak: Int, avatar: String? = nil) {
         self.id = id; self.name = name; self.todayPages = todayPages; self.todayTarget = todayTarget; self.streak = streak
+        self.avatar = avatar
     }
 
     public var isDoneToday: Bool { todayTarget > 0 && todayPages >= todayTarget }

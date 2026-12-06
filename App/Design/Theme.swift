@@ -1,10 +1,11 @@
 import SwiftUI
 import UIKit
 
-// Design language «فجر» (dawn): warm paper, deep night ink, and the amber light of dawn.
-// Calm and adult on purpose: no cartoon mascots, no flames, no green-and-gold clichés.
-// The signature is the arch (a doorway that fills with light as you read, i.e. "your phone
-// opens after your wird") under a sky that follows the real time of day.
+// Design language «نجد»: the warmth of an old Najdi home. Mud-plaster sand, painted-door colours
+// (Sadu red, Najdi blue, saffron, palm), illustrated family and places, and tactile UI: raised
+// "step" buttons, sticker cards with a hard edge, dashed cards for what's still to do.
+// Illustrations are generated (FLUX.1 schnell) from design/illustrations/raw via
+// scripts/build_illustrations.py.
 
 extension UIColor {
     convenience init(hex: UInt32, alpha: CGFloat = 1) {
@@ -23,52 +24,128 @@ extension Color {
 }
 
 enum Palette {
-    static let paper = Color(light: 0xF3EDE2, dark: 0x0E0F20)
-    static let card = Color(light: 0xFBF8F1, dark: 0x17182E)
-    static let raised = Color(light: 0xFFFFFF, dark: 0x1F2040)
-    static let ink = Color(light: 0x1E1B2E, dark: 0xF2ECDF)
-    static let ink2 = Color(light: 0x6E6879, dark: 0xA7A2B6)
-    static let ink3 = Color(light: 0xA39DA9, dark: 0x6D6982)
-    static let line = Color(light: 0xE4DBCB, dark: 0x2A2B48)
-    static let dawn = Color(light: 0xCF7F40, dark: 0xF0A868)
-    static let dawnSoft = Color(light: 0xF6E3CF, dark: 0x3A2C2A)
-    static let gold = Color(light: 0xA8772C, dark: 0xD9AE62)
-    static let sage = Color(light: 0x5F8A6B, dark: 0x7FB08C)
-    static let night = Color(hex: 0x191B38)
-    static let onNight = Color(hex: 0xFFF8EE)
-    static let whatsapp = Color(hex: 0x1F8F5F)
+    static let paper = Color(light: 0xF3E9D7, dark: 0x14172A)
+    static let card = Color(light: 0xFBF6EC, dark: 0x1E2238)
+    static let raised = Color(light: 0xFFFDF8, dark: 0x262B45)
+    static let plaster = Color(light: 0xE8D5B2, dark: 0x2A2C44)
+    static let ink = Color(light: 0x2B211A, dark: 0xF3EADB)
+    static let ink2 = Color(light: 0x7A6A5C, dark: 0xB3A79A)
+    static let ink3 = Color(light: 0xB3A391, dark: 0x6F6A80)
+    static let line = Color(light: 0xE3D3B8, dark: 0x2E3350)
+    /// Hard edge under raised buttons and sticker cards.
+    static let edge = Color(light: 0x2B211A, dark: 0x05060E)
+
+    static let saffron = Color(light: 0xE2A23B, dark: 0xF0B44E)
+    static let saffronSoft = Color(light: 0xF8E6C2, dark: 0x3B3220)
+    static let red = Color(light: 0xA8392B, dark: 0xD8695A)
+    static let redSoft = Color(light: 0xF5DDD5, dark: 0x3C2427)
+    static let blue = Color(light: 0x26557A, dark: 0x79A6CC)
+    static let palm = Color(light: 0x5F7A4E, dark: 0x93B47E)
+    static let palmSoft = Color(light: 0xE3EAD7, dark: 0x24301F)
+
+    // Legacy names used across views.
+    static var dawn: Color { saffron }
+    static var dawnSoft: Color { saffronSoft }
+    static var sage: Color { palm }
+    static var gold: Color { Color(light: 0xA8772C, dark: 0xD9AE62) }
+
+    static let night = Color(hex: 0x1C2340)
+    static let onNight = Color(hex: 0xFBF3E4)
+    static let whatsapp = Color(hex: 0x1F7A4F)
 
     /// Mushaf page colours (independent of the app theme so the reader can be paper or night).
-    static let pagePaper = UIColor(hex: 0xFBF6EA)
-    static let pageInk = UIColor(hex: 0x1C1A17)
-    static let pageNight = UIColor(hex: 0x121326)
-    static let pageNightInk = UIColor(hex: 0xEDE6D6)
+    static let pagePaper = UIColor(hex: 0xFCF7EC)
+    static let pageInk = UIColor(hex: 0x1F1A15)
+    static let pageNight = UIColor(hex: 0x14172A)
+    static let pageNightInk = UIColor(hex: 0xEFE7D6)
     static let markerPaper = UIColor(hex: 0xA8772C)
     static let markerNight = UIColor(hex: 0xD9AE62)
 
-    /// Member colours in circles (warm, distinguishable, never pure green/gold).
-    static let members: [Color] = ([0xC2724B, 0x5F8A6B, 0x4B5D99, 0xA0598A, 0xB08A3E, 0x3F8C99, 0x8A6BB8, 0xC25A5A] as [UInt32])
+    /// Member colours in circles (the painted-door palette).
+    static let members: [Color] = ([0xC9853F, 0x26557A, 0xA8392B, 0x5F7A4E, 0x8A6BB8, 0xD98C7B, 0x3F8C99, 0x6E4428] as [UInt32])
         .map { Color(hex: $0) }
     static func member(_ index: Int) -> Color { members[abs(index) % members.count] }
 }
 
 enum Typo {
-    /// Amiri: headings and large numerals. Gives the app its book-like, calligraphic voice.
+    /// Alexandria: bold, contemporary Arabic display face for headlines and numbers.
     static func display(_ size: CGFloat, bold: Bool = true) -> Font {
-        .custom(bold ? "Amiri-Bold" : "Amiri-Regular", size: size, relativeTo: .title)
+        .custom(bold ? "Alexandria-ExtraBold" : "Alexandria-SemiBold", size: size, relativeTo: .title)
     }
     static func quran(_ size: CGFloat) -> Font { .custom("AmiriQuran-Regular", size: size, relativeTo: .body) }
-    // UI text uses SF Arabic (system), which is crisp at small sizes and supports Dynamic Type.
-    static let title = Font.system(size: 17, weight: .bold)
-    static let body = Font.system(size: 15)
-    static let bodyBold = Font.system(size: 15, weight: .semibold)
-    static let caption = Font.system(size: 12.5)
-    static let captionBold = Font.system(size: 12.5, weight: .semibold)
-    static let small = Font.system(size: 11)
+    /// Amiri for du'a lines (classical naskh).
+    static func naskh(_ size: CGFloat) -> Font { .custom("Amiri-Bold", size: size, relativeTo: .title) }
+    // IBM Plex Sans Arabic for UI text.
+    static func ui(_ size: CGFloat, _ weight: Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
+        .custom(weight.fontName, size: size, relativeTo: style)
+    }
+    enum Weight {
+        case regular, medium, bold
+        var fontName: String {
+            switch self {
+            case .regular: return "IBMPlexSansArabic-Regular"
+            case .medium: return "IBMPlexSansArabic-Medium"
+            case .bold: return "IBMPlexSansArabic-Bold"
+            }
+        }
+    }
+    static let title = ui(17, .bold, relativeTo: .headline)
+    static let body = ui(15)
+    static let bodyBold = ui(15, .bold)
+    static let caption = ui(12.5, relativeTo: .caption)
+    static let captionBold = ui(12.5, .bold, relativeTo: .caption)
+    static let small = ui(11, .medium, relativeTo: .caption2)
+    static let smallBold = ui(11, .bold, relativeTo: .caption2)
+
+    /// Navigation bars and tab bars use the same faces.
+    static func applyUIKitAppearance() {
+        let title = UIFont(name: "Alexandria-ExtraBold", size: 17) ?? .boldSystemFont(ofSize: 17)
+        let large = UIFont(name: "Alexandria-ExtraBold", size: 32) ?? .boldSystemFont(ofSize: 32)
+        let nav = UINavigationBar.appearance()
+        nav.titleTextAttributes = [.font: title]
+        nav.largeTitleTextAttributes = [.font: large]
+        let tab = UIFont(name: "IBMPlexSansArabic-Bold", size: 10.5) ?? .boldSystemFont(ofSize: 10.5)
+        UITabBarItem.appearance().setTitleTextAttributes([.font: tab], for: .normal)
+        UITabBarItem.appearance().setTitleTextAttributes([.font: tab], for: .selected)
+    }
 }
 
 enum Metrics {
-    static let gutter: CGFloat = 20
-    static let cardRadius: CGFloat = 24
-    static let heroRadius: CGFloat = 30
+    static let gutter: CGFloat = 18
+    static let cardRadius: CGFloat = 22
+    static let heroRadius: CGFloat = 28
+}
+
+/// Generated illustrations in the asset catalog.
+enum Art {
+    static let doorClosed = "door-closed"
+    static let doorOpen = "door-open"
+    static let houseRoof = "house-roof"
+    static let window = "window"
+    static let family = "scene-family"
+    static let rehal = "scene-rehal"
+    static let lastTen = "scene-lastten"
+    static let reminder = "scene-reminder"
+    static let eid = "scene-eid"
+    static let town = "scene-town"
+    static let night = "scene-night"
+
+    static func sky(_ slot: String) -> String { "sky-\(slot)" }
+}
+
+enum AvatarKind: String, CaseIterable, Identifiable {
+    case baba, mama, son, daughter, jadd, jaddah
+    var id: String { rawValue }
+    var asset: String { "avatar-\(rawValue)" }
+    var label: String {
+        switch self {
+        case .baba: return "أب"
+        case .mama: return "أم"
+        case .son: return "ابن"
+        case .daughter: return "ابنة"
+        case .jadd: return "جد"
+        case .jaddah: return "جدة"
+        }
+    }
+    static func forIndex(_ i: Int) -> AvatarKind { [.son, .mama, .baba, .daughter, .jadd, .jaddah][abs(i) % 6] }
 }
