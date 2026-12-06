@@ -99,7 +99,6 @@ struct PageReader: View {
                     }
                     Text(Copy.Reader.todayCounter(model.pagesReadToday, model.targetToday))
                         .font(Typo.smallBold).foregroundStyle(ink.opacity(0.8))
-                        .contentTransition(.numericText())
                 }
             }
             .animation(.spring(response: 0.4), value: model.pagesReadToday)

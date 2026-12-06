@@ -113,7 +113,6 @@ struct VerseReader: View {
                     Text(Copy.Reader.sura(info.name)).font(Typo.display(22)).foregroundStyle(ink)
                     Text("\(Copy.Reader.juz(model.quran.juz(ofPage: page))) · \(Copy.Reader.page(page))")
                         .font(Typo.caption).foregroundStyle(ink.opacity(0.6))
-                        .contentTransition(.numericText())
                 }
                 Spacer(minLength: 0)
                 // (Not textformat.size: in Arabic it draws «عع», which reads like "٤٤".)
@@ -125,7 +124,6 @@ struct VerseReader: View {
                     .scaleEffect(y: 0.85)
                 Text(done ? Copy.Reader.suraDone : Copy.Reader.suraProgress(read, info.ayas))
                     .font(Typo.smallBold).foregroundStyle(ink.opacity(0.85))
-                    .contentTransition(.numericText())
                     .fixedSize()
             }
             // Today's pages, and the hint until the first swipe.
@@ -135,7 +133,6 @@ struct VerseReader: View {
                     .foregroundStyle(model.isWirdDone ? Palette.palm : Palette.saffron)
                 Text("\(Copy.Home.wirdLabel): \(Copy.Reader.todayCounter(model.pagesReadToday, model.targetToday))")
                     .font(Typo.smallBold).foregroundStyle(ink.opacity(0.7))
-                    .contentTransition(.numericText())
                 Spacer(minLength: 8)
                 if model.readVerses.isEmpty {
                     Label(Copy.Reader.swipeHint, systemImage: "hand.draw.fill")
