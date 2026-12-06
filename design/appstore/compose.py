@@ -8,35 +8,30 @@ Headlines are in Copy-style neutral Arabic; Hamza proofreads them like the app t
 import os, shutil, subprocess, sys
 
 FRAMES = [
-    # (screenshot, headline, subline, sky)
-    ("home", "وِردك اليومي\nبعد كل صلاة", "٢٠ صفحة يوميًا = ختمة في رمضان", "afternoon"),
-    ("circle", "اختموا القرآن\nمعًا كعائلة", "الأجزاء الثلاثون موزّعة بينكم", "dusk"),
-    ("reader", "مصحف المدينة\nصفحة بصفحة", "الرسم العثماني، بلا إعلانات", "day"),
-    ("lastten", "العشر الأواخر", "لعلّها ليلة القدر", "night"),
-    ("completion", "تمّ وِرد اليوم", "عادة تبقى بعد رمضان", "dawn"),
+    # (screenshot, headline, subline)
+    ("home", "وِردك اليومي\nبعد كل صلاة", "٢٠ صفحة يوميًا = ختمة في رمضان"),
+    ("circle", "بيت العائلة يضيء\nجزءًا جزءًا", "الأجزاء الثلاثون موزّعة بينكم"),
+    ("completion", "تمّ وِرد اليوم\nوانفتح الباب", "عادة تبقى بعد رمضان"),
+    ("lastten", "العشر الأواخر", "لعلّها ليلة القدر"),
+    ("reader", "مصحف المدينة\nصفحة بصفحة", "الرسم العثماني، بلا إعلانات"),
+    ("onboarding-goal", "هدفك لرمضان\nبخطة واضحة", "ختمة، ختمتان، أو وِرد ثابت"),
 ]
 
-SKIES = {
-    "night": "#3A2F63,#22214A,#14152F,#0D0E22",
-    "dawn": "#F0A36A,#B66C86,#4B3E78,#1E1D42",
-    "day": "#F2D3A5,#9DB3CF,#5C7FAE,#34558A",
-    "afternoon": "#E89A5B,#B9677A,#4B3E78,#1E1D42",
-    "dusk": "#D9794F,#8A4A6E,#3A2C5E,#17173A",
-}
-
 TEMPLATE = """<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>
-@font-face{{font-family:Amiri;src:url(Amiri-Bold.ttf)}}
-@font-face{{font-family:AmiriR;src:url(Amiri-Regular.ttf)}}
+@font-face{{font-family:Alex;src:url(Alexandria-ExtraBold.ttf)}}
+@font-face{{font-family:Plex;src:url(IBMPlexSansArabic-Medium.ttf)}}
 html,body{{margin:0;width:1290px;height:2796px;overflow:hidden}}
-body{{background:radial-gradient(130% 70% at 50% 108%,{c0} 0%,{c1} 32%,{c2} 64%,{c3} 100%);
-  display:flex;flex-direction:column;align-items:center;font-family:Amiri}}
-h1{{color:#FFF8EE;font-size:132px;line-height:1.18;margin:170px 60px 0;text-align:center;white-space:pre-line}}
-p{{color:#FFE2B8;font-family:AmiriR;font-size:62px;margin:26px 0 0}}
-.dev{{margin-top:90px;width:1000px;height:2174px;border-radius:120px;overflow:hidden;
-  box-shadow:0 0 0 18px #0E0F20,0 60px 140px rgba(0,0,0,.45)}}
+body{{background:#F3E9D7;display:flex;flex-direction:column;align-items:center;font-family:Alex;position:relative}}
+.sadu{{position:absolute;top:0;left:0;right:0;height:34px;background:
+ linear-gradient(135deg,#A8392B 25%,transparent 25%) 0 0/34px 34px,
+ linear-gradient(225deg,#A8392B 25%,transparent 25%) 0 0/34px 34px,#F6EBD6}}
+h1{{color:#2B211A;font-size:124px;line-height:1.2;margin:200px 70px 0;text-align:center;white-space:pre-line}}
+p{{font-family:Plex;color:#7A6A5C;font-size:56px;margin:28px 0 0}}
+.tape{{display:inline-block;background:rgba(226,162,59,.88);color:#2B211A;font-family:Plex;font-size:44px;padding:10px 34px;transform:rotate(-3deg);margin-top:120px}}
+.dev{{margin-top:80px;width:1010px;height:2196px;border-radius:118px;overflow:hidden;border:6px solid #2B211A;
+  box-shadow:0 18px 0 #2B211A, 0 60px 120px rgba(60,40,20,.25);background:#2B211A}}
 .dev img{{width:100%;height:100%;object-fit:cover;object-position:top}}
-</style></head><body><h1>{h}</h1><p>{s}</p><div class="dev"><img src="{img}"></div></body></html>"""
-
+</style></head><body><div class="sadu"></div><h1>{h}</h1><p>{s}</p><div class="dev"><img src="{img}"></div></body></html>"""
 
 def main(shots, out):
     work = "/tmp/appstore-compose"
@@ -44,16 +39,15 @@ def main(shots, out):
     os.makedirs(work)
     os.makedirs(out, exist_ok=True)
     fonts = os.path.join(os.path.dirname(__file__), "..", "..", "App", "Resources", "Fonts")
-    for f in ("Amiri-Bold.ttf", "Amiri-Regular.ttf"):
+    for f in ("Alexandria-ExtraBold.ttf", "IBMPlexSansArabic-Medium.ttf"):
         shutil.copy(os.path.join(fonts, f), work)
-    for i, (shot, head, sub, sky) in enumerate(FRAMES, 1):
+    for i, (shot, head, sub) in enumerate(FRAMES, 1):
         src = os.path.join(shots, shot + ".png")
         if not os.path.exists(src):
             print("skip", shot)
             continue
         shutil.copy(src, os.path.join(work, shot + ".png"))
-        c = SKIES[sky].split(",")
-        html = TEMPLATE.format(c0=c[0], c1=c[1], c2=c[2], c3=c[3], h=head, s=sub, img=shot + ".png")
+        html = TEMPLATE.format(h=head, s=sub, img=shot + ".png")
         name = f"{i:02d}-{shot}"
         with open(os.path.join(work, name + ".html"), "w", encoding="utf-8") as fh:
             fh.write(html)
