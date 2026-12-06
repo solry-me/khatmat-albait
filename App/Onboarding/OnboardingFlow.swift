@@ -804,7 +804,7 @@ private struct TryItStep: View {
         StepScaffold(title: Copy.Onboarding.tryTitle, subtitle: done ? Copy.Onboarding.tryDone : Copy.Onboarding.trySubtitle,
                      primary: done ? Copy.Common.next : Copy.Onboarding.tryWait, primaryDisabled: !done, onPrimary: next) {
             VStack(spacing: 12) {
-                // Frame the painting on the door itself (parapet to threshold: 36%–86% of its height).
+                // Frame the painting on the door itself (lintel to threshold: 43%–83% of its height).
                 GeometryReader { g in
                     let h = g.size.width * 1.5
                     ZStack {
@@ -812,9 +812,9 @@ private struct TryItStep: View {
                         Image(Art.heroOpen).resizable().opacity(done ? 1 : 0)
                     }
                     .frame(width: g.size.width, height: h)
-                    .offset(y: -h * 0.36)
+                    .offset(y: -h * 0.43)
                 }
-                .aspectRatio(1 / (1.5 * 0.5), contentMode: .fit)
+                .aspectRatio(1 / (1.5 * 0.4), contentMode: .fit)
                 .clipped()
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
                                      startPoint: .top, endPoint: .bottom))

@@ -427,15 +427,15 @@ extension Copy.Onboarding {
     static let costSubtitle = "حسبناه من جوابك."
     static let costWeek = "كل أسبوع"
     static let costYear = "كاملًا في السنة"
-    static func costKhatm(_ days: Int) -> String {
-        let span: String
+    /// "in N days" with the genitive dual: في يوم واحد / في يومين / في ٥ أيام.
+    static func inDays(_ days: Int) -> String {
         switch days {
-        case 1: span = "يوم واحد"
-        case 2: span = "يومين"
-        default: span = Copy.Common.days(days)
+        case 1: return "يوم واحد"
+        case 2: return "يومين"
+        default: return Copy.Common.days(days)
         }
-        return "بوقت جوالك هذا تختم القرآن كاملًا في \(span)"
     }
+    static func costKhatm(_ days: Int) -> String { "بوقت جوالك هذا تختم القرآن كاملًا في \(inDays(days))" }
     static func costRamadan(_ minutes: Int, _ percent: Int) -> String {
         "وختمة رمضان تحتاج نحو \(Copy.Common.minutes(minutes)) يوميًا، أي \(percent.ar)٪ فقط من وقت جوالك."
     }
@@ -443,7 +443,7 @@ extension Copy.Onboarding {
     static let costHope = "لم يفُت شيء. وهذا ما سنفعله معًا."
     static let costShare = "مشاركة"
     static func costShareText(_ h: Int, _ days: Int) -> String {
-        "جوالي \(Copy.Common.hours(h)) يوميًا. " + costKhatm(days) + ". أجرّب «بعد وِردك» هذا رمضان."
+        "جوالي \(Copy.Common.hours(h)) يوميًا، وبنفس الوقت أختم القرآن في \(inDays(days)). أجرّب «بعد وِردك» هذا رمضان."
     }
     static let showMeHow = "أرِني كيف"
 
