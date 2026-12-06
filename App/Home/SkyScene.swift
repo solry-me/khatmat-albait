@@ -48,8 +48,13 @@ extension AppModel {
     /// The phase the Today screen shows: the real sky, or day/night from the system appearance
     /// when the person turned that off.
     func skyPhase(system: ColorScheme) -> SkyPhase {
-        if settings.skyFollowsTime, let times = prayerTimes { return SkyPhase.at(now, times: times) }
-        return system == .dark ? .night : .day
+        timedSkyPhase ?? (system == .dark ? .night : .day)
+    }
+
+    /// The phase from the real sky, or nil when Today follows the system appearance instead.
+    var timedSkyPhase: SkyPhase? {
+        guard settings.skyFollowsTime, let times = prayerTimes else { return nil }
+        return SkyPhase.at(now, times: times)
     }
 }
 

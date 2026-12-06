@@ -49,6 +49,13 @@ struct DemoScenario {
         default:
             break
         }
+        // Other screens can be shot at another hour too: "circle-night", "juz-dawn", …
+        if !screen.hasPrefix("home") {
+            if screen.hasSuffix("-night") { hour = 21; minute = 30 }
+            if screen.hasSuffix("-dawn") { hour = 5; minute = 40 }
+            if screen.hasSuffix("-day") { hour = 10; minute = 0 }
+            if screen.hasSuffix("-sunset") { hour = 18; minute = 5 }
+        }
         let now = cal.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: hour, minute: minute))!
 
         let end = start.adding(days: 28)                           // Ramadan 1448 has 29 days (Umm al-Qura)

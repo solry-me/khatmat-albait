@@ -202,6 +202,17 @@ enum Copy {
         static let helpButton = "أساعد"
         static let khatmahAlmost = "الختمة تكتمل بكم."
         static let privacy = "يرى أهل البيت الأجزاء وإنجاز قراءة اليوم فقط. صلاتك وأيام الإيقاف تبقى لك."
+
+        // v3 house screen (new: proofread).
+        static let familyTitle = "أهل البيت"
+        /// nil name = me.
+        static func memberJuz(_ name: String?, _ done: Int, _ total: Int) -> String {
+            guard let name else { return "أجزاؤك: \(done.ar) من \(total.ar) مقروءة" }
+            return "أجزاء \(name): \(done.ar) من \(total.ar) مقروءة"
+        }
+        static let tapMemberHint = "بلمسة على صورة أي فرد تظهر نوافذه في البيت"
+        static let codeCopied = "نُسخ الرمز"
+        static let copyHint = "نسخ الرمز"
     }
 
     enum Record {

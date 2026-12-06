@@ -26,6 +26,7 @@
 		6B6BDABE4F461FAFD1AB1D18 /* QuranPageContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45356DFEB96CF4E3FD0DB071 /* QuranPageContent.swift */; };
 		7D0D402450A4B20BE64F9537 /* ScreenshotMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79FB06D69AED1250331D64A7 /* ScreenshotMode.swift */; };
 		7DFCCB5C9114A7B515EA192C /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06B9E21F591CCB22F39B8F71 /* LocationService.swift */; };
+		7E2EFDAC2B83318784B955C1 /* House.swift in Sources */ = {isa = PBXBuildFile; fileRef = A072862265A33F3A59664E68 /* House.swift */; };
 		7E6FD14AFA81896D033010A4 /* TabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 225B0EE5429A90C8B5C8E35B /* TabBar.swift */; };
 		8674ED7841EB4B91952671A5 /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FADEE1B697D904C2E7D7E7A /* ReaderView.swift */; };
 		8F9087DA11B2666F770C9C27 /* Alexandria-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 54715CC278714B553A8B84D9 /* Alexandria-SemiBold.ttf */; };
@@ -75,6 +76,7 @@
 		7DF4E5D2DB51AEB06DD4DD5B /* CompletionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionView.swift; sourceTree = "<group>"; };
 		85C562FC725D4D4707EA4C7E /* Products.storekit */ = {isa = PBXFileReference; path = Products.storekit; sourceTree = "<group>"; };
 		987D677C66549503EAABF9C5 /* NotificationScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationScheduler.swift; sourceTree = "<group>"; };
+		A072862265A33F3A59664E68 /* House.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = House.swift; sourceTree = "<group>"; };
 		A194571E7D7098C76F6DE509 /* Amiri-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Amiri-Regular.ttf"; sourceTree = "<group>"; };
 		A2B03C92B2BDFA0351734B87 /* Arch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Arch.swift; sourceTree = "<group>"; };
 		A5342913CBDEB91D20D384CB /* IBMPlexSansArabic-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-Medium.ttf"; sourceTree = "<group>"; };
@@ -217,6 +219,7 @@
 			isa = PBXGroup;
 			children = (
 				533F12B3FC64220EEEEE10AA /* CircleView.swift */,
+				A072862265A33F3A59664E68 /* House.swift */,
 			);
 			path = Circle;
 			sourceTree = "<group>";
@@ -372,6 +375,7 @@
 				55B09701B7856D81258FC232 /* Components.swift in Sources */,
 				0D7195278B9C92500D461262 /* Copy.swift in Sources */,
 				1C9707B141486AC4B5672328 /* HomeView.swift in Sources */,
+				7E2EFDAC2B83318784B955C1 /* House.swift in Sources */,
 				7DFCCB5C9114A7B515EA192C /* LocationService.swift in Sources */,
 				249CEC56DDE0854DCAC3B3B3 /* NotificationScheduler.swift in Sources */,
 				3231863D8D2CE4391E3BF777 /* OnboardingFlow.swift in Sources */,

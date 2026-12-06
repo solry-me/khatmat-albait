@@ -71,7 +71,8 @@ struct HomeView: View {
                     Text(model.settings.displayName.isEmpty
                          ? ArabicDate.greeting(model.now, tz: model.timeZone)
                          : "\(ArabicDate.greeting(model.now, tz: model.timeZone))، \(model.settings.displayName)")
-                        .font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                        // Full ink at reduced strength: the soft grey vanished into the dawn pinks.
+                        .font(Typo.captionBold).foregroundStyle(Palette.ink.opacity(0.78))
                 }
                 Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.now, tz: model.timeZone))
                     .font(Typo.display(24))

@@ -140,6 +140,33 @@ struct RootView: View {
         }
         .sheet(isPresented: $showSettings) { SettingsView().paperSheet() }
         .onChange(of: tab) { _, _ in model.readerFocus = false }
+        .onChange(of: windowStyle, initial: true) { _, style in
+            for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+                for window in scene.windows { window.overrideUserInterfaceStyle = style }
+            }
+        }
+        .onDisappear {
+            for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+                for window in scene.windows { window.overrideUserInterfaceStyle = .unspecified }
+            }
+        }
+    }
+
+    /// The status bar (and sheets) take the light of the screen: white clock after Maghrib on
+    /// Today and in the house, the mushaf's own page theme. Only settings and the hour decide this, never the
+    /// current appearance, so it can't feed back on itself; otherwise the system decides.
+    private var windowStyle: UIUserInterfaceStyle {
+        switch tab {
+        case .today, .circle:
+            guard let phase = model.timedSkyPhase else { return .unspecified }
+            return phase.isDark ? .dark : .light
+        case .mushaf:
+            switch model.settings.readerTheme {
+            case .night: return .dark
+            case .paper: return .light
+            case .auto: return .unspecified
+            }
+        }
     }
 
     /// The colour the content fades into under the tray.
@@ -151,9 +178,8 @@ struct RootView: View {
 
     private var barScheme: ColorScheme {
         switch tab {
-        case .today: return model.skyPhase(system: colorScheme).isDark ? .dark : .light
+        case .today, .circle: return model.skyPhase(system: colorScheme).isDark ? .dark : .light
         case .mushaf: return model.settings.readerIsNight(system: colorScheme) ? .dark : colorScheme
-        case .circle: return colorScheme
         }
     }
 
@@ -161,7 +187,7 @@ struct RootView: View {
         guard let screen = ScreenshotMode.screen else { return }
         switch screen {
         case "reader", "reader-dark": model.openReaderAtBookmark(); tab = .mushaf
-        case "circle", "circle-empty", "juz": tab = .circle
+        case let s where s.hasPrefix("circle") || s.hasPrefix("juz"): tab = .circle
         case "settings": showSettings = true
         case "paywall": paywall = true
         case "completion": model.celebration = .wird

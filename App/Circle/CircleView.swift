@@ -1,22 +1,20 @@
 import SwiftUI
 import WirdCore
 
-/// Plaster colour of the generated house facade (sampled from house-roof.png) so the UI-built
-/// facade continues the illustration seamlessly.
-private let facade = Color(hex: 0xE5B06A)
-
 struct CircleView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.colorScheme) private var systemScheme
     @Binding var pendingJoinCode: String?
     var openReaderAt: (Int) -> Void = { _ in }
     @State private var creating = false
     @State private var joining = false
 
     var body: some View {
+        let phase = model.skyPhase(system: systemScheme)
         NavigationStack {
             Group {
                 if let circle = model.circles.primary {
-                    CircleDetail(circle: circle, openReaderAt: openReaderAt)
+                    CircleDetail(circle: circle, phase: phase, openReaderAt: openReaderAt)
                 } else {
                     ScrollView { emptyState }.scrollIndicators(.hidden)
                 }
@@ -40,6 +38,8 @@ struct CircleView: View {
                 }
             }
         }
+        // Like Today, the house follows the hour: after Maghrib its page turns to the night theme.
+        .environment(\.colorScheme, phase.isDark ? .dark : .light)
     }
 
     private var emptyState: some View {
@@ -75,33 +75,59 @@ struct CircleView: View {
 struct CircleDetail: View {
     @Environment(AppModel.self) private var model
     let circle: ReadingCircle
+    let phase: SkyPhase
     var openReaderAt: (Int) -> Void
     @State private var inviteCard: Image?
     @State private var selected: JuzSlot?
+    /// A family member whose windows stand out (tap their picture).
+    @State private var highlight: String?
+    @State private var copied = false
 
     var body: some View {
+        let myID = model.circles.myID
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    // The house is the screen: roof and night sky behind the status bar, the family's
-                    // name in the sky, one painted window per juz on the plaster wall.
-                    HouseScene(circle: circle, myID: model.circles.myID, safeTop: geo.safeAreaInsets.top) { selected = $0 }
+                    // The sky of the hour behind the status bar, with the family's name in it; it
+                    // stretches when the page is pulled down.
+                    ZStack(alignment: .top) {
+                        GeometryReader { g in
+                            let pull = max(0, g.frame(in: .scrollView).minY)
+                            HouseSky(phase: phase)
+                                .frame(width: g.size.width, height: g.size.height + pull)
+                                .offset(y: -pull)
+                        }
+                        header
+                            .padding(.top, geo.safeAreaInsets.top + 6)
+                            .padding(.horizontal, Metrics.gutter)
+                    }
+                    .frame(height: geo.safeAreaInsets.top + 168)
+
+                    // One window per juz on the house front.
+                    HouseFacade(circle: circle, myID: myID, phase: phase, highlight: highlight) { selected = $0 }
+                        .padding(.top, -HouseFacade.parapetHeight(compact: false))
+                    Rectangle().fill(Palette.edge).frame(height: 2)
 
                     NextJuzCard(circle: circle, openReaderAt: openReaderAt) { selected = $0 }
                         .padding(.horizontal, Metrics.gutter)
-                        .padding(.top, -38)
+                        .padding(.top, -40)
 
                     HouseLegend()
                         .padding(.horizontal, Metrics.gutter)
-                        .padding(.top, 14)
+                        .padding(.top, 12)
 
                     VStack(alignment: .leading, spacing: 0) {
-                        SectionHeader(title: Copy.Circle.todayTitle, trailing: Copy.Home.circleSummary(circle.doneTodayCount, circle.members.count))
-                            .padding(.top, 24)
+                        SectionHeader(title: Copy.Circle.familyTitle,
+                                      trailing: Copy.Home.circleSummary(circle.doneTodayCount, circle.members.count))
+                            .padding(.top, 26)
                         ScrollView(.horizontal) {
-                            HStack(spacing: 10) {
+                            HStack(spacing: 8) {
                                 ForEach(Array(circle.members.enumerated()), id: \.element.id) { i, m in
-                                    MemberChip(member: m, index: i, isMe: m.id == model.circles.myID)
+                                    FamilyMember(member: m, index: i, isMe: m.id == myID, selected: highlight == m.id) {
+                                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                                            highlight = highlight == m.id ? nil : m.id
+                                        }
+                                    }
                                 }
                             }
                             .padding(.vertical, 4)
@@ -109,6 +135,18 @@ struct CircleDetail: View {
                         }
                         .scrollIndicators(.hidden)
                         .padding(.horizontal, -Metrics.gutter)
+                        .padding(.top, 10)
+                        .sensoryFeedback(.selection, trigger: highlight)
+
+                        Group {
+                            if let id = highlight, let m = circle.members.first(where: { $0.id == id }) {
+                                let theirs = circle.khatmah.filter { $0.memberID == id }
+                                Text(Copy.Circle.memberJuz(m.id == myID ? nil : m.name, theirs.filter(\.done).count, theirs.count))
+                                    .font(Typo.captionBold).foregroundStyle(Palette.ink)
+                            } else {
+                                Text(Copy.Circle.tapMemberHint).font(Typo.small).foregroundStyle(Palette.ink3)
+                            }
+                        }
                         .padding(.top, 8)
 
                         ShareLink(item: Copy.Circle.inviteMessage(code: circle.code, link: model.circles.inviteURL(for: circle).absoluteString)) {
@@ -116,7 +154,7 @@ struct CircleDetail: View {
                         }
                         .buttonStyle(PrimaryButtonStyle(fill: Palette.whatsapp, text: .white))
                         .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared) })
-                        .padding(.top, 18)
+                        .padding(.top, 20)
 
                         if let card = inviteCard {
                             ShareLink(item: card, preview: SharePreview(circle.name, image: card)) {
@@ -139,6 +177,7 @@ struct CircleDetail: View {
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
         }
+        .sensoryFeedback(.success, trigger: circle.juzDoneCount)
         .task(id: circle) { inviteCard = InviteCard.render(circle) }
         .sheet(item: $selected) { slot in
             JuzSheet(circle: circle, juz: slot.juz) { page in
@@ -148,186 +187,75 @@ struct CircleDetail: View {
             .presentationDetents([.height(330)])
             .paperSheet()
         }
-        .onAppear { if ScreenshotMode.screen == "juz" { selected = circle.khatmah.first { $0.memberID == model.circles.myID && !$0.done } } }
-    }
-}
-
-/// Full-bleed family house: the painted rooftop at night (with the family's name in its sky), then
-/// a plaster wall with 30 painted windows, one per juz. A window opens and glows when its juz is read.
-struct HouseScene: View {
-    let circle: ReadingCircle
-    let myID: String
-    let safeTop: CGFloat
-    var select: (JuzSlot) -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ZStack(alignment: .top) {
-                GeometryReader { g in
-                    let pull = max(0, g.frame(in: .scrollView).minY)
-                    Image(Art.houseRoof)
-                        .resizable().scaledToFill()
-                        // Mirrored so the palm stands on the left, clear of the right-aligned title.
-                        .scaleEffect(x: -1)
-                        .frame(width: g.size.width, height: g.size.height + pull, alignment: .top)
-                        .clipped()
-                        .offset(y: -pull)
-                }
-                .accessibilityHidden(true)
-                header
-                    .padding(.top, safeTop + 6)
-                    .padding(.horizontal, Metrics.gutter)
+        .onAppear {
+            if ScreenshotMode.screen?.hasPrefix("juz") == true {
+                selected = circle.khatmah.first { $0.memberID == myID && !$0.done }
             }
-            // Sky for the header, then the parapet and a band of plaster above the windows.
-            .frame(height: 252 + safeTop)
-
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 2) {
-                ForEach(circle.khatmah) { slot in
-                    let idx = circle.members.firstIndex { $0.id == slot.memberID }
-                    WindowTile(slot: slot, owner: idx.map { circle.members[$0] }, ownerIndex: idx ?? 0,
-                               mine: slot.memberID == myID, height: 44) { select(slot) }
-                }
+            if ScreenshotMode.screen?.hasPrefix("circle-member") == true {
+                highlight = circle.members.dropFirst().first?.id
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 2)
-            .padding(.bottom, 58)
-            .background {
-                PlasterWall()
-            }
-            // The wall's foot fades into the page.
-            LinearGradient(colors: [facade, Palette.paper], startPoint: .top, endPoint: .bottom)
-                .frame(height: 26)
         }
-        .sensoryFeedback(.success, trigger: circle.juzDoneCount)
     }
 
     private var header: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(Copy.Circle.title).font(Typo.captionBold).foregroundStyle(Palette.onNight.opacity(0.75))
-                Text(circle.name).font(Typo.display(30)).foregroundStyle(Palette.onNight)
+                Text(Copy.Circle.title).font(Typo.captionBold).foregroundStyle(phase.onSky.opacity(0.75))
+                Text(circle.name).font(Typo.display(30)).foregroundStyle(phase.onSky)
+                    .lineLimit(1).minimumScaleFactor(0.7)
                 if let dedication = circle.dedication, !dedication.isEmpty {
-                    Text(dedication).font(Typo.display(15, bold: false)).foregroundStyle(Color(hex: 0xF0B47A))
+                    Text(dedication).font(Typo.display(15, bold: false)).foregroundStyle(phase.dedication)
                 }
-                Text(Copy.Circle.juzDone(circle.juzDoneCount))
-                    .font(Typo.smallBold).foregroundStyle(Palette.onNight)
-                    .padding(.horizontal, 10).padding(.vertical, 4)
-                    .background(.black.opacity(0.28), in: Capsule())
+                Badge(text: Copy.Circle.juzDone(circle.juzDoneCount), fill: Color(hex: 0xFFF6E3), textColor: Palette.onAccent)
                     .padding(.top, 6)
             }
             Spacer()
-            Text(circle.code)
-                .font(.system(size: 13, weight: .heavy, design: .monospaced))
-                .tracking(2)
-                .foregroundStyle(Palette.onNight)
-                .padding(.horizontal, 10).padding(.vertical, 5)
-                .background(.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 9))
-                .overlay(RoundedRectangle(cornerRadius: 9).stroke(Palette.onNight.opacity(0.5), lineWidth: 1))
-                .environment(\.layoutDirection, .leftToRight)
-                .textSelection(.enabled)
-                .accessibilityLabel("\(Copy.Circle.codeLabel) \(circle.code)")
-                .padding(.top, 4)
+            codeChip.padding(.top, 4)
         }
+    }
+
+    /// The invite code on a little paper tag; a tap copies it.
+    private var codeChip: some View {
+        Button {
+            UIPasteboard.general.string = circle.code
+            copied = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { copied = false }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: copied ? "checkmark" : "doc.on.doc").font(.system(size: 11, weight: .bold))
+                if copied {
+                    Text(Copy.Circle.codeCopied).font(Typo.smallBold)
+                } else {
+                    Text(circle.code).font(.system(size: 13, weight: .heavy, design: .monospaced)).tracking(2)
+                }
+            }
+            .foregroundStyle(Palette.onAccent)
+            .padding(.horizontal, 10)
+            .frame(height: 30)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(hex: 0xFFF6E3)))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Palette.edge, lineWidth: 2))
+        }
+        .buttonStyle(StepButtonStyle(radius: 10, lift: 2.5))
+        .environment(\.layoutDirection, .leftToRight)
+        .sensoryFeedback(.success, trigger: copied) { _, new in new }
+        .accessibilityLabel("\(Copy.Circle.codeLabel) \(circle.code)")
+        .accessibilityHint(Copy.Circle.copyHint)
     }
 }
 
-/// Framed house for the shareable card (rendered off-screen).
+/// The house for the shareable card: the night sky and the lit windows, drawn still.
 struct HouseView: View {
     let circle: ReadingCircle
-    let myID: String
-    var compact = false
-    var toggle: (Int) -> Void = { _ in }
+    var phase: SkyPhase = .night
 
     var body: some View {
         VStack(spacing: 0) {
-            Image(Art.houseRoof)
-                .resizable().scaledToFill()
-                .scaleEffect(x: -1)
-                .frame(height: compact ? 150 : 236, alignment: .bottom)
-                .frame(maxWidth: .infinity)
-                .clipped()
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 8) {
-                ForEach(circle.khatmah) { slot in
-                    let idx = circle.members.firstIndex { $0.id == slot.memberID }
-                    WindowTile(slot: slot, owner: idx.map { circle.members[$0] }, ownerIndex: idx ?? 0, mine: false) {}
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.top, 2)
-            .padding(.bottom, 14)
-            .background {
-                PlasterWall()
-            }
+            HouseSky(phase: phase, live: false).frame(height: 72)
+            HouseFacade(circle: circle, myID: "", phase: phase, compact: true, live: false)
+                .padding(.top, -HouseFacade.parapetHeight(compact: true))
         }
         .clipShape(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous).stroke(Palette.edge, lineWidth: 2))
-    }
-}
-
-/// One painted window per juz: shutters closed until it's read, then open and lit. The owner's
-/// avatar sits on the sill; my unread windows get a saffron ring so I can find them.
-struct WindowTile: View {
-    let slot: JuzSlot
-    let owner: CircleMember?
-    let ownerIndex: Int
-    let mine: Bool
-    var height: CGFloat = 50
-    let tap: () -> Void
-
-    var body: some View {
-        Button(action: tap) {
-            ZStack(alignment: .bottom) {
-                Image(slot.done ? Art.windowLit : Art.windowDark)
-                    .resizable().scaledToFit()
-                    .shadow(color: slot.done ? Color(hex: 0xFFD27A).opacity(0.85) : .clear, radius: 7)
-                Text(slot.juz.ar)
-                    .font(Typo.display(12.5))
-                    .foregroundStyle(slot.done ? Palette.edge : Color(hex: 0xF6E7C8))
-                    .padding(.bottom, 9)
-            }
-            .frame(height: height)
-            .frame(maxWidth: .infinity)
-            .overlay(alignment: .bottomTrailing) {
-                if let owner {
-                    Avatar(name: owner.name, colorIndex: ownerIndex, kind: owner.avatar.flatMap(AvatarKind.init(rawValue:)),
-                           size: 15, ring: Palette.card)
-                        .offset(x: 2, y: 4)
-                }
-            }
-            .padding(.vertical, 3)
-            .background {
-                if mine && !slot.done {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(Palette.saffron, lineWidth: 2.5)
-                        .padding(.horizontal, 3)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Copy.Reader.juz(slot.juz))
-        .accessibilityValue(slot.done ? Copy.Circle.legendRead : (owner?.name ?? Copy.Circle.legendFree))
-    }
-}
-
-/// What the windows mean, in one quiet line.
-struct HouseLegend: View {
-    var body: some View {
-        HStack(spacing: 14) {
-            item(Image(Art.windowLit), Copy.Circle.legendRead)
-            item(Image(Art.windowDark), Copy.Circle.legendMine, ring: true)
-            item(Image(Art.windowDark), Copy.Circle.legendOthers)
-            Spacer(minLength: 0)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func item(_ image: Image, _ label: String, ring: Bool = false) -> some View {
-        HStack(spacing: 5) {
-            image.resizable().scaledToFit().frame(height: 18)
-                .padding(2)
-                .overlay { if ring { RoundedRectangle(cornerRadius: 5).stroke(Palette.saffron, lineWidth: 2) } }
-            Text(label).font(Typo.small).foregroundStyle(Palette.ink2)
-        }
     }
 }
 
@@ -388,7 +316,7 @@ struct JuzSheet: View {
         let pages = model.quran.pages(inJuz: juz)
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                Image(slot.done ? Art.windowLit : Art.windowDark).resizable().scaledToFit().frame(height: 54)
+                HouseWindow(lit: slot.done, width: 40, glow: 0.5)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(Copy.Reader.juz(juz)).font(Typo.display(24)).foregroundStyle(Palette.ink)
                     Text(Copy.Circle.pageRange(pages.lowerBound, pages.upperBound)).font(Typo.caption).foregroundStyle(Palette.ink2)
@@ -432,41 +360,49 @@ struct JuzSheet: View {
     }
 }
 
-struct MemberChip: View {
+/// One of the family in the strip under the house: picture ringed by today's progress, a check
+/// when today's reading is done. Tapping highlights their windows.
+struct FamilyMember: View {
     let member: CircleMember
     let index: Int
     let isMe: Bool
+    let selected: Bool
+    var tap: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
-            Avatar(name: member.name, colorIndex: index, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 38, ring: nil)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(isMe ? "\(member.name) (\(Copy.Circle.you))" : member.name)
-                    .font(Typo.ui(13.5, .bold)).foregroundStyle(Palette.ink).lineLimit(1)
-                if member.isDoneToday {
-                    Badge(text: Copy.Common.done, fill: Palette.palmSoft, textColor: Palette.ink, icon: "checkmark")
-                } else {
-                    HStack(spacing: 6) {
-                        ChunkyProgress(value: member.progress).frame(width: 54).scaleEffect(y: 0.7)
-                        Text(Copy.Home.progress(member.todayPages, member.todayTarget)).font(Typo.small).foregroundStyle(Palette.ink2)
+        Button(action: tap) {
+            VStack(spacing: 5) {
+                ZStack {
+                    Circle().stroke(Palette.line, lineWidth: 4)
+                    Circle().trim(from: 0, to: member.progress)
+                        .stroke(member.isDoneToday ? Palette.palm : Palette.saffron, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    Avatar(name: member.name, colorIndex: index, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 42, ring: nil)
+                }
+                .frame(width: 54, height: 54)
+                .overlay(alignment: .bottomTrailing) {
+                    if member.isDoneToday {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 9, weight: .heavy))
+                            .foregroundStyle(Palette.onAccent)
+                            .frame(width: 18, height: 18)
+                            .background(Circle().fill(Palette.palm))
+                            .overlay(Circle().stroke(Palette.edge, lineWidth: 1.5))
                     }
                 }
+                Text(isMe ? Copy.Circle.you : member.name)
+                    .font(Typo.ui(12.5, .bold)).foregroundStyle(Palette.ink).lineLimit(1)
+                Text(member.isDoneToday ? Copy.Common.done : Copy.Home.progress(member.todayPages, member.todayTarget))
+                    .font(Typo.small).foregroundStyle(Palette.ink2)
             }
+            .frame(width: 76)
+            .padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(selected ? Palette.saffronSoft : Palette.card))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(selected ? Palette.edge : Palette.line, lineWidth: 2))
         }
-        .padding(.horizontal, 12).padding(.vertical, 10)
-        .modifier(MemberChipBackground(done: member.isDoneToday))
+        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct MemberChipBackground: ViewModifier {
-    let done: Bool
-    @ViewBuilder func body(content: Content) -> some View {
-        if done {
-            content.sticker(padding: 0, radius: 18)
-        } else {
-            content.dashed(padding: 0, radius: 18)
-        }
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -490,7 +426,7 @@ struct InviteCard: View {
                 }
             }
             .padding(.vertical, 18)
-            HouseView(circle: circle, myID: "", compact: true)
+            HouseView(circle: circle)
                 .padding(.horizontal, 16)
             VStack(spacing: 4) {
                 Text(Copy.Circle.cardFooter).font(Typo.caption).foregroundStyle(Palette.ink2)

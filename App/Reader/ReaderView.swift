@@ -59,35 +59,45 @@ struct ReaderView: View {
         let quran = model.quran
         let sura = quran.headerSura(ofPage: page)
         let ink = night ? Color(Palette.pageNightInk) : Palette.ink
-        return VStack(spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(Copy.Reader.sura(sura.name)).font(Typo.display(20)).foregroundStyle(ink)
-                Spacer()
-                Text("\(Copy.Reader.juz(quran.juz(ofPage: page))) · \(Copy.Reader.page(page))")
-                    .font(Typo.caption).foregroundStyle(ink.opacity(0.6))
-                Button { showSettings = true } label: {
-                    Image(systemName: "textformat.size").font(.system(size: 15, weight: .semibold)).foregroundStyle(ink.opacity(0.7))
-                        .frame(width: 34, height: 34)
+        let done = model.isWirdDone
+        return VStack(spacing: 12) {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(Copy.Reader.sura(sura.name)).font(Typo.display(22)).foregroundStyle(ink)
+                    Text("\(Copy.Reader.juz(quran.juz(ofPage: page))) · \(Copy.Reader.page(page))")
+                        .font(Typo.caption).foregroundStyle(ink.opacity(0.6))
                 }
+                Spacer()
+                Button { showSettings = true } label: {
+                    Image(systemName: "textformat.size")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Palette.ink)
+                        .frame(width: 38, height: 38)
+                        .background(Circle().fill(Palette.card))
+                        .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
+                }
+                .buttonStyle(StepButtonStyle(radius: 19, lift: 2.5))
                 .accessibilityLabel(Copy.Reader.fontSize)
             }
+            // Today's reading, at a glance while turning pages.
             HStack(spacing: 10) {
-                Text(Copy.Home.wirdLabel).font(Typo.small).foregroundStyle(ink.opacity(0.6))
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(ink.opacity(0.1))
-                        Capsule().fill(Palette.dawn).frame(width: geo.size.width * model.todayRecord.progress)
+                Text(Copy.Home.wirdLabel).font(Typo.smallBold).foregroundStyle(ink.opacity(0.7))
+                ChunkyProgress(value: model.todayRecord.progress, fill: done ? Palette.palm : Palette.saffron)
+                    .scaleEffect(y: 0.8)
+                Group {
+                    if done {
+                        Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.palm)
                     }
+                    Text(Copy.Reader.todayCounter(model.pagesReadToday, model.targetToday))
+                        .font(Typo.smallBold).foregroundStyle(ink.opacity(0.8))
+                        .contentTransition(.numericText())
                 }
-                .frame(height: 4)
-                .animation(.spring(response: 0.5), value: model.todayRecord.progress)
-                Text(Copy.Reader.todayCounter(model.pagesReadToday, model.targetToday))
-                    .font(Typo.small.weight(.semibold)).foregroundStyle(ink.opacity(0.7))
             }
+            .animation(.spring(response: 0.4), value: model.pagesReadToday)
         }
         .padding(.horizontal, Metrics.gutter)
         .padding(.top, 6)
-        .padding(.bottom, 8)
+        .padding(.bottom, 10)
     }
 }
 
@@ -115,8 +125,9 @@ struct MushafPage: View {
                                    ink: night ? Palette.pageNightInk : Palette.pageInk,
                                    marker: night ? Palette.markerNight : Palette.markerPaper)
         let gold = Color(night ? Palette.markerNight : Palette.markerPaper)
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         ScrollView(.vertical) {
-            VStack(spacing: 12) {
+            VStack(spacing: 14) {
                 VStack(spacing: 6) {
                     ForEach(model.blocks) { block in
                         switch block {
@@ -132,34 +143,69 @@ struct MushafPage: View {
                             QuranVersesText(refs: refs, style: style)
                         }
                     }
-                    Text(page.ar)
-                        .font(Typo.naskh(17))
-                        .foregroundStyle(Color(style.ink).opacity(0.5))
-                        .padding(.top, 8)
+                    PageMedallion(page: page, color: gold, ink: Color(style.ink))
+                        .padding(.top, 10)
                 }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 18)
-                .background(Color(night ? Palette.pageNight : Palette.pagePaper),
-                            in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .padding(.horizontal, 20)
+                .padding(.top, 22)
+                .padding(.bottom, 14)
+                .background(Color(night ? Palette.pageNight : Palette.pagePaper), in: shape)
                 .overlay { SpineShade(page: page, night: night) }
-                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .stroke(night ? Color.white.opacity(0.06) : Palette.line, lineWidth: 1))
-
-                Button(action: markRead) {
-                    Label(isRead ? Copy.Reader.marked : Copy.Reader.markRead, systemImage: isRead ? "checkmark.circle.fill" : "checkmark")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(isRead ? gold : (night ? Color(Palette.pageNight) : Palette.paper))
-                        .padding(.horizontal, 22).padding(.vertical, 12)
-                        .background(isRead ? gold.opacity(0.14) : (night ? Color(Palette.pageNightInk) : Palette.ink), in: Capsule())
+                // A fine double rule inside the edge, as in a printed mushaf.
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(gold.opacity(0.55), lineWidth: 1)
+                        .padding(7)
+                        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
+                            .strokeBorder(gold.opacity(0.28), lineWidth: 0.7)
+                            .padding(10))
+                        .allowsHitTesting(false)
                 }
-                .disabled(isRead)
-                .sensoryFeedback(.success, trigger: isRead)
-                .padding(.bottom, 24)
+                .overlay(shape.stroke(night ? Color.white.opacity(0.14) : Palette.edge, lineWidth: night ? 1.5 : 2))
+                .background(shape.fill(night ? Color.black.opacity(0.55) : Palette.edge).offset(y: 4))
+                .padding(.bottom, 4)
+
+                if isRead {
+                    Label(Copy.Reader.marked, systemImage: "checkmark.circle.fill")
+                        .font(Typo.bodyBold)
+                        .foregroundStyle(night ? Palette.onNight : Palette.onAccent)
+                        .padding(.horizontal, 18).frame(height: 44)
+                        .background(Capsule().fill(night ? Color(hex: 0x1E3A2B) : Color(hex: 0xD5F0E1)))
+                        .overlay(Capsule().stroke(night ? Color.white.opacity(0.2) : Palette.edge, lineWidth: 2))
+                        .transition(.scale(scale: 0.85).combined(with: .opacity))
+                } else {
+                    Button(action: markRead) {
+                        Label(Copy.Reader.markRead, systemImage: "checkmark")
+                    }
+                    .buttonStyle(PrimaryButtonStyle(height: 50, radius: 18))
+                    .frame(maxWidth: 260)
+                    .transition(.scale(scale: 0.85).combined(with: .opacity))
+                }
             }
+            .animation(.spring(response: 0.4, dampingFraction: 0.75), value: isRead)
+            .sensoryFeedback(.success, trigger: isRead) { _, new in new }
             .padding(.horizontal, 14)
             .padding(.top, 2)
+            .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
+    }
+}
+
+/// The page number in an eight-pointed star, at the foot of the page.
+struct PageMedallion: View {
+    let page: Int
+    let color: Color
+    let ink: Color
+
+    var body: some View {
+        ZStack {
+            StarShape().fill(color.opacity(0.12))
+            StarShape().stroke(color, lineWidth: 1.2)
+            Text(page.ar).font(Typo.naskh(page > 99 ? 12 : 14)).foregroundStyle(ink.opacity(0.75))
+        }
+        .frame(width: 40, height: 40)
+        .accessibilityLabel(Copy.Reader.page(page))
     }
 }
 
