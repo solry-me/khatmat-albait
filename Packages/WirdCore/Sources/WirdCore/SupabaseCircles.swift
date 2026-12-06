@@ -73,9 +73,19 @@ public actor SupabaseCircles {
 
     // MARK: Circles
 
-    public func myCircles() async throws -> [ReadingCircle] {
+    /// - Parameter today: my wird day; members who haven't reported for it show 0 pages.
+    public func myCircles(today: String? = nil) async throws -> [ReadingCircle] {
         let data = try await rpc("my_circles", [:])
-        return try Self.decodeCircles(data)
+        if String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) == "null" { return [] }
+        return try Self.decodeCircles(data, today: today)
+    }
+
+    /// Sets my illustrated avatar in every circle I'm in (RLS only allows my own rows).
+    public func updateMe(avatar: String?) async throws {
+        let uid = try await userID()
+        _ = try await send(path: "rest/v1/circle_members", method: "PATCH",
+                           query: [URLQueryItem(name: "user_id", value: "eq.\(uid)")],
+                           body: ["avatar": avatar.map { $0 as Any } ?? NSNull()])
     }
 
     @discardableResult

@@ -26,6 +26,13 @@ struct CircleView: View {
             .sheet(isPresented: $creating) { CreateCircleSheet().paperSheet() }
             .sheet(isPresented: $joining) { JoinCircleSheet(code: pendingJoinCode ?? "").paperSheet() }
             .onChange(of: pendingJoinCode) { _, code in if code != nil { joining = true } }
+            // While the house is on screen, keep it in step with the family.
+            .task {
+                while !Task.isCancelled {
+                    await model.circles.refresh()
+                    try? await Task.sleep(for: .seconds(20))
+                }
+            }
         }
     }
 
@@ -166,16 +173,16 @@ struct HouseScene: View {
                     .padding(.horizontal, Metrics.gutter)
             }
             // Sky for the header, then the parapet and a band of plaster above the windows.
-            .frame(height: 288 + safeTop)
+            .frame(height: 252 + safeTop)
 
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 2) {
                 ForEach(circle.khatmah) { slot in
                     let idx = circle.members.firstIndex { $0.id == slot.memberID }
                     WindowTile(slot: slot, owner: idx.map { circle.members[$0] }, ownerIndex: idx ?? 0,
-                               mine: slot.memberID == myID) { select(slot) }
+                               mine: slot.memberID == myID, height: 44) { select(slot) }
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 24)
             .padding(.top, 2)
             .padding(.bottom, 58)
             .background {
@@ -258,6 +265,7 @@ struct WindowTile: View {
     let owner: CircleMember?
     let ownerIndex: Int
     let mine: Bool
+    var height: CGFloat = 50
     let tap: () -> Void
 
     var body: some View {
@@ -271,7 +279,7 @@ struct WindowTile: View {
                     .foregroundStyle(slot.done ? Palette.edge : Color(hex: 0xF6E7C8))
                     .padding(.bottom, 9)
             }
-            .frame(height: 50)
+            .frame(height: height)
             .frame(maxWidth: .infinity)
             .overlay(alignment: .bottomTrailing) {
                 if let owner {
@@ -534,11 +542,12 @@ struct CreateCircleSheet: View {
                     let display = myName.isEmpty ? model.settings.displayName : myName
                     if !myName.isEmpty { model.settings.displayName = myName }
                     model.settings.avatar = avatar.rawValue
-                    _ = model.circles.create(name: name.isEmpty ? Copy.Circle.title : name,
-                                             myName: display.isEmpty ? Copy.Circle.you : display,
-                                             avatar: avatar.rawValue,
-                                             dedication: dedication.isEmpty ? nil : dedication)
-                    model.circles.reportProgress(pages: model.pagesReadToday, target: model.targetToday, streak: model.streak)
+                    model.circles.create(name: name.isEmpty ? Copy.Circle.title : name,
+                                         myName: display.isEmpty ? Copy.Circle.you : display,
+                                         avatar: avatar.rawValue,
+                                         dedication: dedication.isEmpty ? nil : dedication,
+                                         premium: model.isPremium)
+                    model.circles.reportProgress(day: model.today, pages: model.pagesReadToday, target: model.targetToday, streak: model.streak)
                     dismiss()
                 }
                 .buttonStyle(PrimaryButtonStyle())
@@ -566,35 +575,67 @@ struct CreateCircleSheet: View {
 
 struct JoinCircleSheet: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
     @State var code: String
+    @State private var myName = ""
+    @State private var avatar: AvatarKind = .son
+    @State private var joining = false
     @State private var message: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(Copy.Circle.joinButton).font(Typo.display(28)).foregroundStyle(Palette.ink)
-            TextField("K7Q2MX", text: $code)
-                .font(.system(size: 22, weight: .bold, design: .monospaced))
-                .textInputAutocapitalization(.characters)
-                .autocorrectionDisabled()
-                .multilineTextAlignment(.center)
-                .padding(14)
-                .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Palette.ink3, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
-                .environment(\.layoutDirection, .leftToRight)
-            if let message { Text(message).font(Typo.caption).foregroundStyle(Palette.ink2) }
-            Spacer()
-            Button(Copy.Common.next) {
-                Task {
-                    let ok = await model.circles.join(code: code, myName: model.settings.displayName)
-                    if !ok { message = Copy.Circle.joinSoon }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(Copy.Circle.joinButton).font(Typo.display(28)).foregroundStyle(Palette.ink)
+                TextField("K7Q2MX", text: $code)
+                    .font(.system(size: 22, weight: .bold, design: .monospaced))
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .multilineTextAlignment(.center)
+                    .padding(14)
+                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.edge.opacity(0.85), lineWidth: 1.5))
+                    .environment(\.layoutDirection, .leftToRight)
+                TextField(Copy.Circle.yourName, text: $myName)
+                    .font(Typo.body)
+                    .padding(14)
+                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.edge.opacity(0.85), lineWidth: 1.5))
+                Text("صورتك في الحلقة").font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                AvatarPicker(selection: $avatar)
+                if let message { Text(message).font(Typo.caption).foregroundStyle(Palette.red) }
+                Button {
+                    joining = true
+                    Task {
+                        let name = myName.trimmingCharacters(in: .whitespaces)
+                        if !name.isEmpty { model.settings.displayName = name }
+                        model.settings.avatar = avatar.rawValue
+                        let ok = await model.circles.join(code: code, myName: name.isEmpty ? Copy.Circle.you : name,
+                                                          avatar: avatar.rawValue)
+                        joining = false
+                        if ok {
+                            model.circles.reportProgress(day: model.today, pages: model.pagesReadToday,
+                                                         target: model.targetToday, streak: model.streak)
+                            dismiss()
+                        } else {
+                            message = model.circles.lastError
+                        }
+                    }
+                } label: {
+                    if joining { ProgressView().tint(Palette.edge) } else { Text(Copy.Circle.joinAction) }
                 }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(code.count < 6 || joining)
+                .padding(.top, 6)
+                Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.ink2)
             }
-            .buttonStyle(PrimaryButtonStyle())
-            .disabled(code.count < 4)
+            .padding(24)
         }
-        .padding(24)
         .background(Palette.paper.ignoresSafeArea())
         .environment(\.layoutDirection, .rightToLeft)
-        .presentationDetents([.medium])
+        .presentationDetents([.large])
+        .onAppear {
+            myName = model.settings.displayName
+            avatar = AvatarKind(rawValue: model.settings.avatar ?? "") ?? .son
+        }
     }
 }

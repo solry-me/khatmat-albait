@@ -172,7 +172,7 @@ final class AppModel {
         case .counted, .alreadyCounted:
             break
         }
-        circles.reportProgress(pages: pagesReadToday, target: targetToday, streak: streak)
+        circles.reportProgress(day: today, pages: pagesReadToday, target: targetToday, streak: streak)
     }
 
     /// The page the reader shows. Set before switching to the Mushaf tab.

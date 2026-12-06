@@ -52,6 +52,8 @@ enum Copy {
 
     enum Onboarding {
         static let welcomeTitle = "القرآن أولًا،\nوجوالك بعد وِردك"
+        /// Until the lock ships, the welcome promises only what the app does.
+        static let welcomeTitleNoLock = "وِردك كل يوم،\nبعد كل صلاة"
         static let welcomeBody = "تطبيقاتك المشتّتة تنتظر حتى تُنهي وِردك اليومي. بعدها يعود جوالك كما كان."
         static let welcomeBodyNoLock = "وِرد يومي يناسبك، وتذكير لطيف بعد كل صلاة، وحلقة للختم مع أهلك."
         static let welcomeFree = "المصحف والتذكير والحلقة مجانية. وبلس اشتراك اختياري للأدوات."
@@ -166,6 +168,7 @@ enum Copy {
         static let createBody = "حلقة صغيرة مع الأهل أو الأصحاب. نوزّع الأجزاء الثلاثين بينكم، والكل يرى تقدّم الجميع."
         static let createButton = "إنشاء الحلقة"
         static let joinButton = "عندي رمز"
+        static let joinAction = "انضمام"
         static let namePlaceholder = "اسم الحلقة (مثلًا: عائلة أبو خالد)"
         static let yourName = "اسمك كما يراه أهلك"
         static let dedicationPlaceholder = "إهداء الختمة (اختياري)، مثلًا: لروح الوالد رحمه الله"
@@ -175,6 +178,8 @@ enum Copy {
         static let you = "أنت"
         static let redistribute = "إعادة توزيع الأجزاء"
         static let joinSoon = "الانضمام بالرمز يحتاج اتصالًا بالخادم، وسيعمل قريبًا."
+        static let joinFailed = "لم نجد حلقة بهذا الرمز، أو اكتمل عددها. تأكد من الرمز وحاول مرة أخرى."
+        static let offline = "تعذّر الاتصال الآن. التغييرات محفوظة وستُرسل لاحقًا."
         static func members(_ n: Int, _ limit: Int) -> String { "\(n.ar) من \(limit.ar)" }
         static let nextJuz = "جزؤك التالي"
         static let readJuz = "اقرأ الجزء"

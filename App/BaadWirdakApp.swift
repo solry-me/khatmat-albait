@@ -79,7 +79,11 @@ struct RootView: View {
         .sheet(isPresented: $paywall) { PaywallView().paperSheet(Palette.night) }
         .onAppear(perform: applyScreenshotRoute)
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { model.tick(); Task { await model.rescheduleNotifications() } }
+            if phase == .active {
+                model.tick()
+                Task { await model.rescheduleNotifications() }
+                Task { await model.circles.refresh() }
+            }
         }
         .task {
             await model.store.load()

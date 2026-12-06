@@ -111,7 +111,7 @@ private struct WelcomeStep: View {
                 .scaleEffect(appear ? 1 : 1.04)
                 .ignoresSafeArea(edges: .top)
             VStack(spacing: 0) {
-                Text(Copy.Onboarding.welcomeTitle)
+                Text(FeatureFlags.lock ? Copy.Onboarding.welcomeTitle : Copy.Onboarding.welcomeTitleNoLock)
                     .font(Typo.display(34))
                     .foregroundStyle(Palette.ink)
                     .multilineTextAlignment(.center)
