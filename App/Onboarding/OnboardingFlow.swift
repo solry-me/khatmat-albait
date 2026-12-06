@@ -1,51 +1,93 @@
 import SwiftUI
 import WirdCore
 
-/// Welcome → goal → plan → (apps, Phase B) → location → reminders → free vs Plus.
-/// The price is disclosed on the first screen and the last screen offers "start free" as a full
-/// button, because "a paywall sprung at the end of setup" is the top complaint in Saudi reviews.
+/// Onboarding v2, after studying Sukoon's flow (design/research/sukoon-onboarding.md):
+/// small yeses (who, name, hope, obstacles), personal maths (phone hours → what the time could be),
+/// benefits that answer the obstacles, the plan, a first taste of the core loop (read Surat al-ʿAsr
+/// and the door opens), permissions with honest priming, a plan that feels built for you, then
+/// free vs Plus. Invited relatives take a short path straight to joining the house.
 struct OnboardingFlow: View {
     enum Step: Int, CaseIterable {
-        case welcome, goal, plan, location, notify, plus
+        case welcome, who, name, hope, obstacles, phone, cost, changes, goal, plan, tryIt, location, notify, ready, plus
 
         init?(screen: String) {
-            switch screen {
-            case "onboarding-welcome": self = .welcome
-            case "onboarding-goal": self = .goal
-            case "onboarding-plan": self = .plan
-            case "onboarding-location": self = .location
-            case "onboarding-notify": self = .notify
-            case "onboarding-plus": self = .plus
-            default: return nil
-            }
+            let map: [String: Step] = [
+                "onboarding-welcome": .welcome, "onboarding-who": .who, "onboarding-name": .name,
+                "onboarding-hope": .hope, "onboarding-obstacles": .obstacles, "onboarding-phone": .phone,
+                "onboarding-cost": .cost, "onboarding-changes": .changes, "onboarding-goal": .goal,
+                "onboarding-plan": .plan, "onboarding-try": .tryIt, "onboarding-location": .location,
+                "onboarding-notify": .notify, "onboarding-ready": .ready, "onboarding-plus": .plus,
+            ]
+            guard let step = map[screen] else { return nil }
+            self = step
         }
     }
+
+    enum Intent { case me, family, join }
 
     @Environment(AppModel.self) private var model
     @State var startStep: Step
     @State private var step: Step = .welcome
     @State private var choice: GoalChoice = .khatmahs(1)
+    @State private var intent: Intent = .me
+    @State private var answers = OnboardingAnswers()
+
+    /// The steps this person walks through. Invited relatives skip the questions and the demo.
+    private var path: [Step] {
+        switch intent {
+        case .join: return [.welcome, .name, .goal, .plan, .location, .notify, .ready, .plus]
+        case .me, .family: return Step.allCases
+        }
+    }
 
     var body: some View {
+        let index = path.firstIndex(of: step) ?? 0
+        let back: (() -> Void)? = index > 0 ? { go(path[index - 1]) } : nil
         ZStack {
             switch step {
-            case .welcome: WelcomeStep { go(.goal) }
-            case .goal: GoalStep(choice: $choice) { applyGoal(); go(.plan) }
-            case .plan: PlanStep(choice: choice) { go(.location) }
-            case .location: LocationStep { go(.notify) }
-            case .notify: NotifyStep { go(.plus) }
+            case .welcome:
+                WelcomeStep(next: { intent = .me; go(.who) }, join: { intent = .join; answers.forFamily = true; go(.name) })
+            case .who:
+                WhoStep { family in
+                    intent = family ? .family : .me
+                    answers.forFamily = family
+                    advance()
+                }
+            case .name: NameStep(next: advance)
+            case .hope: HopeStep(hope: $answers.hope, next: advance)
+            case .obstacles: ObstaclesStep(selected: $answers.obstacles, next: advance)
+            case .phone: PhoneStep(hours: $answers.phoneHours, next: advance)
+            case .cost: CostStep(hours: answers.phoneHours, next: advance)
+            case .changes: ChangesStep(answers: answers, next: advance)
+            case .goal: GoalStep(choice: $choice) { applyGoal(); advance() }
+            case .plan: PlanStep(choice: choice, next: advance)
+            case .tryIt: TryItStep(next: advance)
+            case .location: LocationStep(next: advance)
+            case .notify: NotifyStep(next: advance)
+            case .ready: ReadyStep(choice: choice, intent: intent, next: advance)
             case .plus: PlusStep { finish() }
             }
         }
+        .environment(\.onboardingNav, OnboardingNav(index: index, total: path.count - 1, back: back))
         .animation(.easeInOut(duration: 0.3), value: step)
         .onAppear {
             step = startStep
             if model.ramadanWindow == nil { choice = .daily(5) }
+            if ScreenshotMode.screen != nil {
+                // Believable answers for the screenshots.
+                answers = OnboardingAnswers(forFamily: true, hope: "ramadan", obstacles: ["behind", "phone", "forget"], phoneHours: 4)
+                intent = .family
+            }
         }
     }
 
     private func go(_ next: Step) {
         withAnimation { step = next }
+    }
+
+    private func advance() {
+        guard let i = path.firstIndex(of: step), i + 1 < path.count else { finish(); return }
+        go(path[i + 1])
     }
 
     private func applyGoal() {
@@ -67,8 +109,20 @@ struct OnboardingFlow: View {
     }
 
     private func finish() {
+        model.settings.onboardingAnswers = answers
+        switch intent {
+        case .family: model.settings.pendingIntent = "family"
+        case .join: model.settings.pendingIntent = "join"
+        case .me: model.settings.pendingIntent = nil
+        }
         model.settings.onboardingDone = true
-        Analytics.track(.onboardingDone)
+        // Coarse buckets only: no names, no free text.
+        Analytics.track(.onboardingDone, [
+            "path": intent == .join ? "join" : (intent == .family ? "family" : "me"),
+            "hope": answers.hope ?? "none",
+            "obstacles": answers.obstacles.sorted().joined(separator: ","),
+            "phone": answers.phoneHours <= 2 ? "0-2" : (answers.phoneHours <= 5 ? "3-5" : "6+"),
+        ])
     }
 }
 
@@ -77,25 +131,206 @@ enum GoalChoice: Hashable {
     case daily(Int)
 }
 
-// MARK: Steps
+// MARK: Navigation chrome
 
-private struct StepDots: View {
-    let current: OnboardingFlow.Step
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(OnboardingFlow.Step.allCases, id: \.self) { s in
-                Capsule()
-                    .fill(s.rawValue <= current.rawValue ? Palette.saffron : Palette.card)
-                    .overlay(Capsule().stroke(Palette.edge.opacity(0.85), lineWidth: 1.2))
-                    .frame(width: s == current ? 22 : 8, height: 8)
-            }
-        }
-        .animation(.spring(response: 0.4), value: current)
+struct OnboardingNav {
+    var index = 0
+    var total = 1
+    var back: (() -> Void)?
+}
+
+private struct OnboardingNavKey: EnvironmentKey {
+    static let defaultValue = OnboardingNav()
+}
+
+extension EnvironmentValues {
+    var onboardingNav: OnboardingNav {
+        get { self[OnboardingNavKey.self] }
+        set { self[OnboardingNavKey.self] = newValue }
     }
 }
 
+/// Back button and progress: a row of tiny house windows that light up as you go.
+private struct OnboardingHeader: View {
+    @Environment(\.onboardingNav) private var nav
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if let back = nav.back {
+                Button(action: back) {
+                    Image(systemName: "chevron.backward")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Palette.ink)
+                        .frame(width: 38, height: 38)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.4))
+                }
+                .buttonStyle(StepButtonStyle(radius: 12, lift: 2.5))
+                .accessibilityLabel(Copy.Common.back)
+            }
+            HStack(spacing: 3) {
+                ForEach(1...max(1, nav.total), id: \.self) { i in
+                    Image(i <= nav.index ? Art.windowLit : Art.windowDark)
+                        .resizable().scaledToFit()
+                        .frame(height: i == nav.index ? 17 : 13)
+                        .opacity(i <= nav.index ? 1 : 0.45)
+                        .shadow(color: i == nav.index ? Color(hex: 0xFFD27A).opacity(0.9) : .clear, radius: 4)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .animation(.spring(response: 0.4), value: nav.index)
+            .accessibilityElement()
+            .accessibilityLabel("\(nav.index.ar) من \(nav.total.ar)")
+        }
+        .frame(height: 40)
+    }
+}
+
+/// Shared layout: header, optional cut-out art, title with a small Sadu underline, content, and
+/// the buttons pinned at the bottom.
+private struct StepScaffold<Content: View>: View {
+    var art: String?
+    let title: String
+    var subtitle: String?
+    var primary: String?
+    var primaryDisabled = false
+    var secondary: String?
+    var onPrimary: () -> Void = {}
+    var onSecondary: (() -> Void)?
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            OnboardingHeader().padding(.top, 8)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let art {
+                        // A cut-out that stands on the page (soft contact shadow), or hangs into it.
+                        ZStack(alignment: .bottom) {
+                            if !Art.hangs(art) {
+                                Ellipse().fill(Palette.edge.opacity(0.12))
+                                    .frame(width: 200, height: 14).blur(radius: 6).offset(y: 3)
+                            }
+                            Image(art).resizable().scaledToFit()
+                                .frame(height: Art.hangs(art) ? 170 : 150)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, Art.hangs(art) ? -10 : 12)
+                        .accessibilityHidden(true)
+                    }
+                    Text(title).font(Typo.display(29)).foregroundStyle(Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 18)
+                    SaduBand(height: 7).frame(width: 56).padding(.top, 8)
+                    if let subtitle {
+                        Text(subtitle).font(Typo.body).foregroundStyle(Palette.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 8)
+                    }
+                    content.padding(.top, 18)
+                }
+                .padding(.bottom, 12)
+            }
+            .scrollIndicators(.hidden)
+            if let primary {
+                Button(primary, action: onPrimary)
+                    .buttonStyle(PrimaryButtonStyle(fill: primaryDisabled ? Palette.plaster : Palette.saffron))
+                    .disabled(primaryDisabled)
+                    .animation(.easeInOut(duration: 0.2), value: primaryDisabled)
+            }
+            if let secondary, let onSecondary {
+                Button(secondary, action: onSecondary)
+                    .buttonStyle(QuietButtonStyle())
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 2)
+            }
+        }
+        .padding(.horizontal, 22)
+        .padding(.bottom, 10)
+        .background(Palette.paper.ignoresSafeArea())
+    }
+}
+
+/// A coloured tactile tile holding a symbol (hopes, obstacles, benefits).
+private struct IconTile: View {
+    let symbol: String
+    var color: Color = Palette.saffron
+    var size: CGFloat = 46
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: size * 0.4, weight: .semibold))
+            .foregroundStyle(Palette.edge)
+            .frame(width: size, height: size)
+            .background(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).fill(color))
+            .overlay(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.4))
+            .background(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).fill(Palette.edge.opacity(0.85)).offset(y: 2.5))
+            .padding(.bottom, 2.5)
+            .accessibilityHidden(true)
+    }
+}
+
+private let tileColors: [Color] = [Palette.saffron, Color(hex: 0x79A6CC), Palette.palmSoft, Color(hex: 0xE59C8C), Color(hex: 0xB9A5DA)]
+
+/// A selectable card: raised saffron sticker when chosen, flat on the page otherwise.
+private struct ChoiceCard: View {
+    let symbol: String
+    let color: Color
+    let title: String
+    let selected: Bool
+    var multi = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                IconTile(symbol: symbol, color: color, size: 42)
+                Text(title).font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 6)
+                ZStack {
+                    if multi {
+                        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(selected ? Palette.saffron : Palette.paper)
+                        RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.5)
+                    } else {
+                        Circle().fill(selected ? Palette.saffron : Palette.paper)
+                        Circle().stroke(Palette.edge.opacity(0.85), lineWidth: 1.5)
+                    }
+                    if selected { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.edge) }
+                }
+                .frame(width: 24, height: 24)
+            }
+            .modifier(OptionBackground(selected: selected))
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: selected)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Selected options are raised saffron stickers; the rest lie flat on the page with a thin line.
+/// (Dashes are kept for things still to do.)
+private struct OptionBackground: ViewModifier {
+    let selected: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if selected {
+            content.sticker(padding: 14, fill: Palette.saffronSoft, radius: 18)
+        } else {
+            content
+                .padding(14)
+                .background(Palette.card.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Palette.line, lineWidth: 1.5))
+                .padding(.bottom, 3)
+        }
+    }
+}
+
+// MARK: Steps
+
 private struct WelcomeStep: View {
     var next: () -> Void
+    var join: () -> Void
     @State private var appear = false
 
     var body: some View {
@@ -104,7 +339,7 @@ private struct WelcomeStep: View {
             Image(Art.heroClosed)
                 .resizable().scaledToFill()
                 .frame(maxWidth: .infinity)
-                .frame(height: 470, alignment: .bottom)
+                .frame(height: 450, alignment: .bottom)
                 .clipped()
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
                                      startPoint: .top, endPoint: .bottom))
@@ -126,6 +361,9 @@ private struct WelcomeStep: View {
                 Spacer(minLength: 12)
                 Button(Copy.Common.start, action: next)
                     .buttonStyle(PrimaryButtonStyle())
+                Button(Copy.Onboarding.haveCode, action: join)
+                    .buttonStyle(SecondaryButtonStyle())
+                    .padding(.top, 6)
                 Text(Copy.Onboarding.welcomeFree)
                     .font(Typo.small)
                     .foregroundStyle(Palette.ink2)
@@ -142,59 +380,253 @@ private struct WelcomeStep: View {
     }
 }
 
-private struct StepScaffold<Content: View>: View {
-    let step: OnboardingFlow.Step
-    var art: String?
-    let title: String
-    var subtitle: String?
-    let primary: String
-    var primaryDisabled = false
-    var secondary: String?
-    var onPrimary: () -> Void
-    var onSecondary: (() -> Void)?
-    @ViewBuilder var content: Content
+private struct WhoStep: View {
+    var pick: (Bool) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            StepDots(current: step).padding(.top, 12)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let art {
-                        // A cut-out that stands on the page (soft contact shadow), or hangs into it.
-                        ZStack(alignment: .bottom) {
-                            if !Art.hangs(art) {
-                                Ellipse().fill(Palette.edge.opacity(0.12))
-                                    .frame(width: 200, height: 14).blur(radius: 6).offset(y: 3)
-                            }
-                            Image(art).resizable().scaledToFit()
-                                .frame(height: Art.hangs(art) ? 190 : 176)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, Art.hangs(art) ? -24 : 14)
-                        .accessibilityHidden(true)
-                    }
-                    Text(title).font(Typo.display(30)).foregroundStyle(Palette.ink).padding(.top, 20)
-                    if let subtitle {
-                        Text(subtitle).font(Typo.body).foregroundStyle(Palette.ink2).padding(.top, 4)
-                    }
-                    content.padding(.top, 18)
-                }
-                .padding(.bottom, 12)
+        StepScaffold(title: Copy.Onboarding.whoTitle, subtitle: Copy.Onboarding.whoSubtitle) {
+            VStack(spacing: 22) {
+                card(art: Art.cutRehal, title: Copy.Onboarding.whoMe, line: Copy.Onboarding.whoMeLine,
+                     body: Copy.Onboarding.whoMeBody) { pick(false) }
+                card(art: Art.cutFamily, title: Copy.Onboarding.whoFamily, line: Copy.Onboarding.whoFamilyLine,
+                     body: Copy.Onboarding.whoFamilyBody) { pick(true) }
             }
-            .scrollIndicators(.hidden)
-            Button(primary, action: onPrimary)
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(primaryDisabled)
-            if let secondary, let onSecondary {
-                Button(secondary, action: onSecondary)
-                    .buttonStyle(QuietButtonStyle())
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 2)
+            .padding(.top, 10)
+        }
+    }
+
+    /// A big path card; its cut-out spills over the card's top edge.
+    private func card(art: String, title: String, line: String, body: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).font(Typo.display(24)).foregroundStyle(Palette.ink)
+                        Text(line).font(Typo.captionBold).foregroundStyle(Palette.red)
+                    }
+                    Spacer(minLength: 110)
+                    Image(systemName: "chevron.forward").font(.system(size: 15, weight: .heavy)).foregroundStyle(Palette.ink)
+                        .padding(.top, 6)
+                }
+                Text(body).font(Typo.caption).foregroundStyle(Palette.ink2)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.trailing, 70)
+            }
+            .sticker(padding: 16, radius: Metrics.cardRadius, lift: 4)
+            .overlay(alignment: .topTrailing) {
+                Image(art).resizable().scaledToFit()
+                    .frame(width: 112)
+                    .padding(.trailing, 34)
+                    .offset(y: -30)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
-        .padding(.horizontal, 22)
-        .padding(.bottom, 10)
-        .background(Palette.paper.ignoresSafeArea())
+        .buttonStyle(.plain)
+        .padding(.top, 14)
+    }
+}
+
+private struct NameStep: View {
+    @Environment(AppModel.self) private var model
+    var next: () -> Void
+    @State private var name = ""
+    @State private var avatar: AvatarKind = .son
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        StepScaffold(title: Copy.Onboarding.nameTitle, subtitle: Copy.Onboarding.nameSubtitle,
+                     primary: Copy.Common.next, primaryDisabled: name.trimmingCharacters(in: .whitespaces).isEmpty,
+                     secondary: Copy.Common.skip,
+                     onPrimary: save, onSecondary: next) {
+            VStack(alignment: .leading, spacing: 18) {
+                TextField(Copy.Onboarding.namePlaceholder, text: $name)
+                    .font(Typo.display(22, bold: false))
+                    .focused($focused)
+                    .submitLabel(.next)
+                    .onSubmit { if !name.isEmpty { save() } }
+                    .padding(16)
+                    .background(Palette.raised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.5))
+                    .padding(14)
+                    .background(Palette.card, in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.5))
+                    .background(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).fill(Palette.edge.opacity(0.85)).offset(y: 4))
+                Text(Copy.Onboarding.avatarLabel).font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                AvatarPicker(selection: $avatar)
+                Label(Copy.Onboarding.namePrivacy, systemImage: "lock.fill")
+                    .font(Typo.small).foregroundStyle(Palette.ink2)
+            }
+        }
+        .onAppear {
+            name = model.settings.displayName
+            avatar = AvatarKind(rawValue: model.settings.avatar ?? "") ?? .son
+            if ScreenshotMode.screen == nil { focused = name.isEmpty }
+        }
+    }
+
+    private func save() {
+        model.settings.displayName = name.trimmingCharacters(in: .whitespaces)
+        model.settings.avatar = avatar.rawValue
+        next()
+    }
+}
+
+private struct HopeStep: View {
+    @Binding var hope: String?
+    var next: () -> Void
+
+    var body: some View {
+        StepScaffold(title: Copy.Onboarding.hopeTitle, subtitle: Copy.Onboarding.hopeSubtitle,
+                     primary: Copy.Common.next, primaryDisabled: hope == nil, onPrimary: next) {
+            VStack(spacing: 10) {
+                ForEach(Array(Copy.Onboarding.hopes.enumerated()), id: \.offset) { i, h in
+                    ChoiceCard(symbol: h.icon, color: tileColors[i % tileColors.count], title: h.title,
+                               selected: hope == h.id) { hope = h.id }
+                }
+            }
+        }
+    }
+}
+
+private struct ObstaclesStep: View {
+    @Binding var selected: [String]
+    var next: () -> Void
+
+    var body: some View {
+        StepScaffold(title: Copy.Onboarding.obstaclesTitle, subtitle: Copy.Onboarding.obstaclesSubtitle,
+                     primary: selected.isEmpty ? Copy.Common.next : Copy.Onboarding.thatsMe, onPrimary: next) {
+            VStack(spacing: 10) {
+                ForEach(Array(Copy.Onboarding.obstacles.enumerated()), id: \.offset) { i, o in
+                    ChoiceCard(symbol: o.icon, color: tileColors[(i + 3) % tileColors.count], title: o.title,
+                               selected: selected.contains(o.id), multi: true) {
+                        if let at = selected.firstIndex(of: o.id) { selected.remove(at: at) } else { selected.append(o.id) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct PhoneStep: View {
+    @Binding var hours: Int
+
+    var next: () -> Void
+
+    var body: some View {
+        StepScaffold(title: Copy.Onboarding.phoneTitle, subtitle: Copy.Onboarding.phoneSubtitle,
+                     primary: Copy.Common.next, onPrimary: next) {
+            VStack(spacing: 18) {
+                HStack(alignment: .lastTextBaseline, spacing: 8) {
+                    Text(hours.ar).font(Typo.display(72)).foregroundStyle(Palette.ink)
+                        .contentTransition(.numericText())
+                    Text("\(hours >= 3 && hours <= 10 ? "ساعات" : "ساعة") \(Copy.Onboarding.phoneUnit)")
+                        .font(Typo.display(20, bold: false)).foregroundStyle(Palette.ink2)
+                }
+                .frame(maxWidth: .infinity)
+                Slider(value: Binding(get: { Double(hours) }, set: { hours = Int($0.rounded()) }), in: 1...10, step: 1)
+                    .tint(Palette.saffron)
+                Text(Copy.Onboarding.phoneReaction(hours))
+                    .font(Typo.bodyBold).foregroundStyle(Palette.palm)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+            }
+            .sticker(padding: 20, radius: Metrics.heroRadius, lift: 4)
+            .animation(.spring(response: 0.3), value: hours)
+            .sensoryFeedback(.selection, trigger: hours)
+        }
+    }
+}
+
+private struct CostStep: View {
+    @Environment(AppModel.self) private var model
+    let hours: Int
+    var next: () -> Void
+
+    /// About 2 minutes a page: 604 pages ≈ 1208 minutes.
+    private var khatmDays: Int { max(1, Int((1208.0 / (Double(hours) * 60)).rounded())) }
+    private var ramadanPages: Int {
+        guard let w = model.ramadanWindow else { return 20 }
+        return WirdPlanner.pagesPerDay(khatmahs: 1, days: w.end.days(since: w.start) + 1)
+    }
+
+    var body: some View {
+        let minutes = ramadanPages * 2
+        let percent = max(1, Int((Double(minutes) * 100 / (Double(hours) * 60)).rounded()))
+        StepScaffold(title: Copy.Onboarding.costTitle, subtitle: Copy.Onboarding.costSubtitle,
+                     primary: Copy.Onboarding.showMeHow, onPrimary: next) {
+            VStack(alignment: .leading, spacing: 12) {
+                stat("clock.fill", Color(hex: 0xE59C8C), Copy.Common.hours(hours * 7), Copy.Onboarding.costWeek)
+                stat("calendar", Palette.saffron, Copy.Common.days(Int((Double(hours) * 365 / 24).rounded())), Copy.Onboarding.costYear)
+                stat("book.closed.fill", Color(hex: 0x79A6CC), nil, Copy.Onboarding.costKhatm(khatmDays))
+                Text(Copy.Onboarding.costRamadan(minutes, percent))
+                    .font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Palette.saffronSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .padding(.top, 4)
+                Text(Copy.Onboarding.costHope).font(Typo.bodyBold).foregroundStyle(Palette.palm)
+                HStack {
+                    Text(Copy.Onboarding.costNote).font(Typo.small).foregroundStyle(Palette.ink3)
+                    Spacer()
+                    ShareLink(item: Copy.Onboarding.costShareText(hours, khatmDays)) {
+                        Label(Copy.Onboarding.costShare, systemImage: "square.and.arrow.up")
+                            .font(Typo.captionBold).foregroundStyle(Palette.ink)
+                    }
+                }
+            }
+        }
+    }
+
+    private func stat(_ symbol: String, _ color: Color, _ big: String?, _ label: String) -> some View {
+        HStack(spacing: 14) {
+            IconTile(symbol: symbol, color: color, size: 44)
+            if let big {
+                Text(big).font(Typo.display(26)).foregroundStyle(Palette.ink)
+                Text(label).font(Typo.bodyBold).foregroundStyle(Palette.ink2)
+            } else {
+                Text(label).font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .sticker(padding: 14, radius: 20, lift: 3)
+    }
+}
+
+private struct ChangesStep: View {
+    @Environment(AppModel.self) private var model
+    let answers: OnboardingAnswers
+    var next: () -> Void
+
+    private var picks: [String] {
+        var ids = answers.obstacles.isEmpty ? ["fade", "behind", "unsure"] : answers.obstacles
+        if answers.forFamily { ids.append("family") }
+        return Array(ids.prefix(4))
+    }
+
+    var body: some View {
+        StepScaffold(title: Copy.Onboarding.changesTitle(model.settings.displayName),
+                     subtitle: Copy.Onboarding.changesSubtitle, primary: Copy.Common.next, onPrimary: next) {
+            VStack(spacing: 12) {
+                ForEach(Array(picks.enumerated()), id: \.offset) { i, id in
+                    if let b = Copy.Onboarding.benefits[id] {
+                        HStack(alignment: .top, spacing: 14) {
+                            IconTile(symbol: b.icon, color: tileColors[i % tileColors.count], size: 44)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(b.title).font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                                Text(b.body).font(Typo.caption).foregroundStyle(Palette.ink2)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .sticker(padding: 14, radius: 20, lift: 3)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -204,7 +636,7 @@ private struct GoalStep: View {
     var next: () -> Void
 
     var body: some View {
-        StepScaffold(step: .goal, art: Art.cutRehal, title: Copy.Onboarding.goalTitle, subtitle: Copy.Onboarding.goalSubtitle,
+        StepScaffold(art: Art.cutRehal, title: Copy.Onboarding.goalTitle, subtitle: Copy.Onboarding.goalSubtitle,
                      primary: Copy.Common.next, onPrimary: next) {
             VStack(spacing: 10) {
                 if let window = model.ramadanWindow {
@@ -268,23 +700,7 @@ private struct GoalStep: View {
     }
 }
 
-/// Selected options are raised saffron stickers; the rest lie flat on the page with a thin line.
-/// (Dashes are kept for things still to do.)
-private struct OptionBackground: ViewModifier {
-    let selected: Bool
-    @ViewBuilder func body(content: Content) -> some View {
-        if selected {
-            content.sticker(padding: 14, fill: Palette.saffronSoft, radius: 18)
-        } else {
-            content
-                .padding(14)
-                .background(Palette.card.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Palette.line, lineWidth: 1.5))
-                .padding(.bottom, 3)
-        }
-    }
-}
-
+/// «متى تقرأ؟»: tap the sky tiles to choose the prayers you read after; the pages re-split live.
 private struct PlanStep: View {
     @Environment(AppModel.self) private var model
     let choice: GoalChoice
@@ -300,29 +716,57 @@ private struct PlanStep: View {
     }
 
     var body: some View {
-        let split = WirdPlanner.prayerSplit(pages)
-        StepScaffold(step: .plan, title: Copy.Onboarding.planTitle, primary: Copy.Common.ok, onPrimary: next) {
-            VStack(alignment: .leading, spacing: 18) {
-                Text(Copy.Onboarding.planLine(pages)).font(Typo.display(42)).foregroundStyle(Palette.ink)
-                Badge(text: split.min() == split.max() ? Copy.Onboarding.planSplit(split[0]) : Copy.Onboarding.planSplitUneven(split.min() ?? 0, split.max() ?? 0))
-                VStack(spacing: 12) {
-                    ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
-                        HStack(spacing: 12) {
-                            Image(Art.sky(slot.rawValue)).resizable().scaledToFill()
-                                .frame(width: 46, height: 46)
-                                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.2))
-                            Text(Copy.Home.afterPrayer(Copy.Prayer.name(slot))).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                            Spacer()
-                            Text(Copy.Common.pages(split[i])).font(Typo.display(15)).foregroundStyle(Palette.ink)
+        let slots = model.settings.readingSlots
+        let split = WirdPlanner.prayerSplit(pages, over: slots)
+        StepScaffold(title: Copy.Onboarding.planWhenTitle, subtitle: Copy.Onboarding.planWhenSubtitle,
+                     primary: Copy.Common.ok, onPrimary: next) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(Copy.Onboarding.planLine(pages)).font(Typo.display(40)).foregroundStyle(Palette.ink)
+                HStack(spacing: 0) {
+                    ForEach(PrayerSlot.obligatory, id: \.self) { slot in
+                        let on = slots.contains(slot)
+                        Button { toggle(slot) } label: {
+                            VStack(spacing: 5) {
+                                Image(Art.sky(slot.rawValue)).resizable().scaledToFill()
+                                    .frame(width: 52, height: 52)
+                                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                                    .saturation(on ? 1 : 0.1)
+                                    .opacity(on ? 1 : 0.55)
+                                    .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                        .strokeBorder(on ? Palette.edge.opacity(0.85) : Palette.ink3,
+                                                      style: StrokeStyle(lineWidth: on ? 1.5 : 1.5, dash: on ? [] : [4, 3])))
+                                    .overlay(alignment: .topLeading) {
+                                        if on {
+                                            Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy))
+                                                .foregroundStyle(Palette.edge)
+                                                .frame(width: 20, height: 20)
+                                                .background(Palette.saffron, in: Circle())
+                                                .overlay(Circle().stroke(Palette.edge, lineWidth: 1.2))
+                                                .offset(x: -6, y: -6)
+                                        }
+                                    }
+                                Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, .bold)).foregroundStyle(on ? Palette.ink : Palette.ink3)
+                            }
                         }
-                        if i < 4 {
-                            Rectangle().fill(.clear).frame(height: 1)
-                                .overlay(Line().stroke(Palette.ink3, style: StrokeStyle(lineWidth: 1.2, dash: [4, 4])))
+                        .buttonStyle(StepButtonStyle(radius: 15, lift: on ? 3 : 0))
+                        .frame(maxWidth: .infinity)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+                .sensoryFeedback(.selection, trigger: slots)
+                VStack(spacing: 10) {
+                    ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
+                        if split[i] > 0 {
+                            HStack {
+                                Text(Copy.Home.afterPrayer(Copy.Prayer.name(slot))).font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                                Spacer()
+                                Text(Copy.Common.pages(split[i])).font(Typo.display(15)).foregroundStyle(Palette.ink)
+                            }
                         }
                     }
                 }
                 .sticker(padding: 14)
+                .animation(.spring(response: 0.3), value: slots)
                 if case .khatmahs = choice, let w = model.ramadanWindow, model.today < w.start {
                     Label("حتى رمضان: ٥ صفحات يوميًا للتهيئة، ثم تبدأ الخطة في أول يوم من رمضان.", systemImage: "moon.stars")
                         .font(Typo.caption).foregroundStyle(Palette.ink2)
@@ -332,9 +776,86 @@ private struct PlanStep: View {
         }
     }
 
-    private struct Line: Shape {
-        func path(in rect: CGRect) -> Path {
-            var p = Path(); p.move(to: CGPoint(x: rect.minX, y: rect.midY)); p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY)); return p
+    private func toggle(_ slot: PrayerSlot) {
+        var s = model.settings.readingSlots
+        if s.contains(slot) {
+            guard s.count > 1 else { return }   // at least one prayer
+            s.remove(slot)
+        } else {
+            s.insert(slot)
+        }
+        model.settings.readingPrayers = s.count == PrayerSlot.obligatory.count ? nil : s
+    }
+}
+
+/// «جرّبها الآن»: Surat al-ʿAsr, one ayah per card (Tanzil text, verbatim). Touch each after reading
+/// it; when all three are read, the door opens.
+private struct TryItStep: View {
+    @Environment(AppModel.self) private var model
+    var next: () -> Void
+    @State private var read: Set<Int> = []
+
+    private let sura = 103
+
+    var body: some View {
+        let quran = model.quran
+        let count = quran.sura(sura).ayas
+        let done = read.count == count
+        StepScaffold(title: Copy.Onboarding.tryTitle, subtitle: done ? Copy.Onboarding.tryDone : Copy.Onboarding.trySubtitle,
+                     primary: done ? Copy.Common.next : Copy.Onboarding.tryWait, primaryDisabled: !done, onPrimary: next) {
+            VStack(spacing: 12) {
+                ZStack {
+                    Image(Art.heroClosed).resizable().scaledToFill().opacity(done ? 0 : 1)
+                    Image(Art.heroOpen).resizable().scaledToFill().opacity(done ? 1 : 0)
+                }
+                .frame(height: 190)
+                .frame(maxWidth: .infinity)
+                .clipped()
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0.75), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+                .padding(.horizontal, -22)
+                .animation(.easeInOut(duration: 1.1), value: done)
+                .accessibilityHidden(true)
+
+                if let basmala = quran.displayParts(VerseRef(sura, 1)).basmala {
+                    Text(basmala).font(Typo.quran(24)).foregroundStyle(Palette.ink)
+                        .frame(maxWidth: .infinity)
+                }
+                ForEach(1...count, id: \.self) { aya in
+                    let isRead = read.contains(aya)
+                    let text = aya == 1 ? quran.displayParts(VerseRef(sura, 1)).body : quran.text(VerseRef(sura, aya))
+                    Button {
+                        withAnimation(.spring(response: 0.35)) { _ = read.insert(aya) }
+                    } label: {
+                        HStack(spacing: 12) {
+                            Text(text).font(Typo.quran(25)).foregroundStyle(Palette.ink)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 6)
+                            Text(aya.ar).font(Typo.display(15)).foregroundStyle(Palette.edge)
+                                .frame(width: 32, height: 32)
+                                .background(isRead ? Palette.saffron : Palette.card, in: Circle())
+                                .overlay(Circle().stroke(Palette.edge.opacity(0.85), lineWidth: 1.3))
+                        }
+                        .modifier(AyahCardBackground(read: isRead))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(isRead ? .isSelected : [])
+                }
+            }
+            .sensoryFeedback(.success, trigger: done)
+        }
+    }
+}
+
+/// Unread ayat are dashed (still to do); read ones become raised stickers.
+private struct AyahCardBackground: ViewModifier {
+    let read: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if read {
+            content.sticker(padding: 14, fill: Palette.saffronSoft, radius: 18)
+        } else {
+            content.dashed(padding: 14, radius: 18)
         }
     }
 }
@@ -347,7 +868,7 @@ private struct LocationStep: View {
     @State private var locator = LocationService()
 
     var body: some View {
-        StepScaffold(step: .location, art: Art.cutTown, title: Copy.Onboarding.locationTitle, subtitle: Copy.Onboarding.locationBody,
+        StepScaffold(art: Art.cutTown, title: Copy.Onboarding.locationTitle, subtitle: Copy.Onboarding.locationBody,
                      primary: Copy.Onboarding.useMyLocation, secondary: Copy.Onboarding.pickCity,
                      onPrimary: {
                          locating = true
@@ -370,7 +891,7 @@ private struct LocationStep: View {
                             .frame(maxWidth: .infinity)
                         }
                     }
-                    .dashed(padding: 12)
+                    .sticker(padding: 12)
                     Text(model.settings.effectiveLocation.cityName ?? "")
                         .font(Typo.caption).foregroundStyle(Palette.ink2)
                 }
@@ -383,6 +904,7 @@ private struct LocationStep: View {
                 picking = false
                 next()
             }
+            .paperSheet()
         }
     }
 }
@@ -397,7 +919,10 @@ struct CityPicker: View {
                 Button { pick(city) } label: {
                     Text(city.name).font(Typo.body).foregroundStyle(Palette.ink)
                 }
+                .listRowBackground(Palette.card)
             }
+            .scrollContentBackground(.hidden)
+            .background(Palette.paper)
             .searchable(text: $query)
             .navigationTitle(Copy.Onboarding.pickCity)
             .navigationBarTitleDisplayMode(.inline)
@@ -411,7 +936,7 @@ private struct NotifyStep: View {
     var next: () -> Void
 
     var body: some View {
-        StepScaffold(step: .notify, art: Art.cutLantern, title: Copy.Onboarding.notifyTitle, subtitle: Copy.Onboarding.notifyBody,
+        StepScaffold(art: Art.cutLantern, title: Copy.Onboarding.notifyTitle, subtitle: Copy.Onboarding.notifyBody,
                      primary: Copy.Onboarding.notifyAllow, secondary: Copy.Common.later,
                      onPrimary: {
                          Task {
@@ -422,10 +947,15 @@ private struct NotifyStep: View {
                      },
                      onSecondary: next) {
             VStack(spacing: 10) {
-                notificationPreview(title: Copy.Prayer.name(.asr), body: Copy.Notify.prayerWithPages(.asr, pages: model.prayerSplit[2]), time: "الآن")
+                let i = model.prayerSplit.firstIndex { $0 > 0 } ?? 2
+                let slot = PrayerSlot.obligatory[i]
+                notificationPreview(title: Copy.Prayer.name(slot), body: Copy.Notify.prayerWithPages(slot, pages: model.prayerSplit[i]), time: "الآن")
                 notificationPreview(title: Copy.Notify.wirdTitle, body: Copy.Notify.wirdBody, time: "٩:٣٠ م")
                     .opacity(0.7)
                     .scaleEffect(0.96)
+                Label(Copy.Onboarding.notifyNoAds, systemImage: "hand.raised.fill")
+                    .font(Typo.captionBold).foregroundStyle(Palette.palm)
+                    .padding(.top, 6)
             }
         }
     }
@@ -449,13 +979,122 @@ private struct NotifyStep: View {
     }
 }
 
+/// «نجهّز خطتك…» then «خطة حمزة جاهزة»: the house windows light one by one while each part of
+/// the plan is ticked off, then the plan itself with today's real times.
+private struct ReadyStep: View {
+    @Environment(AppModel.self) private var model
+    let choice: GoalChoice
+    let intent: OnboardingFlow.Intent
+    var next: () -> Void
+    @State private var ticked = 0
+    @State private var built = ScreenshotMode.screen == "onboarding-ready"
+
+    private var pages: Int {
+        switch choice {
+        case .daily(let p): return p
+        case .khatmahs(let n):
+            guard let w = model.ramadanWindow else { return 5 }
+            return WirdPlanner.pagesPerDay(khatmahs: n, days: w.end.days(since: w.start) + 1)
+        }
+    }
+
+    private var checklist: [String] {
+        var items = [Copy.Onboarding.buildingPrayerTimes(model.settings.effectiveLocation.cityName ?? ""),
+                     Copy.Onboarding.buildingSplit(pages),
+                     Copy.Onboarding.buildingReminders]
+        if intent != .me { items.append(Copy.Onboarding.buildingHouse) }
+        return items
+    }
+
+    var body: some View {
+        let name = model.settings.displayName
+        if built {
+            ready(name: name)
+        } else {
+            VStack(spacing: 22) {
+                Spacer()
+                HStack(spacing: 10) {
+                    ForEach(0..<6, id: \.self) { i in
+                        Image(i < ticked * 2 ? Art.windowLit : Art.windowDark)
+                            .resizable().scaledToFit().frame(height: 46)
+                            .shadow(color: i < ticked * 2 ? Color(hex: 0xFFD27A).opacity(0.9) : .clear, radius: 8)
+                    }
+                }
+                .padding(.vertical, 18).padding(.horizontal, 16)
+                .background(PlasterWall().clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous)))
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.5))
+                Text(Copy.Onboarding.building(name)).font(Typo.display(24)).foregroundStyle(Palette.ink)
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(Array(checklist.enumerated()), id: \.offset) { i, item in
+                        Label(item, systemImage: i < ticked ? "checkmark.circle.fill" : "circle.dotted")
+                            .font(Typo.bodyBold)
+                            .foregroundStyle(i < ticked ? Palette.ink : Palette.ink3)
+                    }
+                }
+                Spacer()
+            }
+            .padding(.horizontal, 22)
+            .frame(maxWidth: .infinity)
+            .background(Palette.paper.ignoresSafeArea())
+            .task {
+                for i in 1...checklist.count {
+                    try? await Task.sleep(for: .milliseconds(650))
+                    withAnimation(.spring(response: 0.35)) { ticked = i }
+                }
+                try? await Task.sleep(for: .milliseconds(500))
+                withAnimation(.easeInOut(duration: 0.4)) { built = true }
+            }
+            .sensoryFeedback(.selection, trigger: ticked)
+        }
+    }
+
+    private func ready(name: String) -> some View {
+        let split = WirdPlanner.prayerSplit(pages, over: model.settings.readingSlots)
+        return StepScaffold(title: Copy.Onboarding.readyTitle(name), subtitle: Copy.Onboarding.readySubtitle,
+                            primary: Copy.Onboarding.readyGo, onPrimary: next) {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(Copy.Onboarding.planLine(pages)).font(Typo.display(30)).foregroundStyle(Palette.ink)
+                    ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
+                        if split[i] > 0 {
+                            HStack(spacing: 12) {
+                                Image(Art.sky(slot.rawValue)).resizable().scaledToFill()
+                                    .frame(width: 34, height: 34)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.2))
+                                VStack(alignment: .leading, spacing: 0) {
+                                    Text(Copy.Home.afterPrayer(Copy.Prayer.name(slot))).font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                                    Text(model.prayerTimes?.time(slot)?.clock(model.timeZone).arabicDigits ?? "")
+                                        .font(Typo.small).foregroundStyle(Palette.ink2)
+                                }
+                                Spacer()
+                                Text(Copy.Common.pages(split[i])).font(Typo.display(15)).foregroundStyle(Palette.ink)
+                            }
+                        }
+                    }
+                }
+                .sticker(padding: 16, radius: Metrics.heroRadius, lift: 4)
+                if case .khatmahs = choice, let w = model.ramadanWindow, model.today < w.start {
+                    Label(Copy.Onboarding.readyRamadan(w.start.days(since: model.today)), systemImage: "moon.stars.fill")
+                        .font(Typo.caption).foregroundStyle(Palette.ink2)
+                }
+                if intent == .family {
+                    Label(Copy.Onboarding.readyFamily, systemImage: "house.fill").font(Typo.captionBold).foregroundStyle(Palette.red)
+                } else if intent == .join {
+                    Label(Copy.Onboarding.readyJoin, systemImage: "house.fill").font(Typo.captionBold).foregroundStyle(Palette.red)
+                }
+            }
+        }
+    }
+}
+
 private struct PlusStep: View {
     @Environment(AppModel.self) private var model
     var done: () -> Void
     @State private var paywall = false
 
     var body: some View {
-        StepScaffold(step: .plus, art: Art.cutDoor, title: Copy.Onboarding.plusTitle,
+        StepScaffold(art: Art.cutDoor, title: Copy.Onboarding.plusTitle,
                      primary: Copy.Onboarding.startFree, secondary: Copy.Paywall.ctaTrial,
                      onPrimary: done, onSecondary: { paywall = true }) {
             VStack(alignment: .leading, spacing: 14) {
@@ -478,6 +1117,7 @@ private struct PlusStep: View {
                     ForEach((FeatureFlags.lock ? [Copy.Paywall.benefitApps] : []) + [Copy.Paywall.benefitCircles, Copy.Paywall.benefitStats], id: \.self) { item in
                         Label(item, systemImage: "plus").font(Typo.body).foregroundStyle(Palette.ink)
                     }
+                    TrialTimeline().padding(.top, 8)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
@@ -486,5 +1126,38 @@ private struct PlusStep: View {
             }
         }
         .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }).paperSheet(Palette.night) }
+    }
+}
+
+/// Today → day 2 (we remind you) → day 3 (billing starts, cancel before it). The reminder is real:
+/// it's scheduled when the trial starts.
+struct TrialTimeline: View {
+    var onNight = false
+
+    var body: some View {
+        let ink = onNight ? Palette.onNight : Palette.ink
+        let ink2 = onNight ? Palette.onNight.opacity(0.7) : Palette.ink2
+        ZStack(alignment: .top) {
+            Rectangle().fill(.clear).frame(height: 1)
+                .overlay(Rectangle().stroke(ink2, style: StrokeStyle(lineWidth: 1.5, dash: [4, 4])))
+                .padding(.horizontal, 40)
+                .padding(.top, 16)
+            HStack(alignment: .top, spacing: 0) {
+                node("lock.open.fill", Palette.saffron, Copy.Onboarding.trialToday, Copy.Onboarding.trialTodayBody, ink, ink2)
+                node("bell.fill", Color(hex: 0x79A6CC), Copy.Onboarding.trialDay2, Copy.Onboarding.trialDay2Body, ink, ink2)
+                node("checkmark.seal.fill", Palette.palmSoft, Copy.Onboarding.trialDay3, Copy.Onboarding.trialDay3Body, ink, ink2)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func node(_ symbol: String, _ color: Color, _ title: String, _ body: String, _ ink: Color, _ ink2: Color) -> some View {
+        VStack(spacing: 4) {
+            IconTile(symbol: symbol, color: color, size: 32)
+            Text(title).font(Typo.captionBold).foregroundStyle(ink)
+            Text(body).font(Typo.small).foregroundStyle(ink2).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
     }
 }

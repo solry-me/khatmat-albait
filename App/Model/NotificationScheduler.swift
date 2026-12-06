@@ -19,7 +19,8 @@ final class NotificationScheduler {
         center.removeAllPendingNotificationRequests()
 
         let location = settings.effectiveLocation
-        let split = WirdPlanner.prayerSplit(WirdPlanner.target(for: state.goal, on: today, pagesReadBefore: state.goalPagesRead))
+        let split = WirdPlanner.prayerSplit(WirdPlanner.target(for: state.goal, on: today, pagesReadBefore: state.goalPagesRead),
+                                            over: settings.readingSlots)
         var requests: [UNNotificationRequest] = []
 
         for offset in 0..<7 {
@@ -50,6 +51,13 @@ final class NotificationScheduler {
                 content.userInfo = ["open": "reader"]
                 requests.append(request("wird-\(day)", content, at: nudge, tz: location.timeZone))
             }
+        }
+        // A free trial ends: remind the day before (it was promised on the paywall).
+        if let ends = settings.trialEndsAt, ends.addingTimeInterval(-24 * 3600) > .now {
+            let content = UNMutableNotificationContent()
+            content.title = Copy.Notify.trialTitle
+            content.body = Copy.Notify.trialBody
+            requests.insert(request("trial-reminder", content, at: ends.addingTimeInterval(-24 * 3600), tz: location.timeZone), at: 0)
         }
         for r in requests.prefix(60) { try? await center.add(r) }
     }

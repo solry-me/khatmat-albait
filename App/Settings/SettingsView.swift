@@ -74,6 +74,30 @@ struct SettingsView: View {
                     }
                     Toggle(Copy.Settings.reminders, isOn: $model.settings.prayerReminders)
                     Toggle(Copy.Settings.split, isOn: $model.settings.splitAfterPrayers)
+                    if model.settings.splitAfterPrayers {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(Copy.Onboarding.planWhenTitle).font(Typo.caption).foregroundStyle(Palette.ink2)
+                            HStack(spacing: 6) {
+                                ForEach(PrayerSlot.obligatory, id: \.self) { slot in
+                                    let on = model.settings.readingSlots.contains(slot)
+                                    Button {
+                                        var s = model.settings.readingSlots
+                                        if on { if s.count > 1 { s.remove(slot) } } else { s.insert(slot) }
+                                        model.settings.readingPrayers = s.count == PrayerSlot.obligatory.count ? nil : s
+                                    } label: {
+                                        Text(Copy.Prayer.name(slot))
+                                            .font(Typo.captionBold)
+                                            .foregroundStyle(on ? Palette.edge : Palette.ink2)
+                                            .frame(maxWidth: .infinity).frame(height: 34)
+                                            .background(on ? Palette.saffron : Palette.paper, in: Capsule())
+                                            .overlay(Capsule().stroke(on ? Palette.edge.opacity(0.85) : Palette.line, lineWidth: 1.2))
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
                 }
                 .listRowBackground(Palette.card)
 

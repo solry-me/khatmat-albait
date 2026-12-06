@@ -142,6 +142,14 @@ final class PlannerTests: XCTestCase {
         XCTAssertEqual(s.days[day12]?.pages.count, 1)
     }
 
+    func testPrayerSplitOverChosenPrayers() {
+        XCTAssertEqual(WirdPlanner.prayerSplit(21, over: [.fajr, .maghrib]), [11, 0, 0, 10, 0])
+        XCTAssertEqual(WirdPlanner.prayerSplit(20, over: Set(PrayerSlot.obligatory)), [4, 4, 4, 4, 4])
+        XCTAssertEqual(WirdPlanner.prayerSplit(5, over: [.isha]), [0, 0, 0, 0, 5])
+        XCTAssertEqual(WirdPlanner.prayerSplit(20, over: []), [4, 4, 4, 4, 4])
+        XCTAssertEqual(WirdPlanner.prayerSplit(21, over: [.maghrib, .fajr, .taraweeh]).reduce(0, +), 21)
+    }
+
     func testPrayerSplit() {
         XCTAssertEqual(WirdPlanner.prayerSplit(20), [4, 4, 4, 4, 4])
         XCTAssertEqual(WirdPlanner.prayerSplit(13), [3, 3, 3, 2, 2])

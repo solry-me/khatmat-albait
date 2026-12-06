@@ -13,6 +13,8 @@ final class StoreService {
 
     private(set) var products: [Product] = []
     private(set) var hasPlus = false
+    /// End of a trial started in this session (the paywall saves it so we can remind the day before).
+    private(set) var lastTrialEnd: Date?
     private(set) var isLoading = false
     var lastError: String? = nil
 
@@ -63,6 +65,7 @@ final class StoreService {
                 await refreshEntitlements()
                 let isTrial = t.offerType == .introductory
                 Analytics.track(isTrial ? .trialStarted : .purchase, ["product": product.id])
+                if isTrial { lastTrialEnd = t.expirationDate }
                 return true
             case .userCancelled, .pending:
                 return false

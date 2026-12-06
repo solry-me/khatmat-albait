@@ -351,3 +351,145 @@ enum Copy {
         static func emergencyLeft(_ n: Int) -> String { "متبقٍ اليوم: \(n.ar)" }
     }
 }
+
+// MARK: Onboarding v2 (after studying Sukoon's flow; see design/research/sukoon-onboarding.md)
+
+extension Copy.Common {
+    static func hours(_ n: Int) -> String {
+        switch n {
+        case 1: return "ساعة واحدة"
+        case 2: return "ساعتان"
+        case 3...10: return "\(n.ar) ساعات"
+        default: return "\(n.ar) ساعة"
+        }
+    }
+    static func minutes(_ n: Int) -> String {
+        switch n {
+        case 1: return "دقيقة واحدة"
+        case 2: return "دقيقتان"
+        case 3...10: return "\(n.ar) دقائق"
+        default: return "\(n.ar) دقيقة"
+        }
+    }
+    static let back = "رجوع"
+}
+
+extension Copy.Onboarding {
+    static let haveCode = "عندي رمز دعوة من أهلي"
+
+    static let whoTitle = "لمن هذا الوِرد؟"
+    static let whoSubtitle = "حتى نجهّز الخطة المناسبة، ويمكنك التغيير لاحقًا."
+    static let whoMe = "لي"
+    static let whoMeLine = "وِردي اليومي وختمتي"
+    static let whoMeBody = "خطة على قدرك، وتذكير لطيف بعد كل صلاة."
+    static let whoFamily = "لي ولأهلي"
+    static let whoFamilyLine = "ختمة البيت"
+    static let whoFamilyBody = "نوزّع الأجزاء الثلاثين بينكم، وتضيء نافذة في البيت مع كل جزء."
+
+    static let nameTitle = "بماذا نناديك؟"
+    static let nameSubtitle = "الاسم الأول يكفي."
+    static let namePlaceholder = "اسمك"
+    static let avatarLabel = "صورتك في البيت"
+    static let namePrivacy = "يبقى اسمك في جوالك، ولا يراه إلا أهل حلقتك إن انضممت لحلقة."
+
+    static let hopeTitle = "ما أكثر ما ترجوه؟"
+    static let hopeSubtitle = "اختر الأقرب إلى قلبك."
+    static let hopes: [(id: String, icon: String, title: String)] = [
+        ("ramadan", "moon.stars.fill", "أختم القرآن في رمضان"),
+        ("steady", "calendar", "وِرد ثابت لا ينقطع"),
+        ("return", "arrow.uturn.backward", "أعود للقرآن بعد انقطاع"),
+        ("family", "house.fill", "نختم معًا في البيت"),
+    ]
+
+    static let obstaclesTitle = "وما الذي يقف في الطريق؟"
+    static let obstaclesSubtitle = "اختر كل ما ينطبق عليك."
+    static let obstacles: [(id: String, icon: String, title: String)] = [
+        ("fade", "chart.line.downtrend.xyaxis", "أبدأ بحماس ثم أتوقف"),
+        ("behind", "calendar.badge.exclamationmark", "يفوتني يوم فأستسلم"),
+        ("forget", "bell.slash.fill", "أنسى وسط زحمة اليوم"),
+        ("phone", "iphone", "الجوال يأخذ وقتي"),
+        ("unsure", "questionmark", "لا أعرف كم أقرأ كل يوم"),
+    ]
+    static let thatsMe = "نعم، هذا أنا"
+
+    static let phoneTitle = "كم ساعة يبقى الجوال في يدك يوميًا؟"
+    static let phoneSubtitle = "تقدير صادق يكفي."
+    static let phoneUnit = "يوميًا"
+    static func phoneReaction(_ h: Int) -> String {
+        switch h {
+        case ...2: return "أقل من أكثر الناس، ما شاء الله."
+        case 3...5: return "قريب من المتوسط، ويتجمّع أسرع مما نظن."
+        default: return "كثير منا هكذا. لنأخذ منه قليلًا للقرآن."
+        }
+    }
+
+    static let costTitle = "وقتك، بالأرقام"
+    static let costSubtitle = "حسبناه من جوابك."
+    static let costWeek = "كل أسبوع"
+    static let costYear = "كاملًا في السنة"
+    static func costKhatm(_ days: Int) -> String {
+        let span: String
+        switch days {
+        case 1: span = "يوم واحد"
+        case 2: span = "يومين"
+        default: span = Common.days(days)
+        }
+        return "بوقت جوالك هذا تختم القرآن كاملًا في \(span)"
+    }
+    static func costRamadan(_ minutes: Int, _ percent: Int) -> String {
+        "وختمة رمضان تحتاج نحو \(Common.minutes(minutes)) يوميًا، أي \(percent.ar)٪ فقط من وقت جوالك."
+    }
+    static let costNote = "بحساب دقيقتين للصفحة تقريبًا."
+    static let costHope = "لم يفُت شيء. وهذا ما سنفعله معًا."
+    static let costShare = "مشاركة"
+    static func costShareText(_ h: Int, _ days: Int) -> String {
+        "جوالي \(Common.hours(h)) يوميًا. بنفس الوقت أختم القرآن في \(Common.days(days)). أجرّب «بعد وِردك» هذا رمضان."
+    }
+    static let showMeHow = "أرِني كيف"
+
+    static func changesTitle(_ name: String) -> String { name.isEmpty ? "بُني «بعد وِردك» لهذا" : "\(name)، بُني «بعد وِردك» لهذا" }
+    static let changesSubtitle = "هذا ما سيتغيّر."
+    static let benefits: [String: (icon: String, title: String, body: String)] = [
+        "fade": ("square.stack.3d.up.fill", "قليل يتكرر", "صفحات قليلة بعد كل صلاة، لا جلسة طويلة تُثقلك."),
+        "behind": ("arrow.triangle.2.circlepath", "إن فاتك يوم، فلا لوم", "نوزّع ما فاتك على الأيام الباقية بهدوء، أو نؤجّل الختمة أسبوعًا."),
+        "forget": ("bell.badge.fill", "تذكير في وقته", "بعد الأذان بدقائق، ومعه عدد الصفحات المطلوبة."),
+        "phone": ("door.left.hand.open", "القرآن أولًا", "الباب على شاشتك لا يُفتح إلا بعد وِردك، فتبدأ يومك بالأهم."),
+        "unsure": ("list.number", "خطة واضحة كل يوم", "كم تقرأ اليوم، وأين تنتهي، وكم بقي لختمتك."),
+        "family": ("house.fill", "بيت العائلة", "لكل جزء نافذة تضيء حين يُقرأ، والختمة تكتمل بكم."),
+    ]
+
+    static let planWhenTitle = "متى تقرأ؟"
+    static let planWhenSubtitle = "اختر الصلوات التي تقرأ بعدها، ونقسّم الصفحات عليها."
+    static let planPickOne = "اختر صلاة واحدة على الأقل."
+
+    static let tryTitle = "جرّبها الآن"
+    static let trySubtitle = "اقرأ سورة العصر آيةً آية، والمس كل آية بعد قراءتها."
+    static let tryWait = "على مهلك…"
+    static let tryDone = "هكذا كل يوم: تقرأ، فيُفتح الباب."
+
+    static let notifyNoAds = "ولا نرسل عروضًا ولا إعلانات، ولا نتتبّعك."
+
+    static func building(_ name: String) -> String { name.isEmpty ? "نجهّز خطتك…" : "نجهّز خطة \(name)…" }
+    static func buildingPrayerTimes(_ city: String) -> String { "أوقات الصلاة في \(city)" }
+    static func buildingSplit(_ pages: Int) -> String { "توزيع \(Common.pages(pages)) على صلواتك" }
+    static let buildingReminders = "تذكير بعد كل صلاة"
+    static let buildingHouse = "بيت العائلة جاهز للدعوة"
+    static func readyTitle(_ name: String) -> String { name.isEmpty ? "خطتك جاهزة" : "خطة \(name) جاهزة" }
+    static let readySubtitle = "بداية هادئة، وتغيّرها متى شئت."
+    static func readyRamadan(_ days: Int) -> String { "يبدأ رمضان بعد \(Common.days(days))، وتبدأ الختمة فيه تلقائيًا. حتى ذلك الحين: ٥ صفحات يوميًا للتهيئة." }
+    static let readyFamily = "بعدها مباشرة: ننشئ بيت العائلة وتدعو أهلك."
+    static let readyJoin = "بعدها مباشرة: تُدخل رمز الدعوة وتنضم لبيت أهلك."
+    static let readyGo = "ممتاز"
+
+    static let trialToday = "اليوم"
+    static let trialTodayBody = "كل أدوات بلس مفتوحة"
+    static let trialDay2 = "اليوم الثاني"
+    static let trialDay2Body = "نذكّرك قبل نهايتها"
+    static let trialDay3 = "اليوم الثالث"
+    static let trialDay3Body = "يبدأ الاشتراك، والإلغاء قبله متاح"
+}
+
+extension Copy.Notify {
+    static let trialTitle = "تجربة بلس تنتهي غدًا"
+    static let trialBody = "إن لم ترغب في الاستمرار، ألغِ الاشتراك من إعدادات Apple قبل نهاية التجربة."
+}

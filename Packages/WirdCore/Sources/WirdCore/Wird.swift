@@ -51,6 +51,16 @@ public enum WirdPlanner {
         return CatchUp(perDay: today, pace: pace, daysLeft: daysLeft, perDayIfExtended: relaxed)
     }
 
+    /// Splits a day's pages across the prayers the person chose to read after, in prayer order.
+    /// Returns five numbers aligned with `PrayerSlot.obligatory` (0 for prayers not chosen).
+    /// 21 over {fajr, maghrib} -> [11,0,0,10,0]. An empty choice falls back to all five.
+    public static func prayerSplit(_ pages: Int, over slots: Set<PrayerSlot>) -> [Int] {
+        let chosen = PrayerSlot.obligatory.filter { slots.contains($0) }
+        guard !chosen.isEmpty else { return prayerSplit(pages) }
+        var parts = prayerSplit(pages, parts: chosen.count)[...]
+        return PrayerSlot.obligatory.map { chosen.contains($0) ? parts.popFirst() ?? 0 : 0 }
+    }
+
     /// Splits a day's pages across the five prayers as evenly as possible, larger parts first.
     /// 20 -> [4,4,4,4,4]; 13 -> [3,3,3,2,2].
     public static func prayerSplit(_ pages: Int, parts: Int = 5) -> [Int] {

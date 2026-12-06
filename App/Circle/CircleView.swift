@@ -26,6 +26,12 @@ struct CircleView: View {
             .sheet(isPresented: $creating) { CreateCircleSheet().paperSheet() }
             .sheet(isPresented: $joining) { JoinCircleSheet(code: pendingJoinCode ?? "").paperSheet() }
             .onChange(of: pendingJoinCode) { _, code in if code != nil { joining = true } }
+            .onAppear {
+                // Straight from onboarding: build the house, or join one with a code.
+                guard let intent = model.settings.pendingIntent else { return }
+                model.settings.pendingIntent = nil
+                if intent == "join" { joining = true } else if model.circles.primary == nil { creating = true }
+            }
             // While the house is on screen, keep it in step with the family.
             .task {
                 while !Task.isCancelled {

@@ -71,6 +71,10 @@ struct PaywallView: View {
                         .multilineTextAlignment(.center).lineSpacing(3)
                         .padding(.top, 16).padding(.horizontal, 8)
 
+                    if plan == .yearly {
+                        TrialTimeline(onNight: true).padding(.top, 20)
+                    }
+
                     VStack(spacing: 10) {
                         planCard(.yearly, title: Copy.Paywall.yearly, badge: Copy.Paywall.best,
                                  detail: "\(Copy.Paywall.trialBadge)، ثم \(Copy.Paywall.perYear(yearlyPrice))",
@@ -173,6 +177,10 @@ struct PaywallView: View {
         purchasing = true
         let ok = await model.store.purchase(product)
         purchasing = false
+        if ok, let ends = model.store.lastTrialEnd {
+            model.settings.trialEndsAt = ends
+            await model.rescheduleNotifications()
+        }
         if ok { finish() }
     }
 

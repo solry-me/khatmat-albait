@@ -78,6 +78,10 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.35), value: model.celebration)
         .sheet(isPresented: $paywall) { PaywallView().paperSheet(Palette.night) }
         .onAppear(perform: applyScreenshotRoute)
+        // The family path ends in the house (create it, or join with a code).
+        .onChange(of: model.settings.onboardingDone) { _, done in
+            if done, model.settings.pendingIntent != nil { tab = .circle }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 model.tick()

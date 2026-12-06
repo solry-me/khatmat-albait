@@ -18,6 +18,9 @@ struct AppSettings: Codable, Equatable {
     var hijriAdjustment = 0
     var prayerReminders = true
     var splitAfterPrayers = true       // «٤ صفحات بعد كل صلاة»
+    /// The prayers the person reads after (nil = all five). Pages are split over these.
+    var readingPrayers: Set<PrayerSlot>?
+    var readingSlots: Set<PrayerSlot> { readingPrayers ?? Set(PrayerSlot.obligatory) }
 
     // Wird
     /// A Ramadan khatmah chosen before Ramadan: it replaces the warm-up goal on 1 Ramadan.
@@ -35,12 +38,26 @@ struct AppSettings: Codable, Equatable {
 
     // Premium
     var cantAffordGranted = false
+    /// When a free trial started here ends; a reminder goes out the day before.
+    var trialEndsAt: Date?
+
+    // Onboarding answers (kept on the phone; only coarse buckets go to analytics)
+    var onboardingAnswers: OnboardingAnswers?
+    /// What to open once onboarding ends: "family" (create the house) or "join" (enter a code).
+    var pendingIntent: String?
 
     var effectiveMethod: PrayerMethod {
         method ?? PrayerMethod.forCountry(location?.countryCode ?? Locale.current.region?.identifier)
     }
 
     var effectiveLocation: PrayerLocation { location ?? .makkah }
+}
+
+struct OnboardingAnswers: Codable, Equatable {
+    var forFamily = false
+    var hope: String?
+    var obstacles: [String] = []
+    var phoneHours = 4
 }
 
 enum FeatureFlags {

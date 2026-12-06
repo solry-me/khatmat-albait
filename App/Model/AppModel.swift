@@ -146,7 +146,7 @@ final class AppModel {
     }
 
     /// Pages to read after each prayer, e.g. [4,4,4,4,4].
-    var prayerSplit: [Int] { WirdPlanner.prayerSplit(targetToday) }
+    var prayerSplit: [Int] { WirdPlanner.prayerSplit(targetToday, over: settings.readingSlots) }
 
     /// The obligatory prayer that comes next, for the home header.
     var nextPrayer: (slot: PrayerSlot, time: Date)? {
