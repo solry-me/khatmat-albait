@@ -14,9 +14,9 @@ final class StoreService {
     private(set) var products: [Product] = []
     private(set) var hasPlus = false
     private(set) var isLoading = false
-    var lastError: String?
+    var lastError: String? = nil
 
-    private var updates: Task<Void, Never>?
+    @ObservationIgnored private var updates: Task<Void, Never>? = nil
 
     init() {
         updates = Task { [weak self] in

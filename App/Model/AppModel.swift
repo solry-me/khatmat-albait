@@ -13,11 +13,25 @@ final class AppModel {
     let circles: CircleService
     let notifications = NotificationScheduler()
 
-    var state: WirdState { didSet { if state != oldValue { storage.save(state, as: "wird") } } }
+    // Backing values; the computed properties below save on every change.
+    private var stateValue: WirdState
+    private var settingsValue: AppSettings
+
+    var state: WirdState {
+        get { stateValue }
+        set {
+            guard newValue != stateValue else { return }
+            stateValue = newValue
+            storage.save(newValue, as: "wird")
+        }
+    }
+
     var settings: AppSettings {
-        didSet {
-            guard settings != oldValue else { return }
-            storage.save(settings, as: "settings")
+        get { settingsValue }
+        set {
+            guard newValue != settingsValue else { return }
+            settingsValue = newValue
+            storage.save(newValue, as: "settings")
             refreshDay()
         }
     }
@@ -27,11 +41,11 @@ final class AppModel {
     private let frozenNow: Date?
 
     private(set) var today: DayKey
-    private(set) var prayerTimes: PrayerTimesDay?
+    private(set) var prayerTimes: PrayerTimesDay? = nil
     private(set) var season: Season = .regular
 
     /// Shown once when today's wird is completed (drives the completion moment).
-    var celebration: Celebration?
+    var celebration: Celebration? = nil
 
     enum Celebration: Equatable { case wird, khatmah }
 
@@ -42,12 +56,12 @@ final class AppModel {
         let start = demo?.now ?? .now
         if let demo {
             circles.circles = demo.circles
-            self.state = demo.state
-            self.settings = demo.settings
+            self.stateValue = demo.state
+            self.settingsValue = demo.settings
             self.frozenNow = demo.now
         } else {
-            self.settings = storage.load(AppSettings.self, from: "settings") ?? AppSettings()
-            self.state = storage.load(WirdState.self, from: "wird") ?? AppModel.defaultState()
+            self.settingsValue = storage.load(AppSettings.self, from: "settings") ?? AppSettings()
+            self.stateValue = storage.load(WirdState.self, from: "wird") ?? AppModel.defaultState()
             self.frozenNow = nil
         }
         self.circles = circles
@@ -97,6 +111,11 @@ final class AppModel {
                                              inRamadan: ramadanNow)
         let beforeFajr = prayerTimes.map { now < $0.fajr } ?? false
         season = hijri.season(on: calendarDay, beforeFajr: beforeFajr)
+        if let scheduled = settings.scheduledGoal, case let .khatmah(_, start, _) = scheduled, today >= start {
+            state.setGoal(scheduled, today: today)
+            settings.scheduledGoal = nil // re-enters refreshDay once via the setter
+            return
+        }
         _ = state.record(for: today) // fixes today's target
     }
 
@@ -131,6 +150,7 @@ final class AppModel {
         switch result {
         case .completedWird:
             celebration = .wird
+            notifications.cancelTodayNudge(today)
             Analytics.track(.wirdCompleted, ["pages": "\(targetToday)"])
         case .completedKhatmah:
             celebration = .khatmah
@@ -141,8 +161,33 @@ final class AppModel {
         circles.reportProgress(pages: pagesReadToday, target: targetToday, streak: streak)
     }
 
+    /// The page the reader shows. Set before switching to the Mushaf tab.
+    var readerPage: Int = 1
+
+    func openReaderAtBookmark() {
+        readerPage = state.nextPage
+    }
+
+    func rescheduleNotifications() async {
+        guard frozenNow == nil else { return }
+        await notifications.reschedule(settings: settings, state: state, today: today, hijri: hijri)
+        if isWirdDone { notifications.cancelTodayNudge(today) }
+    }
+
     func togglePrayer(_ slot: PrayerSlot) {
         state.togglePrayer(slot, day: today)
+    }
+
+    func toggleNightDeed(_ deed: NightDeed) {
+        state.toggleNightDeed(deed, day: today)
+    }
+
+    func toggleShawwalFast(_ index: Int) {
+        state.toggleShawwalFast(index, hijriYear: hijriToday.year)
+    }
+
+    func pauseToday() {
+        if state.pausedDays.contains(today) { state.pausedDays.remove(today) } else { state.pausedDays.insert(today) }
     }
 
     func setGoal(_ goal: WirdGoal) {

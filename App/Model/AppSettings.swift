@@ -18,6 +18,8 @@ struct AppSettings: Codable, Equatable {
     var splitAfterPrayers = true       // «٤ صفحات بعد كل صلاة»
 
     // Wird
+    /// A Ramadan khatmah chosen before Ramadan: it replaces the warm-up goal on 1 Ramadan.
+    var scheduledGoal: WirdGoal?
     var resetRule: ResetRule = .afterFajr
     var readerFontSize: Double = 25
     var readerTheme: ReaderTheme = .auto

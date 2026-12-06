@@ -5,6 +5,8 @@ import WirdCore
 // │ كل نصوص التطبيق في ملف واحد — للمراجعة اللغوية بسهولة.                    │
 // │ All app text lives here so Hamza can proofread it in one place.          │
 // │ Religious text (du'a, dhikr) must be copied word for word with a source. │
+// │ Wording is gender-neutral (verbal nouns, first person, unvowelled ك):     │
+// │ reviewers complain when apps only ever address men.                      │
 // └──────────────────────────────────────────────────────────────────────────┘
 
 enum Copy {
@@ -12,11 +14,11 @@ enum Copy {
     static let tagline = "جوالك يفتح بعد وِردك"
 
     enum Common {
-        static let start = "ابدأ"
+        static let start = "لنبدأ"
         static let next = "التالي"
         static let ok = "تمام"
         static let later = "لاحقًا"
-        static let skip = "تخطَّ"
+        static let skip = "تخطّي"
         static let done = "تم"
         static let cancel = "إلغاء"
         static let close = "إغلاق"
@@ -49,9 +51,10 @@ enum Copy {
     }
 
     enum Onboarding {
-        static let welcomeTitle = "اجعل القرآن أول ما تفتحه كل يوم"
+        static let welcomeTitle = "القرآن أولًا،\nوجوالك بعد وِردك"
         static let welcomeBody = "تطبيقاتك المشتّتة تنتظر حتى تُنهي وِردك اليومي. بعدها يعود جوالك كما كان."
-        static let welcomeBodyNoLock = "وِرد يومي يناسبك، وتذكير لطيف بعد كل صلاة، وحلقة تختم معها مع أهلك."
+        static let welcomeBodyNoLock = "وِرد يومي يناسبك، وتذكير لطيف بعد كل صلاة، وحلقة للختم مع أهلك."
+        static let welcomeFree = "المصحف والتذكير والحلقة مجانية. وبلس اشتراك اختياري للأدوات."
 
         static let goalTitle = "ما هدفك؟"
         static let goalSubtitle = "يمكنك تغييره في أي وقت."
@@ -59,7 +62,7 @@ enum Copy {
         static let goalTwoKhatmahs = "ختمتان"
         static let goalThreeKhatmahs = "ثلاث ختمات"
         static let goalDaily = "وِرد يومي ثابت"
-        static let goalDailyHint = "اختر عدد الصفحات"
+        static let goalDailyHint = "عدد الصفحات يوميًا"
         static func khatmahsBy(_ n: Int) -> String {
             switch n { case 1: return goalOneKhatmah; case 2: return goalTwoKhatmahs; default: return goalThreeKhatmahs }
         }
@@ -70,33 +73,38 @@ enum Copy {
         static func planSplitUneven(_ min: Int, _ max: Int) -> String { "أي \(min.ar)–\(max.ar) صفحات بعد كل صلاة" }
         static let planReassure = "إن فاتك يوم، نوزّع الباقي على الأيام القادمة بهدوء."
 
-        static let appsTitle = "اختر التطبيقات التي تُشغلك"
+        static let appsTitle = "التطبيقات التي تُشغلك"
         static let appsNote = "المكالمات لا تُقفل أبدًا. ويمكنك الفتح المؤقت في أي وقت."
 
         static let locationTitle = "أين تصلّي؟"
         static let locationBody = "لنحسب أوقات الصلاة ونقسّم وِردك عليها."
-        static let useMyLocation = "استخدم موقعي"
-        static let pickCity = "اختر مدينتك"
+        static let useMyLocation = "تحديد موقعي"
+        static let pickCity = "اختيار المدينة"
 
         static let notifyTitle = "تذكير لطيف"
         static let notifyBody = "نذكّرك بالصلاة وبوِردك، بلطف وبلا إزعاج."
-        static let notifyAllow = "فعّل التذكير"
+        static let plusTitle = "مجاني، ومعه بلس إن أردت"
+        static let plusFreeHeader = "مجاني دائمًا"
+        static let plusFree = ["المصحف كاملًا", "الوِرد والخطة", "أوقات الصلاة والتذكير", "حلقة حتى ٥ أشخاص", "العشر الأواخر وشوال"]
+        static let plusPaidHeader = "بلس"
+        static let startFree = "البدء بالمجاني"
+        static let notifyAllow = "تفعيل التذكير"
     }
 
     enum Home {
         static let title = "اليوم"
-        static let continueReading = "أكمل القراءة"
-        static let startReading = "ابدأ وِرد اليوم"
-        static let readMore = "زِد من الخير"
+        static let continueReading = "متابعة القراءة"
+        static let startReading = "بدء وِرد اليوم"
+        static let readMore = "المزيد من القراءة"
         static func progress(_ read: Int, _ target: Int) -> String { "\(read.ar) / \(target.ar)" }
         static let wirdLabel = "وِرد اليوم"
         static func pagesLeft(_ n: Int) -> String { "باقي \(Common.pages(n))" }
-        static let wirdDone = "أتممتَ وِرد اليوم"
+        static let wirdDone = "تمّ وِرد اليوم"
         static let accepted = "تقبّل الله"
         static func streak(_ n: Int) -> String { n == 1 ? "يوم واحد" : "\(Common.days(n)) متتالية" }
         static let streakLabel = "على التوالي"
         static func circleSummary(_ done: Int, _ total: Int) -> String { "\(done.ar) من \(total.ar) أنهوا وِردهم اليوم" }
-        static let circleEmpty = "اختم مع أهلك"
+        static let circleEmpty = "ختمة مع الأهل"
         static let circleEmptyBody = "حلقة صغيرة، كل واحد يقرأ أجزاءه، والختمة تكتمل معًا."
         static func nextPrayer(_ name: String) -> String { "\(name) بعد" }
         static func afterPrayer(_ name: String) -> String { "بعد \(name)" }
@@ -111,7 +119,7 @@ enum Copy {
         static let maybeQadr = "لعلّها ليلة القدر"
         static func night(_ n: Int) -> String { "ليلة \(n.ar)" }
         static func preRamadan(_ days: Int) -> String { days == 1 ? "رمضان غدًا" : "رمضان بعد \(Common.days(days))" }
-        static let preRamadanBody = "ابدأ عادتك من الآن، ليأتي رمضان وأنت مستعد."
+        static let preRamadanBody = "عادة صغيرة من الآن، ليأتي رمضان والقلب مستعد."
         static func eid(_ day: Int) -> String { "عيدكم مبارك" }
         static let eidBody = "تقبّل الله منا ومنكم"
         static let shawwal = "شوال"
@@ -123,11 +131,11 @@ enum Copy {
         static func sura(_ name: String) -> String { "سورة \(name)" }
         static let markRead = "قرأتُ هذه الصفحة"
         static let marked = "قُرئت"
-        static let doneTitle = "أتممتَ وِرد اليوم — تقبّل الله"
+        static let doneTitle = "تمّ وِرد اليوم — تقبّل الله"
         static let doneUnlocked = "تطبيقاتك مفتوحة الآن."
-        static let keepReading = "أكمل القراءة"
+        static let keepReading = "متابعة القراءة"
         static let backHome = "العودة"
-        static let khatmahDone = "ختمتَ القرآن — تقبّل الله"
+        static let khatmahDone = "تمّت الختمة — تقبّل الله"
         static let khatmahBody = "ما أجمل أن تبدأ ختمة جديدة."
         static let fontSize = "حجم الخط"
         static let theme = "المظهر"
@@ -140,22 +148,22 @@ enum Copy {
 
     enum Circle {
         static let title = "حلقتي"
-        static let invite = "ادعُ أهلك وأصحابك"
+        static let invite = "دعوة الأهل والأصحاب"
         static func inviteMessage(code: String, link: String) -> String {
             "انضمّ لحلقتي في تطبيق بعد وِردك، نختم القرآن معًا هذا رمضان 🤍 الرمز: \(code) — \(link)"
         }
         static let khatmahTitle = "الختمة المشتركة"
         static func juzDone(_ done: Int) -> String { "\(done.ar) من ٣٠ جزءًا" }
         static let todayTitle = "وِرد اليوم"
-        static let createTitle = "أنشئ حلقتك"
-        static let createBody = "ادعُ أهلك أو أصحابك. نوزّع الأجزاء الثلاثين بينكم، وكل واحد يرى تقدّم الآخرين."
-        static let createButton = "أنشئ حلقة"
+        static let createTitle = "حلقة جديدة"
+        static let createBody = "حلقة صغيرة مع الأهل أو الأصحاب. نوزّع الأجزاء الثلاثين بينكم، والكل يرى تقدّم الجميع."
+        static let createButton = "إنشاء الحلقة"
         static let joinButton = "عندي رمز"
         static let namePlaceholder = "اسم الحلقة (مثلًا: عائلة أبو خالد)"
         static let yourName = "اسمك كما يراه أهلك"
         static let codeLabel = "رمز الحلقة"
         static let you = "أنت"
-        static let redistribute = "وزّع الأجزاء من جديد"
+        static let redistribute = "إعادة توزيع الأجزاء"
         static let joinSoon = "الانضمام بالرمز يحتاج اتصالًا بالخادم، وسيعمل قريبًا."
         static func members(_ n: Int, _ limit: Int) -> String { "\(n.ar) من \(limit.ar)" }
     }
@@ -239,8 +247,8 @@ enum Copy {
         static func perYear(_ price: String) -> String { "\(price) سنويًا" }
         static func perMonth(_ price: String) -> String { "\(price) شهريًا" }
         static func monthlyEquivalent(_ price: String) -> String { "أي \(price) في الشهر" }
-        static let ctaTrial = "ابدأ ٣ أيام مجانًا"
-        static let ctaBuy = "اشترك الآن"
+        static let ctaTrial = "تجربة ٣ أيام مجانًا"
+        static let ctaBuy = "الاشتراك الآن"
         static func smallPrintTrial(_ price: String) -> String {
             "تجربة مجانية ٣ أيام، ثم \(price) سنويًا، ويتجدد الاشتراك تلقائيًا. يمكنك الإلغاء في أي وقت من إعدادات Apple، قبل انتهاء التجربة بـ ٢٤ ساعة على الأقل."
         }
@@ -250,10 +258,10 @@ enum Copy {
         static let restore = "استعادة المشتريات"
         static let terms = "الشروط"
         static let privacy = "الخصوصية"
-        static let cantAfford = "لا تستطيع الدفع؟ احصل عليه مجانًا"
+        static let cantAfford = "الاشتراك صعب عليك الآن؟ بلس مجانًا لك"
         static let cantAffordTitle = "بلس مجانًا لك"
         static let cantAffordBody = "إن كان الاشتراك صعبًا عليك الآن، فهو لك مجانًا. لا نسأل عن السبب ولا نطلب إثباتًا."
-        static let cantAffordButton = "فعّل بلس مجانًا"
+        static let cantAffordButton = "تفعيل بلس مجانًا"
         static let cantAffordThanks = "تم التفعيل. نسأل الله أن ينفعك به."
         static let active = "بلس مفعّل — جزاك الله خيرًا"
     }
@@ -274,7 +282,7 @@ enum Copy {
         static let resetAfterFajr = "بعد الفجر"
         static let resetMidnight = "منتصف الليل"
         static let pauseDays = "أيام إيقاف مؤقت"
-        static let pauseToday = "أوقف اليوم"
+        static let pauseToday = "إيقاف اليوم"
         static let pauseHint = "لا يُحسب اليوم الموقوف ولا ينقطع تتابعك."
         static let lock = "القفل"
         static let subscription = "الاشتراك"
@@ -286,8 +294,10 @@ enum Copy {
 
     enum Lock {
         static let shieldTitle = "بعد وِردك"
-        static func shieldBody(_ left: Int) -> String { "باقي \(Common.pages(left)) ويُفتح جوالك." }
-        static let openReader = "افتح المصحف"
+        static func shieldTitle(_ left: Int) -> String { "باقي \(Common.pages(left)) من وِردك" }
+        static let shieldBody = "هذا اختيارك، وجوالك يفتح بعد وِردك."
+        static func emergencyCount(_ n: Int) -> String { "طوارئ (\(n.ar) متبقية)" }
+        static let openReader = "فتح المصحف"
         static let emergency = "فتح مؤقت لـ ٥ دقائق"
         static func emergencyLeft(_ n: Int) -> String { "متبقٍ اليوم: \(n.ar)" }
     }
