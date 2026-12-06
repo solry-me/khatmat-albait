@@ -119,10 +119,10 @@ struct TabBarFade: View {
         // Tall enough to start well above the tray (it is measured from the screen's bottom edge,
         // home indicator included), so nothing scrolls out from under the tray's corners.
         LinearGradient(stops: [.init(color: color.opacity(0), location: 0),
-                               .init(color: color.opacity(0.9), location: 0.25),
-                               .init(color: color, location: 0.45)],
+                               .init(color: color.opacity(0.95), location: 0.14),
+                               .init(color: color, location: 0.3)],
                        startPoint: .top, endPoint: .bottom)
-            .frame(height: NajdTabBar.reserved + 70)
+            .frame(height: NajdTabBar.reserved + 44)
             .frame(maxHeight: .infinity, alignment: .bottom)
             .ignoresSafeArea()
             .allowsHitTesting(false)
