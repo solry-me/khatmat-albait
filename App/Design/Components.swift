@@ -1,21 +1,22 @@
 import SwiftUI
+import UIKit
 import WirdCore
 
 // MARK: Cards
 
-/// A tactile card with a thin ink outline and a hard bottom edge, like a sticker on paper.
+/// A tactile card: crisp 2pt ink outline and a hard offset edge, like a sticker on paper.
 struct StickerCard: ViewModifier {
     var padding: CGFloat = 16
     var fill: Color = Palette.card
     var radius: CGFloat = Metrics.cardRadius
-    var lift: CGFloat = 3
+    var lift: CGFloat = 4
 
     func body(content: Content) -> some View {
         content
             .padding(padding)
             .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.5))
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.edge.opacity(0.85)).offset(y: lift))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Palette.edge, lineWidth: 2))
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.edge).offset(y: lift))
             .padding(.bottom, lift)
     }
 }
@@ -31,13 +32,13 @@ struct DashedCard: ViewModifier {
             .padding(padding)
             .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.card.opacity(0.4)))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(color, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
+                .strokeBorder(color, style: StrokeStyle(lineWidth: 2, dash: [7, 5])))
     }
 }
 
 extension View {
     func card(padding: CGFloat = 16) -> some View { modifier(StickerCard(padding: padding)) }
-    func sticker(padding: CGFloat = 16, fill: Color = Palette.card, radius: CGFloat = Metrics.cardRadius, lift: CGFloat = 3) -> some View {
+    func sticker(padding: CGFloat = 16, fill: Color = Palette.card, radius: CGFloat = Metrics.cardRadius, lift: CGFloat = 4) -> some View {
         modifier(StickerCard(padding: padding, fill: fill, radius: radius, lift: lift))
     }
     func dashed(padding: CGFloat = 16, radius: CGFloat = Metrics.cardRadius, color: Color = Palette.ink3) -> some View {
@@ -51,22 +52,22 @@ extension View {
 /// Pressing pushes the face down onto the edge.
 struct PrimaryButtonStyle: ButtonStyle {
     var fill: Color = Palette.saffron
-    var text: Color = Palette.edge
-    var height: CGFloat = 56
-    var radius: CGFloat = 18
+    var text: Color = Palette.onAccent
+    var height: CGFloat = 58
+    var radius: CGFloat = 20
 
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
         configuration.label
-            .font(Typo.ui(17, .bold))
+            .font(Typo.display(18))
             .foregroundStyle(text)
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Palette.edge, lineWidth: 2))
-            .offset(y: pressed ? 4 : 0)
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.edge).offset(y: 4))
-            .padding(.bottom, 4)
+            .offset(y: pressed ? 5 : 0)
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.edge).offset(y: 5))
+            .padding(.bottom, 5)
             .animation(.spring(response: 0.18, dampingFraction: 0.7), value: pressed)
             .sensoryFeedback(.impact(weight: .light), trigger: pressed) { _, new in new }
     }
@@ -97,7 +98,7 @@ struct StepButtonStyle: ButtonStyle {
         let pressed = configuration.isPressed
         configuration.label
             .offset(y: pressed ? lift : 0)
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.edge.opacity(0.85)).offset(y: lift))
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.edge).offset(y: lift))
             .padding(.bottom, lift)
             .animation(.spring(response: 0.16, dampingFraction: 0.7), value: pressed)
     }
@@ -117,7 +118,7 @@ struct SectionHeader: View {
     }
 }
 
-/// A strip of masking tape with a label, slightly rotated, stuck on a card corner.
+/// A small tilted label stuck on a card corner: marigold with a crisp outline and hard edge.
 struct TapeLabel: View {
     let text: String
     var color: Color = Palette.saffron
@@ -126,9 +127,11 @@ struct TapeLabel: View {
     var body: some View {
         Text(text)
             .font(Typo.smallBold)
-            .foregroundStyle(Palette.edge)
-            .padding(.horizontal, 12).padding(.vertical, 5)
-            .background(color.opacity(0.85))
+            .foregroundStyle(Palette.onAccent)
+            .padding(.horizontal, 11).padding(.vertical, 5)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(color))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Palette.edge, lineWidth: 2))
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Palette.edge).offset(y: 2))
             .rotationEffect(.degrees(angle))
     }
 }
@@ -137,7 +140,7 @@ struct TapeLabel: View {
 struct Badge: View {
     let text: String
     var fill: Color = Palette.saffron
-    var textColor: Color = Palette.edge
+    var textColor: Color = Palette.onAccent
     var icon: String?
 
     var body: some View {
@@ -148,7 +151,7 @@ struct Badge: View {
         .foregroundStyle(textColor)
         .padding(.horizontal, 9).padding(.vertical, 4)
         .background(fill, in: Capsule())
-        .overlay(Capsule().stroke(Palette.edge, lineWidth: 1.2))
+        .overlay(Capsule().stroke(Palette.edge, lineWidth: 1.5))
     }
 }
 
@@ -192,7 +195,7 @@ struct Avatar: View {
             .scaledToFill()
             .frame(width: size, height: size)
             .clipShape(Circle())
-            .overlay(Circle().stroke(Palette.edge.opacity(0.85), lineWidth: 1.2))
+            .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
             .padding(ring == nil ? 0 : 2)
             .background { if let ring { Circle().fill(ring) } }
             .accessibilityLabel(name)
@@ -221,7 +224,7 @@ struct StreakChip: View {
     let days: Int
     var body: some View {
         HStack(spacing: 6) {
-            StarShape().fill(Palette.saffron).overlay(StarShape().stroke(Palette.edge, lineWidth: 1.2))
+            StarShape().fill(Palette.saffron).overlay(StarShape().stroke(Palette.edge, lineWidth: 2))
                 .frame(width: 15, height: 15)
             Text(days == 0 ? "ابدأ اليوم" : Copy.Common.days(days))
                 .font(Typo.captionBold)
@@ -229,8 +232,8 @@ struct StreakChip: View {
         }
         .padding(.horizontal, 11).padding(.vertical, 6)
         .background(Palette.card, in: Capsule())
-        .overlay(Capsule().stroke(Palette.edge.opacity(0.85), lineWidth: 1.2))
-        .background(Capsule().fill(Palette.edge.opacity(0.85)).offset(y: 2))
+        .overlay(Capsule().stroke(Palette.edge, lineWidth: 2))
+        .background(Capsule().fill(Palette.edge).offset(y: 2))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Copy.Home.streak(days))
     }
@@ -300,5 +303,69 @@ struct PlasterWall: View {
             }
             .clipped()
             .accessibilityHidden(true)
+    }
+}
+
+// MARK: Icons
+
+/// A coloured tactile tile holding an SF Symbol (fallback when a sticker isn't available).
+struct IconTile: View {
+    let symbol: String
+    var color: Color = Palette.saffron
+    var size: CGFloat = 46
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: size * 0.4, weight: .semibold))
+            .foregroundStyle(Palette.onAccent)
+            .frame(width: size, height: size)
+            .background(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).fill(color))
+            .overlay(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).stroke(Palette.edge, lineWidth: 2))
+            .background(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).fill(Palette.edge).offset(y: 3))
+            .padding(.bottom, 3)
+            .accessibilityHidden(true)
+    }
+}
+
+/// One of the generated sticker icons (flat, thick outline), or a symbol tile if it's missing.
+struct StickerIcon: View {
+    let name: String
+    var fallback: String = "circle.fill"
+    var color: Color = Palette.saffron
+    var size: CGFloat = 46
+
+    var body: some View {
+        if !name.isEmpty, UIImage(named: name) != nil {
+            Image(name).resizable().scaledToFit()
+                .frame(width: size, height: size)
+                .accessibilityHidden(true)
+        } else {
+            IconTile(symbol: fallback, color: color, size: size * 0.9)
+        }
+    }
+}
+
+/// A big sticker that floats gently above a soft shadow (onboarding headers).
+struct FloatingSticker: View {
+    let name: String
+    var size: CGFloat = 104
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Ellipse().fill(Palette.edge.opacity(0.12))
+                .frame(width: size * 0.7, height: size * 0.12)
+                .blur(radius: 4)
+                .offset(y: 10)
+            if reduceMotion {
+                StickerIcon(name: name, fallback: "sparkles", size: size)
+            } else {
+                StickerIcon(name: name, fallback: "sparkles", size: size)
+                    .phaseAnimator([0.0, 1.0]) { view, t in
+                        view.offset(y: -6 * t).rotationEffect(.degrees(-2 + 4 * t))
+                    } animation: { _ in .easeInOut(duration: 1.9) }
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 }

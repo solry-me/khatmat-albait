@@ -43,8 +43,8 @@ struct NajdTabBar: View {
         .padding(.horizontal, 6)
         .frame(height: 62)
         .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Palette.card))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.5))
-        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Palette.edge.opacity(0.85)).offset(y: 3))
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Palette.edge, lineWidth: 2))
+        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Palette.edge).offset(y: 3))
         .padding(.horizontal, 30)
         .padding(.bottom, 6)
         .sensoryFeedback(.selection, trigger: selection)
@@ -70,9 +70,9 @@ struct NajdTabBar: View {
             .background {
                 if on {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.edge.opacity(0.85)).offset(y: 2.5)
+                        RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.edge).offset(y: 2.5)
                         RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.saffronSoft)
-                        RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.5)
+                        RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Palette.edge, lineWidth: 2)
                     }
                     .padding(.bottom, 2.5)
                     .matchedGeometryEffect(id: "selected", in: ns)
@@ -92,7 +92,7 @@ struct NajdTabBar: View {
                 ZStack {
                     Circle().fill(Palette.edge).offset(y: 3.5)
                     Circle().fill(Palette.saffron)
-                    Circle().stroke(Palette.edge, lineWidth: 1.6)
+                    Circle().stroke(Palette.edge, lineWidth: 2)
                     NajdGlyph(kind: .mushaf, filled: true)
                         .frame(width: 30, height: 28)
                         .foregroundStyle(Palette.edge)
@@ -134,7 +134,7 @@ struct RoundStepButton: View {
                 .foregroundStyle(Palette.ink)
                 .frame(width: 38, height: 38)
                 .background(Circle().fill(Palette.card))
-                .overlay(Circle().stroke(Palette.edge.opacity(0.85), lineWidth: 1.4))
+                .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
         }
         .buttonStyle(StepButtonStyle(radius: 19, lift: 2.5))
         .accessibilityLabel(label)

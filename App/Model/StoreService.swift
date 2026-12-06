@@ -7,8 +7,8 @@ import StoreKit
 @MainActor
 @Observable
 final class StoreService {
-    static let yearlyID = "app.baadwirdak.plus.yearly"
-    static let monthlyID = "app.baadwirdak.plus.monthly"
+    static let yearlyID = "app.khatmatalbait.plus.yearly"
+    static let monthlyID = "app.khatmatalbait.plus.monthly"
     static let productIDs = [yearlyID, monthlyID]
 
     private(set) var products: [Product] = []

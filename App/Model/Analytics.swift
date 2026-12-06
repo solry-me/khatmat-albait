@@ -19,7 +19,7 @@ enum AnalyticsEvent: String {
 }
 
 enum Analytics {
-    private static let log = Logger(subsystem: "app.baadwirdak", category: "analytics")
+    private static let log = Logger(subsystem: "app.khatmatalbait", category: "analytics")
     static var enabled = true
 
     static func track(_ event: AnalyticsEvent, _ properties: [String: String] = [:]) {

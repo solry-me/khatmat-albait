@@ -24,34 +24,42 @@ extension Color {
 }
 
 enum Palette {
-    static let paper = Color(light: 0xF3E9D7, dark: 0x14172A)
-    static let card = Color(light: 0xFBF6EC, dark: 0x1E2238)
-    static let raised = Color(light: 0xFFFDF8, dark: 0x262B45)
-    static let plaster = Color(light: 0xE8D5B2, dark: 0x2A2C44)
-    static let ink = Color(light: 0x2B211A, dark: 0xF3EADB)
-    static let ink2 = Color(light: 0x7A6A5C, dark: 0xB3A79A)
-    static let ink3 = Color(light: 0xB3A391, dark: 0x6F6A80)
-    static let line = Color(light: 0xE3D3B8, dark: 0x2E3350)
-    /// Hard edge under raised buttons and sticker cards.
-    static let edge = Color(light: 0x2B211A, dark: 0x05060E)
+    // «ختمة البيت» v3: clean cream pages, near-black ink and 2pt outlines with hard shadows,
+    // saturated Najdi-door accents. Dark is a real night theme (also used by the Today screen
+    // after Maghrib, when it follows the time of day).
+    static let paper = Color(light: 0xFBF4E6, dark: 0x131524)
+    static let card = Color(light: 0xFFFCF5, dark: 0x1F2235)
+    static let raised = Color(light: 0xFFFFFF, dark: 0x2A2E45)
+    static let plaster = Color(light: 0xEDE2CC, dark: 0x2C3049)
+    static let ink = Color(light: 0x141414, dark: 0xF6F0E4)
+    static let ink2 = Color(light: 0x5F5A54, dark: 0xB3AFC2)
+    static let ink3 = Color(light: 0xA39C93, dark: 0x6F6C83)
+    static let line = Color(light: 0xE6DCC9, dark: 0x30344F)
+    /// Outlines and the hard edge under raised buttons and sticker cards.
+    static let edge = Color(light: 0x141414, dark: 0x05060B)
 
-    static let saffron = Color(light: 0xE2A23B, dark: 0xF0B44E)
-    static let saffronSoft = Color(light: 0xF8E6C2, dark: 0x3B3220)
-    static let red = Color(light: 0xA8392B, dark: 0xD8695A)
-    static let redSoft = Color(light: 0xF5DDD5, dark: 0x3C2427)
-    static let blue = Color(light: 0x26557A, dark: 0x79A6CC)
-    static let palm = Color(light: 0x5F7A4E, dark: 0x93B47E)
-    static let palmSoft = Color(light: 0xE3EAD7, dark: 0x24301F)
+    static let saffron = Color(light: 0xFFB224, dark: 0xFFB830)
+    static let saffronSoft = Color(light: 0xFFE7B3, dark: 0x4A3A17)
+    static let red = Color(light: 0xE4572E, dark: 0xF0735A)
+    static let redSoft = Color(light: 0xFBD9CD, dark: 0x45231D)
+    static let blue = Color(light: 0x2F6DB5, dark: 0x7FB0E8)
+    static let blueSoft = Color(light: 0xD6E6F7, dark: 0x1D2C45)
+    static let palm = Color(light: 0x2E9E6A, dark: 0x5CC98F)
+    static let palmSoft = Color(light: 0xD5F0E1, dark: 0x1E3A2B)
+    static let lilac = Color(light: 0x9C83E0, dark: 0xB4A0EE)
+    static let sky = Color(light: 0x8CC7EA, dark: 0x8CC7EA)
+    /// Text drawn on saturated fills (always dark, in both themes).
+    static let onAccent = Color(hex: 0x141414)
 
     // Legacy names used across views.
     static var dawn: Color { saffron }
     static var dawnSoft: Color { saffronSoft }
     static var sage: Color { palm }
-    static var gold: Color { Color(light: 0xA8772C, dark: 0xD9AE62) }
+    static var gold: Color { Color(light: 0xB7791F, dark: 0xF0B84E) }
 
-    static let night = Color(hex: 0x1C2340)
-    static let onNight = Color(hex: 0xFBF3E4)
-    static let whatsapp = Color(hex: 0x1F7A4F)
+    static let night = Color(hex: 0x141625)
+    static let onNight = Color(hex: 0xFFF6E3)
+    static let whatsapp = Color(hex: 0x1F9D57)
 
     /// Mushaf page colours (independent of the app theme so the reader can be paper or night).
     static let pagePaper = UIColor(hex: 0xFCF7EC)
@@ -62,7 +70,7 @@ enum Palette {
     static let markerNight = UIColor(hex: 0xD9AE62)
 
     /// Member colours in circles (the painted-door palette).
-    static let members: [Color] = ([0xC9853F, 0x26557A, 0xA8392B, 0x5F7A4E, 0x8A6BB8, 0xD98C7B, 0x3F8C99, 0x6E4428] as [UInt32])
+    static let members: [Color] = ([0xFFB224, 0x2F6DB5, 0xE4572E, 0x2E9E6A, 0x9C83E0, 0xF28C8C, 0x3FA7B5, 0x8A5A3B] as [UInt32])
         .map { Color(hex: $0) }
     static func member(_ index: Int) -> Color { members[abs(index) % members.count] }
 }
@@ -111,8 +119,8 @@ enum Typo {
 }
 
 enum Metrics {
-    static let gutter: CGFloat = 18
-    static let cardRadius: CGFloat = 22
+    static let gutter: CGFloat = 20
+    static let cardRadius: CGFloat = 24
     static let heroRadius: CGFloat = 28
 }
 

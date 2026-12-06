@@ -1,7 +1,7 @@
 import StoreKit
 import SwiftUI
 
-/// «بعد وِردك بلس». Tools only; worship is always free. Never forced: there's always «لاحقًا»
+/// «ختمة البيت بلس». Tools only; worship is always free. Never forced: there's always «لاحقًا»
 /// and «لا تستطيع الدفع؟». Shows price, period, auto-renew and links as Apple requires.
 struct PaywallView: View {
     @Environment(AppModel.self) private var model
@@ -132,7 +132,7 @@ struct PaywallView: View {
                 .foregroundStyle(Palette.edge)
                 .frame(width: 24, height: 24)
                 .background(Palette.saffron, in: Circle())
-                .overlay(Circle().stroke(Palette.edge, lineWidth: 1.2))
+                .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
             Text(text).font(Typo.body).foregroundStyle(Palette.onNight)
         }
     }

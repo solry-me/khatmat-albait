@@ -47,7 +47,7 @@
               "locale" : "ar_SA"
             }
           ],
-          "productID" : "app.baadwirdak.plus.yearly",
+          "productID" : "app.khatmatalbait.plus.yearly",
           "recurringSubscriptionPeriod" : "P1Y",
           "referenceName" : "Plus Yearly",
           "subscriptionGroupID" : "21500001",
@@ -74,7 +74,7 @@
               "locale" : "ar_SA"
             }
           ],
-          "productID" : "app.baadwirdak.plus.monthly",
+          "productID" : "app.khatmatalbait.plus.monthly",
           "recurringSubscriptionPeriod" : "P1M",
           "referenceName" : "Plus Monthly",
           "subscriptionGroupID" : "21500001",

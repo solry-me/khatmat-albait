@@ -101,7 +101,7 @@ struct RootView: View {
             tab = .mushaf
         }
         .onOpenURL { url in
-            // baadwirdak://join/K7Q2MX
+            // khatmatalbait://join/K7Q2MX
             if url.host == "join", let code = url.pathComponents.last, code.count >= 4 {
                 joinCode = code
                 tab = .circle
@@ -135,8 +135,8 @@ struct RootView: View {
             }
             .offset(y: away ? 160 : 0)
             .animation(.spring(response: 0.4, dampingFraction: 0.85), value: away)
-            // In the night mushaf the tray turns dark with the page.
-            .environment(\.colorScheme, tab == .mushaf && model.settings.readerIsNight(system: colorScheme) ? .dark : colorScheme)
+            // The tray takes the light of the screen under it: the hour on Today, the page in the mushaf.
+            .environment(\.colorScheme, barScheme)
         }
         .sheet(isPresented: $showSettings) { SettingsView().paperSheet() }
         .onChange(of: tab) { _, _ in model.readerFocus = false }
@@ -144,8 +144,17 @@ struct RootView: View {
 
     /// The colour the content fades into under the tray.
     private var barBackdrop: Color {
+        if tab == .today { return model.skyPhase(system: colorScheme).page }
         if tab == .mushaf && model.settings.readerIsNight(system: colorScheme) { return Color(Palette.pageNight) }
         return Palette.paper
+    }
+
+    private var barScheme: ColorScheme {
+        switch tab {
+        case .today: return model.skyPhase(system: colorScheme).isDark ? .dark : .light
+        case .mushaf: return model.settings.readerIsNight(system: colorScheme) ? .dark : colorScheme
+        case .circle: return colorScheme
+        }
     }
 
     private func applyScreenshotRoute() {

@@ -145,8 +145,8 @@ def blend_bottom(img, color, start=0.84):
 def hero(name, day, night):
     if not (os.path.exists(os.path.join(GPT, day + ".png")) and os.path.exists(os.path.join(GPT, night + ".png"))):
         return
-    d = blend_bottom(Image.open(os.path.join(GPT, day + ".png")), (0xF3, 0xE9, 0xD7))
-    n = blend_bottom(Image.open(os.path.join(GPT, night + ".png")), (0x14, 0x17, 0x2A))
+    d = blend_bottom(Image.open(os.path.join(GPT, day + ".png")), (0xFB, 0xF4, 0xE6))
+    n = blend_bottom(Image.open(os.path.join(GPT, night + ".png")), (0x13, 0x15, 0x24))
     imageset_variants(name, [(d, "jpg", None), (n, "jpg", "dark")])
 
 def cutout(name, max_side=600):
@@ -206,6 +206,18 @@ def main():
     # v2: composed with the layout.
     hero("hero-closed", "hero-day-closed", "hero-night-closed")
     hero("hero-open", "hero-day-open", "hero-night-open")
+    # Time-of-day heroes for Today, each melting into its phase's page colour (SkyPhase.page).
+    pages = {"dawn": (0x1A, 0x1C, 0x33), "day": (0xFB, 0xF4, 0xE6), "golden": (0xFB, 0xEA, 0xD0),
+             "sunset": (0x24, 0x1A, 0x2E), "night": (0x13, 0x15, 0x24)}
+    for phase, colour in pages.items():
+        for state in ("closed", "open"):
+            name = f"hero-{phase}-{state}"
+            src = os.path.join(GPT, name + ".png")
+            if os.path.exists(src):
+                imageset_variants(name, [(blend_bottom(Image.open(src), colour), "jpg", None)])
+    for n in sorted(os.listdir(GPT)):
+        if n.startswith("icon-") and n.endswith(".png"):
+            cutout(n[:-4], max_side=300)
     window_pair()
     texture("wall-plaster")
     for c in ["cut-door-ajar", "cut-rehal", "cut-lantern-hanging", "cut-town", "cut-family", "cut-house", "cut-eid"]:

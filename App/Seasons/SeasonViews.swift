@@ -21,7 +21,7 @@ struct LastTenCard: View {
                     .font(Typo.display(15)).foregroundStyle(Palette.edge)
                     .padding(.horizontal, 10).padding(.vertical, 6)
                     .background(Palette.saffron, in: Capsule())
-                    .overlay(Capsule().stroke(Palette.edge, lineWidth: 1.2))
+                    .overlay(Capsule().stroke(Palette.edge, lineWidth: 2))
             }
             .sticker(padding: 12, fill: Palette.card)
             .overlay(alignment: .topLeading) {

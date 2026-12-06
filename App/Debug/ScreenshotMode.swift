@@ -31,7 +31,12 @@ struct DemoScenario {
             day = start.adding(days: 19)                           // 20 Ramadan evening -> tonight is night 21
             hour = 21; minute = 40
         case "home-done", "reader-done":
-            readToday = 20
+            readToday = 21
+        // The Today screen through the day (Riyadh, 12 Ramadan).
+        case "home-dawn": hour = 5; minute = 40; readToday = 3
+        case "home-day": hour = 10; minute = 0; readToday = 6
+        case "home-sunset": hour = 18; minute = 5
+        case "home-night": hour = 21; minute = 30; readToday = 16
         case "preramadan":
             day = start.adding(days: -9)
             hour = 10; minute = 15

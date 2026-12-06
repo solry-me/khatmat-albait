@@ -31,6 +31,7 @@
 		8674ED7841EB4B91952671A5 /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FADEE1B697D904C2E7D7E7A /* ReaderView.swift */; };
 		8F9087DA11B2666F770C9C27 /* Alexandria-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 54715CC278714B553A8B84D9 /* Alexandria-SemiBold.ttf */; };
 		90BAC4797DD479163BE3B7E1 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10671CDB395087C86A31578C /* AppModel.swift */; };
+		92547EE9191AE7F7F02BFDBD /* SkyScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = B961A3D24FE532E8561B99D5 /* SkyScene.swift */; };
 		9FCEDF90A29E9F78CD53A1C6 /* WirdCore in Frameworks */ = {isa = PBXBuildFile; productRef = DE150D57C1D0D9B2977B9B57 /* WirdCore */; };
 		A112A947E32739DA88F8F06B /* SeasonViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5699CD55223F2F21FCD38A03 /* SeasonViews.swift */; };
 		A1DAB1E1B85D4E14D0D6479B /* IBMPlexSansArabic-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7BFADAFCD8D7DEEA122F85BA /* IBMPlexSansArabic-Regular.ttf */; };
@@ -80,6 +81,7 @@
 		A5342913CBDEB91D20D384CB /* IBMPlexSansArabic-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-Medium.ttf"; sourceTree = "<group>"; };
 		B6EFD6A5A3D3397CD67D0D04 /* Copy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Copy.swift; sourceTree = "<group>"; };
 		B8B2AFE79A06BCCB4724CD09 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		B961A3D24FE532E8561B99D5 /* SkyScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyScene.swift; sourceTree = "<group>"; };
 		BAAF024256D6033F18F7BD6F /* StoreService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreService.swift; sourceTree = "<group>"; };
 		CB3388355D5C2601EAA78B4A /* Sky.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sky.swift; sourceTree = "<group>"; };
 		D192B2BF96C06D20689F14FD /* RecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordView.swift; sourceTree = "<group>"; };
@@ -161,6 +163,7 @@
 				7DF4E5D2DB51AEB06DD4DD5B /* CompletionView.swift */,
 				F5BA6203D421AA2438F4AFDA /* HomeView.swift */,
 				D192B2BF96C06D20689F14FD /* RecordView.swift */,
+				B961A3D24FE532E8561B99D5 /* SkyScene.swift */,
 			);
 			path = Home;
 			sourceTree = "<group>";
@@ -383,6 +386,7 @@
 				A112A947E32739DA88F8F06B /* SeasonViews.swift in Sources */,
 				CDF005BF6F8D509B1C348EF5 /* SettingsView.swift in Sources */,
 				43B737D54770AF417F87BC4A /* Sky.swift in Sources */,
+				92547EE9191AE7F7F02BFDBD /* SkyScene.swift in Sources */,
 				F56690AA1FD49602D9423CEB /* Storage.swift in Sources */,
 				05688E10B997F420B709B199 /* StoreService.swift in Sources */,
 				7E6FD14AFA81896D033010A4 /* TabBar.swift in Sources */,
@@ -417,7 +421,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.baadwirdak.ios;
+				PRODUCT_BUNDLE_IDENTIFIER = app.khatmatalbait.ios;
 				PRODUCT_NAME = BaadWirdak;
 				SDKROOT = iphoneos;
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -438,7 +442,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.baadwirdak.ios;
+				PRODUCT_BUNDLE_IDENTIFIER = app.khatmatalbait.ios;
 				PRODUCT_NAME = BaadWirdak;
 				SDKROOT = iphoneos;
 				SWIFT_EMIT_LOC_STRINGS = NO;

@@ -260,7 +260,7 @@ struct HouseView: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.5))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous).stroke(Palette.edge, lineWidth: 2))
     }
 }
 
@@ -404,7 +404,7 @@ struct JuzSheet: View {
                     Text(Copy.Circle.legendFree).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                 }
                 Spacer()
-                if slot.done { Badge(text: Copy.Circle.legendRead, fill: Palette.palmSoft, icon: "checkmark") }
+                if slot.done { Badge(text: Copy.Circle.legendRead, fill: Palette.palmSoft, textColor: Palette.ink, icon: "checkmark") }
             }
             Spacer(minLength: 0)
             if slot.memberID == me {
@@ -444,7 +444,7 @@ struct MemberChip: View {
                 Text(isMe ? "\(member.name) (\(Copy.Circle.you))" : member.name)
                     .font(Typo.ui(13.5, .bold)).foregroundStyle(Palette.ink).lineLimit(1)
                 if member.isDoneToday {
-                    Badge(text: Copy.Common.done, fill: Palette.palmSoft, icon: "checkmark")
+                    Badge(text: Copy.Common.done, fill: Palette.palmSoft, textColor: Palette.ink, icon: "checkmark")
                 } else {
                     HStack(spacing: 6) {
                         ChunkyProgress(value: member.progress).frame(width: 54).scaleEffect(y: 0.7)
@@ -575,7 +575,7 @@ struct CreateCircleSheet: View {
             .font(Typo.body)
             .padding(14)
             .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.edge.opacity(0.85), lineWidth: 1.5))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.edge, lineWidth: 2))
     }
 }
 
@@ -599,13 +599,13 @@ struct JoinCircleSheet: View {
                     .multilineTextAlignment(.center)
                     .padding(14)
                     .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.edge.opacity(0.85), lineWidth: 1.5))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.edge, lineWidth: 2))
                     .environment(\.layoutDirection, .leftToRight)
                 TextField(Copy.Circle.yourName, text: $myName)
                     .font(Typo.body)
                     .padding(14)
                     .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.edge.opacity(0.85), lineWidth: 1.5))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.edge, lineWidth: 2))
                 Text("صورتك في الحلقة").font(Typo.captionBold).foregroundStyle(Palette.ink2)
                 AvatarPicker(selection: $avatar)
                 if let message { Text(message).font(Typo.caption).foregroundStyle(Palette.red) }

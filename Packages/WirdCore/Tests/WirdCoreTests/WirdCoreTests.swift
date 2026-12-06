@@ -115,6 +115,18 @@ final class PlannerTests: XCTestCase {
         XCTAssertEqual(WirdPlanner.target(for: goal, on: end.adding(days: 3), pagesReadBefore: 600), 4)
     }
 
+    func testSkyPhaseThroughTheDay() throws {
+        let riyadh = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: "الرياض")
+        let t = try XCTUnwrap(PrayerCalculator.times(on: DayKey(year: 2027, month: 2, day: 19), at: riyadh, method: .ummAlQura))
+        XCTAssertEqual(SkyPhase.at(t.fajr.addingTimeInterval(-60), times: t), .night)
+        XCTAssertEqual(SkyPhase.at(t.fajr.addingTimeInterval(60), times: t), .dawn)
+        XCTAssertEqual(SkyPhase.at(t.dhuhr, times: t), .day)
+        XCTAssertEqual(SkyPhase.at(t.asr.addingTimeInterval(60), times: t), .golden)
+        XCTAssertEqual(SkyPhase.at(t.maghrib, times: t), .sunset)
+        XCTAssertEqual(SkyPhase.at(t.isha, times: t), .night)
+        XCTAssertTrue(SkyPhase.night.isDark && SkyPhase.sunset.isDark && !SkyPhase.golden.isDark)
+    }
+
     func testCatchUp() {
         let start = DayKey(year: 2027, month: 2, day: 8)
         let end = start.adding(days: 28) // 29 days: pace 21

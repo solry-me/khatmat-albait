@@ -68,10 +68,10 @@ jobs:
             name=${s%@*}; mode=light
             [[ "$s" == *@dark ]] && mode=dark
             xcrun simctl ui "$UDID" appearance "$mode"
-            xcrun simctl launch "$UDID" app.baadwirdak.ios -screenshot "$name" > /dev/null
+            xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot "$name" > /dev/null
             sleep 4
             xcrun simctl io "$UDID" screenshot "shots/${s/@/-}.png" > /dev/null
-            xcrun simctl terminate "$UDID" app.baadwirdak.ios || true
+            xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
           done
           ls -la shots
 

@@ -39,7 +39,7 @@ struct RecordView: View {
                     PlasterWall()
                     .clipShape(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous))
                 }
-                .overlay(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.5))
+                .overlay(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous).stroke(Palette.edge, lineWidth: 2))
                 .padding(.top, 18)
 
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {

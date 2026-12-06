@@ -9,18 +9,22 @@ struct HomeView: View {
     @State private var showLastTen = false
     @State private var showRecord = false
 
+    @Environment(\.colorScheme) private var systemScheme
+
     var body: some View {
+        let phase = model.skyPhase(system: systemScheme)
         NavigationStack {
             GeometryReader { geo in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        // The painted door runs edge to edge behind the status bar and the date. The
-                        // sky is left empty for the header; the ground melts into the page, and the
-                        // wird panel stands on that threshold.
+                        // The painted door runs edge to edge behind the status bar and the date, in
+                        // the light of the hour. The sky is left empty for the header; the ground melts
+                        // into the page, and the reading panel stands on that threshold.
                         ZStack(alignment: .top) {
-                            DoorScene(done: model.isWirdDone, progress: model.todayRecord.progress)
+                            DoorScene(phase: phase, done: model.isWirdDone, progress: model.todayRecord.progress,
+                                      pagesLeft: model.pagesLeftToday)
                                 .frame(height: DoorScene.height(width: geo.size.width) + geo.safeAreaInsets.top)
-                            header
+                            header(phase)
                                 .padding(.top, geo.safeAreaInsets.top + 4)
                                 .padding(.horizontal, Metrics.gutter)
                         }
@@ -45,7 +49,7 @@ struct HomeView: View {
                 .ignoresSafeArea(edges: .top)
                 .scrollIndicators(.hidden)
             }
-            .background(Palette.paper.ignoresSafeArea())
+            .background(phase.page.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showLastTen) { LastTenView().paperSheet(Palette.night) }
             .sheet(isPresented: $showRecord) { RecordView().presentationDetents([.large]).paperSheet() }
@@ -54,15 +58,21 @@ struct HomeView: View {
                 if ScreenshotMode.screen == "record" { showRecord = true }
             }
         }
+        // After Maghrib (and at dawn) the whole Today screen turns to its night theme.
+        .environment(\.colorScheme, phase.isDark ? .dark : .light)
+        .animation(.easeInOut(duration: 1.2), value: phase)
     }
 
-    private var header: some View {
+    private func header(_ phase: SkyPhase) -> some View {
         HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(model.settings.displayName.isEmpty
-                     ? ArabicDate.greeting(model.now, tz: model.timeZone)
-                     : "\(ArabicDate.greeting(model.now, tz: model.timeZone))، \(model.settings.displayName)")
-                    .font(Typo.caption).foregroundStyle(Palette.ink2)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Image(systemName: phase.symbol).font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.saffron)
+                    Text(model.settings.displayName.isEmpty
+                         ? ArabicDate.greeting(model.now, tz: model.timeZone)
+                         : "\(ArabicDate.greeting(model.now, tz: model.timeZone))، \(model.settings.displayName)")
+                        .font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                }
                 Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.now, tz: model.timeZone))
                     .font(Typo.display(24))
                     .foregroundStyle(Palette.ink)
@@ -79,13 +89,19 @@ struct HomeView: View {
     }
 }
 
-/// Full-bleed painted Najdi wall with the door, closed until today's wird is done. Light gathers
-/// behind the door as pages are read. Stretches when the page is pulled down.
+/// Full-bleed painting of the Najdi wall and door in the light of the hour. The door stays closed
+/// until today's reading is done; light gathers behind it as pages are read. At night the stars
+/// twinkle and the lantern flickers. Tap the door: it tells you how many pages are left.
+/// Stretches when the page is pulled down.
 struct DoorScene: View {
+    let phase: SkyPhase
     let done: Bool
     let progress: Double
+    var pagesLeft: Int = 0
+    @State private var knocks = 0
+    @State private var bubble = false
 
-    /// How far the wird panel stands on the scene's ground.
+    /// How far the reading panel stands on the scene's ground.
     static let overlap: CGFloat = 66
     /// Scene height below the status bar: the 2:3 painting minus some of its sky.
     static func height(width: CGFloat) -> CGFloat { width * 1.5 * 0.86 - 50 }
@@ -93,29 +109,94 @@ struct DoorScene: View {
     var body: some View {
         GeometryReader { g in
             let pull = max(0, g.frame(in: .scrollView).minY)
-            ZStack {
-                Image(done ? Art.heroOpen : Art.heroClosed)
+            let size = CGSize(width: g.size.width, height: g.size.height + pull)
+            let paint = PaintingGeometry(size: size)
+            let door = paint.point(0.5, 0.62)
+            let lantern = paint.point(0.898, 0.534)
+            let doorTop = paint.point(0.36, 0.47), doorBottom = paint.point(0.64, 0.82)
+            ZStack(alignment: .topLeading) {
+                Image(phase.hero(open: done))
                     .resizable()
                     .scaledToFill()
-                    .frame(width: g.size.width, height: g.size.height + pull, alignment: .bottom)
+                    .frame(width: size.width, height: size.height, alignment: .bottom)
                     .clipped()
-                    .id(done)
+                    .id(phase.hero(open: done))
                     .transition(.opacity)
+                if phase.hasStars {
+                    StarField(dawn: phase == .dawn)
+                        .frame(width: size.width, height: max(0, paint.point(0, 0.34).y))
+                }
+                if phase.lanternLit {
+                    LanternGlow(radius: 64 * paint.scale)
+                        .position(lantern)
+                }
                 if !done && progress > 0 {
-                    RadialGradient(colors: [Color(hex: 0xFFD27A, alpha: 0.7 * progress), .clear],
-                                   center: UnitPoint(x: 0.5, y: 0.62), startRadius: 4, endRadius: 40 + 110 * progress)
+                    // Warm light gathering behind the door as the pages are read.
+                    RadialGradient(colors: [Color(hex: 0xFFD27A, alpha: 0.75 * progress), .clear],
+                                   center: .center, startRadius: 4, endRadius: (40 + 110 * progress) * paint.scale)
+                        .frame(width: 320 * paint.scale, height: 320 * paint.scale)
+                        .position(door)
                         .blendMode(.screen)
                         .allowsHitTesting(false)
                 }
+                // The door answers a knock.
+                Color.clear
+                    .contentShape(Rectangle())
+                    .frame(width: doorBottom.x - doorTop.x, height: doorBottom.y - doorTop.y)
+                    .position(x: (doorTop.x + doorBottom.x) / 2, y: (doorTop.y + doorBottom.y) / 2)
+                    .onTapGesture { knock() }
+                    .accessibilityElement()
+                    .accessibilityLabel(done ? Copy.Home.doorOpen : Copy.Home.doorKnock(pagesLeft))
+                    .accessibilityAddTraits(.isButton)
+                if bubble {
+                    Text(done ? Copy.Home.doorOpen : Copy.Home.doorKnock(pagesLeft))
+                        .font(Typo.captionBold)
+                        .foregroundStyle(Palette.onAccent)
+                        .padding(.horizontal, 12).padding(.vertical, 7)
+                        .background(Capsule().fill(Color(hex: 0xFFFCF5)))
+                        .overlay(Capsule().stroke(Color(hex: 0x141414), lineWidth: 2))
+                        .background(Capsule().fill(Color(hex: 0x141414)).offset(y: 3))
+                        .fixedSize()
+                        .position(x: door.x, y: doorTop.y - 22)
+                        .transition(.scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))
+                }
             }
-            .frame(width: g.size.width, height: g.size.height + pull)
+            .frame(width: size.width, height: size.height)
+            .modifier(Knock(trigger: knocks))
             .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.8),
                                          .init(color: .clear, location: 1)],
                                  startPoint: .top, endPoint: .bottom))
             .offset(y: -pull)
             .animation(.easeInOut(duration: 0.8), value: done)
+            .animation(.easeInOut(duration: 1.2), value: phase)
         }
-        .accessibilityHidden(true)
+        .sensoryFeedback(.impact(weight: .medium), trigger: knocks)
+    }
+
+    private func knock() {
+        knocks += 1
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { bubble = true }
+        Task {
+            try? await Task.sleep(for: .seconds(2.2))
+            withAnimation(.easeOut(duration: 0.3)) { bubble = false }
+        }
+    }
+}
+
+/// A tiny double shake, like a knock on the door.
+private struct Knock: ViewModifier {
+    let trigger: Int
+    func body(content: Content) -> some View {
+        content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
+            view.offset(x: x)
+        } keyframes: { _ in
+            KeyframeTrack {
+                CubicKeyframe(3, duration: 0.05)
+                CubicKeyframe(-3, duration: 0.08)
+                CubicKeyframe(2, duration: 0.08)
+                CubicKeyframe(0, duration: 0.1)
+            }
+        }
     }
 }
 
@@ -172,7 +253,7 @@ struct WirdPanel: View {
         .overlay(alignment: .topTrailing) {
             if FeatureFlags.lock && model.settings.lockEnabled {
                 Badge(text: done ? Copy.Home.unlockedNote : Copy.Home.lockedNote,
-                      fill: done ? Palette.palmSoft : Palette.redSoft, icon: done ? "lock.open.fill" : "lock.fill")
+                      fill: done ? Palette.palmSoft : Palette.redSoft, textColor: Palette.ink, icon: done ? "lock.open.fill" : "lock.fill")
                     .padding(.trailing, 14).offset(y: -10)
             }
         }
@@ -196,7 +277,7 @@ struct WirdPanel: View {
         case let .preRamadan(daysLeft):
             HStack { Spacer(); Badge(text: Copy.Season.preRamadan(daysLeft), icon: "moon.stars.fill") }
         case .eid:
-            HStack { Spacer(); Badge(text: "\(Copy.Season.eid(1)) · \(Copy.Season.eidBody)", fill: Palette.palmSoft, icon: "sparkles") }
+            HStack { Spacer(); Badge(text: "\(Copy.Season.eid(1)) · \(Copy.Season.eidBody)", fill: Palette.palmSoft, textColor: Palette.ink, icon: "sparkles") }
         case .shawwal, .regular:
             EmptyView()
         }
@@ -242,7 +323,7 @@ struct ChunkyProgress: View {
                 Capsule().fill(fill)
                     .frame(width: max(value > 0 ? 14 : 0, geo.size.width * min(1, value)))
             }
-            .overlay(Capsule().stroke(Palette.edge.opacity(0.85), lineWidth: 1.5))
+            .overlay(Capsule().stroke(Palette.edge, lineWidth: 2))
         }
         .frame(height: 14)
         .animation(.spring(response: 0.5, dampingFraction: 0.8), value: value)
@@ -291,7 +372,7 @@ struct PrayerStrip: View {
                                 .foregroundStyle(prayed ? Palette.edge : Palette.ink2)
                                 .frame(maxWidth: .infinity).frame(height: 40)
                                 .background(prayed ? Palette.palmSoft : Palette.card, in: Capsule())
-                                .overlay(Capsule().strokeBorder(prayed ? Palette.edge.opacity(0.85) : Palette.ink3,
+                                .overlay(Capsule().strokeBorder(prayed ? Palette.edge : Palette.ink3,
                                                                 style: StrokeStyle(lineWidth: 1.5, dash: prayed ? [] : [5, 4])))
                         }
                         .buttonStyle(.plain)
@@ -329,7 +410,7 @@ struct PrayerStep: View {
                     .frame(width: 54, height: 54)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(isNext ? Palette.saffron : Palette.edge.opacity(0.85), lineWidth: isNext ? 3 : 1.5))
+                        .stroke(isNext ? Palette.saffron : Palette.edge, lineWidth: isNext ? 3 : 1.5))
                     .saturation(prayed ? 1 : 0.9)
                     .overlay(alignment: .topLeading) {
                         if prayed {
@@ -338,7 +419,7 @@ struct PrayerStep: View {
                                 .foregroundStyle(.white)
                                 .frame(width: 22, height: 22)
                                 .background(Palette.palm, in: Circle())
-                                .overlay(Circle().stroke(Palette.edge, lineWidth: 1.2))
+                                .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
                                 .offset(x: -7, y: -7)
                         } else if let pages, pages > 0 {
                             Text(pages.ar)
@@ -346,7 +427,7 @@ struct PrayerStep: View {
                                 .foregroundStyle(Palette.edge)
                                 .frame(width: 22, height: 22)
                                 .background(Palette.saffron, in: Circle())
-                                .overlay(Circle().stroke(Palette.edge, lineWidth: 1.2))
+                                .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
                                 .offset(x: -7, y: -7)
                         }
                     }

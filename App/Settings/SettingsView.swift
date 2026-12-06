@@ -22,7 +22,7 @@ struct SettingsView: View {
                                 Image("AppIconPreview").resizable().scaledToFill()
                                     .frame(width: 40, height: 40)
                                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Palette.edge.opacity(0.85), lineWidth: 1.2))
+                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Palette.edge, lineWidth: 2))
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(Copy.Paywall.title).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                                     Text(Copy.Paywall.trialBadge).font(Typo.caption).foregroundStyle(Palette.ink2)
@@ -42,6 +42,12 @@ struct SettingsView: View {
                         LabeledContent(Copy.Settings.goal, value: goalDescription)
                     }
                     .foregroundStyle(Palette.ink)
+                    Toggle(isOn: Binding(get: { model.settings.skyFollowsTime }, set: { model.settings.followSky = $0 })) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(Copy.Settings.followSky)
+                            Text(Copy.Settings.followSkyHint).font(Typo.caption).foregroundStyle(Palette.ink2)
+                        }
+                    }
                     Picker(Copy.Settings.resetTime, selection: $model.settings.resetRule) {
                         Text(Copy.Settings.resetAfterFajr).tag(AppSettings.ResetRule.afterFajr)
                         Text(Copy.Settings.resetMidnight).tag(AppSettings.ResetRule.midnight)
@@ -90,7 +96,7 @@ struct SettingsView: View {
                                             .foregroundStyle(on ? Palette.edge : Palette.ink2)
                                             .frame(maxWidth: .infinity).frame(height: 34)
                                             .background(on ? Palette.saffron : Palette.paper, in: Capsule())
-                                            .overlay(Capsule().stroke(on ? Palette.edge.opacity(0.85) : Palette.line, lineWidth: 1.2))
+                                            .overlay(Capsule().stroke(on ? Palette.edge : Palette.line, lineWidth: 1.2))
                                     }
                                     .buttonStyle(.plain)
                                 }

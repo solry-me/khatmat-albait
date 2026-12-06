@@ -28,6 +28,9 @@ struct AppSettings: Codable, Equatable {
     var resetRule: ResetRule = .afterFajr
     var readerFontSize: Double = 25
     var readerTheme: ReaderTheme = .auto
+    /// The Today screen follows the real time of day (dawn, day, Asr, sunset, night).
+    var followSky: Bool?
+    var skyFollowsTime: Bool { followSky ?? true }
 
     // Last ten nights
     var nightReminderMinute = 2 * 60 + 30  // 2:30 am
@@ -74,5 +77,5 @@ enum Config {
     static let privacyURL = URL(string: "https://solry-me.github.io/ba3d-wirdak/privacy.html")!
     static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
     static let tanzilURL = URL(string: "https://tanzil.net")!
-    static let inviteScheme = "baadwirdak"
+    static let inviteScheme = "khatmatalbait"
 }
