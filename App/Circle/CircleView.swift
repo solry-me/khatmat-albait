@@ -141,7 +141,7 @@ struct HouseView: View {
         VStack(spacing: 0) {
             Image(Art.houseRoof)
                 .resizable().scaledToFill()
-                .frame(height: compact ? 120 : 150, alignment: .top)
+                .frame(height: compact ? 190 : 236, alignment: .top)
                 .frame(maxWidth: .infinity)
                 .clipped()
                 .overlay(alignment: .topLeading) {

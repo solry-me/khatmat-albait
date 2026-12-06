@@ -304,20 +304,22 @@ struct CircleSummaryCard: View {
             Button(action: open) {
                 if let circle = model.circles.primary {
                     HStack(spacing: 12) {
-                        HStack(spacing: -10) {
-                            ForEach(Array(circle.members.prefix(4).enumerated()), id: \.element.id) { i, m in
-                                Avatar(name: m.name, colorIndex: i, kind: m.avatar.flatMap(AvatarKind.init(rawValue:)), size: 36)
+                        HStack(spacing: -12) {
+                            ForEach(Array(circle.members.prefix(3).enumerated()), id: \.element.id) { i, m in
+                                Avatar(name: m.name, colorIndex: i, kind: m.avatar.flatMap(AvatarKind.init(rawValue:)), size: 34)
                             }
                         }
+                        .fixedSize()
                         VStack(alignment: .leading, spacing: 6) {
                             Text(circle.name).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                             Text(Copy.Home.circleSummary(circle.doneTodayCount, circle.members.count))
                                 .font(Typo.caption).foregroundStyle(Palette.ink2)
-                            HStack(spacing: 2) {
+                            // Flexible: 30 slivers share whatever width is left.
+                            HStack(spacing: 1.5) {
                                 ForEach(circle.khatmah) { slot in
                                     RoundedRectangle(cornerRadius: 1.5)
                                         .fill(slot.done ? Palette.saffron : Palette.line)
-                                        .frame(width: 5, height: 10)
+                                        .frame(maxWidth: 6, minHeight: 10, maxHeight: 10)
                                 }
                             }
                         }

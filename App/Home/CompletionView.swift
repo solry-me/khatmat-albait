@@ -13,13 +13,17 @@ struct CompletionView: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             Color(hex: 0x2B1A10).ignoresSafeArea()
-            ZStack {
-                Image(Art.doorClosed).resizable().scaledToFill().opacity(opened ? 0 : 1)
-                Image(Art.doorOpen).resizable().scaledToFill().opacity(opened ? 1 : 0)
-                    .scaleEffect(opened ? 1.0 : 1.06)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .ignoresSafeArea()
+            // Images sit in an overlay so their fill size never widens the layout.
+            Color.clear
+                .overlay(alignment: .top) {
+                    ZStack {
+                        Image(Art.doorClosed).resizable().scaledToFill().opacity(opened ? 0 : 1)
+                        Image(Art.doorOpen).resizable().scaledToFill().opacity(opened ? 1 : 0)
+                            .scaleEffect(opened ? 1.0 : 1.06)
+                    }
+                }
+                .clipped()
+                .ignoresSafeArea()
 
             LinearGradient(colors: [.clear, Color(hex: 0x2B1A10, alpha: 0.85), Color(hex: 0x2B1A10)],
                            startPoint: .top, endPoint: .bottom)
