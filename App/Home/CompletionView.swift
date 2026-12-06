@@ -25,10 +25,14 @@ struct CompletionView: View {
                 .clipped()
                 .ignoresSafeArea()
 
-            LinearGradient(colors: [.clear, Color(hex: 0x2B1A10, alpha: 0.85), Color(hex: 0x2B1A10)],
-                           startPoint: .top, endPoint: .bottom)
-                .frame(height: 420)
-                .ignoresSafeArea()
+            VStack(spacing: 0) {
+                Spacer()
+                LinearGradient(colors: [.clear, Color(hex: 0x2B1A10, alpha: 0.85), Color(hex: 0x2B1A10)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: 420)
+                Color(hex: 0x2B1A10).frame(height: 60)
+            }
+            .ignoresSafeArea()
 
             VStack(spacing: 0) {
                 TapeLabel(text: kind == .khatmah ? "ختمة" : Copy.Home.wirdLabel, angle: -4)
