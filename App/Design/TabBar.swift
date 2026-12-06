@@ -1,8 +1,9 @@
 import SwiftUI
 
 // The app's own tab bar: a matte paper tray with an ink outline and a hard edge (like the sticker
-// cards), floating above the home indicator. The selected tab is a pill in that tab's own colour
-// that slides between three equal tabs; icons are SF Symbols (filled), the one icon set used across the app. It replaces
+// cards), floating above the home indicator: اليوم and حلقتي in one tray (the selected one is a pill
+// in its own colour), and the mushaf as its own round button beside it. Icons are SF Symbols
+// (filled), the one icon set used across the app. It replaces
 // the system bar, whose iOS 26 Liquid Glass look clashes with the flat, tactile «نجد» language.
 
 enum AppTab: Hashable, CaseIterable, Identifiable {
@@ -36,8 +37,8 @@ enum AppTab: Hashable, CaseIterable, Identifiable {
     }
 }
 
-/// Three equal tabs in one paper tray. The selected tab is a saffron step that slides between
-/// them. Nothing rises out of or overlaps the tray, so its outline never crosses a button.
+/// اليوم and حلقتي share a paper tray; the mushaf, the app's main place, is its own round button
+/// beside it. Nothing overlaps the tray, so its outline never crosses a button.
 struct NajdTabBar: View {
     @Binding var selection: AppTab
     @Namespace private var ns
@@ -47,16 +48,39 @@ struct NajdTabBar: View {
 
     var body: some View {
         let tray = RoundedRectangle(cornerRadius: 28, style: .continuous)
-        HStack(spacing: 4) {
-            ForEach(AppTab.allCases) { tab in item(tab) }
+        HStack(spacing: 10) {
+            HStack(spacing: 4) {
+                item(.today)
+                item(.circle)
+            }
+            .padding(6)
+            .background(tray.fill(Palette.card))
+            .overlay(tray.strokeBorder(Palette.edge, lineWidth: 2))
+            .background(tray.fill(Palette.edge).offset(y: 3))
+            mushafButton
         }
-        .padding(6)
-        .background(tray.fill(Palette.card))
-        .overlay(tray.strokeBorder(Palette.edge, lineWidth: 2))
-        .background(tray.fill(Palette.edge).offset(y: 3))
-        .padding(.horizontal, 24)
+        .padding(.horizontal, 20)
         .padding(.bottom, 6)
         .sensoryFeedback(.selection, trigger: selection)
+    }
+
+    /// The round mushaf button (no label: the book says it).
+    private var mushafButton: some View {
+        let on = selection == .mushaf
+        return Button {
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.8)) { selection = .mushaf }
+        } label: {
+            Image(systemName: AppTab.mushaf.symbol)
+                .font(.system(size: 26, weight: .bold))
+                .foregroundStyle(Palette.onAccent)
+                .frame(width: 72, height: 72)
+                .background(Circle().fill(on ? AppTab.mushaf.tint : Palette.card))
+                .overlay(Circle().strokeBorder(Palette.edge, lineWidth: 2))
+                .background(Circle().fill(Palette.edge).offset(y: 3))
+        }
+        .buttonStyle(TabPressStyle())
+        .accessibilityLabel(AppTab.mushaf.title)
+        .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
     }
 
     private func item(_ tab: AppTab) -> some View {

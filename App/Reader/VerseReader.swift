@@ -18,9 +18,12 @@ struct VerseReader: View {
     @State private var showIndex = false
     @State private var showRead = false
     @State private var didAppear = false
+    /// Suras whose basmala card has been swiped away this session (it isn't a numbered verse,
+    /// so it isn't saved; it disappears for good once verse 1 is read).
+    @State private var basmalaRead: Set<Int> = []
 
     private enum Item: Identifiable {
-        case opening(Int)
+        case basmala(Int)
         case page(Int)
         case verse(VerseRef)
         case done(Int)
@@ -28,7 +31,7 @@ struct VerseReader: View {
 
         var id: String {
             switch self {
-            case .opening(let s): return "o\(s)"
+            case .basmala(let s): return "b\(s)"
             case .page(let p): return "p\(p)"
             case .verse(let r): return "v\(r.sura):\(r.aya)"
             case .done(let s): return "d\(s)"
@@ -37,10 +40,19 @@ struct VerseReader: View {
         }
     }
 
-    /// The sura's unread verses, with a slim divider where a new mushaf page begins.
+    /// The basmala opens the sura as its own card (At-Tawba has none; Al-Fatiha's is verse 1),
+    /// until it's swiped or verse 1 is read.
+    private func showsBasmala(_ sura: Int) -> Bool {
+        model.quran.displayParts(VerseRef(sura, 1)).basmala != nil
+            && !basmalaRead.contains(sura)
+            && !model.readVerses.contains(VerseRef(sura, 1))
+    }
+
+    /// The sura's unread verses (the basmala first), with a slim divider where a new mushaf
+    /// page begins. The sura's name is on the card at the top, so it isn't repeated here.
     private func items(for sura: Int) -> [Item] {
         let quran = model.quran
-        var out: [Item] = [.opening(sura)]
+        var out: [Item] = showsBasmala(sura) ? [.basmala(sura)] : []
         var lastPage: Int?
         for aya in 1...quran.sura(sura).ayas {
             let ref = VerseRef(sura, aya)
@@ -66,13 +78,15 @@ struct VerseReader: View {
 
     var body: some View {
         let info = model.quran.sura(sura)
-        let focus = current
+        // The basmala card is read first when reading starts at the top of the sura.
+        let basmalaCurrent = showsBasmala(sura) && anchor.aya == 1
+        let focus = basmalaCurrent ? nil : current
         VStack(spacing: 0) {
             header(info, focus: focus)
             ScrollViewReader { proxy in
                 List {
                     ForEach(items(for: sura)) { item in
-                        row(item, focus: focus)
+                        row(item, focus: focus, basmalaCurrent: basmalaCurrent)
                             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
@@ -184,15 +198,20 @@ struct VerseReader: View {
 
     // MARK: Rows
 
-    @ViewBuilder private func row(_ item: Item, focus: VerseRef?) -> some View {
+    @ViewBuilder private func row(_ item: Item, focus: VerseRef?, basmalaCurrent: Bool) -> some View {
         switch item {
-        case .opening(let s):
-            SuraOpening(sura: s, night: night, fontSize: model.settings.readerFontSize)
+        case .basmala(let s):
+            VerseCard(number: nil, text: model.quran.displayParts(VerseRef(s, 1)).basmala ?? "", current: basmalaCurrent,
+                      night: night, fontSize: model.settings.readerFontSize, centered: true) {
+                if !basmalaCurrent { withAnimation(.easeOut(duration: 0.25)) { anchor = VerseRef(s, 1) } }
+            }
+            .swipeActions(edge: .leading, allowsFullSwipe: true) { if basmalaCurrent { basmalaSwipe(s) } }
+            .swipeActions(edge: .trailing, allowsFullSwipe: true) { if basmalaCurrent { basmalaSwipe(s) } }
         case .page(let p):
             PageDivider(page: p, night: night)
         case .verse(let ref):
             let isCurrent = ref == focus
-            VerseCard(ref: ref, text: model.quran.displayParts(ref).body, current: isCurrent, night: night,
+            VerseCard(number: ref.aya, text: model.quran.displayParts(ref).body, current: isCurrent, night: night,
                       fontSize: model.settings.readerFontSize) {
                 // A tap on a waiting verse starts reading from there.
                 if !isCurrent { withAnimation(.easeOut(duration: 0.25)) { anchor = ref } }
@@ -218,6 +237,16 @@ struct VerseReader: View {
         .tint(Palette.palm)
     }
 
+    private func basmalaSwipe(_ s: Int) -> some View {
+        Button(role: .destructive) {
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { _ = basmalaRead.insert(s) }
+            model.readerFocus = true
+        } label: {
+            Label(Copy.Reader.markVerse, systemImage: "checkmark")
+        }
+        .tint(Palette.palm)
+    }
+
     private func markRead(_ ref: VerseRef) {
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
             model.toggleVerse(ref)
@@ -233,14 +262,14 @@ struct VerseReader: View {
         sura = first.sura
         anchor = first
         let target = current ?? first
-        scrollTarget = target.aya == 1 ? "o\(target.sura)" : "v\(target.sura):\(target.aya)"
+        scrollTarget = target.aya == 1 && showsBasmala(target.sura) ? "b\(target.sura)" : "v\(target.sura):\(target.aya)"
     }
 
     private func goToSura(_ s: Int) {
         sura = s
         anchor = VerseRef(s, 1)
         model.readerPage = model.quran.page(of: VerseRef(s, 1))
-        scrollTarget = "o\(s)"
+        scrollTarget = items(for: s).first?.id
     }
 }
 
@@ -283,12 +312,14 @@ private struct SlimProgress: View {
 }
 
 /// One verse on a card. The current verse is bright and raised; the ones after it wait, dimmed.
+/// `number` nil is the basmala card: centred, with a star where the verse number would be.
 struct VerseCard: View {
-    let ref: VerseRef
+    let number: Int?
     let text: String
     let current: Bool
     let night: Bool
     let fontSize: Double
+    var centered = false
     var tap: () -> Void
 
     var body: some View {
@@ -296,20 +327,27 @@ struct VerseCard: View {
         let ink = night ? Color(Palette.pageNightInk) : Color(Palette.pageInk)
         let fill = night ? Color(hex: 0x1F2235) : Color(hex: 0xFFFCF5)
         let edge = night ? Color.white.opacity(current ? 0.3 : 0.14) : Color(hex: 0x141414).opacity(current ? 1 : 0.6)
+        let badgeFill = current ? Palette.saffron : (night ? Color(hex: 0x8A8478) : Color(hex: 0xF3E9D6))
         HStack(alignment: .center, spacing: 12) {
             Text(text)
                 .font(Typo.quran(fontSize))
                 .foregroundStyle(ink)
                 .lineSpacing(fontSize * 0.3)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(centered ? .center : .leading)
+                .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
                 .padding(.vertical, 4)
-            Text(ref.aya.ar)
-                .font(Typo.display(ref.aya > 99 ? 11 : 13))
-                .foregroundStyle(Palette.onAccent)
-                .frame(width: 36, height: 36)
-                .background(Circle().fill(current ? Palette.saffron : (night ? Color(hex: 0x8A8478) : Color(hex: 0xF3E9D6))))
-                .overlay(Circle().strokeBorder(Palette.edge, lineWidth: 1.5))
+            ZStack {
+                Circle().fill(badgeFill)
+                Circle().strokeBorder(Palette.edge, lineWidth: 1.5)
+                if let number {
+                    Text(number.ar)
+                        .font(Typo.display(number > 99 ? 11 : 13))
+                        .foregroundStyle(Palette.onAccent)
+                } else {
+                    StarShape().fill(Palette.onAccent).frame(width: 14, height: 14)
+                }
+            }
+            .frame(width: 36, height: 36)
         }
         .padding(.leading, 16)
         .padding(.trailing, 12)
@@ -326,30 +364,6 @@ struct VerseCard: View {
         .animation(.easeOut(duration: 0.3), value: current)
         .accessibilityElement(children: .combine)
         .accessibilityHint(current ? Copy.Reader.swipeHint : "")
-    }
-}
-
-/// The start of a sura: its name in the ornamented frame, then the basmala (not for At-Tawba,
-/// and Al-Fatiha's basmala is its first verse).
-struct SuraOpening: View {
-    let sura: Int
-    let night: Bool
-    let fontSize: Double
-
-    var body: some View {
-        let quran = Quran.shared
-        let gold = Color(night ? Palette.markerNight : Palette.markerPaper)
-        let ink = night ? Color(Palette.pageNightInk) : Color(Palette.pageInk)
-        VStack(spacing: 6) {
-            SuraHeader(name: quran.sura(sura).name, color: gold)
-            if let basmala = quran.displayParts(VerseRef(sura, 1)).basmala {
-                Text(basmala)
-                    .font(Typo.quran(fontSize * 0.92))
-                    .foregroundStyle(ink)
-                    .frame(maxWidth: .infinity)
-            }
-        }
-        .padding(.vertical, 4)
     }
 }
 

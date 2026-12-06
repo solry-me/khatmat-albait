@@ -195,7 +195,6 @@ struct CircleDetail: View {
     private var header: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(Copy.Circle.title).font(Typo.captionBold).foregroundStyle(phase.onSky.opacity(0.75))
                 Text(circle.name).font(Typo.display(30)).foregroundStyle(phase.onSky)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 if let dedication = circle.dedication, !dedication.isEmpty {

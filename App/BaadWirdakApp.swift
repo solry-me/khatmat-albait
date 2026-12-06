@@ -187,6 +187,7 @@ struct RootView: View {
         guard let screen = ScreenshotMode.screen else { return }
         switch screen {
         case "reader", "reader-dark": model.openReaderAtBookmark(); tab = .mushaf
+        case "reader-sura": model.openReader(at: 562); tab = .mushaf      // start of Al-Mulk, nothing read yet
         case let s where s.hasPrefix("circle") || s.hasPrefix("juz"): tab = .circle
         case "settings": showSettings = true
         case "paywall": paywall = true
