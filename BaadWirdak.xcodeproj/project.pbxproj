@@ -17,6 +17,7 @@
 		21DB7258C54E4E20D8D564A2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 45D452D6D33E2EAD29C3B484 /* Assets.xcassets */; };
 		249CEC56DDE0854DCAC3B3B3 /* NotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 987D677C66549503EAABF9C5 /* NotificationScheduler.swift */; };
 		3231863D8D2CE4391E3BF777 /* OnboardingFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54C08A64B235B936B490FCB3 /* OnboardingFlow.swift */; };
+		3F18D20DECB69A7F7FEDA729 /* VerseReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C0375C319A94F1B544725A3 /* VerseReader.swift */; };
 		4491CC78CE6B102670ADF064 /* Analytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E990DD33E222198A5DC363B /* Analytics.swift */; };
 		4A63F892E0523B4CD53E42E9 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 0F59ED9CE1230670CE30F2C0 /* InfoPlist.strings */; };
 		4BD7B1EC92E25F106926DD52 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 524667FF7E89FB96F06F27FA /* AppSettings.swift */; };
@@ -73,6 +74,7 @@
 		78CC6AD80948FFFB2BC6533C /* BaadWirdakApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BaadWirdakApp.swift; sourceTree = "<group>"; };
 		79FB06D69AED1250331D64A7 /* ScreenshotMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotMode.swift; sourceTree = "<group>"; };
 		7BFADAFCD8D7DEEA122F85BA /* IBMPlexSansArabic-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-Regular.ttf"; sourceTree = "<group>"; };
+		7C0375C319A94F1B544725A3 /* VerseReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerseReader.swift; sourceTree = "<group>"; };
 		7DF4E5D2DB51AEB06DD4DD5B /* CompletionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionView.swift; sourceTree = "<group>"; };
 		85C562FC725D4D4707EA4C7E /* Products.storekit */ = {isa = PBXFileReference; path = Products.storekit; sourceTree = "<group>"; };
 		987D677C66549503EAABF9C5 /* NotificationScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationScheduler.swift; sourceTree = "<group>"; };
@@ -172,6 +174,7 @@
 			children = (
 				45356DFEB96CF4E3FD0DB071 /* QuranPageContent.swift */,
 				1FADEE1B697D904C2E7D7E7A /* ReaderView.swift */,
+				7C0375C319A94F1B544725A3 /* VerseReader.swift */,
 			);
 			path = Reader;
 			sourceTree = "<group>";
@@ -391,6 +394,7 @@
 				05688E10B997F420B709B199 /* StoreService.swift in Sources */,
 				7E6FD14AFA81896D033010A4 /* TabBar.swift in Sources */,
 				C8ED82A25593B83B2924CC68 /* Theme.swift in Sources */,
+				3F18D20DECB69A7F7FEDA729 /* VerseReader.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

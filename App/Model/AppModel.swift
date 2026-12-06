@@ -26,6 +26,18 @@ final class AppModel {
         }
     }
 
+    /// Verses marked read (a swipe on a verse card) in the current khatmah. Kept in its own file
+    /// so older saved state still loads. A page counts toward today once all its verses are read.
+    private var readVersesValue: Set<VerseRef>
+    var readVerses: Set<VerseRef> {
+        get { readVersesValue }
+        set {
+            guard newValue != readVersesValue else { return }
+            readVersesValue = newValue
+            if frozenNow == nil { storage.save(newValue, as: "verses") }
+        }
+    }
+
     var settings: AppSettings {
         get { settingsValue }
         set {
@@ -59,9 +71,15 @@ final class AppModel {
             self.stateValue = demo.state
             self.settingsValue = demo.settings
             self.frozenNow = demo.now
+            // Demo: every page read so far, plus the first verses of the page being read now.
+            let quran = Quran.shared
+            var verses = Set(demo.state.days.values.flatMap(\.pages).flatMap { quran.verses(onPage: $0) })
+            verses.formUnion(quran.verses(onPage: demo.state.nextPage).prefix(3))
+            self.readVersesValue = verses
         } else {
             self.settingsValue = storage.load(AppSettings.self, from: "settings") ?? AppSettings()
             self.stateValue = storage.load(WirdState.self, from: "wird") ?? AppModel.defaultState()
+            self.readVersesValue = storage.load(Set<VerseRef>.self, from: "verses") ?? []
             self.frozenNow = nil
         }
         self.circles = circles
@@ -160,6 +178,7 @@ final class AppModel {
     // MARK: Actions
 
     func markRead(page: Int) {
+        readVerses.formUnion(quran.verses(onPage: page))
         let result = state.markRead(page: page, day: today, at: now)
         switch result {
         case .completedWird:
@@ -168,6 +187,7 @@ final class AppModel {
             Analytics.track(.wirdCompleted, ["pages": "\(targetToday)"])
         case .completedKhatmah:
             celebration = .khatmah
+            readVerses = []                         // a new khatmah starts with a clean slate
             Analytics.track(.wirdCompleted, ["khatmah": "1"])
         case .counted, .alreadyCounted:
             break
@@ -180,8 +200,46 @@ final class AppModel {
     /// True while the user is reading: the tab tray steps aside. A tap on the page brings it back.
     var readerFocus = false
 
+    /// Bumped whenever something outside the reader asks it to open at `readerPage`, so the
+    /// verse list jumps there even if the page number didn't change.
+    private(set) var readerJump = 0
+
     func openReaderAtBookmark() {
-        readerPage = state.nextPage
+        openReader(at: state.nextPage)
+    }
+
+    func openReader(at page: Int) {
+        readerPage = page
+        readerJump += 1
+    }
+
+    // MARK: Verses
+
+    /// A swipe on a verse card: marks it read (or unmarks it). When the last verse of a page is
+    /// marked, the page counts toward today's reading.
+    func toggleVerse(_ ref: VerseRef) {
+        if readVerses.contains(ref) {
+            readVerses.remove(ref)
+            return
+        }
+        readVerses.insert(ref)
+        let page = quran.page(of: ref)
+        if quran.verses(onPage: page).allSatisfy(readVerses.contains) { markRead(page: page) }
+    }
+
+    /// «الصفحة كلها»: every verse on the page at once.
+    func markPageVerses(_ page: Int) {
+        markRead(page: page)
+    }
+
+    func isPageFullyRead(_ page: Int) -> Bool {
+        quran.verses(onPage: page).allSatisfy(readVerses.contains)
+    }
+
+    /// Verses of a sura marked read in this khatmah.
+    func versesRead(inSura sura: Int) -> Int {
+        let n = quran.sura(sura).ayas
+        return (1...n).reduce(0) { $0 + (readVerses.contains(VerseRef(sura, $1)) ? 1 : 0) }
     }
 
     func rescheduleNotifications() async {

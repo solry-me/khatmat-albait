@@ -1,18 +1,37 @@
 import SwiftUI
 import WirdCore
 
-/// The mushaf, page by page, right to left. A page counts as read when the user taps
-/// «قرأتُ هذه الصفحة», or moves on after spending at least `autoReadSeconds` on it.
+/// The Mushaf tab: verse cards by default (swipe to mark read), or whole mushaf pages, chosen in
+/// the reader settings.
 struct ReaderView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var colorScheme
-    @State private var visiblePage: Int?
-    @State private var arrivedAt = Date()
     @State private var showSettings = false
 
-    static let autoReadSeconds: TimeInterval = 20
-
     private var night: Bool { model.settings.readerIsNight(system: colorScheme) }
+
+    var body: some View {
+        Group {
+            switch model.settings.readerLayout {
+            case .verses: VerseReader(night: night) { showSettings = true }
+            case .pages: PageReader(night: night) { showSettings = true }
+            }
+        }
+        .background((night ? Color(Palette.pageNight) : Palette.paper).ignoresSafeArea())
+        .sheet(isPresented: $showSettings) { ReaderSettingsSheet().presentationDetents([.height(420)]).paperSheet(Palette.card) }
+    }
+}
+
+/// The mushaf, page by page, right to left. A page counts as read when the user taps
+/// «قرأتُ هذه الصفحة», or moves on after spending at least `autoReadSeconds` on it.
+struct PageReader: View {
+    @Environment(AppModel.self) private var model
+    let night: Bool
+    var openSettings: () -> Void
+    @State private var visiblePage: Int?
+    @State private var arrivedAt = Date()
+
+    static let autoReadSeconds: TimeInterval = 20
 
     var body: some View {
         let page = visiblePage ?? model.readerPage
@@ -36,7 +55,6 @@ struct ReaderView: View {
             .scrollIndicators(.hidden)
             .simultaneousGesture(TapGesture().onEnded { if model.readerFocus { model.readerFocus = false } })
         }
-        .background((night ? Color(Palette.pageNight) : Palette.paper).ignoresSafeArea())
         .onAppear {
             visiblePage = model.readerPage
             arrivedAt = .now
@@ -52,7 +70,6 @@ struct ReaderView: View {
             if let new { model.readerPage = new }
             if old != nil { model.readerFocus = true }
         }
-        .sheet(isPresented: $showSettings) { ReaderSettingsSheet().presentationDetents([.height(320)]).paperSheet(Palette.card) }
     }
 
     private func topBar(page: Int) -> some View {
@@ -69,7 +86,7 @@ struct ReaderView: View {
                 }
                 Spacer()
                 // (Not textformat.size: in Arabic it draws «عع», which reads like "٤٤".)
-                RoundStepButton(symbol: "slider.horizontal.3", label: Copy.Reader.fontSize) { showSettings = true }
+                RoundStepButton(symbol: "slider.horizontal.3", label: Copy.Reader.fontSize, action: openSettings)
             }
             // Today's reading, at a glance while turning pages.
             HStack(spacing: 10) {
@@ -256,6 +273,15 @@ struct ReaderSettingsSheet: View {
                     Slider(value: $model.settings.readerFontSize, in: 19...36, step: 1)
                     Text("ا").font(Typo.quran(30))
                 }
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                Text(Copy.Reader.layout).font(Typo.bodyBold)
+                Picker(Copy.Reader.layout, selection: Binding(get: { model.settings.readerLayout },
+                                                             set: { model.settings.readerLayoutChoice = $0 })) {
+                    Text(Copy.Reader.layoutVerses).tag(AppSettings.ReaderLayout.verses)
+                    Text(Copy.Reader.layoutPages).tag(AppSettings.ReaderLayout.pages)
+                }
+                .pickerStyle(.segmented)
             }
             VStack(alignment: .leading, spacing: 10) {
                 Text(Copy.Reader.theme).font(Typo.bodyBold)

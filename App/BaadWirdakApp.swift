@@ -121,7 +121,7 @@ struct RootView: View {
                 .tabBarInset()
                 .toolbar(.hidden, for: .tabBar)
                 .tag(AppTab.mushaf)
-            CircleView(pendingJoinCode: $joinCode, openReaderAt: { page in model.readerPage = page; tab = .mushaf })
+            CircleView(pendingJoinCode: $joinCode, openReaderAt: { page in model.openReader(at: page); tab = .mushaf })
                 .tabBarInset()
                 .toolbar(.hidden, for: .tabBar)
                 .tag(AppTab.circle)

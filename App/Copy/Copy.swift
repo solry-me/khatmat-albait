@@ -155,6 +155,18 @@ enum Copy {
         static let themeNight = "ليلي"
         static let source = "نص المصحف من مشروع تنزيل (tanzil.net) — برواية حفص عن عاصم، الرسم العثماني."
         static func todayCounter(_ read: Int, _ target: Int) -> String { "\(read.ar) من \(target.ar)" }
+        // Verse cards (new: proofread).
+        static let suraIndex = "فهرس السور"
+        static func suraProgress(_ read: Int, _ total: Int) -> String { "\(read.ar) من \(total.ar) آية" }
+        static let suraDone = "تمّت السورة"
+        static let swipeHint = "سحبة على الآية تجعلها مقروءة"
+        static let markVerse = "قرأتها"
+        static let unmarkVerse = "تراجع"
+        static let nextSura = "السورة التالية"
+        static func ayas(_ n: Int) -> String { "\(n.ar) آية" }
+        static let layout = "طريقة العرض"
+        static let layoutVerses = "آية آية"
+        static let layoutPages = "صفحات المصحف"
     }
 
     enum Circle {

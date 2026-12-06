@@ -28,6 +28,10 @@ struct AppSettings: Codable, Equatable {
     var resetRule: ResetRule = .afterFajr
     var readerFontSize: Double = 25
     var readerTheme: ReaderTheme = .auto
+    enum ReaderLayout: String, Codable, CaseIterable { case verses, pages }
+    /// Verse cards (swipe to mark read) or whole mushaf pages. nil = verses.
+    var readerLayoutChoice: ReaderLayout?
+    var readerLayout: ReaderLayout { readerLayoutChoice ?? .verses }
     /// The Today screen follows the real time of day (dawn, day, Asr, sunset, night).
     var followSky: Bool?
     var skyFollowsTime: Bool { followSky ?? true }

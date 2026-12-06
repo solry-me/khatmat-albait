@@ -1,8 +1,8 @@
 import SwiftUI
 
 // The app's own tab bar: a matte paper tray with an ink outline and a hard edge (like the sticker
-// cards), floating above the home indicator. The selected tab is a saffron pill that slides between
-// three equal tabs; icons are SF Symbols (filled), the one icon set used across the app. It replaces
+// cards), floating above the home indicator. The selected tab is a pill in that tab's own colour
+// that slides between three equal tabs; icons are SF Symbols (filled), the one icon set used across the app. It replaces
 // the system bar, whose iOS 26 Liquid Glass look clashes with the flat, tactile «نجد» language.
 
 enum AppTab: Hashable, CaseIterable, Identifiable {
@@ -14,6 +14,15 @@ enum AppTab: Hashable, CaseIterable, Identifiable {
         case .today: return Copy.Home.title
         case .mushaf: return Copy.Reader.tab
         case .circle: return Copy.Circle.title
+        }
+    }
+
+    /// The selected tab's pill: each tab keeps its own colour.
+    var tint: Color {
+        switch self {
+        case .today: return Palette.saffron
+        case .mushaf: return Color(hex: 0x8CC79F)      // soft palm
+        case .circle: return Color(hex: 0xEE8B6E)      // door-red, softened
         }
     }
 
@@ -34,10 +43,10 @@ struct NajdTabBar: View {
     @Namespace private var ns
 
     /// Room the tray needs above the bottom safe area, used to inset each tab's content.
-    static let reserved: CGFloat = 80
+    static let reserved: CGFloat = 88
 
     var body: some View {
-        let tray = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        let tray = RoundedRectangle(cornerRadius: 28, style: .continuous)
         HStack(spacing: 4) {
             ForEach(AppTab.allCases) { tab in item(tab) }
         }
@@ -52,25 +61,24 @@ struct NajdTabBar: View {
 
     private func item(_ tab: AppTab) -> some View {
         let on = selection == tab
-        let pill = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let pill = RoundedRectangle(cornerRadius: 22, style: .continuous)
         return Button {
             withAnimation(.spring(response: 0.32, dampingFraction: 0.8)) { selection = tab }
         } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: 4) {
                 Image(systemName: tab.symbol)
-                    .font(.system(size: 19, weight: .semibold))
-                    .frame(height: 22)
-                    .scaleEffect(on ? 1.08 : 1)
+                    .font(.system(size: 23, weight: .bold))
+                    .frame(height: 26)
                 Text(tab.title)
-                    .font(on ? Typo.smallBold : Typo.small)
+                    .font(Typo.ui(12, .bold))
                     .lineLimit(1)
             }
-            .foregroundStyle(on ? Palette.onAccent : Palette.ink2)
+            .foregroundStyle(on ? Palette.onAccent : Palette.ink)
             .frame(maxWidth: .infinity)
-            .frame(height: 52)
+            .frame(height: 60)
             .background {
                 if on {
-                    pill.fill(Palette.saffron)
+                    pill.fill(tab.tint)
                         .overlay(pill.strokeBorder(Palette.edge, lineWidth: 2))
                         .matchedGeometryEffect(id: "selected", in: ns)
                 }
@@ -100,13 +108,13 @@ struct RoundStepButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .bold))
+                .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(Palette.ink)
-                .frame(width: 38, height: 38)
+                .frame(width: 42, height: 42)
                 .background(Circle().fill(Palette.card))
                 .overlay(Circle().strokeBorder(Palette.edge, lineWidth: 2))
         }
-        .buttonStyle(StepButtonStyle(radius: 19, lift: 2.5))
+        .buttonStyle(StepButtonStyle(radius: 21, lift: 2.5))
         .accessibilityLabel(label)
     }
 }
