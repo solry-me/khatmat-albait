@@ -95,7 +95,7 @@ struct WindowGrid: View {
 }
 
 /// One painted window (shutters closed, or open and lit) with its juz number on a small plaque
-/// and the owner's picture on the corner. My unread windows carry a dashed saffron ring.
+/// and the owner's picture on the corner. My unread windows carry a saffron ring.
 struct WindowCell: View {
     let slot: JuzSlot
     let owner: CircleMember?
@@ -135,8 +135,10 @@ struct WindowCell: View {
             .frame(maxWidth: .infinity)
             .background {
                 if mine && !slot.done {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(Palette.saffron, style: StrokeStyle(lineWidth: 2.5, dash: [5, 3]))
+                    // Saffron ring with ink edges: it reads on every wall, from pale sand to night.
+                    let ring = RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    ring.strokeBorder(Palette.edge, lineWidth: 5)
+                        .overlay(ring.inset(by: 1.5).strokeBorder(Palette.saffron, lineWidth: 2))
                         .padding(.horizontal, 3)
                 }
             }
@@ -176,7 +178,9 @@ struct HouseLegend: View {
                 .padding(2)
                 .overlay {
                     if ring {
-                        RoundedRectangle(cornerRadius: 5).strokeBorder(Palette.saffron, style: StrokeStyle(lineWidth: 2, dash: [3, 2]))
+                        let r = RoundedRectangle(cornerRadius: 5)
+                        r.strokeBorder(Palette.edge, lineWidth: 4)
+                            .overlay(r.inset(by: 1).strokeBorder(Palette.saffron, lineWidth: 2))
                     }
                 }
             Text(label).font(Typo.small).foregroundStyle(Palette.ink2)

@@ -116,9 +116,13 @@ struct RoundStepButton: View {
 struct TabBarFade: View {
     var color: Color
     var body: some View {
-        LinearGradient(colors: [color.opacity(0), color.opacity(0.92), color],
+        // Tall enough to start well above the tray (it is measured from the screen's bottom edge,
+        // home indicator included), so nothing scrolls out from under the tray's corners.
+        LinearGradient(stops: [.init(color: color.opacity(0), location: 0),
+                               .init(color: color.opacity(0.9), location: 0.25),
+                               .init(color: color, location: 0.45)],
                        startPoint: .top, endPoint: .bottom)
-            .frame(height: NajdTabBar.reserved + 40)
+            .frame(height: NajdTabBar.reserved + 70)
             .frame(maxHeight: .infinity, alignment: .bottom)
             .ignoresSafeArea()
             .allowsHitTesting(false)
