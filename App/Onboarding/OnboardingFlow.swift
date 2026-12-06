@@ -1013,10 +1013,16 @@ private struct ReadyStep: View {
                 Spacer()
                 HStack(spacing: 10) {
                     ForEach(0..<6, id: \.self) { i in
-                        HouseWindow(lit: i < ticked * 2, width: 34, glow: 0.8)
+                        ZStack {
+                            Image(Art.windowDark).resizable().scaledToFit()
+                            Image(Art.windowLit).resizable().scaledToFit()
+                                .opacity(i < ticked * 2 ? 1 : 0)
+                                .shadow(color: Color(hex: 0xFFD27A).opacity(i < ticked * 2 ? 0.9 : 0), radius: 8)
+                        }
+                        .frame(height: 46)
                     }
                 }
-                .animation(.spring(response: 0.55, dampingFraction: 0.7), value: ticked)
+                .animation(.easeOut(duration: 0.45), value: ticked)
                 .padding(.vertical, 18).padding(.horizontal, 16)
                 .background(PlasterWall().clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous)))
                 .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Palette.edge, lineWidth: 2))

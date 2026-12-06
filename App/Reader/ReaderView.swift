@@ -68,16 +68,8 @@ struct ReaderView: View {
                         .font(Typo.caption).foregroundStyle(ink.opacity(0.6))
                 }
                 Spacer()
-                Button { showSettings = true } label: {
-                    Image(systemName: "textformat.size")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Palette.ink)
-                        .frame(width: 38, height: 38)
-                        .background(Circle().fill(Palette.card))
-                        .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
-                }
-                .buttonStyle(StepButtonStyle(radius: 19, lift: 2.5))
-                .accessibilityLabel(Copy.Reader.fontSize)
+                // (Not textformat.size: in Arabic it draws «عع», which reads like "٤٤".)
+                RoundStepButton(symbol: "slider.horizontal.3", label: Copy.Reader.fontSize) { showSettings = true }
             }
             // Today's reading, at a glance while turning pages.
             HStack(spacing: 10) {

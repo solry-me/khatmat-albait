@@ -20,8 +20,11 @@ struct RecordView: View {
                         let done = entry.record?.isComplete == true
                         let paused = model.state.pausedDays.contains(entry.day)
                         VStack(spacing: 3) {
-                            HouseWindow(lit: done, width: 28, glow: 0.5)
+                            Image(done ? Art.windowLit : Art.windowDark)
+                                .resizable().scaledToFit()
+                                .frame(height: 40)
                                 .opacity(paused ? 0.35 : 1)
+                                .shadow(color: done ? Color(hex: 0xFFD27A).opacity(0.8) : .clear, radius: 6)
                             Text(entry.day.day.ar)
                                 .font(Typo.small)
                                 .foregroundStyle(entry.day == model.today ? Palette.red : Palette.ink2)

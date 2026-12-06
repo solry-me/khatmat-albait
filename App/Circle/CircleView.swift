@@ -88,24 +88,19 @@ struct CircleDetail: View {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    // The sky of the hour behind the status bar, with the family's name in it; it
-                    // stretches when the page is pulled down.
+                    // The painted house front in the light of the hour: the family's name in its sky,
+                    // one window per juz on its wall.
+                    let houseHeight = HouseLayout.height(width: geo.size.width)
                     ZStack(alignment: .top) {
-                        GeometryReader { g in
-                            let pull = max(0, g.frame(in: .scrollView).minY)
-                            HouseSky(phase: phase)
-                                .frame(width: g.size.width, height: g.size.height + pull)
-                                .offset(y: -pull)
-                        }
+                        HousePainting(phase: phase)
                         header
                             .padding(.top, geo.safeAreaInsets.top + 6)
                             .padding(.horizontal, Metrics.gutter)
+                        WindowGrid(circle: circle, myID: myID, phase: phase, highlight: highlight) { selected = $0 }
+                            .padding(.horizontal, 18)
+                            .padding(.top, houseHeight * HouseLayout.gridTop)
                     }
-                    .frame(height: geo.safeAreaInsets.top + 168)
-
-                    // One window per juz on the house front.
-                    HouseFacade(circle: circle, myID: myID, phase: phase, highlight: highlight) { selected = $0 }
-                        .padding(.top, -HouseFacade.parapetHeight(compact: false))
+                    .frame(height: houseHeight)
                     Rectangle().fill(Palette.edge).frame(height: 2)
 
                     NextJuzCard(circle: circle, openReaderAt: openReaderAt) { selected = $0 }
@@ -243,19 +238,23 @@ struct CircleDetail: View {
     }
 }
 
-/// The house for the shareable card: the night sky and the lit windows, drawn still.
+/// The house for the shareable card: the night painting with the lit windows, drawn still.
 struct HouseView: View {
     let circle: ReadingCircle
     var phase: SkyPhase = .night
+    var width: CGFloat = 348
 
     var body: some View {
-        VStack(spacing: 0) {
-            HouseSky(phase: phase, live: false).frame(height: 72)
-            HouseFacade(circle: circle, myID: "", phase: phase, compact: true, live: false)
-                .padding(.top, -HouseFacade.parapetHeight(compact: true))
+        let height = HouseLayout.height(width: width, compact: true)
+        ZStack(alignment: .top) {
+            HousePainting(phase: phase, live: false)
+            WindowGrid(circle: circle, myID: "", phase: phase, windowHeight: 40, live: false)
+                .padding(.horizontal, 12)
+                .padding(.top, height * HouseLayout.gridTop)
         }
+        .frame(width: width, height: height)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous).stroke(Palette.edge, lineWidth: 2))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
     }
 }
 
@@ -316,7 +315,7 @@ struct JuzSheet: View {
         let pages = model.quran.pages(inJuz: juz)
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                HouseWindow(lit: slot.done, width: 40, glow: 0.5)
+                Image(slot.done ? Art.windowLit : Art.windowDark).resizable().scaledToFit().frame(height: 54)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(Copy.Reader.juz(juz)).font(Typo.display(24)).foregroundStyle(Palette.ink)
                     Text(Copy.Circle.pageRange(pages.lowerBound, pages.upperBound)).font(Typo.caption).foregroundStyle(Palette.ink2)

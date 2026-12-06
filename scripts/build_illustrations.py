@@ -215,6 +215,11 @@ def main():
             src = os.path.join(GPT, name + ".png")
             if os.path.exists(src):
                 imageset_variants(name, [(blend_bottom(Image.open(src), colour), "jpg", None)])
+    # v4: the family house front in each light (windows are placed on it by the app).
+    for phase in pages:
+        src = os.path.join(GPT, f"house-{phase}.png")
+        if os.path.exists(src):
+            imageset_variants(f"house-{phase}", [(Image.open(src), "jpg", None)])
     for n in sorted(os.listdir(GPT)):
         if n.startswith("icon-") and n.endswith(".png"):
             cutout(n[:-4], max_side=300)

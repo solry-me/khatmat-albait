@@ -72,7 +72,8 @@ struct HomeView: View {
                          ? ArabicDate.greeting(model.now, tz: model.timeZone)
                          : "\(ArabicDate.greeting(model.now, tz: model.timeZone))، \(model.settings.displayName)")
                         // Full ink at reduced strength: the soft grey vanished into the dawn pinks.
-                        .font(Typo.captionBold).foregroundStyle(Palette.ink.opacity(0.78))
+                        .font(Typo.captionBold).foregroundStyle(Palette.ink.opacity(phase.isDark ? 0.92 : 0.78))
+                        .shadow(color: .black.opacity(phase.isDark ? 0.35 : 0), radius: 3, y: 1)
                 }
                 Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.now, tz: model.timeZone))
                     .font(Typo.display(24))
@@ -83,7 +84,7 @@ struct HomeView: View {
                 Button { showRecord = true } label: { StreakChip(days: model.streak) }
                     .buttonStyle(.plain)
                     .accessibilityHint(Copy.Record.title)
-                RoundStepButton(glyph: .sliders, label: Copy.Settings.title, action: openSettings)
+                RoundStepButton(symbol: "slider.horizontal.3", label: Copy.Settings.title, action: openSettings)
             }
             .padding(.top, 4)
         }
