@@ -90,17 +90,17 @@ struct CircleDetail: View {
                 VStack(alignment: .leading, spacing: 0) {
                     // The painted house front in the light of the hour: the family's name in its sky,
                     // one window per juz on its wall.
-                    let houseHeight = HouseLayout.height(width: geo.size.width)
+                    let width = geo.size.width
                     ZStack(alignment: .top) {
                         HousePainting(phase: phase)
                         header
                             .padding(.top, geo.safeAreaInsets.top + 6)
                             .padding(.horizontal, Metrics.gutter)
-                        WindowGrid(circle: circle, myID: myID, phase: phase, highlight: highlight) { selected = $0 }
+                        WindowGrid(circle: circle, myID: myID, phase: phase, highlight: highlight, windowHeight: 50) { selected = $0 }
                             .padding(.horizontal, 18)
-                            .padding(.top, houseHeight * HouseLayout.gridTop)
+                            .padding(.top, HouseLayout.gridTop(width))
                     }
-                    .frame(height: houseHeight)
+                    .frame(height: HouseLayout.height(width: width, window: 50))
                     Rectangle().fill(Palette.edge).frame(height: 2)
 
                     NextJuzCard(circle: circle, openReaderAt: openReaderAt) { selected = $0 }
@@ -244,12 +244,12 @@ struct HouseView: View {
     var width: CGFloat = 348
 
     var body: some View {
-        let height = HouseLayout.height(width: width, compact: true)
+        let height = HouseLayout.height(width: width, window: 40, foot: 14)
         ZStack(alignment: .top) {
             HousePainting(phase: phase, live: false)
             WindowGrid(circle: circle, myID: "", phase: phase, windowHeight: 40, live: false)
                 .padding(.horizontal, 12)
-                .padding(.top, height * HouseLayout.gridTop)
+                .padding(.top, HouseLayout.gridTop(width))
         }
         .frame(width: width, height: height)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous))

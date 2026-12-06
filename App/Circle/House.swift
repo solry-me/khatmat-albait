@@ -16,40 +16,63 @@ extension SkyPhase {
     var dedication: Color { isDark ? Color(hex: 0xFFC98A) : Color(hex: 0xA8391C) }
     /// How strongly lit windows glow (stronger in the dark).
     var windowGlow: Double { self == .night ? 1 : isDark ? 0.8 : 0.5 }
+    /// The very top of the painting's sky, which fills the space when the page is pulled down.
+    var houseSkyTop: Color {
+        switch self {
+        case .dawn: return Color(hex: 0x2C3C9C)
+        case .day: return Color(hex: 0x9BBFF7)
+        case .golden: return Color(hex: 0xF7BE6B)
+        case .sunset: return Color(hex: 0x46027D)
+        case .night: return Color(hex: 0x12192F)
+        }
+    }
 }
 
-/// Where things sit on the house painting (fractions of its height; see the brief's layout map).
+/// Where things sit. The house painting is the Today painting without its door (2:3, drawn at full
+/// width): sky to ~35% of its height, the roofline and beam ends to ~46%, then plain wall. Below the
+/// painting the wall carries on (its lower part, mirrored at the seam) for as long as the grid needs.
 enum HouseLayout {
-    /// Frame height for a given width (taller than the 2:3 painting, so the sides crop a little).
-    static func height(width: CGFloat, compact: Bool = false) -> CGFloat { width * (compact ? 1.62 : 1.74) }
-    static let skyEnd: CGFloat = 0.32
-    static let gridTop: CGFloat = 0.395
+    static let skyEnd: CGFloat = 0.35
+    static func painting(_ width: CGFloat) -> CGFloat { width * 1.5 }
+    /// The window grid starts just under the beam ends.
+    static func gridTop(_ width: CGFloat) -> CGFloat { painting(width) * 0.47 }
+    static func gridHeight(window h: CGFloat) -> CGFloat { 5 * (h + 18) + 4 * 6 }
+    /// The whole house: painting, the grid, and a strip of wall for the card that stands on it.
+    static func height(width: CGFloat, window h: CGFloat, foot: CGFloat = 40) -> CGFloat {
+        gridTop(width) + gridHeight(window: h) + foot
+    }
 }
 
-/// The painting, full width, top aligned; it stretches with the page's pull-down.
+/// The painting at full width, its wall continued below it; the sky stretches when the page is
+/// pulled down.
 struct HousePainting: View {
     let phase: SkyPhase
     var live = true
 
     var body: some View {
         GeometryReader { g in
+            let w = g.size.width
+            let p = HouseLayout.painting(w)
             let pull = live ? max(0, g.frame(in: .scrollView).minY) : 0
-            let h = g.size.height + pull
             ZStack(alignment: .top) {
-                Image(phase.house)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: g.size.width, height: h, alignment: .top)
-                    .clipped()
-                    .id(phase)
-                    .transition(.opacity)
+                phase.houseSkyTop
+                VStack(spacing: 0) {
+                    Image(phase.house).resizable().frame(width: w, height: p)
+                    Image(phase.house).resizable().frame(width: w, height: p)
+                        .scaleEffect(x: 1, y: -1)
+                }
+                .padding(.top, pull)
                 if live && phase.hasStars {
                     StarField(dawn: phase == .dawn)
-                        .frame(width: g.size.width, height: h * HouseLayout.skyEnd * 0.9)
+                        .frame(width: w, height: p * HouseLayout.skyEnd * 0.9)
+                        .padding(.top, pull)
                 }
             }
-            .frame(width: g.size.width, height: h, alignment: .top)
+            .frame(width: w, height: g.size.height + pull, alignment: .top)
+            .clipped()
             .offset(y: -pull)
+            .id(phase)
+            .transition(.opacity)
         }
         .accessibilityHidden(true)
     }
