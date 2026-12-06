@@ -1,6 +1,16 @@
 # Illustrations
 
-All illustrations were generated with **FLUX.1 [schnell]** (Apache-2.0, so outputs can be used commercially) on Cloudflare Workers AI's free tier. They were then cut and compressed into `App/Resources/Assets.xcassets/Illustrations` by `scripts/build_illustrations.py`.
+**The current set is in `gpt/`.** It was made with OpenAI's gpt-image through Codex, on Hamza's paid ChatGPT plan, from the brief in `gpt-brief.md`. To regenerate:
+
+```
+CODEX_HOME=~/.codex-images codex exec --skip-git-repo-check "Follow the brief in design/illustrations/gpt-brief.md ..."
+```
+
+The `~/.codex-images` folder is signed into the paid plan. The default `~/.codex` is a free account, which has no image tool.
+
+**`raw/` is the older FLUX.1 [schnell] set** (Cloudflare Workers AI, free tier). It's a fallback for any name that's missing from `gpt/`.
+
+`scripts/build_illustrations.py` cuts and compresses either set into `App/Resources/Assets.xcassets/Illustrations`, and also writes the app icon from `gpt/app-icon.png`.
 
 - `raw/` holds the original 1024×1024 outputs. Keep them so the assets can be rebuilt.
 - `scripts/gen_art.sh` appends one shared style suffix to every prompt:

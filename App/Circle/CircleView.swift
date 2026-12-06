@@ -3,7 +3,7 @@ import WirdCore
 
 /// Plaster colour of the generated house facade (sampled from house-roof.png) so the UI-built
 /// facade continues the illustration seamlessly.
-private let facade = Color(hex: 0xFCB358)
+private let facade = Color(hex: 0xE5B06A)
 
 struct CircleView: View {
     @Environment(AppModel.self) private var model

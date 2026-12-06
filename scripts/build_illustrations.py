@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""Turns the generated illustrations in design/illustrations/raw into asset-catalog imagesets.
+"""Turns the generated illustrations into asset-catalog imagesets.
 
-The raw images were generated with FLUX.1 [schnell] on Cloudflare Workers AI (Apache-2.0 model,
-outputs usable commercially). Run: python3 -I scripts/build_illustrations.py
+Prefers design/illustrations/gpt/<name>.png (gpt-image via Codex, see gpt-brief.md) and falls back
+to design/illustrations/raw/ (FLUX.1 schnell). Run: python3 -I scripts/build_illustrations.py
 """
 import json, os
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "design", "illustrations", "raw")
+GPT = os.path.join(ROOT, "design", "illustrations", "gpt")
+# FLUX file names for the few assets whose raw names differ.
+FLUX_NAMES = {"door-closed": "door-closed-a", "door-open": "door-open-b", "window": "window-lit-a",
+              "scene-night": "scene-night-lantern"}
 ASSETS = os.path.join(ROOT, "App", "Resources", "Assets.xcassets", "Illustrations")
 
 def imageset(name, img, fmt="png", quality=86):
@@ -23,8 +27,22 @@ def imageset(name, img, fmt="png", quality=86):
     json.dump({"images": [{"idiom": "universal", "filename": fn, "scale": "3x"}],
                "info": {"author": "xcode", "version": 1}}, open(os.path.join(d, "Contents.json"), "w"), indent=2)
 
-def load(n):
-    return Image.open(os.path.join(RAW, n + ".png")).convert("RGB")
+def source(n):
+    g = os.path.join(GPT, n + ".png")
+    if os.path.exists(g):
+        return g
+    return os.path.join(RAW, FLUX_NAMES.get(n, n) + ".png")
+
+def load(n, keep_alpha=False):
+    img = Image.open(source(n))
+    if keep_alpha and img.mode in ("RGBA", "LA") and img.getextrema()[-1][0] < 250:
+        return img.convert("RGBA")
+    return img.convert("RGB")
+
+def center_square(img):
+    w, h = img.size
+    s = min(w, h)
+    return img.crop(((w - s) // 2, (h - s) // 2, (w - s) // 2 + s, (h - s) // 2 + s))
 
 def bg_mask(img, tol=28):
     """Pixels that differ from the corner (background) colour."""
@@ -40,7 +58,26 @@ def bg_mask(img, tol=28):
     return m
 
 def avatar(name, size=216):
-    img = load(name)
+    img = load(name, keep_alpha=True)
+    if img.mode == "RGBA":                      # true transparency: crop to the disc
+        img = center_square(img.crop(img.getchannel("A").getbbox()))
+        img = img.resize((size, size), Image.LANCZOS)
+        # Fill any see-through patches inside the disc with the disc colour (sampled near the rim).
+        px = img.load()
+        samples = [px[int(size * x), int(size * y)] for x, y in ((0.5, 0.06), (0.12, 0.3), (0.88, 0.3), (0.06, 0.5), (0.94, 0.5))]
+        samples = [p for p in samples if p[3] > 240] or [(200, 160, 120, 255)]
+        disc = tuple(sorted(samples, key=lambda p: sum(p[:3]))[len(samples) // 2][:3]) + (255,)
+        base = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        ImageDraw.Draw(base).ellipse((1, 1, size - 2, size - 2), fill=disc)
+        base.alpha_composite(img)
+        img = base
+        mask = Image.new("L", (size * 4, size * 4), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, size * 4 - 1, size * 4 - 1), fill=255)
+        alpha = Image.composite(img.getchannel("A"), Image.new("L", img.size, 0), mask.resize((size, size), Image.LANCZOS))
+        img.putalpha(alpha)
+        imageset(name, img)
+        return
+    img = center_square(img).resize((1024, 1024), Image.LANCZOS)
     small = img.resize((256, 256))
     m = bg_mask(small)
     x0, y0, x1, y1 = m.getbbox()
@@ -56,20 +93,34 @@ def avatar(name, size=216):
     imageset(name, out)
 
 def window(name, size=240):
-    img = load(name)
-    m = bg_mask(img, tol=40).filter(ImageFilter.MaxFilter(3))
-    bbox = m.getbbox()
-    out = img.convert("RGBA"); out.putalpha(m)
-    out = out.crop(bbox)
+    img = load(name, keep_alpha=True)
+    if img.mode == "RGBA":
+        out = img.crop(img.getchannel("A").getbbox())
+    else:
+        m = bg_mask(img, tol=40).filter(ImageFilter.MaxFilter(3))
+        out = img.convert("RGBA"); out.putalpha(m)
+        out = out.crop(m.getbbox())
     w, h = out.size
     sc = size / max(w, h)
     out = out.resize((max(1, int(w * sc)), max(1, int(h * sc))), Image.LANCZOS)
     imageset("window", out)
 
-def square(name, size, src=None, fmt="jpg", crop=None):
-    img = load(src or name)
-    if crop: img = img.crop(crop)
+def square(name, size, fmt="jpg", inset=0.0):
+    img = center_square(load(name))
+    if inset:
+        w = img.size[0]; d = int(w * inset)
+        img = img.crop((d, d, w - d, w - d))
     imageset(name, img.resize((size, size), Image.LANCZOS), fmt=fmt)
+
+def app_icon():
+    g = os.path.join(GPT, "app-icon.png")
+    if not os.path.exists(g):
+        return
+    img = center_square(Image.open(g).convert("RGB")).resize((1024, 1024), Image.LANCZOS)
+    icon_dir = os.path.join(ROOT, "App", "Resources", "Assets.xcassets", "AppIcon.appiconset")
+    img.save(os.path.join(icon_dir, "AppIcon.png"), "PNG", optimize=True)
+    img.resize((1024, 1024)).save(os.path.join(ROOT, "design", "icon-1024.png"), "PNG", optimize=True)
+    imageset("AppIconPreview", img.resize((120, 120), Image.LANCZOS))
 
 def main():
     os.makedirs(ASSETS, exist_ok=True)
@@ -77,14 +128,15 @@ def main():
               open(os.path.join(ASSETS, "Contents.json"), "w"), indent=2)
     for a in ["avatar-baba", "avatar-mama", "avatar-son", "avatar-daughter", "avatar-jadd", "avatar-jaddah"]:
         avatar(a)
-    window("window-lit-a")
+    window("window")
     for s in ["sky-fajr", "sky-dhuhr", "sky-asr", "sky-maghrib", "sky-isha"]:
-        square(s, 180, crop=(80, 80, 944, 944))
-    square("door-closed", 1024, src="door-closed-a")
-    square("door-open", 1024, src="door-open-b")
+        square(s, 180, inset=0.04)
+    square("door-closed", 1024)
+    square("door-open", 1024)
     square("house-roof", 1024)
-    for s in ["scene-family", "scene-rehal", "scene-lastten", "scene-reminder", "scene-eid", "scene-town", "scene-night-lantern"]:
-        square(s.replace("-lantern", ""), 900, src=s)
+    for s in ["scene-family", "scene-rehal", "scene-lastten", "scene-reminder", "scene-eid", "scene-town", "scene-night"]:
+        square(s, 900)
+    app_icon()
     print("done:", sorted(os.listdir(ASSETS)))
 
 main()
