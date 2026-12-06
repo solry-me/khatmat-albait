@@ -68,6 +68,7 @@ private struct JuzMiniGrid: View {
 struct CircleDetail: View {
     @Environment(AppModel.self) private var model
     let circle: ReadingCircle
+    @State private var inviteCard: Image?
 
     private func colorIndex(_ memberID: String?) -> Int {
         circle.members.firstIndex { $0.id == memberID } ?? 0
@@ -78,6 +79,9 @@ struct CircleDetail: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(Copy.Circle.title).font(Typo.caption).foregroundStyle(Palette.ink2)
                 Text(circle.name).font(Typo.display(32)).foregroundStyle(Palette.ink)
+                if let dedication = circle.dedication, !dedication.isEmpty {
+                    Text(dedication).font(Typo.display(17, bold: false)).foregroundStyle(Palette.dawn)
+                }
                 HStack(spacing: 8) {
                     Text("\(Copy.Circle.members(circle.members.count, CircleService.memberLimit(premium: model.isPremium))) · \(Copy.Circle.codeLabel)")
                         .font(Typo.caption).foregroundStyle(Palette.ink2)
@@ -125,9 +129,64 @@ struct CircleDetail: View {
             .buttonStyle(PrimaryButtonStyle(fill: Palette.whatsapp, text: .white))
             .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared) })
             .padding(.top, 20)
+
+            if let card = inviteCard {
+                ShareLink(item: card, preview: SharePreview(circle.name, image: card)) {
+                    Label(Copy.Circle.shareCard, systemImage: "photo")
+                }
+                .buttonStyle(QuietButtonStyle())
+                .frame(maxWidth: .infinity)
+                .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared, ["kind": "card"]) })
+            }
         }
         .padding(.horizontal, Metrics.gutter)
         .padding(.bottom, 30)
+        .task(id: circle) { inviteCard = InviteCard.render(circle) }
+    }
+}
+
+/// A shareable picture of the circle (for WhatsApp chats and Status): name, dedication,
+/// the 30-juz grid with the open juz, and the join code.
+struct InviteCard: View {
+    let circle: ReadingCircle
+
+    @MainActor static func render(_ circle: ReadingCircle) -> Image? {
+        let renderer = ImageRenderer(content: InviteCard(circle: circle).environment(\.layoutDirection, .rightToLeft))
+        renderer.scale = 3
+        return renderer.uiImage.map { Image(uiImage: $0) }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(Copy.appName).font(Typo.display(18)).foregroundStyle(Color(hex: 0xF0B47A)).padding(.top, 26)
+            Text(circle.name).font(Typo.display(30)).foregroundStyle(Palette.onNight).padding(.top, 6)
+            if let d = circle.dedication, !d.isEmpty {
+                Text(d).font(Typo.display(16, bold: false)).foregroundStyle(Palette.onNight.opacity(0.75))
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(42), spacing: 7), count: 6), spacing: 7) {
+                ForEach(circle.khatmah) { slot in
+                    let idx = circle.members.firstIndex { $0.id == slot.memberID }
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(slot.done ? Palette.member(idx ?? 0) : (idx == nil ? .white.opacity(0.06) : .white.opacity(0.12)))
+                        .overlay(Text(slot.juz.ar).font(Typo.display(16)).foregroundStyle(.white.opacity(slot.done ? 1 : 0.7)))
+                        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .stroke(idx == nil ? Color(hex: 0xF0B47A) : .clear, style: StrokeStyle(lineWidth: 1.2, dash: [3, 3])))
+                        .frame(width: 42, height: 42)
+                }
+            }
+            .padding(.top, 20)
+            Text(Copy.Circle.juzDone(circle.juzDoneCount)).font(Typo.caption).foregroundStyle(Palette.onNight.opacity(0.7)).padding(.top, 12)
+            VStack(spacing: 4) {
+                Text(Copy.Circle.cardFooter).font(Typo.caption).foregroundStyle(Palette.onNight.opacity(0.8))
+                Text(circle.code).font(.system(size: 24, weight: .heavy, design: .monospaced)).tracking(4)
+                    .foregroundStyle(Color(hex: 0xF0B47A))
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+            .padding(.top, 18)
+            .padding(.bottom, 26)
+        }
+        .frame(width: 360)
+        .background(SkyBackground(phase: .dusk))
     }
 }
 
@@ -196,6 +255,7 @@ struct CreateCircleSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var myName = ""
+    @State private var dedication = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -204,11 +264,14 @@ struct CreateCircleSheet: View {
                 .padding(14).background(Palette.card, in: RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.line))
             TextField(Copy.Circle.yourName, text: $myName)
                 .padding(14).background(Palette.card, in: RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.line))
+            TextField(Copy.Circle.dedicationPlaceholder, text: $dedication)
+                .padding(14).background(Palette.card, in: RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.line))
             Spacer()
             Button(Copy.Circle.createButton) {
                 let display = myName.isEmpty ? model.settings.displayName : myName
                 if !myName.isEmpty { model.settings.displayName = myName }
-                _ = model.circles.create(name: name.isEmpty ? Copy.Circle.title : name, myName: display.isEmpty ? Copy.Circle.you : display)
+                _ = model.circles.create(name: name.isEmpty ? Copy.Circle.title : name, myName: display.isEmpty ? Copy.Circle.you : display,
+                                         dedication: dedication.isEmpty ? nil : dedication)
                 model.circles.reportProgress(pages: model.pagesReadToday, target: model.targetToday, streak: model.streak)
                 dismiss()
             }

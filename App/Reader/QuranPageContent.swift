@@ -80,7 +80,7 @@ struct QuranVersesText: UIViewRepresentable {
         para.alignment = .justified
         para.baseWritingDirection = .rightToLeft
         para.lineHeightMultiple = 1.0
-        para.lineSpacing = style.fontSize * 0.55
+        para.lineSpacing = style.fontSize * 0.42
         let text = NSMutableAttributedString()
         let textAttrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: style.ink, .paragraphStyle: para]
         let markerAttrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: style.marker, .paragraphStyle: para]

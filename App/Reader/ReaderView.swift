@@ -134,6 +134,7 @@ struct MushafPage: View {
                 .padding(.vertical, 18)
                 .background(Color(night ? Palette.pageNight : Palette.pagePaper),
                             in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .overlay { SpineShade(page: page, night: night) }
                 .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .stroke(night ? Color.white.opacity(0.06) : Palette.line, lineWidth: 1))
 
@@ -152,6 +153,26 @@ struct MushafPage: View {
             .padding(.top, 2)
         }
         .scrollIndicators(.hidden)
+    }
+}
+
+/// In the printed mushaf odd pages sit on the right and even pages on the left. A soft shadow on
+/// the inner (spine) edge tells the reader which side of the open book they're on.
+struct SpineShade: View {
+    let page: Int
+    let night: Bool
+
+    var body: some View {
+        // Odd page = right-hand page, so its spine is on the left edge (and vice versa).
+        let spineOnLeft = page % 2 == 1
+        LinearGradient(colors: [Color.black.opacity(night ? 0.35 : 0.07), .clear],
+                       startPoint: spineOnLeft ? .leading : .trailing,
+                       endPoint: spineOnLeft ? .trailing : .leading)
+            .frame(width: 26)
+            .frame(maxWidth: .infinity, alignment: spineOnLeft ? .leading : .trailing)
+            .environment(\.layoutDirection, .leftToRight)
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .allowsHitTesting(false)
     }
 }
 

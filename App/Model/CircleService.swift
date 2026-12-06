@@ -37,10 +37,11 @@ final class CircleService {
     static func memberLimit(premium: Bool) -> Int { premium ? 30 : 5 }
     static func circleLimit(premium: Bool) -> Int { premium ? 10 : 1 }
 
-    func create(name: String, myName: String) -> ReadingCircle {
+    func create(name: String, myName: String, dedication: String? = nil) -> ReadingCircle {
         let me = CircleMember(id: myID, name: myName, todayPages: 0, todayTarget: 0, streak: 0)
         let circle = ReadingCircle(id: UUID().uuidString, name: name, code: KhatmahSplit.makeCode(),
-                                   members: [me], khatmah: KhatmahSplit.assign(memberIDs: [myID]))
+                                   members: [me], khatmah: KhatmahSplit.assign(memberIDs: [myID]),
+                                   dedication: dedication)
         circles.append(circle)
         save()
         Analytics.track(.circleCreated)

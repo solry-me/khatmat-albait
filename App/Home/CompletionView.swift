@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 /// The completion moment: the arch fills with light and opens. Shown once per day.
@@ -7,6 +8,7 @@ struct CompletionView: View {
     var dismiss: () -> Void
 
     @State private var lit = false
+    @Environment(\.requestReview) private var requestReview
 
     var body: some View {
         ZStack {
@@ -42,7 +44,12 @@ struct CompletionView: View {
                 }
                 .padding(.top, 22)
                 Spacer()
-                Button(Copy.Reader.keepReading, action: dismiss)
+                Button(Copy.Reader.keepReading) {
+                    dismiss()
+                    // Ask for a rating only once the habit is real (3rd completed day), never on install.
+                    let completed = model.state.days.values.filter(\.isComplete).count
+                    if completed == 3 && ScreenshotMode.screen == nil { requestReview() }
+                }
                     .buttonStyle(PrimaryButtonStyle(fill: Palette.onNight, text: Palette.night))
                     .padding(.horizontal, 28)
                     .padding(.bottom, 30)

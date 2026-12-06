@@ -1,8 +1,32 @@
 import SwiftUI
+import UserNotifications
 import WirdCore
+
+extension Notification.Name {
+    static let openReader = Notification.Name("openReader")
+}
+
+/// Tapping a prayer/wird reminder opens the mushaf at the bookmark.
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        if response.notification.request.content.userInfo["open"] as? String == "reader" {
+            await MainActor.run { NotificationCenter.default.post(name: .openReader, object: nil) }
+        }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
+    }
+}
 
 @main
 struct BaadWirdakApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model: AppModel
 
     init() {
@@ -61,6 +85,10 @@ struct RootView: View {
                 try? await Task.sleep(for: .seconds(30))
                 model.tick()
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .openReader)) { _ in
+            model.openReaderAtBookmark()
+            tab = .mushaf
         }
         .onOpenURL { url in
             // baadwirdak://join/K7Q2MX

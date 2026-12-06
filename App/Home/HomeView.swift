@@ -105,7 +105,8 @@ struct WirdHero: View {
                         } else {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text(model.pagesReadToday.ar).font(Typo.display(66))
-                                Text("/ \(model.targetToday.ar)").font(Typo.display(30)).opacity(0.65)
+                                // RLM keeps the slash next to the first number in right-to-left order.
+                                Text("\u{200F}/ \(model.targetToday.ar)").font(Typo.display(30)).opacity(0.65)
                             }
                             .foregroundStyle(Palette.onNight)
                             Text("\(Copy.Home.wirdLabel) · \(Copy.Home.pagesLeft(model.pagesLeftToday))")
@@ -164,7 +165,7 @@ struct PrayerStrip: View {
             HStack(spacing: 6) {
                 ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
                     PrayerCell(slot: slot,
-                               time: model.prayerTimes?.time(slot)?.clock(model.timeZone) ?? "–",
+                               time: model.prayerTimes?.time(slot)?.clock(model.timeZone).arabicDigits ?? "–",
                                pages: model.settings.splitAfterPrayers ? model.prayerSplit[i] : nil,
                                prayed: model.todayRecord.prayers.contains(slot),
                                isNext: next?.slot == slot && next.map { $0.time > model.now } == true)
@@ -203,7 +204,7 @@ struct PrayerCell: View {
     var body: some View {
         VStack(spacing: 2) {
             Text(Copy.Prayer.name(slot)).font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.ink)
-            Text(time).font(Typo.small).foregroundStyle(Palette.ink2).environment(\.layoutDirection, .leftToRight)
+            Text(time).font(Typo.small).foregroundStyle(Palette.ink2)
             ZStack {
                 Circle()
                     .fill(prayed ? Palette.ink : Color.clear)

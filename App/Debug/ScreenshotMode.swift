@@ -35,6 +35,9 @@ struct DemoScenario {
         case "preramadan":
             day = start.adding(days: -9)
             hour = 10; minute = 15
+        case let s where s.hasPrefix("onboarding"):
+            day = DayKey(year: 2027, month: 1, day: 20)          // launch week, 19 days before Ramadan
+            hour = 20; minute = 30
         case "shawwal":
             day = start.adding(days: 36)
             hour = 10
@@ -52,7 +55,7 @@ struct DemoScenario {
             for _ in 0..<target { state.markRead(page: page, day: d); page += 1 }
             d = d.next
         }
-        if screen != "preramadan" && screen != "shawwal" {
+        if screen != "preramadan" && screen != "shawwal" && !screen.hasPrefix("onboarding") {
             for _ in 0..<readToday { state.markRead(page: page, day: day); page += 1 }
             state.togglePrayer(.fajr, day: day)
             state.togglePrayer(.dhuhr, day: day)
@@ -78,7 +81,8 @@ struct DemoScenario {
             let j = khatmah[i].juz
             khatmah[i].done = [1, 2, 3, 7, 8, 9, 10, 13, 14, 19, 20, 25, 26, 27].contains(j)
         }
-        let circle = ReadingCircle(id: "demo", name: "عائلة أبو خالد", code: "K7Q2MX", members: members, khatmah: khatmah, khatmahsCompleted: 1)
+        let circle = ReadingCircle(id: "demo", name: "عائلة أبو خالد", code: "K7Q2MX", members: members, khatmah: khatmah,
+                                   khatmahsCompleted: 1, dedication: "ختمة لروح جدّي رحمه الله")
 
         return DemoScenario(now: now, state: state, settings: settings, circles: screen == "circle-empty" ? [] : [circle])
     }
