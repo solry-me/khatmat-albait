@@ -127,6 +127,16 @@ enum Copy {
 
     enum Season {
         static func ramadanDay(_ day: Int, _ length: Int) -> String { "رمضان — اليوم \(day.ar) من \(length.ar)" }
+        /// Days of Ramadan left after today (the date line already says which day it is).
+        static func ramadanLeft(_ n: Int) -> String {
+            switch n {
+            case 0: return "آخر يوم من رمضان"
+            case 1: return "باقي يوم واحد من رمضان"
+            case 2: return "باقي يومان من رمضان"
+            case 3...10: return "باقي \(n.ar) أيام من رمضان"
+            default: return "باقي \(n.ar) يومًا من رمضان"
+            }
+        }
         static let lastTen = "العشر الأواخر"
         static let maybeQadr = "لعلّها ليلة القدر"
         static func night(_ n: Int) -> String { "ليلة \(n.ar)" }
@@ -391,7 +401,7 @@ enum Copy {
         static let accessFailed = "لم يكتمل الإذن. تمكن المحاولة مرة أخرى من هنا."
         static let allow = "السماح"
         static let lockedTitle = "مقفلة الآن"
-        static func lockedBody(_ left: Int) -> String { "باقي \(Common.pages(left)) من قراءة اليوم" }
+        static func lockedBody(_ left: Int) -> String { "باقي \(Common.pages(left))" }
         static let openTitle = "مفتوحة"
         static let openBody = "تمّت قراءة اليوم، تقبّل الله."
         static let briefTitle = "مفتوحة مؤقتًا"

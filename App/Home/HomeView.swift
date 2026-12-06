@@ -265,7 +265,7 @@ struct WirdPanel: View {
                     if model.season.isOddLastTenNight, let tonight {
                         Badge(text: "\(Copy.Season.night(tonight)) · \(Copy.Season.maybeQadr)", icon: "moon.stars.fill")
                     } else {
-                        Text(model.season.isLastTenNights ? Copy.Season.lastTen : Copy.Season.ramadanDay(day, length))
+                        Text(model.season.isLastTenNights ? Copy.Season.lastTen : Copy.Season.ramadanLeft(length - day))
                             .font(Typo.smallBold).foregroundStyle(Palette.ink2)
                     }
                 }
