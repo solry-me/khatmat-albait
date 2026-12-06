@@ -1,0 +1,209 @@
+import Foundation
+
+/// What the user is aiming for.
+public enum WirdGoal: Codable, Hashable, Sendable {
+    /// Finish the whole Quran `count` times between two days (inclusive), e.g. once in Ramadan.
+    case khatmah(count: Int, start: DayKey, end: DayKey)
+    /// A fixed number of pages every day.
+    case daily(pages: Int)
+
+    public var isKhatmah: Bool { if case .khatmah = self { return true } else { return false } }
+}
+
+/// Pure planning maths. The plan quietly adapts when someone falls behind; it never scolds.
+public enum WirdPlanner {
+    /// Pages to read on `day`, given how many goal pages were read before that day.
+    public static func target(for goal: WirdGoal, on day: DayKey, pagesReadBefore: Int) -> Int {
+        switch goal {
+        case .daily(let pages):
+            return max(1, pages)
+        case let .khatmah(count, start, end):
+            let total = count * Quran.pageCount
+            let remaining = max(0, total - pagesReadBefore)
+            if remaining == 0 { return 0 }
+            let from = max(day, start)
+            let daysLeft = max(1, end.days(since: from) + 1)
+            return Int((Double(remaining) / Double(daysLeft)).rounded(.up))
+        }
+    }
+
+    /// Pages per day for a fresh khatmah goal, e.g. 1 khatmah in 30 days -> 21 (20.1 rounded up),
+    /// 1 in 29 days -> 21. Shown in onboarding as the plan preview.
+    public static func pagesPerDay(khatmahs: Int, days: Int) -> Int {
+        Int((Double(khatmahs * Quran.pageCount) / Double(max(1, days))).rounded(.up))
+    }
+
+    /// Splits a day's pages across the five prayers as evenly as possible, larger parts first.
+    /// 20 -> [4,4,4,4,4]; 13 -> [3,3,3,2,2].
+    public static func prayerSplit(_ pages: Int, parts: Int = 5) -> [Int] {
+        guard parts > 0, pages > 0 else { return Array(repeating: 0, count: max(parts, 0)) }
+        let base = pages / parts, extra = pages % parts
+        return (0..<parts).map { $0 < extra ? base + 1 : base }
+    }
+}
+
+public enum PrayerSlot: String, Codable, CaseIterable, Sendable, Hashable {
+    case fajr, dhuhr, asr, maghrib, isha, taraweeh, qiyam
+    public static let obligatory: [PrayerSlot] = [.fajr, .dhuhr, .asr, .maghrib, .isha]
+    public static let ramadanExtras: [PrayerSlot] = [.taraweeh, .qiyam]
+}
+
+/// Simple checklist for each of the last ten nights.
+public enum NightDeed: String, Codable, CaseIterable, Sendable, Hashable {
+    case qiyam, quran, dua, sadaqah
+}
+
+public struct DayRecord: Codable, Equatable, Sendable {
+    /// Pages to read this day, fixed the first time the day is opened.
+    public var target: Int
+    /// Pages marked read this day, in the order they were read (no duplicates).
+    public var pages: [Int] = []
+    public var completedAt: Date?
+    public var prayers: Set<PrayerSlot> = []
+    public var night: Set<NightDeed> = []
+
+    public init(target: Int) { self.target = target }
+
+    /// The wird for this day was finished (a day with a target of 0 is neither complete nor missed).
+    public var isComplete: Bool { completedAt != nil || (target > 0 && pages.count >= target) }
+    public var progress: Double { target == 0 ? 1 : min(1, Double(pages.count) / Double(target)) }
+}
+
+public enum MarkResult: Equatable, Sendable {
+    case alreadyCounted
+    case counted
+    /// Today's wird just reached its target.
+    case completedWird
+    /// The last page of the mushaf was read (a khatmah). May also complete the wird.
+    case completedKhatmah(wirdAlsoCompleted: Bool)
+}
+
+/// Everything about a person's reading, saved as JSON on the device.
+public struct WirdState: Codable, Equatable, Sendable {
+    public var goal: WirdGoal
+    /// Where «أكمل القراءة» opens.
+    public var nextPage: Int = 1
+    public var khatmahsCompleted: Int = 0
+    /// Pages read since the current goal was set (drives the khatmah plan).
+    public var goalPagesRead: Int = 0
+    public var days: [DayKey: DayRecord] = [:]
+    /// «أيام إيقاف مؤقت»: these days neither break nor add to the streak.
+    public var pausedDays: Set<DayKey> = []
+    /// Six fasts of Shawwal, per Hijri year: indices 0..<6 that are done.
+    public var shawwalFasts: [Int: Set<Int>] = [:]
+
+    public init(goal: WirdGoal) { self.goal = goal }
+
+    // MARK: Days
+
+    /// The record for a day, created with its target if it doesn't exist yet.
+    public mutating func record(for day: DayKey) -> DayRecord {
+        if let r = days[day] { return r }
+        let r = DayRecord(target: WirdPlanner.target(for: goal, on: day, pagesReadBefore: goalPagesRead))
+        days[day] = r
+        return r
+    }
+
+    /// Read-only peek; nil if the day was never opened.
+    public func existingRecord(for day: DayKey) -> DayRecord? { days[day] }
+
+    public mutating func setGoal(_ goal: WirdGoal, today: DayKey) {
+        self.goal = goal
+        goalPagesRead = 0
+        var today_ = days[today] ?? DayRecord(target: 0)
+        today_.target = WirdPlanner.target(for: goal, on: today, pagesReadBefore: 0)
+        goalPagesRead = today_.pages.count
+        if today_.pages.count < today_.target { today_.completedAt = nil }
+        days[today] = today_
+    }
+
+    /// Marks a page as read today. Re-reading the same page on the same day doesn't count twice.
+    @discardableResult
+    public mutating func markRead(page: Int, day: DayKey, at date: Date = Date()) -> MarkResult {
+        precondition((1...Quran.pageCount).contains(page))
+        var r = record(for: day)
+        guard !r.pages.contains(page) else { return .alreadyCounted }
+        r.pages.append(page)
+        goalPagesRead += 1
+        nextPage = page == Quran.pageCount ? 1 : page + 1
+
+        var wirdDone = false
+        if r.completedAt == nil, r.pages.count >= r.target {
+            r.completedAt = date
+            wirdDone = true
+        }
+        days[day] = r
+
+        if page == Quran.pageCount {
+            khatmahsCompleted += 1
+            return .completedKhatmah(wirdAlsoCompleted: wirdDone)
+        }
+        return wirdDone ? .completedWird : .counted
+    }
+
+    public mutating func togglePrayer(_ slot: PrayerSlot, day: DayKey) {
+        var r = record(for: day)
+        if r.prayers.contains(slot) { r.prayers.remove(slot) } else { r.prayers.insert(slot) }
+        days[day] = r
+    }
+
+    public mutating func toggleNightDeed(_ deed: NightDeed, day: DayKey) {
+        var r = record(for: day)
+        if r.night.contains(deed) { r.night.remove(deed) } else { r.night.insert(deed) }
+        days[day] = r
+    }
+
+    public mutating func toggleShawwalFast(_ index: Int, hijriYear: Int) {
+        var set = shawwalFasts[hijriYear] ?? []
+        if set.contains(index) { set.remove(index) } else { set.insert(index) }
+        shawwalFasts[hijriYear] = set
+    }
+
+    // MARK: Streak
+
+    /// Consecutive completed days ending today (or yesterday, if today isn't done yet).
+    /// Paused days bridge the streak without adding to it.
+    public func streak(asOf today: DayKey) -> Int {
+        var day = today
+        if !(days[day]?.isComplete ?? false) { day = day.previous }
+        var count = 0
+        var guardDays = 0
+        while guardDays < 5000 {
+            guardDays += 1
+            if days[day]?.isComplete ?? false {
+                count += 1
+            } else if pausedDays.contains(day) || days[day]?.target == 0 {
+                // bridges the streak without adding to it
+            } else {
+                break
+            }
+            day = day.previous
+        }
+        return count
+    }
+
+    /// Best streak ever, for statistics.
+    public func longestStreak() -> Int {
+        let sorted = days.keys.sorted()
+        guard let first = sorted.first, let last = sorted.last else { return 0 }
+        var best = 0, current = 0
+        var day = first
+        while day <= last {
+            if let r = days[day], r.isComplete {
+                current += 1; best = max(best, current)
+            } else if !pausedDays.contains(day), days[day]?.target != 0 {
+                current = 0
+            }
+            day = day.next
+        }
+        return best
+    }
+
+    /// Completion of the last `count` days ending today, oldest first (for the week strip).
+    public func recentDays(_ count: Int, endingOn today: DayKey) -> [(day: DayKey, record: DayRecord?)] {
+        (0..<count).reversed().map { offset in
+            let d = today.adding(days: -offset)
+            return (d, days[d])
+        }
+    }
+}

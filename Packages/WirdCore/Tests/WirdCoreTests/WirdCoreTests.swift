@@ -1,0 +1,257 @@
+import XCTest
+@testable import WirdCore
+
+final class QuranTests: XCTestCase {
+    let q = Quran.shared
+
+    func testStructure() {
+        XCTAssertEqual(q.suras.count, 114)
+        XCTAssertEqual(q.sura(2).name, "البقرة")
+        XCTAssertEqual(q.verses(onPage: 1).count, 7)
+        XCTAssertEqual(q.verses(onPage: 1).first, VerseRef(1, 1))
+        XCTAssertEqual(q.firstVerse(onPage: 2), VerseRef(2, 1))
+        XCTAssertEqual(q.verses(onPage: 604).last, VerseRef(114, 6))
+        // Every verse is on exactly one page.
+        let total = (1...Quran.pageCount).reduce(0) { $0 + q.verses(onPage: $1).count }
+        XCTAssertEqual(total, Quran.verseCount)
+    }
+
+    func testRefRoundTrip() {
+        for i in stride(from: 0, to: Quran.verseCount, by: 97) {
+            XCTAssertEqual(q.index(of: q.ref(at: i)), i)
+        }
+        XCTAssertEqual(q.ref(at: 6235), VerseRef(114, 6))
+        XCTAssertEqual(q.page(of: VerseRef(2, 255)), 42)
+        XCTAssertEqual(q.page(of: VerseRef(18, 1)), 293)
+        XCTAssertEqual(q.page(of: VerseRef(36, 1)), 440)
+    }
+
+    func testJuzPages() {
+        XCTAssertEqual(q.pages(inJuz: 1), 1...21)
+        XCTAssertEqual(q.pages(inJuz: 2).lowerBound, 22)
+        XCTAssertEqual(q.pages(inJuz: 30), 582...604)
+        // Juz cover every page with no gaps. Some juz start mid-page (juz 4 starts at 3:93
+        // on page 62), so neighbouring juz may share one page.
+        var expected = 1
+        for j in 1...30 {
+            let r = q.pages(inJuz: j)
+            XCTAssertTrue(r.lowerBound == expected || r.lowerBound == expected - 1, "juz \(j)")
+            expected = r.upperBound + 1
+        }
+        XCTAssertEqual(expected, 605)
+        XCTAssertEqual(q.pages(inJuz: 4).lowerBound, 62)
+        XCTAssertEqual(q.juz(ofPage: 22), 2)
+        XCTAssertEqual(q.juz(ofPage: 604), 30)
+    }
+
+    func testBasmalaSplitNeverChangesText() {
+        let fatiha = q.displayParts(VerseRef(1, 1))
+        XCTAssertNil(fatiha.basmala)
+        XCTAssertEqual(fatiha.body, q.basmala)
+
+        let tawba = q.displayParts(VerseRef(9, 1))
+        XCTAssertNil(tawba.basmala)
+
+        for s in 2...114 where s != 9 {
+            let ref = VerseRef(s, 1)
+            let parts = q.displayParts(ref)
+            XCTAssertNotNil(parts.basmala, "sura \(s)")
+            XCTAssertTrue(parts.basmala!.hasSuffix("ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"), "sura \(s)")
+            // Joining the parts back gives the exact Tanzil text.
+            XCTAssertEqual((parts.basmala ?? "") + " " + parts.body, q.text(ref), "sura \(s)")
+        }
+    }
+
+    func testTextIsVerbatimTanzil() {
+        XCTAssertEqual(q.text(VerseRef(112, 2)), "ٱللَّهُ ٱلصَّمَدُ")
+        XCTAssertEqual(q.displayParts(VerseRef(112, 1)).body, "قُلْ هُوَ ٱللَّهُ أَحَدٌ")
+        XCTAssertTrue(q.isSajda(VerseRef(96, 19)))
+        XCTAssertEqual(q.quarter(of: VerseRef(2, 26)), 2)
+    }
+}
+
+final class DayKeyTests: XCTestCase {
+    func testArithmetic() {
+        let d = DayKey(year: 2027, month: 2, day: 28)
+        XCTAssertEqual(d.next, DayKey(year: 2027, month: 3, day: 1))
+        XCTAssertEqual(DayKey(year: 2027, month: 1, day: 1).previous, DayKey(year: 2026, month: 12, day: 31))
+        XCTAssertEqual(DayKey(year: 2027, month: 3, day: 9).days(since: DayKey(year: 2027, month: 2, day: 8)), 29)
+        XCTAssertEqual(DayKey(string: "2027-02-08"), DayKey(year: 2027, month: 2, day: 8))
+    }
+
+    func testCodableAsDictionaryKey() throws {
+        let dict = [DayKey(year: 2027, month: 2, day: 8): 3]
+        let data = try JSONEncoder().encode(dict)
+        XCTAssertEqual(String(data: data, encoding: .utf8), #"{"2027-02-08":3}"#)
+        XCTAssertEqual(try JSONDecoder().decode([DayKey: Int].self, from: data), dict)
+    }
+
+    func testWirdClockAfterFajr() {
+        let tz = TimeZone(identifier: "Asia/Riyadh")!
+        let clock = WirdClock(timeZone: tz, resetMinute: 5 * 60)
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = tz
+        let oneAM = cal.date(from: DateComponents(year: 2027, month: 2, day: 10, hour: 1))!
+        let sixAM = cal.date(from: DateComponents(year: 2027, month: 2, day: 10, hour: 6))!
+        XCTAssertEqual(clock.day(for: oneAM), DayKey(year: 2027, month: 2, day: 9))
+        XCTAssertEqual(clock.day(for: sixAM), DayKey(year: 2027, month: 2, day: 10))
+    }
+}
+
+final class PlannerTests: XCTestCase {
+    let start = DayKey(year: 2027, month: 2, day: 8)
+    var end: DayKey { start.adding(days: 29) } // 30 days
+
+    func testKhatmahTarget() {
+        let goal = WirdGoal.khatmah(count: 1, start: start, end: end)
+        XCTAssertEqual(WirdPlanner.target(for: goal, on: start, pagesReadBefore: 0), 21) // 604/30 = 20.13
+        XCTAssertEqual(WirdPlanner.pagesPerDay(khatmahs: 1, days: 30), 21)
+        XCTAssertEqual(WirdPlanner.pagesPerDay(khatmahs: 2, days: 30), 41)
+        // Fell behind: 10 days in, only 100 pages read -> 504 / 20 days.
+        XCTAssertEqual(WirdPlanner.target(for: goal, on: start.adding(days: 10), pagesReadBefore: 100), 26)
+        // Finished early.
+        XCTAssertEqual(WirdPlanner.target(for: goal, on: start.adding(days: 25), pagesReadBefore: 604), 0)
+        // After the end date, the remainder is due "today".
+        XCTAssertEqual(WirdPlanner.target(for: goal, on: end.adding(days: 3), pagesReadBefore: 600), 4)
+    }
+
+    func testPrayerSplit() {
+        XCTAssertEqual(WirdPlanner.prayerSplit(20), [4, 4, 4, 4, 4])
+        XCTAssertEqual(WirdPlanner.prayerSplit(13), [3, 3, 3, 2, 2])
+        XCTAssertEqual(WirdPlanner.prayerSplit(2), [1, 1, 0, 0, 0])
+    }
+
+    func testDailyGoal() {
+        XCTAssertEqual(WirdPlanner.target(for: .daily(pages: 5), on: start, pagesReadBefore: 999), 5)
+    }
+}
+
+final class StateTests: XCTestCase {
+    let d1 = DayKey(year: 2027, month: 2, day: 8)
+
+    func testMarkingAndCompletion() {
+        var s = WirdState(goal: .daily(pages: 3))
+        XCTAssertEqual(s.markRead(page: 1, day: d1), .counted)
+        XCTAssertEqual(s.markRead(page: 1, day: d1), .alreadyCounted)
+        XCTAssertEqual(s.markRead(page: 2, day: d1), .counted)
+        XCTAssertEqual(s.markRead(page: 3, day: d1), .completedWird)
+        XCTAssertEqual(s.nextPage, 4)
+        XCTAssertEqual(s.markRead(page: 4, day: d1), .counted) // extra pages still count
+        XCTAssertEqual(s.existingRecord(for: d1)?.pages.count, 4)
+    }
+
+    func testKhatmahWraps() {
+        var s = WirdState(goal: .daily(pages: 2))
+        XCTAssertEqual(s.markRead(page: 603, day: d1), .counted)
+        XCTAssertEqual(s.markRead(page: 604, day: d1), .completedKhatmah(wirdAlsoCompleted: true))
+        XCTAssertEqual(s.nextPage, 1)
+        XCTAssertEqual(s.khatmahsCompleted, 1)
+    }
+
+    func testStreakWithPauseAndToday() {
+        var s = WirdState(goal: .daily(pages: 1))
+        for i in 0..<3 { s.markRead(page: i + 1, day: d1.adding(days: i)) }    // days 0,1,2
+        s.pausedDays.insert(d1.adding(days: 3))                                // day 3 paused
+        s.markRead(page: 10, day: d1.adding(days: 4))                          // day 4
+        XCTAssertEqual(s.streak(asOf: d1.adding(days: 4)), 4)
+        // Day 5 not read yet: streak still shows yesterday's chain.
+        XCTAssertEqual(s.streak(asOf: d1.adding(days: 5)), 4)
+        // Day 6 with day 5 missed: streak is broken.
+        XCTAssertEqual(s.streak(asOf: d1.adding(days: 6)), 0)
+        XCTAssertEqual(s.longestStreak(), 4)
+    }
+
+    func testTargetFixedForTheDay() {
+        let goal = WirdGoal.khatmah(count: 1, start: d1, end: d1.adding(days: 29))
+        var s = WirdState(goal: goal)
+        XCTAssertEqual(s.record(for: d1).target, 21)
+        for p in 1...21 { s.markRead(page: p, day: d1) }
+        // Target for today doesn't move as pages are read.
+        XCTAssertEqual(s.record(for: d1).target, 21)
+        XCTAssertTrue(s.record(for: d1).isComplete)
+        // Tomorrow: 583 left over 29 days -> 21.
+        XCTAssertEqual(s.record(for: d1.next).target, 21)
+    }
+
+    func testStateRoundTripsAsJSON() throws {
+        var s = WirdState(goal: .khatmah(count: 1, start: d1, end: d1.adding(days: 29)))
+        s.markRead(page: 1, day: d1)
+        s.togglePrayer(.fajr, day: d1)
+        s.toggleShawwalFast(2, hijriYear: 1448)
+        let data = try JSONEncoder().encode(s)
+        XCTAssertEqual(try JSONDecoder().decode(WirdState.self, from: data), s)
+    }
+}
+
+final class HijriTests: XCTestCase {
+    let riyadh = TimeZone(identifier: "Asia/Riyadh")!
+
+    func testRamadan1448() {
+        let cal = HijriCalendar(timeZone: riyadh)
+        let r = cal.ramadan(ofHijriYear: 1448)!
+        XCTAssertEqual(r.start, DayKey(year: 2027, month: 2, day: 8))
+        XCTAssertEqual(cal.date(for: r.start), HijriDate(year: 1448, month: 9, day: 1))
+        XCTAssertEqual(cal.currentOrNextRamadan(from: DayKey(year: 2026, month: 12, day: 7))?.start, r.start)
+    }
+
+    func testSeasons() {
+        let cal = HijriCalendar(timeZone: riyadh)
+        let r = cal.ramadan(ofHijriYear: 1448)!
+        XCTAssertEqual(cal.season(on: r.start.adding(days: -10)), .preRamadan(daysLeft: 10))
+        let day20 = r.start.adding(days: 19)
+        let s20 = cal.season(on: day20)          // daytime of 20 Ramadan: tonight is night 21
+        XCTAssertTrue(s20.isLastTenNights)
+        XCTAssertTrue(s20.isOddLastTenNight)
+        XCTAssertFalse(cal.season(on: day20, beforeFajr: true).isLastTenNights) // still night 20
+        XCTAssertEqual(cal.season(on: r.end.next), .eid(day: 1))
+        XCTAssertEqual(cal.season(on: r.end.adding(days: 5)), .shawwal(day: 5))
+    }
+
+    func testAdjustment() {
+        let base = HijriCalendar(timeZone: riyadh)
+        let plus = HijriCalendar(adjustment: 1, timeZone: riyadh)
+        let r = base.ramadan(ofHijriYear: 1448)!
+        XCTAssertEqual(plus.ramadan(ofHijriYear: 1448)!.start, r.start.adding(days: -1))
+        XCTAssertEqual(plus.date(for: r.start.adding(days: -1)).day, 1)
+    }
+}
+
+final class PrayerTests: XCTestCase {
+    func testMakkahTimesAreSane() throws {
+        let day = DayKey(year: 2027, month: 2, day: 8)
+        let t = try XCTUnwrap(PrayerCalculator.times(on: day, at: .makkah, method: .ummAlQura))
+        XCTAssertLessThan(t.fajr, t.sunrise); XCTAssertLessThan(t.sunrise, t.dhuhr)
+        XCTAssertLessThan(t.dhuhr, t.asr); XCTAssertLessThan(t.asr, t.maghrib); XCTAssertLessThan(t.maghrib, t.isha)
+        XCTAssertEqual(t.isha.timeIntervalSince(t.maghrib), 90 * 60, accuracy: 60)
+        let ramadan = try XCTUnwrap(PrayerCalculator.times(on: day, at: .makkah, method: .ummAlQura, inRamadan: true))
+        XCTAssertEqual(ramadan.isha.timeIntervalSince(ramadan.maghrib), 120 * 60, accuracy: 60)
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = PrayerLocation.makkah.timeZone
+        let fajrHour = cal.component(.hour, from: t.fajr)
+        XCTAssertEqual(fajrHour, 5)
+        XCTAssertEqual(t.next(after: t.fajr.addingTimeInterval(60))?.slot, .dhuhr)
+    }
+
+    func testMethodByCountry() {
+        XCTAssertEqual(PrayerMethod.forCountry("sa"), .ummAlQura)
+        XCTAssertEqual(PrayerMethod.forCountry("AE"), .dubai)
+        XCTAssertEqual(PrayerMethod.forCountry("NZ"), .muslimWorldLeague)
+        XCTAssertEqual(PrayerMethod.forCountry(nil), .muslimWorldLeague)
+    }
+}
+
+final class CircleTests: XCTestCase {
+    func testSplit() {
+        let five = KhatmahSplit.assign(memberIDs: ["a", "b", "c", "d", "e"])
+        XCTAssertEqual(five.count, 30)
+        XCTAssertEqual(five.filter { $0.memberID == "a" }.map(\.juz), [1, 2, 3, 4, 5, 6])
+        let four = KhatmahSplit.assign(memberIDs: ["a", "b", "c", "d"])
+        XCTAssertEqual(four.filter { $0.memberID == "a" }.count, 8)
+        XCTAssertEqual(four.filter { $0.memberID == "d" }.count, 7)
+        XCTAssertEqual(KhatmahSplit.makeCode().count, 6)
+    }
+
+    func testArabicNumerals() {
+        XCTAssertEqual(ArabicNumerals.string(2027), "٢٠٢٧")
+        XCTAssertEqual(20.ar, "٢٠")
+        XCTAssertEqual(ArabicNumerals.convert("12 / 20"), "١٢ / ٢٠")
+    }
+}

@@ -1,0 +1,66 @@
+import Foundation
+
+public struct CircleMember: Codable, Hashable, Sendable, Identifiable {
+    public let id: String
+    public var name: String
+    public var todayPages: Int
+    public var todayTarget: Int
+    public var streak: Int
+
+    public init(id: String, name: String, todayPages: Int, todayTarget: Int, streak: Int) {
+        self.id = id; self.name = name; self.todayPages = todayPages; self.todayTarget = todayTarget; self.streak = streak
+    }
+
+    public var isDoneToday: Bool { todayTarget > 0 && todayPages >= todayTarget }
+    public var progress: Double { todayTarget == 0 ? 0 : min(1, Double(todayPages) / Double(todayTarget)) }
+}
+
+public struct JuzSlot: Codable, Hashable, Sendable, Identifiable {
+    public let juz: Int
+    public var memberID: String?
+    public var done: Bool
+    public var id: Int { juz }
+    public init(juz: Int, memberID: String?, done: Bool) { self.juz = juz; self.memberID = memberID; self.done = done }
+}
+
+public struct ReadingCircle: Codable, Hashable, Sendable, Identifiable {
+    public let id: String
+    public var name: String
+    /// Short invite code, e.g. "K7Q2MX".
+    public var code: String
+    public var members: [CircleMember]
+    public var khatmah: [JuzSlot]
+    public var khatmahsCompleted: Int
+
+    public init(id: String, name: String, code: String, members: [CircleMember], khatmah: [JuzSlot], khatmahsCompleted: Int = 0) {
+        self.id = id; self.name = name; self.code = code; self.members = members; self.khatmah = khatmah; self.khatmahsCompleted = khatmahsCompleted
+    }
+
+    public var doneTodayCount: Int { members.filter(\.isDoneToday).count }
+    public var juzDoneCount: Int { khatmah.filter(\.done).count }
+}
+
+public enum KhatmahSplit {
+    /// Splits the 30 juz into contiguous blocks, one per member, sizes differing by at most one.
+    /// 5 members -> 6 juz each; 4 members -> 8, 8, 7, 7.
+    public static func assign(memberIDs: [String], juzCount: Int = Quran.juzCount) -> [JuzSlot] {
+        guard !memberIDs.isEmpty else { return (1...juzCount).map { JuzSlot(juz: $0, memberID: nil, done: false) } }
+        let n = memberIDs.count
+        let sizes = WirdPlanner.prayerSplit(juzCount, parts: n)
+        var slots: [JuzSlot] = []
+        var juz = 1
+        for (i, size) in sizes.enumerated() {
+            for _ in 0..<size {
+                slots.append(JuzSlot(juz: juz, memberID: memberIDs[i], done: false))
+                juz += 1
+            }
+        }
+        return slots
+    }
+
+    /// Invite codes without look-alike characters (no 0/O, 1/I/L).
+    public static func makeCode(length: Int = 6) -> String {
+        let alphabet = Array("ABCDEFGHJKMNPQRSTUVWXYZ23456789")
+        return String((0..<length).map { _ in alphabet.randomElement()! })
+    }
+}

@@ -1,0 +1,104 @@
+import Adhan
+import Foundation
+
+/// Calculation methods offered in Settings. Mirrors adhan-swift so the app never imports it directly.
+public enum PrayerMethod: String, Codable, CaseIterable, Sendable {
+    case ummAlQura, dubai, kuwait, qatar, egyptian, muslimWorldLeague, karachi, northAmerica, turkey, singapore, tehran, moonsightingCommittee
+
+    /// A sensible default for each country (ISO 3166 code).
+    public static func forCountry(_ code: String?) -> PrayerMethod {
+        switch code?.uppercased() {
+        case "SA", "YE": return .ummAlQura
+        case "AE", "OM": return .dubai
+        case "KW": return .kuwait
+        case "QA", "BH": return .qatar
+        case "EG", "SD", "LY", "SY", "LB", "IQ", "JO", "PS": return .egyptian
+        case "PK", "IN", "BD", "AF": return .karachi
+        case "US", "CA": return .northAmerica
+        case "TR": return .turkey
+        case "SG", "MY", "ID", "BN": return .singapore
+        case "IR": return .tehran
+        case "GB", "IE": return .moonsightingCommittee
+        default: return .muslimWorldLeague
+        }
+    }
+
+    var adhan: CalculationMethod {
+        switch self {
+        case .ummAlQura: return .ummAlQura
+        case .dubai: return .dubai
+        case .kuwait: return .kuwait
+        case .qatar: return .qatar
+        case .egyptian: return .egyptian
+        case .muslimWorldLeague: return .muslimWorldLeague
+        case .karachi: return .karachi
+        case .northAmerica: return .northAmerica
+        case .turkey: return .turkey
+        case .singapore: return .singapore
+        case .tehran: return .tehran
+        case .moonsightingCommittee: return .moonsightingCommittee
+        }
+    }
+}
+
+public struct PrayerTimesDay: Equatable, Sendable {
+    public let fajr, sunrise, dhuhr, asr, maghrib, isha: Date
+
+    public func time(_ slot: PrayerSlot) -> Date? {
+        switch slot {
+        case .fajr: return fajr
+        case .dhuhr: return dhuhr
+        case .asr: return asr
+        case .maghrib: return maghrib
+        case .isha: return isha
+        case .taraweeh, .qiyam: return nil
+        }
+    }
+
+    /// The next obligatory prayer after `date`, or nil after Isha.
+    public func next(after date: Date) -> (slot: PrayerSlot, time: Date)? {
+        PrayerSlot.obligatory.lazy.compactMap { s in self.time(s).map { (s, $0) } }.first { $0.1 > date }
+    }
+
+    /// The prayer whose time we're currently in (Fajr until sunrise, then nothing until Dhuhr…).
+    public func current(at date: Date) -> PrayerSlot? {
+        if date >= isha { return .isha }
+        if date >= maghrib { return .maghrib }
+        if date >= asr { return .asr }
+        if date >= dhuhr { return .dhuhr }
+        if date >= fajr && date < sunrise { return .fajr }
+        return nil
+    }
+}
+
+public struct PrayerLocation: Codable, Equatable, Sendable {
+    public var latitude: Double
+    public var longitude: Double
+    public var timeZoneID: String
+    public var countryCode: String?
+    public var cityName: String?
+
+    public init(latitude: Double, longitude: Double, timeZoneID: String, countryCode: String?, cityName: String?) {
+        self.latitude = latitude; self.longitude = longitude
+        self.timeZoneID = timeZoneID; self.countryCode = countryCode; self.cityName = cityName
+    }
+
+    public var timeZone: TimeZone { TimeZone(identifier: timeZoneID) ?? .current }
+
+    /// Makkah, used until the user shares a location.
+    public static let makkah = PrayerLocation(latitude: 21.4225, longitude: 39.8262, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: "مكة المكرمة")
+}
+
+public enum PrayerCalculator {
+    /// - Parameter inRamadan: Umm al-Qura uses Isha 120 min after Maghrib in Ramadan instead of 90.
+    public static func times(on day: DayKey, at location: PrayerLocation, method: PrayerMethod, hanafiAsr: Bool = false, inRamadan: Bool = false) -> PrayerTimesDay? {
+        let coordinates = Coordinates(latitude: location.latitude, longitude: location.longitude)
+        var params = method.adhan.params
+        params.madhab = hanafiAsr ? .hanafi : .shafi
+        if method == .ummAlQura && inRamadan { params.ishaInterval = 120 }
+        if abs(location.latitude) > 48 { params.highLatitudeRule = .seventhOfTheNight }
+        let comps = DateComponents(year: day.year, month: day.month, day: day.day)
+        guard let t = PrayerTimes(coordinates: coordinates, date: comps, calculationParameters: params) else { return nil }
+        return PrayerTimesDay(fajr: t.fajr, sunrise: t.sunrise, dhuhr: t.dhuhr, asr: t.asr, maghrib: t.maghrib, isha: t.isha)
+    }
+}
