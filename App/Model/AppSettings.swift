@@ -68,9 +68,12 @@ struct OnboardingAnswers: Codable, Equatable {
 }
 
 enum FeatureFlags {
-    /// The Screen Time lock needs Apple's Family Controls entitlement (Phase B).
-    /// Off until the entitlement is granted; see SPEC.md §2.
-    static let lock = false
+    /// Flip to true the day Apple grants Family Controls (Distribution) for the app and its three
+    /// extensions (see LOCK.md). This is the only switch: everything else is built.
+    static let lockEntitled = false
+    /// The lock's screens show once it's entitled, and in screenshot builds so the design can be
+    /// reviewed (there the lock is simulated; no Screen Time calls are made).
+    static var lock: Bool { lockEntitled || ScreenshotMode.screen != nil }
     /// Circles talk to Supabase once `Config.supabaseURL` is filled in; until then they run on-device.
     static var remoteCircles: Bool { !Config.supabaseURL.isEmpty }
 }

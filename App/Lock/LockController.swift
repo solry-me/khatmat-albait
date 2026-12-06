@@ -1,0 +1,120 @@
+import FamilyControls
+import Foundation
+import Observation
+import WirdCore
+
+/// The lock, from the app's side: Screen Time access, the chosen apps, and keeping the shared
+/// progress (and so the shields) in step with today's reading.
+///
+/// Real Screen Time calls happen only when `live`: the Family Controls entitlement is granted
+/// (`FeatureFlags.lockEntitled`) and the app isn't running a screenshot demo. Otherwise the
+/// controller plays a believable configured lock so the screens can be designed and reviewed.
+@MainActor
+@Observable
+final class LockController {
+    enum Access { case notDetermined, denied, approved }
+
+    let live: Bool
+    private(set) var access: Access
+    var lastError: String?
+    /// The apps, categories and sites the person chose. Saving shares it with the extensions.
+    private(set) var selection: FamilyActivitySelection
+    /// Mirrors the shared progress for the screens (refreshed on every sync).
+    private(set) var progress: SharedProgress
+    private var scheduledReset: Int?
+
+    /// Free locks up to this many picks (an app, a category or a site each count one); Plus is unlimited.
+    static let freeLimit = 3
+
+    init(live: Bool) {
+        self.live = live
+        if live {
+            access = Self.map(AuthorizationCenter.shared.authorizationStatus)
+            selection = LockShield.loadSelection()
+            progress = SharedProgress.load()
+        } else {
+            access = .approved
+            selection = FamilyActivitySelection()
+            progress = SharedProgress(day: "", pagesRead: 0, target: 0, lockOn: true, emergencyPerDay: 2, emergencyUsed: 0)
+        }
+    }
+
+    /// How many picks are in the selection (the demo shows a typical set of four).
+    var chosenCount: Int {
+        live ? selection.applicationTokens.count + selection.categoryTokens.count + selection.webDomainTokens.count : 4
+    }
+
+    func requestAccess() async {
+        guard live else { return }
+        do {
+            try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
+            lastError = nil
+        } catch {
+            lastError = Copy.Lock.accessFailed
+        }
+        access = Self.map(AuthorizationCenter.shared.authorizationStatus)
+    }
+
+    /// Saves a new choice of apps. Over the free limit without Plus, the choice is kept back and
+    /// the caller shows the paywall.
+    @discardableResult
+    func choose(_ new: FamilyActivitySelection, premium: Bool) -> Bool {
+        let count = new.applicationTokens.count + new.categoryTokens.count + new.webDomainTokens.count
+        guard premium || count <= Self.freeLimit else { return false }
+        selection = new
+        if live {
+            LockShield.saveSelection(new)
+            LockShield.sync()
+        }
+        return true
+    }
+
+    /// Writes today's reading for the extensions and puts the shields up or down.
+    /// - Parameters:
+    ///   - resetLocal: the daily reset as hour and minute on the device's clock.
+    func sync(day: DayKey, pagesRead: Int, target: Int, on: Bool, emergencyPerDay: Int, resetLocal: (hour: Int, minute: Int)) {
+        var p = live ? SharedProgress.load() : progress
+        if p.day != day.description {
+            p.day = day.description
+            p.emergencyUsed = 0
+            p.emergencyUntil = nil
+        }
+        p.pagesRead = pagesRead
+        p.target = target
+        p.lockOn = on && access == .approved
+        p.emergencyPerDay = emergencyPerDay
+        progress = p
+        guard live else { return }
+        p.save()
+        if let until = p.emergencyUntil, until <= Date() {
+            LockShield.endEmergency()
+        } else {
+            LockShield.sync(p)
+        }
+        let reset = resetLocal.hour * 60 + resetLocal.minute
+        if p.lockOn, scheduledReset != reset {
+            LockShield.scheduleDaily(hour: resetLocal.hour, minute: resetLocal.minute)
+            scheduledReset = reset
+        } else if !p.lockOn, scheduledReset != nil {
+            LockShield.stopAll()
+            scheduledReset = nil
+        }
+    }
+
+    /// A five-minute unlock from inside the app.
+    @discardableResult
+    func shortUnlock() -> Bool {
+        guard live else { return false }
+        let ok = LockShield.startEmergency()
+        progress = SharedProgress.load()
+        return ok
+    }
+
+    private static func map(_ status: AuthorizationStatus) -> Access {
+        switch status {
+        case .approved: return .approved
+        case .denied: return .denied
+        default: return .notDetermined
+        }
+    }
+}

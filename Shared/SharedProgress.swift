@@ -1,0 +1,40 @@
+import Foundation
+
+/// Today's reading, shared between the app and its Screen Time extensions through the App Group.
+/// The app writes it whenever progress or settings change; the extensions only read it (the
+/// monitor resets the day, the shield action spends a short unlock).
+struct SharedProgress: Codable, Equatable {
+    /// The app's reading day ("2027-02-19"); empty after the monitor starts a new day.
+    var day = ""
+    var pagesRead = 0
+    var target = 0
+    /// The lock switch is on, today isn't paused, and Screen Time access was granted.
+    var lockOn = false
+    /// Short unlocks allowed per day (2, or 3 with Plus).
+    var emergencyPerDay = 2
+    var emergencyUsed = 0
+    var emergencyUntil: Date?
+
+    static let groupID = "group.app.khatmatalbait"
+    static let emergencyMinutes = 5
+
+    var pagesLeft: Int { max(0, target - pagesRead) }
+    var isDone: Bool { target > 0 && pagesRead >= target }
+    var emergencyLeft: Int { max(0, emergencyPerDay - emergencyUsed) }
+    var inEmergency: Bool { (emergencyUntil ?? .distantPast) > Date() }
+    /// Whether the chosen apps should be shielded right now.
+    var shouldShield: Bool { lockOn && !isDone && !inEmergency }
+
+    static var defaults: UserDefaults? { UserDefaults(suiteName: groupID) }
+
+    static func load() -> SharedProgress {
+        guard let data = defaults?.data(forKey: "progress"),
+              let p = try? JSONDecoder().decode(SharedProgress.self, from: data) else { return SharedProgress() }
+        return p
+    }
+
+    func save() {
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        Self.defaults?.set(data, forKey: "progress")
+    }
+}

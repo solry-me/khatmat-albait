@@ -1,0 +1,53 @@
+# The app lock: everything is built, only Apple's permission is left
+
+Your chosen apps stay locked each day until today's reading is done. The code is complete and part of the build. It doesn't run yet because Apple has to grant the **Family Controls** permission first.
+
+## What's built
+
+**The «القفل» tab** (`App/Lock/LockView.swift`)
+- A status card: locked with the pages left and «متابعة القراءة», open once the reading is done, briefly open, or off. It has an on/off switch.
+- The chosen apps, using Apple's picker. The free plan allows up to 3; Plus has no limit.
+- A short unlock: 5 minutes, twice a day (three times with Plus).
+- When the lock starts each day: after Fajr or at midnight, plus «إيقاف اليوم».
+- Before access is granted, a card explains that Apple asks twice.
+
+**Onboarding step** (`LockStep` in `App/Onboarding/OnboardingFlow.swift`): explains the lock before asking, then requests access and opens the picker.
+
+**The app's side** (`App/Lock/LockController.swift`): handles authorization and the chosen apps, and writes today's progress for the extensions. `AppModel.syncLock()` runs on every page read, at each day change, and on every setting change.
+
+**Shared by the app and the extensions** (`Shared/`):
+- `SharedProgress` holds today's pages, whether the lock is on, and the short unlocks.
+- `LockShield` puts the shields up or down, starts short unlocks, and sets the daily schedule.
+
+**Three extensions** (`Extensions/`), each a target embedded in the app:
+- `LockScreen` is the screen over a locked app: the door icon, «باقي ٩ صفحات من قراءة اليوم», «فتح المصحف», and the short-unlock button.
+- `LockAction` handles those buttons:
+  - «فتح المصحف» sends a notification that opens the reader. iOS doesn't let a lock screen open an app directly.
+  - The short-unlock button lifts the lock for 5 minutes.
+- `LockMonitor` relocks at the daily reset and when a short unlock ends. Apple requires schedules of at least 15 minutes, so it uses a 15-minute interval whose warning fires at minute 5.
+
+**The switch:** `FeatureFlags.lockEntitled` in `App/Model/AppSettings.swift`. While it's `false`, the app makes no Screen Time calls, and the lock screens only appear in screenshot builds, running on a simulated lock.
+
+## What's left: Apple's permission (Hamza)
+1. **Join the Apple Developer Program** (US$99 a year). You need it anyway to publish.
+2. **Register the App Group** `group.app.khatmatalbait` in the developer portal (Identifiers → App Groups). Then add it to these four identifiers:
+   - `app.khatmatalbait.ios`
+   - `app.khatmatalbait.ios.lockscreen`
+   - `app.khatmatalbait.ios.lockaction`
+   - `app.khatmatalbait.ios.lockmonitor`
+3. **Request Family Controls (Distribution)** for the same four identifiers, all on the same day: https://developer.apple.com/contact/request/family-controls-distribution
+   - Say the app helps people read the Quran daily by locking the apps they choose until their reading is done.
+   - It's for personal use: `.individual` authorization, not parental control.
+   - Approval takes from a day to over a month.
+4. **Until approval arrives**, development signing already works on your own iPhone. Switch `lockEntitled` to `true` in a local build and test on the phone. The simulator can't run Screen Time.
+5. **When approval arrives**, set `FeatureFlags.lockEntitled = true`, archive, and upload.
+
+## Test on a real iPhone before release
+- Switch on → Apple asks twice → choose 3 apps → open one: the lock screen shows the pages left.
+- «فتح المصحف» sends a notification, and tapping it opens the reader at the bookmark.
+- Short unlock: the app opens, then relocks after 5 minutes. The third try in a day is refused, or the fourth with Plus.
+- Finish today's reading: the apps unlock immediately.
+- Next day after Fajr: the apps are locked again and the short unlocks are back.
+- «إيقاف اليوم» unlocks for today. The phone app is never locked.
+
+**15 January decision (from SPEC.md):** if the distribution approval hasn't arrived, ship with `lockEntitled = false`. Everything else works without the lock, and the lock can switch on in an update.

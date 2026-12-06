@@ -12,6 +12,8 @@ final class AppModel {
     let store: StoreService
     let circles: CircleService
     let notifications = NotificationScheduler()
+    /// The Screen Time lock (live only when entitled and not in a screenshot demo).
+    let lock: LockController
 
     // Backing values; the computed properties below save on every change.
     private var stateValue: WirdState
@@ -83,6 +85,7 @@ final class AppModel {
             self.frozenNow = nil
         }
         self.circles = circles
+        self.lock = LockController(live: FeatureFlags.lockEntitled && demo == nil)
         self.now = start
         self.today = DayKey(start)
         refreshDay()
@@ -103,6 +106,8 @@ final class AppModel {
         now = .now
         let newDay = clock.day(for: now)
         if newDay != today { refreshDay() }
+        // A short unlock that ran out while the app was open: lock again.
+        else if let until = lock.progress.emergencyUntil, until <= now { syncLock() }
     }
 
     var clock: WirdClock {
@@ -135,6 +140,27 @@ final class AppModel {
             return
         }
         _ = state.record(for: today) // fixes today's target
+        syncLock()
+    }
+
+    // MARK: Lock
+
+    /// Shares today's reading with the lock and puts the shields up or down to match.
+    func syncLock() {
+        guard FeatureFlags.lock else { return }
+        let on = settings.lockEnabled && !state.pausedDays.contains(today)
+        lock.sync(day: today, pagesRead: pagesReadToday, target: targetToday, on: on,
+                  emergencyPerDay: isPremium ? 3 : 2, resetLocal: resetOnDeviceClock)
+    }
+
+    /// The daily reset (after Fajr, or midnight) as hour and minute on the device's own clock,
+    /// which is what Screen Time schedules use.
+    private var resetOnDeviceClock: (hour: Int, minute: Int) {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        let reset = cal.startOfDay(for: now).addingTimeInterval(TimeInterval(clock.resetMinute * 60))
+        let c = Calendar.current.dateComponents([.hour, .minute], from: reset)
+        return (c.hour ?? 4, c.minute ?? 0)
     }
 
     // MARK: Today
@@ -193,6 +219,7 @@ final class AppModel {
             break
         }
         circles.reportProgress(day: today, pages: pagesReadToday, target: targetToday, streak: streak)
+        syncLock()
     }
 
     /// The page the reader shows. Set before switching to the Mushaf tab.
@@ -262,6 +289,7 @@ final class AppModel {
 
     func pauseToday() {
         if state.pausedDays.contains(today) { state.pausedDays.remove(today) } else { state.pausedDays.insert(today) }
+        syncLock()
     }
 
     func setGoal(_ goal: WirdGoal) {

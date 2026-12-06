@@ -84,6 +84,7 @@ struct DemoScenario {
         var settings = AppSettings()
         settings.onboardingDone = !screen.hasPrefix("onboarding")
         settings.displayName = "حمزة"
+        settings.lockEnabled = screen != "lock-off"
         settings.location = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: "الرياض")
 
         let me = "me"

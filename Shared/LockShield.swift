@@ -1,0 +1,89 @@
+import DeviceActivity
+import FamilyControls
+import Foundation
+import ManagedSettings
+
+/// The shields themselves: which apps were chosen, and putting the shields up or taking them
+/// down. Shared by the app, the monitor extension (new day, end of a short unlock) and the
+/// shield-action extension (the short-unlock button).
+enum LockShield {
+    private static let selectionKey = "lockSelection"
+    static let wirdDay = DeviceActivityName("wirdDay")
+    static let emergency = DeviceActivityName("emergency")
+
+    static func loadSelection() -> FamilyActivitySelection {
+        guard let data = SharedProgress.defaults?.data(forKey: selectionKey),
+              let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) else {
+            return FamilyActivitySelection()
+        }
+        return selection
+    }
+
+    static func saveSelection(_ selection: FamilyActivitySelection) {
+        guard let data = try? JSONEncoder().encode(selection) else { return }
+        SharedProgress.defaults?.set(data, forKey: selectionKey)
+    }
+
+    /// Puts the shields up or takes them down to match today's progress.
+    static func sync(_ progress: SharedProgress = .load()) {
+        let store = ManagedSettingsStore()
+        guard progress.shouldShield else {
+            store.clearAllSettings()
+            return
+        }
+        let selection = loadSelection()
+        store.shield.applications = selection.applicationTokens.isEmpty ? nil : selection.applicationTokens
+        store.shield.applicationCategories = selection.categoryTokens.isEmpty ? nil : .specific(selection.categoryTokens)
+        store.shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens
+    }
+
+    /// A short unlock: the shields come down now and go back up after `emergencyMinutes`.
+    /// DeviceActivity intervals must be at least 15 minutes long, so the interval runs 15 minutes
+    /// and its warning (which fires `emergencyMinutes` in) re-locks.
+    @discardableResult
+    static func startEmergency(now: Date = Date()) -> Bool {
+        var progress = SharedProgress.load()
+        guard progress.emergencyLeft > 0 else { return false }
+        progress.emergencyUsed += 1
+        progress.emergencyUntil = now.addingTimeInterval(TimeInterval(SharedProgress.emergencyMinutes * 60))
+        progress.save()
+        ManagedSettingsStore().clearAllSettings()
+
+        let calendar = Calendar.current
+        let schedule = DeviceActivitySchedule(
+            intervalStart: calendar.dateComponents([.hour, .minute, .second], from: now),
+            intervalEnd: calendar.dateComponents([.hour, .minute, .second], from: now.addingTimeInterval(15 * 60)),
+            repeats: false,
+            warningTime: DateComponents(minute: 15 - SharedProgress.emergencyMinutes))
+        let center = DeviceActivityCenter()
+        center.stopMonitoring([emergency])
+        try? center.startMonitoring(emergency, during: schedule)
+        return true
+    }
+
+    /// Ends a short unlock (the monitor calls this; so does the app if it notices the time passed).
+    static func endEmergency() {
+        var progress = SharedProgress.load()
+        progress.emergencyUntil = nil
+        progress.save()
+        sync(progress)
+    }
+
+    /// Re-locks every day at the reset time (after Fajr by default), via the monitor extension.
+    static func scheduleDaily(hour: Int, minute: Int) {
+        let endMinute = (hour * 60 + minute + 24 * 60 - 1) % (24 * 60)
+        let schedule = DeviceActivitySchedule(
+            intervalStart: DateComponents(hour: hour, minute: minute),
+            intervalEnd: DateComponents(hour: endMinute / 60, minute: endMinute % 60),
+            repeats: true)
+        let center = DeviceActivityCenter()
+        center.stopMonitoring([wirdDay])
+        try? center.startMonitoring(wirdDay, during: schedule)
+    }
+
+    /// The lock is switched off: no shields, no schedules.
+    static func stopAll() {
+        DeviceActivityCenter().stopMonitoring()
+        ManagedSettingsStore().clearAllSettings()
+    }
+}

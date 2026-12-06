@@ -1,3 +1,4 @@
+import FamilyControls
 import SwiftUI
 import WirdCore
 
@@ -8,7 +9,7 @@ import WirdCore
 /// free vs Plus. Invited relatives take a short path straight to joining the house.
 struct OnboardingFlow: View {
     enum Step: Int, CaseIterable {
-        case welcome, who, name, hope, obstacles, phone, cost, changes, goal, plan, tryIt, location, notify, ready, plus
+        case welcome, who, name, hope, obstacles, phone, cost, changes, goal, plan, tryIt, location, notify, lock, ready, plus
 
         init?(screen: String) {
             let map: [String: Step] = [
@@ -16,7 +17,7 @@ struct OnboardingFlow: View {
                 "onboarding-hope": .hope, "onboarding-obstacles": .obstacles, "onboarding-phone": .phone,
                 "onboarding-cost": .cost, "onboarding-changes": .changes, "onboarding-goal": .goal,
                 "onboarding-plan": .plan, "onboarding-try": .tryIt, "onboarding-location": .location,
-                "onboarding-notify": .notify, "onboarding-ready": .ready, "onboarding-plus": .plus,
+                "onboarding-notify": .notify, "onboarding-lock": .lock, "onboarding-ready": .ready, "onboarding-plus": .plus,
             ]
             guard let step = map[screen] else { return nil }
             self = step
@@ -34,10 +35,13 @@ struct OnboardingFlow: View {
 
     /// The steps this person walks through. Invited relatives skip the questions and the demo.
     private var path: [Step] {
+        let steps: [Step]
         switch intent {
-        case .join: return [.welcome, .name, .goal, .plan, .location, .notify, .ready, .plus]
-        case .me, .family: return Step.allCases
+        case .join: steps = [.welcome, .name, .goal, .plan, .location, .notify, .lock, .ready, .plus]
+        case .me, .family: steps = Step.allCases
         }
+        // The lock step appears once the lock exists (FeatureFlags.lock).
+        return FeatureFlags.lock ? steps : steps.filter { $0 != .lock }
     }
 
     var body: some View {
@@ -64,6 +68,7 @@ struct OnboardingFlow: View {
             case .tryIt: TryItStep(next: advance)
             case .location: LocationStep(next: advance)
             case .notify: NotifyStep(next: advance)
+            case .lock: LockStep(next: advance)
             case .ready: ReadyStep(choice: choice, intent: intent, next: advance)
             case .plus: PlusStep { finish() }
             }
@@ -926,6 +931,57 @@ struct CityPicker: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .environment(\.layoutDirection, .rightToLeft)
+    }
+}
+
+/// The lock, primed before iOS asks: what it does, what it never does, and that Apple asks twice.
+/// Then Screen Time access, then the app picker.
+private struct LockStep: View {
+    @Environment(AppModel.self) private var model
+    var next: () -> Void
+    @State private var picking = false
+    @State private var draft = FamilyActivitySelection()
+
+    var body: some View {
+        StepScaffold(art: "icon-door", title: Copy.Lock.stepTitle, subtitle: Copy.Lock.stepSubtitle,
+                     primary: Copy.Lock.stepPrimary, secondary: Copy.Common.later,
+                     onPrimary: { Task { await enable() } }, onSecondary: next) {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(Copy.Lock.stepPoints, id: \.self) { point in
+                        Label(point, systemImage: "checkmark.circle.fill")
+                            .font(Typo.bodyBold)
+                            .foregroundStyle(Palette.ink)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .sticker(padding: 16, radius: Metrics.cardRadius, lift: 4)
+                Label(Copy.Lock.stepNote, systemImage: "info.circle.fill")
+                    .font(Typo.caption)
+                    .foregroundStyle(Palette.ink2)
+            }
+        }
+        .familyActivityPicker(isPresented: $picking, selection: $draft)
+        .onChange(of: picking) { _, open in
+            guard !open else { return }
+            // Over the free limit the choice is kept back; it can be adjusted in the «القفل» tab.
+            model.lock.choose(draft, premium: model.isPremium)
+            model.syncLock()
+            next()
+        }
+    }
+
+    private func enable() async {
+        model.settings.lockEnabled = true
+        Analytics.track(.lockEnabled)
+        guard model.lock.live else { next(); return }
+        await model.lock.requestAccess()
+        if model.lock.access == .approved {
+            draft = model.lock.selection
+            picking = true
+        } else {
+            next()
+        }
     }
 }
 

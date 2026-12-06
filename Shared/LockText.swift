@@ -1,0 +1,32 @@
+import Foundation
+
+/// Arabic text the extensions show (they can't see the app's Copy). Hamza proofreads this with
+/// the rest of the copy.
+enum LockText {
+    static let appName = "ختمة البيت"
+
+    static func digits(_ n: Int) -> String {
+        let arabic: [Character] = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"]
+        return String(String(n).map { c in c.wholeNumberValue.map { arabic[$0] } ?? c })
+    }
+
+    static func pages(_ n: Int) -> String {
+        switch n {
+        case 1: return "صفحة واحدة"
+        case 2: return "صفحتان"
+        case 3...10: return "\(digits(n)) صفحات"
+        default: return "\(digits(n)) صفحة"
+        }
+    }
+
+    /// The lock screen over a shielded app.
+    static func shieldTitle(_ pagesLeft: Int) -> String {
+        pagesLeft > 0 ? "باقي \(pages(pagesLeft)) من قراءة اليوم" : "قراءة اليوم أولًا"
+    }
+    static let shieldBody = "هذا اختيارك، وتطبيقاتك تفتح بعد قراءة اليوم."
+    static let openReader = "فتح المصحف"
+    static func emergency(_ left: Int) -> String { "فتح مؤقت ٥ دقائق (\(digits(left)) متبقية)" }
+
+    /// The notification the lock screen sends (extensions can't open the app themselves).
+    static let openReaderNote = "المصحف بانتظارك من حيث توقفت."
+}

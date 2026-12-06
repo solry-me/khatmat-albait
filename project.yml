@@ -26,8 +26,19 @@ targets:
       - path: App
         excludes:
           - "Resources/Fonts/*.txt"
+      - path: Shared
     dependencies:
       - package: WirdCore
+      # The Screen Time lock (see LOCK.md). Built and embedded now; it only runs once Apple grants
+      # Family Controls and FeatureFlags.lockEntitled is switched on.
+      - target: LockScreen
+      - target: LockAction
+      - target: LockMonitor
+    entitlements:
+      path: App/BaadWirdak.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.app.khatmatalbait]
     info:
       path: App/Info.plist
       properties:
@@ -62,6 +73,84 @@ targets:
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: NO
         SWIFT_EMIT_LOC_STRINGS: NO
+  LockScreen:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Extensions/LockScreen
+      - path: Shared
+    info:
+      path: Extensions/LockScreen/Info.plist
+      properties:
+        CFBundleDisplayName: ختمة البيت
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldConfig
+    entitlements:
+      path: Extensions/LockScreen/LockScreen.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.app.khatmatalbait]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.khatmatalbait.ios.lockscreen
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+
+  LockAction:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Extensions/LockAction
+      - path: Shared
+    info:
+      path: Extensions/LockAction/Info.plist
+      properties:
+        CFBundleDisplayName: ختمة البيت
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldActionHandler
+    entitlements:
+      path: Extensions/LockAction/LockAction.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.app.khatmatalbait]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.khatmatalbait.ios.lockaction
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+
+  LockMonitor:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Extensions/LockMonitor
+      - path: Shared
+    info:
+      path: Extensions/LockMonitor/Info.plist
+      properties:
+        CFBundleDisplayName: ختمة البيت
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).WirdMonitor
+    entitlements:
+      path: Extensions/LockMonitor/LockMonitor.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.app.khatmatalbait]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.khatmatalbait.ios.lockmonitor
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+
 schemes:
   BaadWirdak:
     build:

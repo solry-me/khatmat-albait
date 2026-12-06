@@ -7,7 +7,7 @@ import SwiftUI
 // the system bar, whose iOS 26 Liquid Glass look clashes with the flat, tactile «نجد» language.
 
 enum AppTab: Hashable, CaseIterable, Identifiable {
-    case today, mushaf, circle
+    case today, mushaf, circle, lock
     var id: Self { self }
 
     var title: String {
@@ -15,6 +15,7 @@ enum AppTab: Hashable, CaseIterable, Identifiable {
         case .today: return Copy.Home.title
         case .mushaf: return Copy.Reader.tab
         case .circle: return Copy.Circle.title
+        case .lock: return Copy.Lock.tab
         }
     }
 
@@ -24,6 +25,7 @@ enum AppTab: Hashable, CaseIterable, Identifiable {
         case .today: return Palette.saffron
         case .mushaf: return Color(hex: 0xA9CBB1)      // soft sage
         case .circle: return Color(hex: 0xE3967F)      // soft brick
+        case .lock: return Color(hex: 0xA9C4CE)        // soft slate
         }
     }
 
@@ -33,11 +35,12 @@ enum AppTab: Hashable, CaseIterable, Identifiable {
         case .today: return "sun.horizon.fill"
         case .mushaf: return "book.closed.fill"
         case .circle: return "house.fill"
+        case .lock: return "lock.fill"
         }
     }
 }
 
-/// اليوم and حلقتي share a paper tray; the mushaf, the app's main place, is its own round button
+/// اليوم, حلقتي and القفل share a paper tray; the mushaf, the app's main place, is its own round button
 /// beside it. Nothing overlaps the tray, so its outline never crosses a button.
 struct NajdTabBar: View {
     @Binding var selection: AppTab
@@ -52,6 +55,7 @@ struct NajdTabBar: View {
             HStack(spacing: 4) {
                 item(.today)
                 item(.circle)
+                if FeatureFlags.lock { item(.lock) }
             }
             .padding(6)
             .background(tray.fill(Palette.card))

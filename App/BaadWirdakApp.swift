@@ -125,6 +125,12 @@ struct RootView: View {
                 .tabBarInset()
                 .toolbar(.hidden, for: .tabBar)
                 .tag(AppTab.circle)
+            if FeatureFlags.lock {
+                LockView(openReader: { model.openReaderAtBookmark(); tab = .mushaf })
+                    .tabBarInset()
+                    .toolbar(.hidden, for: .tabBar)
+                    .tag(AppTab.lock)
+            }
         }
         .overlay(alignment: .bottom) {
             // While reading, the tray steps aside so nothing sits on the mushaf; a tap brings it back.
@@ -166,6 +172,7 @@ struct RootView: View {
             case .paper: return .light
             case .auto: return .unspecified
             }
+        case .lock: return .unspecified
         }
     }
 
@@ -180,6 +187,7 @@ struct RootView: View {
         switch tab {
         case .today, .circle: return model.skyPhase(system: colorScheme).isDark ? .dark : .light
         case .mushaf: return model.settings.readerIsNight(system: colorScheme) ? .dark : colorScheme
+        case .lock: return colorScheme
         }
     }
 
@@ -189,6 +197,7 @@ struct RootView: View {
         case "reader", "reader-dark": model.openReaderAtBookmark(); tab = .mushaf
         case "reader-sura": model.openReader(at: 562); tab = .mushaf      // start of Al-Mulk, nothing read yet
         case let s where s.hasPrefix("circle") || s.hasPrefix("juz"): tab = .circle
+        case let s where s.hasPrefix("lock"): tab = .lock
         case "settings": showSettings = true
         case "paywall": paywall = true
         case "completion": model.celebration = .wird

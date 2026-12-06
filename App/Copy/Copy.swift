@@ -380,6 +380,39 @@ enum Copy {
         static let openReader = "فتح المصحف"
         static let emergency = "فتح مؤقت لـ ٥ دقائق"
         static func emergencyLeft(_ n: Int) -> String { "متبقٍ اليوم: \(n.ar)" }
+        // The «القفل» tab (new: proofread).
+        static let tab = "القفل"
+        static let title = "تطبيقاتك بعد قراءة اليوم"
+        static let subtitle = "تختار التطبيقات، وتبقى مقفلة كل يوم حتى تتمّ قراءة اليوم."
+        static let accessTitle = "يحتاج القفل إذنًا من Apple"
+        static let accessBody = "يعمل القفل عبر «مدة استخدام الجهاز». ستسأل Apple مرتين، ولا نرى ما تفعله في تطبيقاتك."
+        static let accessFailed = "لم يكتمل الإذن. تمكن المحاولة مرة أخرى من هنا."
+        static let allow = "السماح"
+        static let lockedTitle = "مقفلة الآن"
+        static func lockedBody(_ left: Int) -> String { "باقي \(Common.pages(left)) من قراءة اليوم" }
+        static let openTitle = "مفتوحة"
+        static let openBody = "تمّت قراءة اليوم، تقبّل الله."
+        static let briefTitle = "مفتوحة مؤقتًا"
+        static let briefBody = "تُقفل من جديد بعد ٥ دقائق."
+        static let offTitle = "القفل متوقف"
+        static let offBody = "يبقى جوالك هادئًا حتى تتمّ قراءة اليوم."
+        static let appsTitle = "التطبيقات المختارة"
+        static let callsNote = "المكالمات لا تُقفل أبدًا."
+        static func chosen(_ n: Int) -> String { "\(n.ar) مختارة" }
+        static let chooseApps = "اختيار التطبيقات"
+        static let changeApps = "تعديل الاختيار"
+        static func freeLimit(_ n: Int) -> String { "المجاني يقفل حتى \(n.ar) تطبيقات، ومع بلس بلا حدّ." }
+        static let shortTitle = "فتح مؤقت"
+        static let shortButton = "٥ دقائق"
+        static let resetTitle = "يبدأ القفل كل يوم"
+        static let resetBody = "مع بداية اليوم الجديد للقراءة."
+        static let privacy = "قائمة التطبيقات تبقى على جوالك ولا تصلنا."
+        // Onboarding step.
+        static let stepTitle = "تطبيقاتك تنتظر قراءتك"
+        static let stepSubtitle = "تختار التطبيقات المُلهية، وتبقى مقفلة كل يوم حتى تتمّ قراءة اليوم."
+        static let stepPoints = ["التطبيقات التي تختارها فقط", "المكالمات لا تُقفل أبدًا", "فتح مؤقت لـ ٥ دقائق عند الحاجة", "كل شيء يبقى على جوالك"]
+        static let stepNote = "ستسأل Apple مرتين، ثم تختار التطبيقات."
+        static let stepPrimary = "تفعيل القفل"
     }
 }
 
