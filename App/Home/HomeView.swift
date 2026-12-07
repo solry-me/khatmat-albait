@@ -18,21 +18,16 @@ struct HomeView: View {
                 ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        // The painted door runs edge to edge behind the status bar and the date, in
-                        // the light of the hour. The sky is left empty for the header; the ground melts
-                        // into the page, and the reading panel stands on that threshold.
-                        ZStack(alignment: .top) {
-                            DoorScene(phase: phase, done: model.isWirdDone, progress: model.todayRecord.progress,
-                                      pagesLeft: model.pagesLeftToday)
-                                .frame(height: DoorScene.height(width: geo.size.width) + geo.safeAreaInsets.top)
-                            header(phase)
-                                .padding(.top, geo.safeAreaInsets.top + 4)
-                                .padding(.horizontal, Metrics.gutter)
-                        }
+                        // No hero: the screen opens on the day's task. The time of day lives in the
+                        // prayer minis and the page colour (dark after Maghrib).
+                        header(phase)
+                            .padding(.top, geo.safeAreaInsets.top + 10)
+                            .padding(.horizontal, Metrics.gutter)
                         WirdPanel(openReader: openReader)
                             .padding(.horizontal, Metrics.gutter)
-                            .padding(.top, -DoorScene.overlap)
+                            .padding(.top, 30)
                         VStack(alignment: .leading, spacing: 0) {
+                            PrayerStrip().padding(.top, 26).id("prayers")
                             if model.season.isLastTenNights {
                                 LastTenCard { showLastTen = true }.padding(.top, 26)
                             }
@@ -40,7 +35,6 @@ struct HomeView: View {
                             case .eid, .shawwal: ShawwalCard().padding(.top, 26)
                             default: EmptyView()
                             }
-                            PrayerStrip().padding(.top, 24).id("prayers")
                             CircleSummaryCard(open: openCircle).padding(.top, 30)
                         }
                         .padding(.horizontal, Metrics.gutter)
@@ -99,119 +93,7 @@ struct HomeView: View {
     }
 }
 
-/// Full-bleed painting of the Najdi wall and door in the light of the hour. The door stays closed
-/// until today's reading is done; light gathers behind it as pages are read. At night the stars
-/// twinkle and the lantern flickers. Tap the door: it tells you how many pages are left.
-/// Stretches when the page is pulled down.
-struct DoorScene: View {
-    let phase: SkyPhase
-    let done: Bool
-    let progress: Double
-    var pagesLeft: Int = 0
-    @State private var knocks = 0
-    @State private var bubble = false
-
-    /// How far the reading panel stands on the scene's ground.
-    static let overlap: CGFloat = 66
-    /// Scene height below the status bar: the 2:3 painting minus some of its sky.
-    static func height(width: CGFloat) -> CGFloat { width * 1.5 * 0.86 - 50 }
-
-    var body: some View {
-        GeometryReader { g in
-            let pull = max(0, g.frame(in: .scrollView).minY)
-            let size = CGSize(width: g.size.width, height: g.size.height + pull)
-            let paint = PaintingGeometry(size: size)
-            let door = paint.point(0.5, 0.62)
-            let lantern = paint.point(0.898, 0.534)
-            let doorTop = paint.point(0.36, 0.47), doorBottom = paint.point(0.64, 0.82)
-            ZStack(alignment: .topLeading) {
-                Image(phase.hero(open: done))
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: size.width, height: size.height, alignment: .bottom)
-                    .clipped()
-                    .id(phase.hero(open: done))
-                    .transition(.opacity)
-                if phase.hasStars {
-                    StarField(dawn: phase == .dawn)
-                        .frame(width: size.width, height: max(0, paint.point(0, 0.34).y))
-                }
-                if phase.lanternLit {
-                    LanternGlow(radius: 64 * paint.scale)
-                        .position(lantern)
-                }
-                if !done && progress > 0 {
-                    // Warm light gathering behind the door as the pages are read.
-                    RadialGradient(colors: [Color(hex: 0xFFD27A, alpha: 0.75 * progress), .clear],
-                                   center: .center, startRadius: 4, endRadius: (40 + 110 * progress) * paint.scale)
-                        .frame(width: 320 * paint.scale, height: 320 * paint.scale)
-                        .position(door)
-                        .blendMode(.screen)
-                        .allowsHitTesting(false)
-                }
-                // The door answers a knock.
-                Color.clear
-                    .contentShape(Rectangle())
-                    .frame(width: doorBottom.x - doorTop.x, height: doorBottom.y - doorTop.y)
-                    .position(x: (doorTop.x + doorBottom.x) / 2, y: (doorTop.y + doorBottom.y) / 2)
-                    .onTapGesture { knock() }
-                    .accessibilityElement()
-                    .accessibilityLabel(done ? Copy.Home.doorOpen : Copy.Home.doorKnock(pagesLeft))
-                    .accessibilityAddTraits(.isButton)
-                if bubble {
-                    Text(done ? Copy.Home.doorOpen : Copy.Home.doorKnock(pagesLeft))
-                        .font(Typo.captionBold)
-                        .foregroundStyle(Palette.onAccent)
-                        .padding(.horizontal, 12).padding(.vertical, 7)
-                        .background(Capsule().fill(Color(hex: 0xFFFCF5)))
-                        .overlay(Capsule().stroke(Color(hex: 0x141414), lineWidth: 2))
-                        .background(Capsule().fill(Color(hex: 0x141414)).offset(y: 3))
-                        .fixedSize()
-                        .position(x: door.x, y: doorTop.y - 22)
-                        .transition(.scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))
-                }
-            }
-            .frame(width: size.width, height: size.height)
-            .modifier(Knock(trigger: knocks))
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.8),
-                                         .init(color: .clear, location: 1)],
-                                 startPoint: .top, endPoint: .bottom))
-            .offset(y: -pull)
-            .animation(.easeInOut(duration: 0.8), value: done)
-            .animation(.easeInOut(duration: 1.2), value: phase)
-        }
-        .sensoryFeedback(.impact(weight: .medium), trigger: knocks)
-    }
-
-    private func knock() {
-        knocks += 1
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { bubble = true }
-        Task {
-            try? await Task.sleep(for: .seconds(2.2))
-            withAnimation(.easeOut(duration: 0.3)) { bubble = false }
-        }
-    }
-}
-
-/// A tiny double shake, like a knock on the door.
-private struct Knock: ViewModifier {
-    let trigger: Int
-    func body(content: Content) -> some View {
-        content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
-            view.offset(x: x)
-        } keyframes: { _ in
-            KeyframeTrack {
-                CubicKeyframe(3, duration: 0.05)
-                CubicKeyframe(-3, duration: 0.08)
-                CubicKeyframe(2, duration: 0.08)
-                CubicKeyframe(0, duration: 0.1)
-            }
-        }
-    }
-}
-
-/// Today's wird, standing on the threshold of the door: count, the page it ends on, progress and
-/// the one button that matters.
+/// Today's wird: count, the page it ends on, progress and the one button that matters.
 struct WirdPanel: View {
     @Environment(AppModel.self) private var model
     var openReader: () -> Void
@@ -233,9 +115,9 @@ struct WirdPanel: View {
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
-                        // With the lock on, the apps open with the door.
+                        // With the lock on, the apps open with the last page.
                         Text(Copy.Home.pagesLeft(model.pagesLeftToday)
-                             + (FeatureFlags.lock && model.settings.lockEnabled ? Copy.Home.andAppsOpen : Copy.Home.andDoorOpens))
+                             + (FeatureFlags.lock && model.settings.lockEnabled ? Copy.Home.andAppsOpen : ""))
                             .font(Typo.captionBold).foregroundStyle(Palette.ink)
                         Text(Copy.Home.endsAt(min(Quran.pageCount, model.state.nextPage + model.pagesLeftToday - 1)))
                             .font(Typo.small).foregroundStyle(Palette.ink2)

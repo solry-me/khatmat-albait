@@ -102,8 +102,6 @@ enum Copy {
         static let readMore = "المزيد من القراءة"
         static func progress(_ read: Int, _ target: Int) -> String { "\(read.ar) / \(target.ar)" }
         static let wirdLabel = "قراءة اليوم"
-        static func doorKnock(_ left: Int) -> String { left <= 0 ? "ابدأ القراءة ويُفتح الباب" : "باقي \(Common.pages(left)) ويُفتح الباب" }
-        static let doorOpen = "انفتح الباب، تقبّل الله"
         static func endsAt(_ page: Int) -> String { "ينتهي عند صفحة \(page.ar)" }
         static func catchUpTitle(_ perDay: Int, _ daysLeft: Int) -> String {
             "وزّعنا ما فات على ما بقي: \(Common.pages(perDay)) يوميًا، وباقي \(Common.days(daysLeft))."
@@ -123,7 +121,6 @@ enum Copy {
         static let prayersTitle = "صلوات اليوم"
         static let unlockedNote = "تطبيقاتك مفتوحة الآن"
         static let lockedNote = "تطبيقاتك تنتظر قراءتك"
-        static let andDoorOpens = " ويُفتح الباب"
         static let andAppsOpen = " وتُفتح تطبيقاتك"
     }
 
