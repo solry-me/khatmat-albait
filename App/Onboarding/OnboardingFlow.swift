@@ -732,7 +732,7 @@ private struct PlanStep: View {
                                     .opacity(on ? 1 : 0.55)
                                     .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous)
                                         .strokeBorder(on ? Palette.edge : Palette.ink3,
-                                                      style: StrokeStyle(lineWidth: on ? 1.5 : 1.5, dash: on ? [] : [4, 3])))
+                                                      style: StrokeStyle(lineWidth: 2, dash: on ? [] : [4, 3])))
                                     .overlay(alignment: .topLeading) {
                                         if on {
                                             Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy))

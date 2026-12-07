@@ -15,6 +15,7 @@ struct HomeView: View {
         let phase = model.skyPhase(system: systemScheme)
         NavigationStack {
             GeometryReader { geo in
+                ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         // The painted door runs edge to edge behind the status bar and the date, in
@@ -39,7 +40,7 @@ struct HomeView: View {
                             case .eid, .shawwal: ShawwalCard().padding(.top, 26)
                             default: EmptyView()
                             }
-                            PrayerStrip().padding(.top, 24)
+                            PrayerStrip().padding(.top, 24).id("prayers")
                             CircleSummaryCard(open: openCircle).padding(.top, 30)
                         }
                         .padding(.horizontal, Metrics.gutter)
@@ -48,6 +49,13 @@ struct HomeView: View {
                 }
                 .ignoresSafeArea(edges: .top)
                 .scrollIndicators(.hidden)
+                .onAppear {
+                    // Screenshot route "home-prayers…": scrolled so the prayer row is in view.
+                    if ScreenshotMode.screen?.hasPrefix("home-prayers") == true {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { proxy.scrollTo("prayers", anchor: .center) }
+                    }
+                }
+                }
             }
             .background(phase.page.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
@@ -401,14 +409,24 @@ struct PrayerStep: View {
     var body: some View {
         VStack(spacing: 5) {
             Button(action: action) {
+                // Same edge as every card and button in the app: a 2 pt ink outline on a hard ink
+                // edge (StepButtonStyle). The prayer that's next also gets the saffron ring used for
+                // "yours / now" elsewhere, ink-edged so it reads on every page colour.
+                let tile = RoundedRectangle(cornerRadius: 16, style: .continuous)
                 Image(Art.sky(slot.rawValue))
                     .resizable()
                     .scaledToFill()
                     .frame(width: 54, height: 54)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(isNext ? Palette.saffron : Palette.edge, lineWidth: isNext ? 3 : 1.5))
-                    .saturation(prayed ? 1 : 0.9)
+                    .clipShape(tile)
+                    .overlay(tile.strokeBorder(Palette.edge, lineWidth: 2))
+                    .background {
+                        if isNext {
+                            let ring = RoundedRectangle(cornerRadius: 21, style: .continuous)
+                            ring.strokeBorder(Palette.edge, lineWidth: 6)
+                                .overlay(ring.inset(by: 1.5).strokeBorder(Palette.saffron, lineWidth: 3))
+                                .padding(-5)
+                        }
+                    }
                     .overlay(alignment: .topLeading) {
                         if prayed {
                             Image(systemName: "checkmark")
@@ -431,7 +449,7 @@ struct PrayerStep: View {
             }
             .buttonStyle(StepButtonStyle())
             Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, .bold)).foregroundStyle(Palette.ink)
-            Text(time).font(Typo.small).foregroundStyle(isNext ? Palette.red : Palette.ink2)
+            Text(time).font(isNext ? Typo.smallBold : Typo.small).foregroundStyle(isNext ? Palette.ink : Palette.ink2)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(Copy.Prayer.name(slot)) \(time)\(pages.map { "، \(Copy.Common.pages($0)) بعدها" } ?? "")")

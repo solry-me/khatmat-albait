@@ -37,6 +37,8 @@ struct DemoScenario {
         case "home-day": hour = 10; minute = 0; readToday = 6
         case "home-sunset": hour = 18; minute = 5
         case "home-night": hour = 21; minute = 30; readToday = 16
+        case "home-prayers": hour = 13; minute = 30; readToday = 6
+        case "home-prayers-night": hour = 21; minute = 30; readToday = 16
         case "preramadan":
             day = start.adding(days: -9)
             hour = 10; minute = 15
