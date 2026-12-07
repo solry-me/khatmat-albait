@@ -106,7 +106,8 @@ struct WirdPanel: View {
                 if done {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(Copy.Home.wirdDone).font(Typo.display(26)).foregroundStyle(Palette.ink)
-                        Text(Copy.Home.streak(model.streak)).font(Typo.caption).foregroundStyle(Palette.ink2)
+                        // Not the streak: the chip in the header already shows it.
+                        Text(Copy.Home.pagesToday(model.pagesReadToday)).font(Typo.caption).foregroundStyle(Palette.ink2)
                     }
                 } else {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {

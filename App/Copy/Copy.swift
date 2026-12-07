@@ -111,6 +111,7 @@ enum Copy {
         static func pagesLeft(_ n: Int) -> String { "باقي \(Common.pages(n))" }
         static let wirdDone = "تمّت قراءة اليوم"
         static let accepted = "تقبّل الله"
+        static func pagesToday(_ n: Int) -> String { "\(Common.pages(n)) اليوم" }
         static func streak(_ n: Int) -> String { n == 1 ? "يوم واحد" : "\(Common.days(n)) متتالية" }
         static let streakLabel = "على التوالي"
         static func circleSummary(_ done: Int, _ total: Int) -> String { "\(done.ar) من \(total.ar) أتمّوا قراءة اليوم" }
