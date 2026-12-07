@@ -95,6 +95,8 @@ enum Copy {
 
     enum Home {
         static let title = "اليوم"
+        /// Tab bar label (the owner's tab names: home, lock, family).
+        static let tab = "الرئيسية"
         static let continueReading = "متابعة القراءة"
         static let startReading = "ابدأ قراءة اليوم"
         static let readMore = "المزيد من القراءة"
@@ -187,6 +189,8 @@ enum Copy {
 
     enum Circle {
         static let title = "حلقتي"
+        /// Tab bar label and the Home section that leads to it.
+        static let tab = "العائلة"
         static let invite = "دعوة الأهل والأصحاب"
         static func inviteMessage(code: String, link: String) -> String {
             "انضمّ لبيتنا في «ختمة البيت»، نختم القرآن معًا هذا رمضان 🤍 الرمز: \(code) — \(link)"

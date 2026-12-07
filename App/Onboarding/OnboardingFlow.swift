@@ -733,6 +733,9 @@ private struct PlanStep: View {
                                     .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous)
                                         .strokeBorder(on ? Palette.edge : Palette.ink3,
                                                       style: StrokeStyle(lineWidth: 2, dash: on ? [] : [4, 3])))
+                                    .background(RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                        .fill(Palette.edge).offset(y: on ? 3 : 0).opacity(on ? 1 : 0))
+                                    .padding(.bottom, 3)
                                     .overlay(alignment: .topLeading) {
                                         if on {
                                             Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy))
@@ -746,7 +749,9 @@ private struct PlanStep: View {
                                 Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, .bold)).foregroundStyle(on ? Palette.ink : Palette.ink3)
                             }
                         }
-                        .buttonStyle(StepButtonStyle(radius: 15, lift: on ? 3 : 0))
+                        // The raised edge sits under the tile only. StepButtonStyle put it behind the whole
+                        // label, which hid the prayer name in a black block.
+                        .buttonStyle(.plain)
                         .frame(maxWidth: .infinity)
                         .accessibilityAddTraits(on ? .isSelected : [])
                     }

@@ -73,9 +73,10 @@ struct DemoScenario {
         }
         if screen != "preramadan" && screen != "shawwal" && !screen.hasPrefix("onboarding") {
             for _ in 0..<(screen == "home-behind" ? 4 : readToday) { state.markRead(page: page, day: day); page += 1 }
-            state.togglePrayer(.fajr, day: day)
-            state.togglePrayer(.dhuhr, day: day)
-            state.togglePrayer(.asr, day: day)
+            // Only prayers whose time has come are logged (Riyadh, 19 Feb 2027: 5:06, 12:07, 3:24 pm, 5:50 pm).
+            let mins = hour * 60 + minute
+            for (slot, at) in [(PrayerSlot.fajr, 5 * 60 + 6), (.dhuhr, 12 * 60 + 7), (.asr, 15 * 60 + 24), (.maghrib, 17 * 60 + 50)]
+            where mins >= at { state.togglePrayer(slot, day: day) }
         }
         if screen == "preramadan" {
             state = WirdState(goal: .daily(pages: 5))

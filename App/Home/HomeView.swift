@@ -465,7 +465,8 @@ struct CircleSummaryCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: Copy.Circle.title, trailing: model.circles.primary.map { Copy.Circle.juzDone($0.juzDoneCount) })
+            // No trailing count: the house art peeks over that corner, and the card's 30 slivers show it.
+            SectionHeader(title: Copy.Circle.tab)
             Button(action: open) {
                 if let circle = model.circles.primary {
                     HStack(spacing: 12) {

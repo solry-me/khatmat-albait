@@ -12,9 +12,9 @@ enum AppTab: Hashable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .today: return Copy.Home.title
+        case .today: return Copy.Home.tab
         case .mushaf: return Copy.Reader.tab
-        case .circle: return Copy.Circle.title
+        case .circle: return Copy.Circle.tab
         case .lock: return Copy.Lock.tab
         }
     }
@@ -32,9 +32,9 @@ enum AppTab: Hashable, CaseIterable, Identifiable {
     /// SF Symbols, filled, one weight everywhere.
     var symbol: String {
         switch self {
-        case .today: return "sun.horizon.fill"
+        case .today: return "house.fill"
         case .mushaf: return "book.closed.fill"
-        case .circle: return "house.fill"
+        case .circle: return "person.2.fill"
         case .lock: return "lock.fill"
         }
     }
