@@ -96,16 +96,18 @@ struct CircleDetail: View {
                         header
                             .padding(.top, geo.safeAreaInsets.top + 6)
                             .padding(.horizontal, Metrics.gutter)
-                        WindowGrid(circle: circle, myID: myID, phase: phase, highlight: highlight, windowHeight: 50) { selected = $0 }
-                            .padding(.horizontal, 18)
+                        WindowGrid(circle: circle, myID: myID, phase: phase, highlight: highlight, windowHeight: 42) { selected = $0 }
+                            .padding(.horizontal, 22)
                             .padding(.top, HouseLayout.gridTop(width))
+                        HouseDoor(phase: phase, open: model.isWirdDone, height: HouseLayout.doorHeight(window: 42))
+                            .padding(.top, HouseLayout.doorTop(width: width, window: 42))
                     }
-                    .frame(height: HouseLayout.height(width: width, window: 50))
+                    .frame(height: HouseLayout.height(width: width, window: 42))
                     Rectangle().fill(Palette.edge).frame(height: 2)
 
                     NextJuzCard(circle: circle, openReaderAt: openReaderAt) { selected = $0 }
                         .padding(.horizontal, Metrics.gutter)
-                        .padding(.top, -40)
+                        .padding(.top, 16)
 
                     HouseLegend()
                         .padding(.horizontal, Metrics.gutter)
@@ -244,12 +246,14 @@ struct HouseView: View {
     var width: CGFloat = 348
 
     var body: some View {
-        let height = HouseLayout.height(width: width, window: 40, foot: 14)
+        let height = HouseLayout.height(width: width, window: 36)
         ZStack(alignment: .top) {
             HousePainting(phase: phase, live: false)
-            WindowGrid(circle: circle, myID: "", phase: phase, windowHeight: 40, live: false)
-                .padding(.horizontal, 12)
+            WindowGrid(circle: circle, myID: "", phase: phase, windowHeight: 36, live: false)
+                .padding(.horizontal, 16)
                 .padding(.top, HouseLayout.gridTop(width))
+            HouseDoor(phase: phase, open: false, height: HouseLayout.doorHeight(window: 36))
+                .padding(.top, HouseLayout.doorTop(width: width, window: 36))
         }
         .frame(width: width, height: height)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous))

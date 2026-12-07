@@ -28,18 +28,41 @@ extension SkyPhase {
     }
 }
 
-/// Where things sit. The house painting is the Today painting without its door (2:3, drawn at full
-/// width): sky to ~35% of its height, the roofline and beam ends to ~46%, then plain wall. Below the
-/// painting the wall carries on (its lower part, mirrored at the seam) for as long as the grid needs.
+/// Where things sit. The house is a tall Najdi house: the Today painting's wall and roofline (2:3,
+/// drawn at full width: sky to ~35% of its height, roofline and beam ends to ~46%), then five floors
+/// of six windows, then the ground floor with the Today door. Below the painting the wall carries on
+/// (its lower part, mirrored at the seam) for as long as the house needs.
 enum HouseLayout {
     static let skyEnd: CGFloat = 0.35
     static func painting(_ width: CGFloat) -> CGFloat { width * 1.5 }
-    /// The window grid starts just under the beam ends.
+    /// The top floor of windows starts just under the beam ends.
     static func gridTop(_ width: CGFloat) -> CGFloat { painting(width) * 0.47 }
     static func gridHeight(window h: CGFloat) -> CGFloat { 5 * (h + 18) + 4 * 6 }
-    /// The whole house: painting, the grid, and a strip of wall for the card that stands on it.
-    static func height(width: CGFloat, window h: CGFloat, foot: CGFloat = 40) -> CGFloat {
-        gridTop(width) + gridHeight(window: h) + foot
+    /// The front door (the Today door) is about three windows tall.
+    static func doorHeight(window h: CGFloat) -> CGFloat { h * 3.1 }
+    static func doorTop(width: CGFloat, window h: CGFloat) -> CGFloat { gridTop(width) + gridHeight(window: h) + 8 }
+    /// The whole house, down to the base line the door stands on.
+    static func height(width: CGFloat, window h: CGFloat) -> CGFloat {
+        doorTop(width: width, window: h) + doorHeight(window: h)
+    }
+}
+
+/// The house's front door: the Today door itself (cut from the Today painting of the same hour),
+/// open once today's reading is done, as on Today.
+struct HouseDoor: View {
+    let phase: SkyPhase
+    let open: Bool
+    let height: CGFloat
+
+    var body: some View {
+        Image("housedoor-\(phase.rawValue)-\(open ? "open" : "closed")")
+            .resizable()
+            .scaledToFit()
+            .frame(height: height)
+            .id(open)
+            .transition(.opacity)
+            .animation(.easeInOut(duration: 0.6), value: open)
+            .accessibilityHidden(true)
     }
 }
 
@@ -78,8 +101,9 @@ struct HousePainting: View {
     }
 }
 
-/// The 30 windows on the wall (6 across, juz 1 at the top right). The first time the house opens
-/// the lights come on one after another; picked-out windows stand forward and the rest dim.
+/// The 30 windows, five floors of six. The house fills from the ground up: juz 1–6 on the lowest
+/// floor (juz 1 on the right), juz 25–30 at the top. The first time the house opens the lights come
+/// on from the bottom floor upward; picked-out windows stand forward and the rest dim.
 struct WindowGrid: View {
     let circle: ReadingCircle
     let myID: String
@@ -95,7 +119,7 @@ struct WindowGrid: View {
 
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 6), spacing: 6) {
-            ForEach(Array(circle.khatmah.enumerated()), id: \.element.id) { i, slot in
+            ForEach(floorsTopDown, id: \.id) { slot in
                 let idx = circle.members.firstIndex { $0.id == slot.memberID }
                 WindowCell(slot: slot,
                            owner: idx.map { circle.members[$0] }, ownerIndex: idx ?? 0,
@@ -103,7 +127,7 @@ struct WindowGrid: View {
                            lit: slot.done && (lightsOn || !live),
                            dimmed: highlight != nil && slot.memberID != highlight,
                            glow: phase.windowGlow, height: windowHeight) { select(slot) }
-                    .animation(.easeOut(duration: 0.45).delay(firstLight ? 0.15 + Double(i) * 0.04 : 0.25),
+                    .animation(.easeOut(duration: 0.45).delay(firstLight ? 0.15 + Double(slot.juz - 1) * 0.04 : 0.25),
                                value: slot.done && lightsOn)
                     .animation(.spring(response: 0.3, dampingFraction: 0.8), value: highlight)
             }
@@ -113,6 +137,14 @@ struct WindowGrid: View {
             if reduceMotion || !live { lightsOn = true; firstLight = false; return }
             DispatchQueue.main.async { lightsOn = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { firstLight = false }
+        }
+    }
+
+    /// The grid lays out from the top, so the floors go in top floor first.
+    private var floorsTopDown: [JuzSlot] {
+        let sorted = circle.khatmah.sorted { $0.juz < $1.juz }
+        return stride(from: 24, through: 0, by: -6).flatMap { start in
+            start < sorted.count ? Array(sorted[start..<min(start + 6, sorted.count)]) : []
         }
     }
 }

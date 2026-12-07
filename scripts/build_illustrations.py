@@ -163,6 +163,18 @@ def cutout(name, max_side=600):
         img = img.resize((round(img.width * sc), round(img.height * sc)), Image.LANCZOS)
     imageset(name, img)
 
+def door_cutout(img, box=(330, 712, 692, 1294), feather=14, height=360):
+    """The Today door (lintel to doorstep) cut from a 1024x1536 Today painting, edges feathered
+    except at the bottom, where the doorstep stands on the house's base line."""
+    from PIL import ImageDraw, ImageFilter
+    door = img.convert("RGBA").crop(box)
+    w, h = door.size
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rectangle((feather, feather, w - feather, h + feather), fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(feather / 2))
+    door.putalpha(mask)
+    return door.resize((round(w * height / h), height), Image.LANCZOS)
+
 def window_pair(names=("window-dark", "window-lit"), height=180):
     paths = [os.path.join(GPT, n + ".png") for n in names]
     if not all(os.path.exists(p) for p in paths):
@@ -224,6 +236,13 @@ def main():
         if n.startswith("icon-") and n.endswith(".png"):
             cutout(n[:-4], max_side=300)
     window_pair()
+    # The family house's front door: the Today door itself, cut from each Today painting (closed and
+    # open) with soft edges so it sits on the house wall seamlessly.
+    for phase in pages:
+        for state in ("closed", "open"):
+            src = os.path.join(GPT, f"hero-{phase}-{state}.png")
+            if os.path.exists(src):
+                imageset(f"housedoor-{phase}-{state}", door_cutout(Image.open(src)))
     # The plaster behind the record and onboarding windows: the house painting's own lower wall.
     house_day = os.path.join(GPT, "house-day.png")
     if os.path.exists(house_day):
