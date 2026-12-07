@@ -134,17 +134,14 @@ struct CatchUpNote: View {
             Text(Copy.Home.catchUpTitle(info.perDay, info.daysLeft))
                 .font(Typo.captionBold).foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 8) {
-                Text(Copy.Home.catchUpBody).font(Typo.caption).foregroundStyle(Palette.ink2)
-                Spacer(minLength: 4)
-                Button(Copy.Home.catchUpLighter(info.perDayIfExtended)) {
-                    withAnimation(.spring(response: 0.4)) { model.moveFinishAWeekLater() }
-                }
-                .font(Typo.smallBold)
-                .foregroundStyle(Palette.blue)
-                .buttonStyle(.plain)
+            Button(Copy.Home.catchUpLighter(info.perDayIfExtended)) {
+                withAnimation(.spring(response: 0.4)) { model.moveFinishAWeekLater() }
             }
+            .font(Typo.smallBold)
+            .foregroundStyle(Palette.blue)
+            .buttonStyle(.plain)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(Palette.saffronSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
@@ -190,7 +187,8 @@ struct PrayerStrip: View {
                     .padding(.top, 28)
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
-                        let isNext = next?.slot == slot && next.map { $0.time > model.now } == true
+                        // After Isha the next prayer is tomorrow's Fajr: nothing in today's row is "next".
+                        let isNext = next?.slot == slot && model.prayerTimes?.time(slot) == next?.time
                         let pages = model.settings.splitAfterPrayers && !model.isWirdDone ? model.prayerSplit[i] : 0
                         PrayerStep(slot: slot,
                                    time: model.prayerTimes?.time(slot)?.clock(model.timeZone).arabicDigits ?? "–",

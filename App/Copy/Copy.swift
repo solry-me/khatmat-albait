@@ -105,7 +105,6 @@ enum Copy {
         static func catchUpTitle(_ perDay: Int, _ daysLeft: Int) -> String {
             "وزّعنا ما فات على ما بقي: \(Common.pages(perDay)) يوميًا، وباقي \(Common.days(daysLeft))."
         }
-        static let catchUpBody = "لا بأس، المهم أن تواصل."
         static func catchUpLighter(_ perDay: Int) -> String { "خفّفها: أكمل بعد أسبوع (\(Common.pages(perDay)) يوميًا)" }
         static func pagesLeft(_ n: Int) -> String { "باقي \(Common.pages(n))" }
         static let wirdDone = "تمّت قراءة اليوم"
