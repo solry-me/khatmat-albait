@@ -132,7 +132,7 @@ struct VerseReader: View {
     private func header(_ info: SuraInfo, focus: VerseRef?) -> some View {
         let read = model.versesRead(inSura: sura)
         let page = model.quran.page(of: focus ?? anchor)
-        let place = "\(Copy.Reader.juz(model.quran.juz(ofPage: page))) · \(Copy.Reader.page(page))"
+        let place = "\(Copy.Reader.juz(model.quran.juz(ofPage: page)))، \(Copy.Reader.page(page))"
         let cream = Color(hex: 0xFFF6E3)
         return VStack(spacing: 10) {
             // One card holds the sura: index, name and place, settings, and progress.

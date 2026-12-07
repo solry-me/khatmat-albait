@@ -4,7 +4,6 @@ import WirdCore
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     var openReader: () -> Void
-    var openCircle: () -> Void
     var openSettings: () -> Void
     @State private var showLastTen = false
     @State private var showRecord = false
@@ -15,41 +14,29 @@ struct HomeView: View {
         let phase = model.skyPhase(system: systemScheme)
         NavigationStack {
             GeometryReader { geo in
-                ScrollViewReader { proxy in
                 ScrollView {
+                    // Two things only: today's reading and the prayers it follows. The family has its
+                    // own tab; the time of day lives in the prayer minis and the page colour.
                     VStack(alignment: .leading, spacing: 0) {
-                        // No hero: the screen opens on the day's task. The time of day lives in the
-                        // prayer minis and the page colour (dark after Maghrib).
-                        header(phase)
-                            .padding(.top, geo.safeAreaInsets.top + 10)
-                            .padding(.horizontal, Metrics.gutter)
+                        header
+                            .padding(.top, geo.safeAreaInsets.top + 14)
                         WirdPanel(openReader: openReader)
-                            .padding(.horizontal, Metrics.gutter)
-                            .padding(.top, 30)
-                        VStack(alignment: .leading, spacing: 0) {
-                            PrayerStrip().padding(.top, 26).id("prayers")
-                            if model.season.isLastTenNights {
-                                LastTenCard { showLastTen = true }.padding(.top, 26)
-                            }
-                            switch model.season {
-                            case .eid, .shawwal: ShawwalCard().padding(.top, 26)
-                            default: EmptyView()
-                            }
-                            CircleSummaryCard(open: openCircle).padding(.top, 30)
+                            .padding(.top, 28)
+                        PrayerStrip()
+                            .padding(.top, 36)
+                        if model.season.isLastTenNights {
+                            LastTenCard { showLastTen = true }.padding(.top, 32)
                         }
-                        .padding(.horizontal, Metrics.gutter)
-                        .padding(.bottom, 24)
+                        switch model.season {
+                        case .eid, .shawwal: ShawwalCard().padding(.top, 32)
+                        default: EmptyView()
+                        }
                     }
+                    .padding(.horizontal, Metrics.gutter)
+                    .padding(.bottom, 24)
                 }
                 .ignoresSafeArea(edges: .top)
                 .scrollIndicators(.hidden)
-                .onAppear {
-                    // Screenshot route "home-prayers…": scrolled so the prayer row is in view.
-                    if ScreenshotMode.screen?.hasPrefix("home-prayers") == true {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { proxy.scrollTo("prayers", anchor: .center) }
-                    }
-                }
-                }
             }
             .background(phase.page.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
@@ -65,22 +52,13 @@ struct HomeView: View {
         .animation(.easeInOut(duration: 1.2), value: phase)
     }
 
-    private func header(_ phase: SkyPhase) -> some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Image(systemName: phase.symbol).font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.saffron)
-                    Text(model.settings.displayName.isEmpty
-                         ? ArabicDate.greeting(model.now, tz: model.timeZone)
-                         : "\(ArabicDate.greeting(model.now, tz: model.timeZone))، \(model.settings.displayName)")
-                        // Full ink at reduced strength: the soft grey vanished into the dawn pinks.
-                        .font(Typo.captionBold).foregroundStyle(Palette.ink.opacity(phase.isDark ? 0.92 : 0.78))
-                        .shadow(color: .black.opacity(phase.isDark ? 0.35 : 0), radius: 3, y: 1)
-                }
-                Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.now, tz: model.timeZone))
-                    .font(Typo.display(24))
-                    .foregroundStyle(Palette.ink)
-            }
+    private var header: some View {
+        HStack(alignment: .center) {
+            Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.now, tz: model.timeZone))
+                .font(Typo.display(24))
+                .foregroundStyle(Palette.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             Spacer()
             HStack(spacing: 8) {
                 Button { showRecord = true } label: { StreakChip(days: model.streak) }
@@ -88,85 +66,58 @@ struct HomeView: View {
                     .accessibilityHint(Copy.Record.title)
                 RoundStepButton(symbol: "slider.horizontal.3", label: Copy.Settings.title, action: openSettings)
             }
-            .padding(.top, 4)
         }
     }
 }
 
-/// Today's wird: count, the page it ends on, progress and the one button that matters.
+/// Today's wird: how far you are, what's left, and the one button that matters.
 struct WirdPanel: View {
     @Environment(AppModel.self) private var model
     var openReader: () -> Void
 
     var body: some View {
         let done = model.isWirdDone
-        VStack(alignment: .leading, spacing: 12) {
-            seasonLine
-            HStack(alignment: .lastTextBaseline) {
-                if done {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(Copy.Home.wirdDone).font(Typo.display(26)).foregroundStyle(Palette.ink)
-                        // Not the streak: the chip in the header already shows it.
-                        Text(Copy.Home.pagesToday(model.pagesReadToday)).font(Typo.caption).foregroundStyle(Palette.ink2)
-                    }
-                } else {
+        VStack(alignment: .leading, spacing: 14) {
+            seasonBadge
+            if done {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(Copy.Home.wirdDone).font(Typo.display(28)).foregroundStyle(Palette.ink)
+                    Text(Copy.Home.pagesToday(model.pagesReadToday)).font(Typo.caption).foregroundStyle(Palette.ink2)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(model.pagesReadToday.ar).font(Typo.display(44)).foregroundStyle(Palette.ink)
-                        Text(verbatim: "\u{200F}/ \(model.targetToday.ar)").font(Typo.display(22)).foregroundStyle(Palette.ink3)
+                        Text(model.pagesReadToday.ar).font(Typo.display(48)).foregroundStyle(Palette.ink)
+                        Text(verbatim: "\u{200F}/ \(Copy.Common.pages(model.targetToday))")
+                            .font(Typo.display(20)).foregroundStyle(Palette.ink3)
                     }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 2) {
-                        // With the lock on, the apps open with the last page.
-                        Text(Copy.Home.pagesLeft(model.pagesLeftToday)
-                             + (FeatureFlags.lock && model.settings.lockEnabled ? Copy.Home.andAppsOpen : ""))
-                            .font(Typo.captionBold).foregroundStyle(Palette.ink)
-                        Text(Copy.Home.endsAt(min(Quran.pageCount, model.state.nextPage + model.pagesLeftToday - 1)))
-                            .font(Typo.small).foregroundStyle(Palette.ink2)
-                    }
+                    // With the lock on, the apps open with the last page.
+                    Text(Copy.Home.pagesLeft(model.pagesLeftToday)
+                         + (FeatureFlags.lock && model.settings.lockEnabled ? Copy.Home.andAppsOpen : ""))
+                        .font(Typo.caption).foregroundStyle(Palette.ink2)
                 }
             }
             ChunkyProgress(value: model.todayRecord.progress)
             if !done, let catchUp = model.catchUp {
                 CatchUpNote(info: catchUp)
             }
-            Button(action: openReader) {
-                HStack(spacing: 8) {
-                    Text(done ? Copy.Home.readMore : (model.pagesReadToday == 0 ? Copy.Home.startReading : Copy.Home.continueReading))
-                    Text(verbatim: "· \(Copy.Reader.page(model.state.nextPage))")
-                        .font(Typo.ui(14, .medium))
-                        .opacity(0.65)
-                }
-            }
-            .buttonStyle(PrimaryButtonStyle())
+            Button(done ? Copy.Home.readMore : (model.pagesReadToday == 0 ? Copy.Home.startReading : Copy.Home.continueReading),
+                   action: openReader)
+                .buttonStyle(PrimaryButtonStyle())
         }
-        .padding(.top, 8)
-        .sticker(padding: 16, radius: Metrics.heroRadius, lift: 4)
-        .overlay(alignment: .topLeading) {
-            TapeLabel(text: done ? Copy.Home.accepted : Copy.Home.wirdLabel, angle: -4)
-                .padding(.leading, 18).offset(y: -11)
-        }
+        .sticker(padding: 18, radius: Metrics.heroRadius, lift: 4)
     }
 
-    @ViewBuilder private var seasonLine: some View {
+    /// Only on days that are different: before Ramadan, the odd last-ten nights, and Eid.
+    @ViewBuilder private var seasonBadge: some View {
         switch model.season {
-        case let .ramadan(day, length, tonight):
-            VStack(alignment: .leading, spacing: 7) {
-                HStack {
-                    Spacer()
-                    if model.season.isOddLastTenNight, let tonight {
-                        Badge(text: "\(Copy.Season.night(tonight)) · \(Copy.Season.maybeQadr)", icon: "moon.stars.fill")
-                    } else {
-                        Text(model.season.isLastTenNights ? Copy.Season.lastTen : Copy.Season.ramadanLeft(length - day))
-                            .font(Typo.smallBold).foregroundStyle(Palette.ink2)
-                    }
-                }
-                BeadBar(total: length, filled: day - 1, current: day)
-            }
+        case let .ramadan(_, _, tonight?) where model.season.isOddLastTenNight:
+            Badge(text: "\(Copy.Season.night(tonight))، \(Copy.Season.maybeQadr)", icon: "moon.stars.fill")
         case let .preRamadan(daysLeft):
-            HStack { Spacer(); Badge(text: Copy.Season.preRamadan(daysLeft), icon: "moon.stars.fill") }
+            Badge(text: Copy.Season.preRamadan(daysLeft), icon: "moon.stars.fill")
         case .eid:
-            HStack { Spacer(); Badge(text: "\(Copy.Season.eid(1)) · \(Copy.Season.eidBody)", fill: Palette.palmSoft, textColor: Palette.ink, icon: "sparkles") }
-        case .shawwal, .regular:
+            Badge(text: "\(Copy.Season.eid(1))، \(Copy.Season.eidBody)", fill: Palette.palmSoft, textColor: Palette.ink, icon: "sparkles")
+        default:
             EmptyView()
         }
     }
@@ -221,15 +172,15 @@ struct ChunkyProgress: View {
     }
 }
 
-/// «بعد كل صلاة»: five raised sky tiles joined by a dashed path. Each shows the pages to read
-/// after that prayer; tapping logs the prayer.
+/// «بعد كل صلاة»: the five prayer minis joined by a dashed path. Tapping one logs the prayer.
+/// Only the next prayer says anything more: how many pages to read after it.
 struct PrayerStrip: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let next = model.nextPrayer
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: model.settings.splitAfterPrayers ? "بعد كل صلاة" : Copy.Home.prayersTitle,
+        VStack(alignment: .leading, spacing: 16) {
+            SectionHeader(title: model.settings.splitAfterPrayers ? Copy.Home.afterEachPrayer : Copy.Home.prayersTitle,
                           trailing: next.map { "\(Copy.Prayer.name($0.slot)) بعد \(ArabicDate.countdown(from: model.now, to: $0.time))" })
             ZStack(alignment: .top) {
                 Line()
@@ -237,33 +188,18 @@ struct PrayerStrip: View {
                     .frame(height: 1)
                     .padding(.horizontal, 30)
                     .padding(.top, 28)
-                HStack(spacing: 0) {
+                HStack(alignment: .top, spacing: 0) {
                     ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
+                        let isNext = next?.slot == slot && next.map { $0.time > model.now } == true
+                        let pages = model.settings.splitAfterPrayers && !model.isWirdDone ? model.prayerSplit[i] : 0
                         PrayerStep(slot: slot,
                                    time: model.prayerTimes?.time(slot)?.clock(model.timeZone).arabicDigits ?? "–",
-                                   pages: model.settings.splitAfterPrayers ? model.prayerSplit[i] : nil,
+                                   pages: pages,
                                    prayed: model.todayRecord.prayers.contains(slot),
-                                   isNext: next?.slot == slot && next.map { $0.time > model.now } == true) {
+                                   isNext: isNext) {
                             model.togglePrayer(slot)
                         }
                         .frame(maxWidth: .infinity)
-                    }
-                }
-            }
-            if model.season.isRamadan {
-                HStack(spacing: 8) {
-                    ForEach(PrayerSlot.ramadanExtras, id: \.self) { slot in
-                        let prayed = model.todayRecord.prayers.contains(slot)
-                        Button { model.togglePrayer(slot) } label: {
-                            Label(Copy.Prayer.name(slot), systemImage: prayed ? "checkmark.circle.fill" : "circle.dashed")
-                                .font(Typo.captionBold)
-                                .foregroundStyle(prayed ? Palette.edge : Palette.ink2)
-                                .frame(maxWidth: .infinity).frame(height: 40)
-                                .background(prayed ? Palette.palmSoft : Palette.card, in: Capsule())
-                                .overlay(Capsule().strokeBorder(prayed ? Palette.edge : Palette.ink3,
-                                                                style: StrokeStyle(lineWidth: 1.5, dash: prayed ? [] : [5, 4])))
-                        }
-                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -284,17 +220,16 @@ private struct Line: Shape {
 struct PrayerStep: View {
     let slot: PrayerSlot
     let time: String
-    let pages: Int?
+    let pages: Int
     let prayed: Bool
     let isNext: Bool
     let action: () -> Void
 
     var body: some View {
-        VStack(spacing: 5) {
+        VStack(spacing: 6) {
             Button(action: action) {
                 // Same edge as every card and button in the app: a 2 pt ink outline on a hard ink
-                // edge (StepButtonStyle). The prayer that's next also gets the saffron ring used for
-                // "yours / now" elsewhere, ink-edged so it reads on every page colour.
+                // edge (StepButtonStyle). The next prayer gets the saffron ring used for "now".
                 let tile = RoundedRectangle(cornerRadius: 16, style: .continuous)
                 Image(Art.sky(slot.rawValue))
                     .resizable()
@@ -319,93 +254,19 @@ struct PrayerStep: View {
                                 .background(Palette.palm, in: Circle())
                                 .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
                                 .offset(x: -7, y: -7)
-                        } else if let pages, pages > 0 {
-                            Text(pages.ar)
-                                .font(Typo.display(12))
-                                .foregroundStyle(Palette.edge)
-                                .frame(width: 22, height: 22)
-                                .background(Palette.saffron, in: Circle())
-                                .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
-                                .offset(x: -7, y: -7)
                         }
                     }
             }
             .buttonStyle(StepButtonStyle())
             Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, .bold)).foregroundStyle(Palette.ink)
-            Text(time).font(isNext ? Typo.smallBold : Typo.small).foregroundStyle(isNext ? Palette.ink : Palette.ink2)
+            if isNext && pages > 0 {
+                Text(Copy.Common.pages(pages)).font(Typo.smallBold).foregroundStyle(Palette.ink2)
+            }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(Copy.Prayer.name(slot)) \(time)\(pages.map { "، \(Copy.Common.pages($0)) بعدها" } ?? "")")
+        .accessibilityLabel("\(Copy.Prayer.name(slot)) \(time)\(pages > 0 ? "، \(Copy.Common.pages(pages)) بعدها" : "")")
         .accessibilityValue(prayed ? "صُلّيت" : "")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { action() }
-    }
-}
-
-struct CircleSummaryCard: View {
-    @Environment(AppModel.self) private var model
-    var open: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // No trailing count: the house art peeks over that corner, and the card's 30 slivers show it.
-            SectionHeader(title: Copy.Circle.tab)
-            Button(action: open) {
-                if let circle = model.circles.primary {
-                    HStack(spacing: 12) {
-                        HStack(spacing: -12) {
-                            ForEach(Array(circle.members.prefix(3).enumerated()), id: \.element.id) { i, m in
-                                Avatar(name: m.name, colorIndex: i, kind: m.avatar.flatMap(AvatarKind.init(rawValue:)), size: 34)
-                            }
-                        }
-                        .fixedSize()
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(circle.name).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                            Text(Copy.Home.circleSummary(circle.doneTodayCount, circle.members.count))
-                                .font(Typo.caption).foregroundStyle(Palette.ink2)
-                            // Flexible: 30 slivers share whatever width is left.
-                            HStack(spacing: 1.5) {
-                                ForEach(circle.khatmah) { slot in
-                                    RoundedRectangle(cornerRadius: 1.5)
-                                        .fill(slot.done ? Palette.saffron : Palette.line)
-                                        .frame(maxWidth: 6, minHeight: 10, maxHeight: 10)
-                                }
-                            }
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.left").font(.footnote.weight(.bold)).foregroundStyle(Palette.ink3)
-                    }
-                    .sticker(padding: 14)
-                    // The family house peeks over the card's top edge, its base hidden behind the card.
-                    .background(alignment: .topTrailing) {
-                        Image(Art.cutHouse).resizable().scaledToFit()
-                            .frame(width: 92)
-                            .padding(.trailing, 18)
-                            .offset(y: -58)
-                            .accessibilityHidden(true)
-                    }
-                } else {
-                    HStack(spacing: 14) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(Copy.Home.circleEmpty).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                            Text(Copy.Home.circleEmptyBody).font(Typo.caption).foregroundStyle(Palette.ink2)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 96)
-                    }
-                    .sticker(padding: 14)
-                    // The family sits on the card's corner, spilling over its top edge.
-                    .overlay(alignment: .bottomTrailing) {
-                        Image(Art.cutFamily).resizable().scaledToFit()
-                            .frame(width: 118)
-                            .padding(.trailing, 6)
-                            .padding(.bottom, 8)
-                            .accessibilityHidden(true)
-                    }
-                }
-            }
-            .buttonStyle(.plain)
-        }
     }
 }

@@ -202,24 +202,6 @@ struct Avatar: View {
     }
 }
 
-/// A thin bar of beads, one per day of the month (Ramadan) or per item.
-struct BeadBar: View {
-    let total: Int
-    let filled: Int
-    var current: Int? = nil
-    var fill: Color = Palette.saffron
-
-    var body: some View {
-        HStack(spacing: 3) {
-            ForEach(1...max(1, total), id: \.self) { i in
-                Capsule()
-                    .fill(i == current ? Palette.red : (i <= filled ? fill : Palette.line))
-                    .frame(height: i == current ? 7 : 5)
-            }
-        }
-    }
-}
-
 struct StreakChip: View {
     let days: Int
     var body: some View {

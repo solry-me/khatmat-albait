@@ -102,7 +102,6 @@ enum Copy {
         static let readMore = "المزيد من القراءة"
         static func progress(_ read: Int, _ target: Int) -> String { "\(read.ar) / \(target.ar)" }
         static let wirdLabel = "قراءة اليوم"
-        static func endsAt(_ page: Int) -> String { "ينتهي عند صفحة \(page.ar)" }
         static func catchUpTitle(_ perDay: Int, _ daysLeft: Int) -> String {
             "وزّعنا ما فات على ما بقي: \(Common.pages(perDay)) يوميًا، وباقي \(Common.days(daysLeft))."
         }
@@ -113,13 +112,10 @@ enum Copy {
         static let accepted = "تقبّل الله"
         static func pagesToday(_ n: Int) -> String { "\(Common.pages(n)) اليوم" }
         static func streak(_ n: Int) -> String { n == 1 ? "يوم واحد" : "\(Common.days(n)) متتالية" }
-        static let streakLabel = "على التوالي"
         static func circleSummary(_ done: Int, _ total: Int) -> String { "\(done.ar) من \(total.ar) أتمّوا قراءة اليوم" }
-        static let circleEmpty = "ختمة مع الأهل"
-        static let circleEmptyBody = "حلقة صغيرة، كل واحد يقرأ أجزاءه، والختمة تكتمل معًا."
-        static func nextPrayer(_ name: String) -> String { "\(name) بعد" }
         static func afterPrayer(_ name: String) -> String { "بعد \(name)" }
         static let prayersTitle = "صلوات اليوم"
+        static let afterEachPrayer = "بعد كل صلاة"
         static let unlockedNote = "تطبيقاتك مفتوحة الآن"
         static let lockedNote = "تطبيقاتك تنتظر قراءتك"
         static let andAppsOpen = " وتُفتح تطبيقاتك"
