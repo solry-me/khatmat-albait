@@ -53,9 +53,10 @@ struct NajdTabBar: View {
         let tray = RoundedRectangle(cornerRadius: 28, style: .continuous)
         HStack(spacing: 10) {
             HStack(spacing: 4) {
+                // Owner's order: home, lock, family (then the round book beside the tray).
                 item(.today)
-                item(.circle)
                 if FeatureFlags.lock { item(.lock) }
+                item(.circle)
             }
             .padding(6)
             .background(tray.fill(Palette.card))
