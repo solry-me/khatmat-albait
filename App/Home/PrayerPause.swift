@@ -168,40 +168,14 @@ private struct PauseRunning: View {
         .sensoryFeedback(.success, trigger: ended)
     }
 
-    /// Display only: a plain teal card with an outline and no raised edge.
+    /// The countdown dial (display only).
     private func timer(left: TimeInterval, total: TimeInterval, done: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous)
-        let cream = Color(hex: 0xFFF6E3)
-        // A plain card: the time is the only thing to look at.
-        return ZStack {
-            Circle().stroke(cream.opacity(0.18), lineWidth: 10)
-            Circle()
-                .trim(from: 0, to: done ? 1 : left / total)
-                .stroke(Palette.saffron, style: StrokeStyle(lineWidth: 10, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            if done {
-                // The words are in the title above; here just the tick.
-                Image(systemName: "checkmark")
-                    .font(.system(size: 64, weight: .heavy))
-                    .foregroundStyle(Palette.saffron)
-            } else {
-                VStack(spacing: 6) {
-                    Image(systemName: "hands.and.sparkles.fill")
-                        .font(.system(size: 26, weight: .bold))
-                        .foregroundStyle(Palette.saffron)
-                    Text(clock(left)).font(Typo.display(52)).monospacedDigit().foregroundStyle(cream)
-                    Text(Copy.Pause.untilEnd).font(Typo.caption).foregroundStyle(cream.opacity(0.85))
-                }
-            }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .padding(28)
-        .frame(maxWidth: .infinity)
-        .frame(height: 310)
-        .background(shape.fill(Palette.teal))
-        .overlay(shape.strokeBorder(Palette.edge, lineWidth: 2))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(done ? Copy.Pause.logged(pause.slot) : "\(Copy.Pause.untilEnd) \(clock(left))")
+        PauseDial(fraction: left / total, time: clock(left), done: done)
+            .frame(maxWidth: .infinity)
+            .frame(height: 290)
+            .padding(.vertical, 6)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(done ? Copy.Pause.logged(pause.slot) : "\(Copy.Pause.untilEnd) \(clock(left))")
     }
 
     /// A guide, not buttons: flat numbered steps. The one for now is filled; past ones are ticked.
@@ -264,5 +238,68 @@ private struct PauseRunning: View {
     private func clock(_ t: TimeInterval) -> String {
         let s = Int(t.rounded(.up))
         return String(format: "%d:%02d", s / 60, s % 60).arabicDigits
+    }
+}
+
+/// The countdown as a sticker dial, in the app's ink-and-saffron style: a round paper face, a
+/// groove with ink edges that empties as the pause runs, a knob where what's left ends, and the
+/// time in the middle. Display only, so no raised edge.
+private struct PauseDial: View {
+    /// Time left, 0–1.
+    let fraction: Double
+    let time: String
+    let done: Bool
+    private let band: CGFloat = 26
+
+    var body: some View {
+        GeometryReader { g in
+            let d = min(g.size.width, g.size.height)
+            let r = d / 2 - 14 - band / 2           // the groove's centre line
+            let f = done ? 1 : max(0, min(1, fraction))
+            ZStack {
+                Circle().fill(Palette.card)
+                Circle().strokeBorder(Palette.edge, lineWidth: 2)
+                // The groove, and the time left in it (from the top, clockwise).
+                Circle().stroke(Palette.plaster, lineWidth: band)
+                    .frame(width: r * 2, height: r * 2)
+                Circle().trim(from: 0, to: f)
+                    .stroke(Palette.saffron, style: StrokeStyle(lineWidth: band, lineCap: .butt))
+                    .rotationEffect(.degrees(-90))
+                    .frame(width: r * 2, height: r * 2)
+                Circle().stroke(Palette.edge, lineWidth: 2)
+                    .frame(width: r * 2 + band, height: r * 2 + band)
+                Circle().stroke(Palette.edge, lineWidth: 2)
+                    .frame(width: r * 2 - band, height: r * 2 - band)
+                if !done && f > 0 {
+                    let a = Angle.degrees(f * 360 - 90).radians
+                    Circle().fill(Palette.saffron)
+                        .overlay(Circle().strokeBorder(Palette.edge, lineWidth: 2.5))
+                        .frame(width: band + 12, height: band + 12)
+                        .offset(x: r * cos(a), y: r * sin(a))
+                }
+                if done {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 66, weight: .heavy))
+                        .foregroundStyle(Palette.ink)
+                } else {
+                    VStack(spacing: 4) {
+                        Image(systemName: "hands.and.sparkles.fill")
+                            .font(.system(size: 22, weight: .bold))
+                            .foregroundStyle(Palette.ink2)
+                        Text(time)
+                            .font(Typo.display(56))
+                            .monospacedDigit()
+                            .foregroundStyle(Palette.ink)
+                        Text(Copy.Pause.untilEnd)
+                            .font(Typo.caption)
+                            .foregroundStyle(Palette.ink2)
+                    }
+                }
+            }
+            .frame(width: d, height: d)
+            .position(x: g.size.width / 2, y: g.size.height / 2)
+        }
+        // Drawing coordinates: an Arabic layout must not mirror the knob away from the band's end.
+        .environment(\.layoutDirection, .leftToRight)
     }
 }
