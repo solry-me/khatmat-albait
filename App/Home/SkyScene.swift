@@ -140,6 +140,9 @@ struct HouseScene: View {
                 }
             }
             .frame(width: size.width, height: size.height)
+            // Painting coordinates, not reading order: the sun crosses right to left as in the minis,
+            // and an Arabic (right-to-left) layout must not mirror its path.
+            .environment(\.layoutDirection, .leftToRight)
             .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.84),
                                          .init(color: .clear, location: 1)],
                                  startPoint: .top, endPoint: .bottom))
@@ -153,7 +156,7 @@ struct HouseScene: View {
     /// Pale at midday, deep orange on the horizon.
     private var sunTint: Color {
         let w = moment.sunWarmth
-        return Color(red: 1, green: 0.95 - 0.35 * w, blue: 0.80 - 0.50 * w)
+        return Color(red: 1, green: 0.93 - 0.33 * w, blue: 0.70 - 0.42 * w)
     }
 
     private func painting(_ name: String, _ size: CGSize) -> some View {
