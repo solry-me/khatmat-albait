@@ -179,33 +179,38 @@ private struct PauseRunning: View {
     private func timer(left: TimeInterval, total: TimeInterval, done: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous)
         let cream = Color(hex: 0xFFF6E3)
+        // The painting sits behind (so its fill size never sizes the ring).
         return ZStack {
+            Circle().stroke(cream.opacity(0.25), lineWidth: 10)
+            Circle()
+                .trim(from: 0, to: done ? 1 : left / total)
+                .stroke(Palette.saffron, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            if done {
+                // The words are in the title above; here just the tick.
+                Image(systemName: "checkmark")
+                    .font(.system(size: 64, weight: .heavy))
+                    .foregroundStyle(Palette.saffron)
+            } else {
+                VStack(spacing: 6) {
+                    Image(systemName: "hands.and.sparkles.fill")
+                        .font(.system(size: 26, weight: .bold))
+                        .foregroundStyle(Palette.saffron)
+                    Text(clock(left)).font(Typo.display(52)).monospacedDigit().foregroundStyle(cream)
+                    Text(Copy.Pause.untilEnd).font(Typo.caption).foregroundStyle(cream.opacity(0.85))
+                }
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .padding(28)
+        .frame(maxWidth: .infinity)
+        .frame(height: 310)
+        .background {
             Image(Art.sky((pause.slot ?? .dhuhr).rawValue))
                 .resizable()
                 .scaledToFill()
-            LinearGradient(colors: [.black.opacity(0.2), .black.opacity(0.5)], startPoint: .top, endPoint: .bottom)
-            ZStack {
-                Circle().stroke(cream.opacity(0.25), lineWidth: 10)
-                Circle()
-                    .trim(from: 0, to: done ? 1 : left / total)
-                    .stroke(Palette.saffron, style: StrokeStyle(lineWidth: 10, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                VStack(spacing: 6) {
-                    Image(systemName: done ? "checkmark" : "hands.and.sparkles.fill")
-                        .font(.system(size: 26, weight: .bold))
-                        .foregroundStyle(Palette.saffron)
-                    if done {
-                        Text(Copy.Home.accepted).font(Typo.display(30)).foregroundStyle(cream)
-                    } else {
-                        Text(clock(left)).font(Typo.display(52)).monospacedDigit().foregroundStyle(cream)
-                        Text(Copy.Pause.untilEnd).font(Typo.caption).foregroundStyle(cream.opacity(0.85))
-                    }
-                }
-            }
-            .padding(30)
+                .overlay(LinearGradient(colors: [.black.opacity(0.2), .black.opacity(0.5)], startPoint: .top, endPoint: .bottom))
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: 310)
         .clipShape(shape)
         .overlay(shape.strokeBorder(Palette.edge, lineWidth: 2))
         .accessibilityElement(children: .ignore)
