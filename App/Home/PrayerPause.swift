@@ -279,7 +279,7 @@ private struct PauseClock: View {
                         .monospacedDigit()
                         .foregroundStyle(cream)
                     Text(Copy.Pause.untilEnd)
-                        .font(Typo.ui(14, .semibold))
+                        .font(Typo.ui(14, .medium))
                         .foregroundStyle(cream.opacity(0.75))
                 }
             }
