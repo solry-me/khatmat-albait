@@ -115,10 +115,57 @@ enum Copy {
         static func afterPrayer(_ name: String) -> String { "بعد \(name)" }
         static let prayersTitle = "صلوات اليوم"
         static let afterEachPrayer = "بعد كل صلاة"
-        static let pray = "أُصلّي الآن"
         static let unlockedNote = "تطبيقاتك مفتوحة الآن"
         static let lockedNote = "تطبيقاتك تنتظر قراءتك"
         static let andAppsOpen = " وتُفتح تطبيقاتك"
+    }
+
+    /// «وقفة للصلاة»: the pray button, the pause's length, the pause itself, and its end.
+    /// New: Hamza proofreads.
+    enum Pause {
+        static let title = "وقفة للصلاة"
+        static func subtitle(_ slot: PrayerSlot?) -> String {
+            slot.map { "صلاة \(Prayer.name($0))، بلا عجلة" } ?? "صلاة بلا عجلة"
+        }
+        /// The big button on Home.
+        static func button(_ slot: PrayerSlot?) -> String {
+            slot.map { "وقفة لصلاة \(Prayer.name($0))" } ?? title
+        }
+        static let running = "وقفتك مستمرة"
+        static let howLong = "كم تطول الوقفة؟"
+        static let howLongLocks = "تبقى تطبيقاتك مقفلة طوالها"
+        static let howLongCalm = "وقت يكفي لوضوء وصلاة بهدوء"
+        static func minutes(_ n: Int) -> String {
+            switch n {
+            case 1: return "دقيقة واحدة"
+            case 2: return "دقيقتان"
+            case 3...10: return "\(n.ar) دقائق"
+            default: return "\(n.ar) دقيقة"
+            }
+        }
+        static let minuteUnit = "دقيقة"
+        static func apps(_ n: Int) -> String {
+            switch n {
+            case 1: return "تطبيق واحد"
+            case 2: return "تطبيقان"
+            case 3...10: return "\(n.ar) تطبيقات"
+            default: return "\(n.ar) تطبيقًا"
+            }
+        }
+        static func locksNote(_ n: Int) -> String { "يُقفل \(apps(n)) أثناء صلاتك" }
+        static let noLockNote = "القفل غير مفعّل، فتبقى التطبيقات مفتوحة أثناء الوقفة"
+        static let begin = "بدء الوقفة"
+        static let shortest = "أقصر وقفة ١٥ دقيقة، حتى يعيد iOS فتح التطبيقات في وقتها."
+        static let activeTitle = "وقفتك"
+        static let untilEnd = "حتى تنتهي الوقفة"
+        static let steps = ["هدوء", "وضوء", "صلاة"]
+        static func locked(_ n: Int) -> String { "التطبيقات المقفلة: \(n.ar)" }
+        static let finish = "أنهيتُ صلاتي"
+        static func logged(_ slot: PrayerSlot?) -> String {
+            slot.map { "سُجّلت صلاة \(Prayer.name($0))" } ?? "انتهت الوقفة"
+        }
+        static func pagesAfter(_ n: Int, _ slot: PrayerSlot) -> String { "\(Common.pages(n)) بعد \(Prayer.name(slot))" }
+        static let appsOpen = "عادت تطبيقاتك"
     }
 
     enum Season {

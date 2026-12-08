@@ -108,6 +108,8 @@ final class AppModel {
         if newDay != today { refreshDay() }
         // A short unlock that ran out while the app was open: lock again.
         else if let until = lock.progress.emergencyUntil, until <= now { syncLock() }
+        // A prayer pause whose time is up: tick the prayer and open the apps.
+        if let pause = settings.activePause, pause.end <= now { finishPause() }
     }
 
     var clock: WirdClock {
@@ -273,6 +275,38 @@ final class AppModel {
         guard frozenNow == nil else { return }
         await notifications.reschedule(settings: settings, state: state, today: today, hijri: hijri)
         if isWirdDone { notifications.cancelTodayNudge(today) }
+    }
+
+    // MARK: Prayer pause
+
+    /// The prayer whose time it is (nil between sunrise and Dhuhr).
+    var currentPrayer: PrayerSlot? { prayerTimes?.current(at: now) }
+
+    /// Starts a prayer pause: the chosen apps lock for its length when the lock can (never shorter
+    /// than iOS allows), and the length is remembered for next time.
+    func startPause(minutes: Int) {
+        let locks = FeatureFlags.lock && lock.canPausePrayer
+        let length = locks ? max(LockShield.shortestPauseMinutes, minutes) : minutes
+        settings.pauseLength = minutes
+        settings.activePause = PrayerPause(slot: currentPrayer, start: frozenNow ?? .now, minutes: length, locks: locks)
+        if locks { lock.startPrayerPause(minutes: length) }
+        Analytics.track(.prayerPauseStarted)
+    }
+
+    /// Ends the pause (its time is up, or "I've prayed"): the prayer is ticked and the apps open.
+    func finishPause() {
+        guard let pause = settings.activePause else { return }
+        if let slot = pause.slot, !todayRecord.prayers.contains(slot) { togglePrayer(slot) }
+        if pause.locks { lock.endPrayerPause() }
+        settings.activePause = nil
+        syncLock()
+    }
+
+    /// Pages to read after a prayer (0 when the day isn't split, or the reading is done).
+    func pagesAfter(_ slot: PrayerSlot?) -> Int {
+        guard let slot, settings.splitAfterPrayers, !isWirdDone,
+              let i = PrayerSlot.obligatory.firstIndex(of: slot) else { return 0 }
+        return min(prayerSplit[i], pagesLeftToday)
     }
 
     func togglePrayer(_ slot: PrayerSlot) {

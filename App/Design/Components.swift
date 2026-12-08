@@ -150,8 +150,8 @@ struct Badge: View {
         }
         .foregroundStyle(textColor)
         .padding(.horizontal, 9).padding(.vertical, 4)
+        // A label, so flat and without an outline: outlines with a raised edge mean "press me".
         .background(fill, in: Capsule())
-        .overlay(Capsule().stroke(Palette.edge, lineWidth: 1.5))
     }
 }
 
@@ -300,8 +300,7 @@ struct IconTile: View {
             .frame(width: size, height: size)
             .background(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).fill(color))
             .overlay(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).stroke(Palette.edge, lineWidth: 2))
-            .background(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).fill(Palette.edge).offset(y: 3))
-            .padding(.bottom, 3)
+            // Decoration, so flat: only pressable things get the raised edge (see design/PRESSABLE.md).
             .accessibilityHidden(true)
     }
 }

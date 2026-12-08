@@ -22,6 +22,8 @@ final class ShieldActionHandler: ShieldActionDelegate {
     }
 
     private func respond(_ action: ShieldAction, _ done: @escaping (ShieldActionResponse) -> Void) {
+        // During a prayer pause the shield has one button, and it just closes the app.
+        if SharedProgress.load().inPrayerPause { done(.close); return }
         switch action {
         case .primaryButtonPressed:
             let content = UNMutableNotificationContent()

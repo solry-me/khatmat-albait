@@ -14,6 +14,8 @@ struct SharedProgress: Codable, Equatable {
     var emergencyPerDay = 2
     var emergencyUsed = 0
     var emergencyUntil: Date?
+    /// A prayer pause («وقفة للصلاة») shields the chosen apps until this time, whatever the reading.
+    var prayerPauseUntil: Date?
 
     static let groupID = "group.app.khatmatalbait"
     static let emergencyMinutes = 5
@@ -22,8 +24,10 @@ struct SharedProgress: Codable, Equatable {
     var isDone: Bool { target > 0 && pagesRead >= target }
     var emergencyLeft: Int { max(0, emergencyPerDay - emergencyUsed) }
     var inEmergency: Bool { (emergencyUntil ?? .distantPast) > Date() }
-    /// Whether the chosen apps should be shielded right now.
-    var shouldShield: Bool { lockOn && !isDone && !inEmergency }
+    var inPrayerPause: Bool { (prayerPauseUntil ?? .distantPast) > Date() }
+    /// Whether the chosen apps should be shielded right now: during a prayer pause, or until today's
+    /// reading is done (a short unlock lifts only the reading lock, never a prayer pause).
+    var shouldShield: Bool { inPrayerPause || (lockOn && !isDone && !inEmergency) }
 
     static var defaults: UserDefaults? { UserDefaults(suiteName: groupID) }
 

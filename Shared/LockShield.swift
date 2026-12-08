@@ -10,6 +10,9 @@ enum LockShield {
     private static let selectionKey = "lockSelection"
     static let wirdDay = DeviceActivityName("wirdDay")
     static let emergency = DeviceActivityName("emergency")
+    static let prayerPause = DeviceActivityName("prayerPause")
+    /// DeviceActivity intervals can't be shorter than this, so neither can a prayer pause.
+    static let shortestPauseMinutes = 15
 
     static func loadSelection() -> FamilyActivitySelection {
         guard let data = SharedProgress.defaults?.data(forKey: selectionKey),
@@ -66,6 +69,33 @@ enum LockShield {
         var progress = SharedProgress.load()
         progress.emergencyUntil = nil
         progress.save()
+        sync(progress)
+    }
+
+    /// A prayer pause: the chosen apps lock now and open again by themselves after `minutes`
+    /// (the monitor ends it, even if the app is closed).
+    static func startPrayerPause(minutes: Int, now: Date = Date()) {
+        let length = max(shortestPauseMinutes, minutes)
+        var progress = SharedProgress.load()
+        progress.prayerPauseUntil = now.addingTimeInterval(TimeInterval(length * 60))
+        progress.save()
+        sync(progress)
+        let calendar = Calendar.current
+        let schedule = DeviceActivitySchedule(
+            intervalStart: calendar.dateComponents([.hour, .minute, .second], from: now),
+            intervalEnd: calendar.dateComponents([.hour, .minute, .second], from: now.addingTimeInterval(TimeInterval(length * 60))),
+            repeats: false)
+        let center = DeviceActivityCenter()
+        center.stopMonitoring([prayerPause])
+        try? center.startMonitoring(prayerPause, during: schedule)
+    }
+
+    /// Ends a prayer pause (when its time is up, or early from the app).
+    static func endPrayerPause() {
+        var progress = SharedProgress.load()
+        progress.prayerPauseUntil = nil
+        progress.save()
+        DeviceActivityCenter().stopMonitoring([prayerPause])
         sync(progress)
     }
 

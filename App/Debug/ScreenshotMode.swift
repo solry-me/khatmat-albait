@@ -89,6 +89,11 @@ struct DemoScenario {
         settings.onboardingDone = !screen.hasPrefix("onboarding")
         settings.displayName = "حمزة"
         settings.lockEnabled = screen != "lock-off"
+        // "pause": six minutes into a 20-minute Asr pause; "pause-done": its time is up.
+        if screen == "pause" || screen == "pause-done" {
+            settings.activePause = PrayerPause(slot: .asr, start: now.addingTimeInterval(screen == "pause" ? -6 * 60 : -21 * 60),
+                                               minutes: 20, locks: true)
+        }
         settings.location = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: "الرياض")
 
         let me = "me"

@@ -39,6 +39,11 @@ struct AppSettings: Codable, Equatable {
     // Last ten nights
     var nightReminderMinute = 2 * 60 + 30  // 2:30 am
 
+    // Prayer pause («وقفة للصلاة»): the length last chosen, and the pause running now.
+    var pauseLength: Int?
+    var pauseMinutes: Int { pauseLength ?? 20 }
+    var activePause: PrayerPause?
+
     // Lock (Phase B; hidden behind FeatureFlags.lock)
     var lockEnabled = false
     var emergencyUnlocksUsed: [DayKey: Int] = [:]
@@ -58,6 +63,16 @@ struct AppSettings: Codable, Equatable {
     }
 
     var effectiveLocation: PrayerLocation { location ?? .makkah }
+}
+
+/// A prayer pause in progress: which prayer (nil between sunrise and Dhuhr), when it started, how
+/// long it lasts, and whether the chosen apps are locked during it.
+struct PrayerPause: Codable, Equatable {
+    var slot: PrayerSlot?
+    var start: Date
+    var minutes: Int
+    var locks: Bool
+    var end: Date { start.addingTimeInterval(TimeInterval(minutes * 60)) }
 }
 
 struct OnboardingAnswers: Codable, Equatable {

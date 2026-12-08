@@ -27,6 +27,17 @@ enum LockText {
     static let openReader = "فتح المصحف"
     static func emergency(_ left: Int) -> String { "فتح مؤقت ٥ دقائق (\(digits(left)) متبقية)" }
 
+    /// The lock screen during a prayer pause.
+    static let pauseTitle = "وقت الصلاة"
+    static func pauseBody(_ until: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ar")
+        f.timeStyle = .short
+        f.dateStyle = .none
+        return "تعود تطبيقاتك عند \(f.string(from: until))."
+    }
+    static let pauseClose = "حسنًا"
+
     /// The notification the lock screen sends (extensions can't open the app themselves).
     static let openReaderNote = "المصحف بانتظارك من حيث توقفت."
 }

@@ -7,6 +7,7 @@ enum AnalyticsEvent: String {
     case onboardingDone = "onboarding_done"
     case goalSet = "goal_set"
     case lockEnabled = "lock_enabled"
+    case prayerPauseStarted = "prayer_pause_started"
     case paywallShown = "paywall_shown"
     case trialStarted = "trial_started"
     case purchase

@@ -44,6 +44,27 @@ final class LockController {
         live ? selection.applicationTokens.count + selection.categoryTokens.count + selection.webDomainTokens.count : 3
     }
 
+    /// Whether a prayer pause can lock anything: Screen Time access and at least one chosen app.
+    var canPausePrayer: Bool { access == .approved && chosenCount > 0 }
+
+    func startPrayerPause(minutes: Int) {
+        if live {
+            LockShield.startPrayerPause(minutes: minutes)
+            progress = SharedProgress.load()
+        } else {
+            progress.prayerPauseUntil = Date().addingTimeInterval(TimeInterval(minutes * 60))
+        }
+    }
+
+    func endPrayerPause() {
+        if live {
+            LockShield.endPrayerPause()
+            progress = SharedProgress.load()
+        } else {
+            progress.prayerPauseUntil = nil
+        }
+    }
+
     func requestAccess() async {
         guard live else { return }
         do {

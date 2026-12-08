@@ -7,6 +7,7 @@ struct HomeView: View {
     var openSettings: () -> Void
     @State private var showLastTen = false
     @State private var showRecord = false
+    @State private var showPause = false
 
     @Environment(\.colorScheme) private var systemScheme
 
@@ -28,8 +29,10 @@ struct HomeView: View {
                         }
                         VStack(spacing: 16) {
                             DayCard(openReader: openReader)
-                            Button(action: pray) {
-                                Label(Copy.Home.pray, systemImage: "hands.and.sparkles.fill")
+                            // After Sukoon's pray button: a pause for the prayer whose time it is.
+                            Button { showPause = true } label: {
+                                Label(model.settings.activePause != nil ? Copy.Pause.running : Copy.Pause.button(model.currentPrayer),
+                                      systemImage: model.settings.activePause != nil ? "hourglass" : "hands.and.sparkles.fill")
                             }
                             .buttonStyle(PrimaryButtonStyle())
                             if model.season.isLastTenNights {
@@ -52,26 +55,16 @@ struct HomeView: View {
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showLastTen) { LastTenView().paperSheet(Palette.night) }
             .sheet(isPresented: $showRecord) { RecordView().presentationDetents([.large]).paperSheet() }
+            .fullScreenCover(isPresented: $showPause) { PrayerPauseFlow(openReader: openReader) }
             .onAppear {
                 if ScreenshotMode.screen == "lastten" { showLastTen = true }
                 if ScreenshotMode.screen == "record" { showRecord = true }
+                if ScreenshotMode.screen?.hasPrefix("pause") == true { showPause = true }
             }
         }
         // After Maghrib (and at dawn) the whole Today screen turns to its night theme.
         .environment(\.colorScheme, phase.isDark ? .dark : .light)
         .animation(.easeInOut(duration: 1.2), value: phase)
-        .sensoryFeedback(.success, trigger: prayed)
-    }
-
-    @State private var prayed = 0
-
-    /// Provisional: ticks the prayer whose time it is. To be matched to Sukoon's pray flow.
-    private func pray() {
-        guard let slot = model.prayerTimes?.current(at: model.now) ?? model.prayerTimes.flatMap({ t in
-            PrayerSlot.obligatory.last(where: { (t.time($0) ?? .distantFuture) <= model.now })
-        }) else { return }
-        if !model.todayRecord.prayers.contains(slot) { model.togglePrayer(slot) }
-        prayed += 1
     }
 
     /// The date over the sky, with the streak and settings. Its ink follows the sky behind it.
@@ -128,14 +121,17 @@ struct DayCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 8)
+                    // A count, not a button: flat, no outline.
                     Text(Copy.Home.progress(model.pagesReadToday, model.targetToday))
-                        .font(Typo.display(17))
+                        .font(Typo.display(16))
                         .foregroundStyle(Palette.onAccent)
-                        .padding(.horizontal, 14)
-                        .frame(height: 40)
-                        .background(done ? Palette.palmSoft : Palette.saffron, in: Capsule())
-                        .overlay(Capsule().stroke(Palette.edge, lineWidth: 2))
+                        .padding(.horizontal, 12)
+                        .frame(height: 34)
+                        .background(done ? Palette.palmSoft : Palette.saffronSoft, in: Capsule())
                         .fixedSize()
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Palette.ink3)
                 }
                 .contentShape(Rectangle())
             }
