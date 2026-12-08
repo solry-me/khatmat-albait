@@ -403,6 +403,15 @@ enum Copy {
 
     enum Settings {
         static let title = "الإعدادات"
+        static let subtitle = "اجعل التطبيق على إيقاع يومك"
+        static let wirdHint = "هدفك، وسجلّك، ومتى يبدأ يومك"
+        static let prayerHint = "الأوقات، والتذكير، والقراءة بعد الصلاة"
+        static let remindersHint = "تنبيه لطيف عند كل صلاة"
+        static let splitHint = "صفحات اليوم موزّعة بعد الصلوات"
+        static let noAdjustment = "بلا تعديل"
+        static let manageSubscription = "إدارة الاشتراك"
+        static let plusRow = "ما يضيفه الاشتراك"
+        static let version = "الإصدار"
         static let prayer = "الصلاة"
         static let method = "طريقة الحساب"
         static let automatic = "تلقائي"
