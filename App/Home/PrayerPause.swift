@@ -242,17 +242,19 @@ private struct PauseRunning: View {
             .frame(maxWidth: .infinity)
     }
 
+    /// Two buttons and nothing floating: the next step says what it is («قراءة ٤ صفحات»), and the
+    /// way back is a flat button of the same width.
     @ViewBuilder private var doneActions: some View {
         let pages = model.pagesAfter(pause.slot)
-        if pages > 0, let slot = pause.slot {
-            Text(Copy.Pause.pagesAfter(pages, slot))
-                .font(Typo.title).foregroundStyle(Palette.ink)
-                .frame(maxWidth: .infinity)
-            Button(Copy.Home.continueReading, action: openReader)
+        if pages > 0 {
+            VStack(spacing: 12) {
+                Button(action: openReader) {
+                    Label(Copy.Pause.readPages(pages), systemImage: "book.fill")
+                }
                 .buttonStyle(PrimaryButtonStyle())
-            Button(Copy.Reader.backHome, action: close)
-                .buttonStyle(QuietButtonStyle())
-                .frame(maxWidth: .infinity)
+                Button(Copy.Reader.backHome, action: close)
+                    .buttonStyle(SecondaryButtonStyle())
+            }
         } else {
             Button(Copy.Reader.backHome, action: close)
                 .buttonStyle(PrimaryButtonStyle())
