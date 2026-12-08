@@ -170,10 +170,10 @@ private struct PauseRunning: View {
 
     /// The countdown dial (display only).
     private func timer(left: TimeInterval, total: TimeInterval, done: Bool) -> some View {
-        PauseDial(fraction: left / total, time: clock(left), done: done)
+        PauseClock(fraction: left / total, time: clock(left), done: done)
+            .frame(width: 320, height: 320)
             .frame(maxWidth: .infinity)
-            .frame(height: 290)
-            .padding(.vertical, 6)
+            .padding(.top, 14)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(done ? Copy.Pause.logged(pause.slot) : "\(Copy.Pause.untilEnd) \(clock(left))")
     }
@@ -241,65 +241,61 @@ private struct PauseRunning: View {
     }
 }
 
-/// The countdown as a sticker dial, in the app's ink-and-saffron style: a round paper face, a
-/// groove with ink edges that empties as the pause runs, a knob where what's left ends, and the
-/// time in the middle. Display only, so no raised edge.
-private struct PauseDial: View {
+/// The countdown, after Sukoon's: a square dark teal card a little narrower than the screen,
+/// raised, with a strip of tape on its corner; a thick saffron ring with a thin ink line just
+/// inside it, emptying from the top as the pause runs; the pray icon in saffron and the time in
+/// cream. Too big to read as a button, so it keeps the raised edge.
+private struct PauseClock: View {
     /// Time left, 0–1.
     let fraction: Double
     let time: String
     let done: Bool
-    private let band: CGFloat = 26
 
     var body: some View {
-        GeometryReader { g in
-            let d = min(g.size.width, g.size.height)
-            let r = d / 2 - 14 - band / 2           // the groove's centre line
-            let f = done ? 1 : max(0, min(1, fraction))
-            ZStack {
-                Circle().fill(Palette.card)
-                Circle().strokeBorder(Palette.edge, lineWidth: 2)
-                // The groove, and the time left in it (from the top, clockwise).
-                Circle().stroke(Palette.plaster, lineWidth: band)
-                    .frame(width: r * 2, height: r * 2)
-                Circle().trim(from: 0, to: f)
-                    .stroke(Palette.saffron, style: StrokeStyle(lineWidth: band, lineCap: .butt))
-                    .rotationEffect(.degrees(-90))
-                    .frame(width: r * 2, height: r * 2)
-                Circle().stroke(Palette.edge, lineWidth: 2)
-                    .frame(width: r * 2 + band, height: r * 2 + band)
-                Circle().stroke(Palette.edge, lineWidth: 2)
-                    .frame(width: r * 2 - band, height: r * 2 - band)
-                if !done && f > 0 {
-                    let a = Angle.degrees(f * 360 - 90).radians
-                    Circle().fill(Palette.saffron)
-                        .overlay(Circle().strokeBorder(Palette.edge, lineWidth: 2.5))
-                        .frame(width: band + 12, height: band + 12)
-                        .offset(x: r * cos(a), y: r * sin(a))
-                }
-                if done {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 66, weight: .heavy))
-                        .foregroundStyle(Palette.ink)
-                } else {
-                    VStack(spacing: 4) {
-                        Image(systemName: "hands.and.sparkles.fill")
-                            .font(.system(size: 22, weight: .bold))
-                            .foregroundStyle(Palette.ink2)
-                        Text(time)
-                            .font(Typo.display(56))
-                            .monospacedDigit()
-                            .foregroundStyle(Palette.ink)
-                        Text(Copy.Pause.untilEnd)
-                            .font(Typo.caption)
-                            .foregroundStyle(Palette.ink2)
-                    }
+        let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
+        let cream = Color(hex: 0xFFF6E3)
+        let f = done ? 1 : max(0, min(1, fraction))
+        ZStack {
+            // The ring: saffron band (what's left) on a faint track, then a thin ink line inside.
+            Circle().stroke(cream.opacity(0.12), lineWidth: 13)
+                .padding(26)
+            Circle().trim(from: 0, to: f)
+                .stroke(Palette.saffron, style: StrokeStyle(lineWidth: 13, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .padding(26)
+            Circle().stroke(Palette.edge, lineWidth: 2.5)
+                .padding(26 + 6.5 + 5)
+            if done {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 70, weight: .heavy))
+                    .foregroundStyle(Palette.saffron)
+            } else {
+                VStack(spacing: 8) {
+                    Image(systemName: "hands.and.sparkles.fill")
+                        .font(.system(size: 34, weight: .bold))
+                        .foregroundStyle(Palette.saffron)
+                    Text(time)
+                        .font(Typo.display(60))
+                        .monospacedDigit()
+                        .foregroundStyle(cream)
+                    Text(Copy.Pause.untilEnd)
+                        .font(Typo.ui(14, .semibold))
+                        .foregroundStyle(cream.opacity(0.75))
                 }
             }
-            .frame(width: d, height: d)
-            .position(x: g.size.width / 2, y: g.size.height / 2)
         }
-        // Drawing coordinates: an Arabic layout must not mirror the knob away from the band's end.
+        .background(shape.fill(Palette.teal))
+        .overlay(shape.strokeBorder(Palette.edge, lineWidth: 2))
+        .background(shape.fill(Palette.edge).offset(x: 3, y: 5))
+        .overlay(alignment: .topLeading) {
+            // A strip of tape on the corner.
+            RoundedRectangle(cornerRadius: 2)
+                .fill(Palette.saffron.opacity(0.75))
+                .frame(width: 64, height: 22)
+                .rotationEffect(.degrees(-8))
+                .offset(x: 34, y: -8)
+        }
+        // Drawing coordinates: an Arabic layout must not mirror the ring's start.
         .environment(\.layoutDirection, .leftToRight)
     }
 }

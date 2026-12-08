@@ -19,7 +19,7 @@ Sukoon's cards and labels look alike, so you can't always tell what's clickable 
 | **A choice among a few** | **Flat** outlined capsules; the chosen one is filled saffron | Pause length, which prayers to read after |
 | **A row that opens something** | Flat row ending in ‹ (inside the app) or ↖ (outside) | The reading line, settings rows |
 | **A container** | A paper card with an outline (and a raised edge). It is never tappable as a whole. | The day card, settings groups |
-| **A display** | Outline, no raised edge, plain fill | The pause timer (teal) |
+| **A display** | Outline and a plain fill. A big one can be raised like a sticker, with tape, since it's too big to read as a button. | The pause clock (teal, after Sukoon's) |
 | **A label, count or status** | Flat, tinted, **no outline** | Badges, «٦ / ٢١», «التطبيقات المقفلة: ٣» |
 | **A note** | **Dashed** outline, flat | «يُقفل ٣ تطبيقات أثناء صلاتك» |
 | **Decoration** | Flat. Icon tiles have an outline, never the edge. | Icon tiles |
