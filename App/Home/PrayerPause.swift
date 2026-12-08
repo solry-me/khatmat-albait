@@ -2,7 +2,7 @@ import SwiftUI
 import WirdCore
 
 /// «وقفة للصلاة», after Sukoon's pray flow: choose how long, the chosen apps lock for that long,
-/// then a calm timer over the prayer's own painting with three quiet steps. At the end the prayer
+/// then a calm timer with three quiet steps. At the end the prayer
 /// is ticked, the apps open, and the pages that follow the prayer are one tap away.
 ///
 /// Pressable things are raised (an ink edge underneath). Labels, steps and status are flat, and
@@ -57,21 +57,13 @@ struct PrayerPauseFlow: View {
                     .background(Circle().fill(Palette.saffron))
                     .accessibilityElement(children: .combine)
                 }
-                // Choices: raised until chosen; the chosen one sits pressed in.
+                // Choices: flat outlined capsules; the chosen one is filled.
                 HStack(spacing: 8) {
                     ForEach([15, 20, 30, 45], id: \.self) { m in
-                        let on = m == minutes
                         Button { withAnimation(.spring(response: 0.3)) { minutes = m } } label: {
-                            Text(Copy.Pause.minutes(m))
-                                .font(Typo.ui(14, .bold))
-                                .foregroundStyle(on ? Palette.onAccent : Palette.ink)
-                                .frame(maxWidth: .infinity).frame(height: 44)
-                                .background(Capsule().fill(on ? Palette.saffron : Palette.card))
-                                .overlay(Capsule().strokeBorder(Palette.edge, lineWidth: 2))
+                            Text(Copy.Pause.minutes(m)).font(Typo.ui(14, .bold))
                         }
-                        .buttonStyle(StepButtonStyle(radius: 22, lift: on ? 0 : 3))
-                        .padding(.top, on ? 3 : 0)
-                        .accessibilityAddTraits(on ? .isSelected : [])
+                        .buttonStyle(ChoiceChipStyle(on: m == minutes))
                     }
                 }
             }
@@ -111,11 +103,12 @@ struct PrayerPauseFlow: View {
 private struct PauseHeader: View {
     let title: String
     let subtitle: String
+    var color: Color = Palette.saffron
     var close: () -> Void
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
-            RoundStepButton(symbol: "chevron.right", label: Copy.Reader.backHome, action: close)
+            BackTile(color: color, label: Copy.Reader.backHome, action: close)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(Typo.display(26)).foregroundStyle(Palette.ink)
                 Text(subtitle).font(Typo.caption).foregroundStyle(Palette.ink2)
@@ -150,7 +143,7 @@ private struct PauseRunning: View {
             VStack(alignment: .leading, spacing: 18) {
                 PauseHeader(title: done ? Copy.Home.accepted : Copy.Pause.activeTitle,
                             subtitle: done ? Copy.Pause.logged(pause.slot) : Copy.Pause.subtitle(pause.slot),
-                            close: close)
+                            color: Palette.lilac, close: close)
                 timer(left: left, total: total, done: done)
                 if !done { steps(elapsed: total - left) }
                 if pause.locks { status(done: done) }
@@ -175,13 +168,13 @@ private struct PauseRunning: View {
         .sensoryFeedback(.success, trigger: ended)
     }
 
-    /// Display only, so it has an outline but no raised edge.
+    /// Display only: a plain teal card with an outline and no raised edge.
     private func timer(left: TimeInterval, total: TimeInterval, done: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous)
         let cream = Color(hex: 0xFFF6E3)
-        // The painting sits behind (so its fill size never sizes the ring).
+        // A plain card: the time is the only thing to look at.
         return ZStack {
-            Circle().stroke(cream.opacity(0.25), lineWidth: 10)
+            Circle().stroke(cream.opacity(0.18), lineWidth: 10)
             Circle()
                 .trim(from: 0, to: done ? 1 : left / total)
                 .stroke(Palette.saffron, style: StrokeStyle(lineWidth: 10, lineCap: .round))
@@ -205,13 +198,7 @@ private struct PauseRunning: View {
         .padding(28)
         .frame(maxWidth: .infinity)
         .frame(height: 310)
-        .background {
-            Image(Art.sky((pause.slot ?? .dhuhr).rawValue))
-                .resizable()
-                .scaledToFill()
-                .overlay(LinearGradient(colors: [.black.opacity(0.2), .black.opacity(0.5)], startPoint: .top, endPoint: .bottom))
-        }
-        .clipShape(shape)
+        .background(shape.fill(Palette.teal))
         .overlay(shape.strokeBorder(Palette.edge, lineWidth: 2))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(done ? Copy.Pause.logged(pause.slot) : "\(Copy.Pause.untilEnd) \(clock(left))")

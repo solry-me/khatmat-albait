@@ -73,10 +73,60 @@ struct PrimaryButtonStyle: ButtonStyle {
     }
 }
 
-/// Secondary raised button: paper face.
+/// Secondary button: flat, paper face and ink outline. Only the main action on a screen is raised,
+/// so the raised look doesn't repeat everywhere.
 struct SecondaryButtonStyle: ButtonStyle {
+    var height: CGFloat = 54
+    var radius: CGFloat = 20
+
     func makeBody(configuration: Configuration) -> some View {
-        PrimaryButtonStyle(fill: Palette.card, text: Palette.ink).makeBody(configuration: configuration)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        configuration.label
+            .font(Typo.display(17))
+            .foregroundStyle(Palette.ink)
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .background(shape.fill(configuration.isPressed ? Palette.plaster : Palette.card))
+            .overlay(shape.strokeBorder(Palette.edge, lineWidth: 2))
+            .contentShape(shape)
+    }
+}
+
+/// A choice among a few (pause length, which prayers): a flat outlined capsule, filled when chosen.
+struct ChoiceChipStyle: ButtonStyle {
+    var on: Bool
+    var height: CGFloat = 44
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(on ? Palette.onAccent : Palette.ink)
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .background(Capsule().fill(on ? Palette.saffron : (configuration.isPressed ? Palette.plaster : Palette.card)))
+            .overlay(Capsule().strokeBorder(Palette.edge, lineWidth: 2))
+            .contentShape(Capsule())
+            .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// Back (or close) at the top of a screen, after Sukoon's: a coloured rounded square, raised.
+struct BackTile: View {
+    var symbol = "chevron.right"      // points right: "back" in Arabic
+    var color: Color = Palette.saffron
+    let label: String
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 20, weight: .heavy))
+                .foregroundStyle(Palette.onAccent)
+                .frame(width: 50, height: 50)
+                .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(color))
+                .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
+        }
+        .buttonStyle(StepButtonStyle(radius: 15, lift: 3))
+        .accessibilityLabel(label)
     }
 }
 

@@ -1,18 +1,27 @@
 # What you can press, and what you can't
 
-Sukoon's cards and labels look alike, so you can't always tell whether something is a button or just a label. Hamza flagged this on 8 Dec 2026. Our rule: **one look means "press me", and nothing else borrows it.**
+Sukoon's cards and labels look alike, so you can't always tell what's clickable (Hamza, 8 Dec 2026). Then the same raised look got overused here: "these should just be flat buttons". So:
+
+**The raised look (an ink edge underneath) is for the few things that act:**
+- the main button on a screen;
+- the back tile;
+- the prayer tiles;
+- the round header buttons;
+- the streak chip.
+
+**Everything else that you press is flat. Everything you can't press is flat too, but has no outline, or a dashed one.**
 
 | What it is | How it looks | Examples |
 |---|---|---|
-| **Pressable** | A coloured face, a 2 pt ink outline, and a **hard ink edge underneath** (raised). It presses down when touched. | Primary and secondary buttons, the prayer tiles, the round header buttons, the streak chip, choice chips (the chosen one sits pressed in) |
-| **A row that opens something** | Ends with a chevron (‹ in Arabic). The row itself stays flat. | The reading line in the day card, settings rows |
-| **A container** | A paper card with an outline and the raised edge. It is never tappable as a whole: what you can press inside it is raised on its own. | The day card, settings groups |
-| **A display** | An outline and **no** raised edge. | The pause timer |
-| **A label, count or status** | Flat, tinted, **no outline**. | Badges, the «٦ / ٢١» count, «التطبيقات المقفلة: ٣» |
-| **A note** | A **dashed** outline, flat. | «يُقفل ٣ تطبيقات أثناء صلاتك» |
-| **Decoration** | Flat. Icon tiles have an outline but never the raised edge. | Icon tiles, the pray icon in headers |
+| **Main action** | Raised: a coloured face, a 2 pt ink outline and a hard ink edge underneath. It presses down. | «بدء الوقفة», «متابعة القراءة», the pray button on Home |
+| **Back / close** | Raised coloured rounded square with a chevron (after Sukoon's) | The top of the pause screens and of Settings |
+| **Secondary action** | **Flat**: a paper face and an ink outline. It darkens when pressed. | «أنهيتُ صلاتي», «تعديل الاختيار» |
+| **A choice among a few** | **Flat** outlined capsules; the chosen one is filled saffron | Pause length, which prayers to read after |
+| **A row that opens something** | Flat row ending in ‹ (inside the app) or ↖ (outside) | The reading line, settings rows |
+| **A container** | A paper card with an outline (and a raised edge). It is never tappable as a whole. | The day card, settings groups |
+| **A display** | Outline, no raised edge, plain fill | The pause timer (teal) |
+| **A label, count or status** | Flat, tinted, **no outline** | Badges, «٦ / ٢١», «التطبيقات المقفلة: ٣» |
+| **A note** | **Dashed** outline, flat | «يُقفل ٣ تطبيقات أثناء صلاتك» |
+| **Decoration** | Flat. Icon tiles have an outline, never the edge. | Icon tiles |
 
-## Before shipping a screen, check
-
-1. Does anything raised do nothing when pressed? Make it flat.
-2. Does anything pressable lack the raised edge or a chevron? Give it one.
+Illustrations stay in their own places (the house on Home, the prayer minis). They are not used as backgrounds behind numbers or controls.

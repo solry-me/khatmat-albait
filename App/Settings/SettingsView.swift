@@ -163,7 +163,7 @@ struct SettingsView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 14) {
-            RoundStepButton(symbol: "xmark", label: Copy.Common.done) { dismiss() }
+            BackTile(symbol: "xmark", color: Palette.sky, label: Copy.Common.done) { dismiss() }
             VStack(alignment: .leading, spacing: 2) {
                 Text(Copy.Settings.title).font(Typo.display(28)).foregroundStyle(Palette.ink)
                 Text(Copy.Settings.subtitle).font(Typo.caption).foregroundStyle(Palette.ink2)
@@ -173,7 +173,7 @@ struct SettingsView: View {
         .padding(.top, 22)
     }
 
-    /// Which prayers the pages follow: choices, so raised until chosen (chosen sits pressed in).
+    /// Which prayers the pages follow: flat choice chips, filled when chosen.
     private var prayerChips: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(Copy.Onboarding.planWhenTitle).font(Typo.caption).foregroundStyle(Palette.ink2)
@@ -185,16 +185,9 @@ struct SettingsView: View {
                         if on { if s.count > 1 { s.remove(slot) } } else { s.insert(slot) }
                         model.settings.readingPrayers = s.count == PrayerSlot.obligatory.count ? nil : s
                     } label: {
-                        Text(Copy.Prayer.name(slot))
-                            .font(Typo.captionBold)
-                            .foregroundStyle(on ? Palette.onAccent : Palette.ink)
-                            .frame(maxWidth: .infinity).frame(height: 36)
-                            .background(Capsule().fill(on ? Palette.saffron : Palette.card))
-                            .overlay(Capsule().strokeBorder(Palette.edge, lineWidth: 2))
+                        Text(Copy.Prayer.name(slot)).font(Typo.captionBold)
                     }
-                    .buttonStyle(StepButtonStyle(radius: 18, lift: on ? 0 : 3))
-                    .padding(.top, on ? 3 : 0)
-                    .accessibilityAddTraits(on ? .isSelected : [])
+                    .buttonStyle(ChoiceChipStyle(on: on, height: 36))
                 }
             }
         }
