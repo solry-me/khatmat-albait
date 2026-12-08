@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WirdCore
 
 // Design language «نجد»: the warmth of an old Najdi home. Mud-plaster sand, painted-door colours
 // (Sadu red, Najdi blue, saffron, palm), illustrated family and places, and tactile UI: raised
@@ -160,6 +161,12 @@ enum Art {
     static func hangs(_ name: String) -> Bool { name == cutLantern }
 
     static func sky(_ slot: String) -> String { "sky-\(slot)" }
+    /// The big house on Home, one frame per prayer (see SkyMoment), plus the sky-only mask and the
+    /// painted sun and moon laid over it.
+    static func house(_ frame: SkyFrame) -> String { "scene-house-\(frame.rawValue)" }
+    static let houseSky = "scene-house-sky"
+    static let sun = "sprite-sun"
+    static let moon = "sprite-moon"
 }
 
 enum AvatarKind: String, CaseIterable, Identifiable {

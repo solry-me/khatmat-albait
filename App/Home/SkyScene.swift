@@ -1,10 +1,10 @@
 import SwiftUI
 import WirdCore
 
-// The Today screen follows the time of day: dawn, day, golden Asr light, sunset, night.
-// Each phase has its own painting of the same wall and door, a page colour the painting melts
-// into, and the light or night theme. Small live touches: stars twinkle, the lantern flickers,
-// and the door answers a tap.
+// The Today screen follows the real time of day. The big house painting blends through five
+// frames, one per prayer, matching the prayer minis; the sun crosses on one path from right to
+// left and the moon comes out after dusk. The phase of the frame that shows most sets the page
+// colour and the light or night theme.
 
 extension SkyPhase {
     var label: String {
@@ -27,8 +27,6 @@ extension SkyPhase {
         }
     }
 
-    func hero(open: Bool) -> String { "hero-\(rawValue)-\(open ? "open" : "closed")" }
-
     /// The page colour the painting's ground melts into (and the Today background).
     var page: Color {
         switch self {
@@ -41,7 +39,6 @@ extension SkyPhase {
     }
 
     var hasStars: Bool { self == .night || self == .dawn }
-    var lanternLit: Bool { isDark }
 }
 
 extension AppModel {
@@ -51,23 +48,18 @@ extension AppModel {
         timedSkyPhase ?? (system == .dark ? .night : .day)
     }
 
+    /// Where the house painting is: the real sky, or a still day or night frame when the person
+    /// turned that off.
+    func skyMoment(system: ColorScheme) -> SkyMoment {
+        if settings.skyFollowsTime, let times = prayerTimes { return SkyMoment.at(now, times: times) }
+        return .still(system == .dark ? .isha : .dhuhr)
+    }
+
     /// The phase from the real sky, or nil when Today follows the system appearance instead.
     var timedSkyPhase: SkyPhase? {
         guard settings.skyFollowsTime, let times = prayerTimes else { return nil }
         return SkyPhase.at(now, times: times)
     }
-}
-
-/// Maps a point in the painting (0–1 in both axes) to the view, for a 2:3 painting drawn with
-/// scaledToFill and bottom alignment.
-struct PaintingGeometry {
-    let size: CGSize
-    func point(_ u: CGFloat, _ v: CGFloat) -> CGPoint {
-        let s = max(size.width / 1024, size.height / 1536)
-        let w = 1024 * s, h = 1536 * s
-        return CGPoint(x: (size.width - w) / 2 + u * w, y: size.height - h + v * h)
-    }
-    var scale: CGFloat { max(size.width / 1024, size.height / 1536) * 1024 / 390 }
 }
 
 /// Twinkling stars in the empty sky band (night and dawn).
@@ -104,21 +96,69 @@ struct StarField: View {
     }
 }
 
-/// A warm, softly flickering glow over the painted lantern.
-struct LanternGlow: View {
-    var radius: CGFloat = 70
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+/// The big house on Home in the light of the real hour (see SkyMoment). Two neighbouring frames
+/// are blended; the painted sun is laid over the sky only, so it sets behind the roofs; the moon
+/// comes out after dusk. The ground melts into the page, and the day card stands on it.
+/// Stretches when the page is pulled down.
+struct HouseScene: View {
+    let moment: SkyMoment
+
+    /// Height below the status bar: the square painting minus a little of its sky.
+    static func height(width: CGFloat) -> CGFloat { width * 0.86 }
+    /// How far the day card stands on the painting's ground.
+    static let overlap: CGFloat = 44
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 20, paused: reduceMotion)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            let flicker = reduceMotion ? 0.5 : 0.42 + 0.12 * sin(t * 7.3) + 0.07 * sin(t * 13.1 + 1.7) + 0.05 * sin(t * 2.1)
-            RadialGradient(colors: [Color(hex: 0xFFD27A, alpha: flicker), Color(hex: 0xFFB224, alpha: flicker * 0.35), .clear],
-                           center: .center, startRadius: 2, endRadius: radius)
-                .frame(width: radius * 2, height: radius * 2)
-                .blendMode(.screen)
+        GeometryReader { g in
+            let pull = max(0, g.frame(in: .scrollView).minY)
+            let size = CGSize(width: g.size.width, height: g.size.height + pull)
+            // Square painting, filled and bottom-aligned: map its 0–1 points into the view.
+            let side = max(size.width, size.height)
+            let origin = CGPoint(x: (size.width - side) / 2, y: size.height - side)
+            let at = { (p: SkyMoment.Point) in CGPoint(x: origin.x + p.x * side, y: origin.y + p.y * side) }
+            ZStack(alignment: .topLeading) {
+                painting(Art.house(moment.from), size)
+                painting(Art.house(moment.to), size).opacity(moment.mix)
+                if moment.moon > 0 {
+                    Image(Art.moon).resizable()
+                        .frame(width: side * 0.11, height: side * 0.11)
+                        .position(at(.init(x: 0.83, y: 0.37)))
+                        .opacity(moment.moon)
+                        .blendMode(.screen)
+                }
+                if let sun = moment.sun {
+                    ZStack(alignment: .topLeading) {
+                        // The painted disc is a third of the sprite: about 6% of the painting, as in the minis.
+                        Image(Art.sun).resizable()
+                            .frame(width: side * 0.18, height: side * 0.18)
+                            .colorMultiply(sunTint)
+                            .position(at(sun))
+                    }
+                    .frame(width: size.width, height: size.height)
+                    .mask(painting(Art.houseSky, size))
+                    .blendMode(.screen)
+                }
+            }
+            .frame(width: size.width, height: size.height)
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.84),
+                                         .init(color: .clear, location: 1)],
+                                 startPoint: .top, endPoint: .bottom))
+            .offset(y: -pull)
+            .animation(.easeInOut(duration: 1.5), value: moment)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// Pale at midday, deep orange on the horizon.
+    private var sunTint: Color {
+        let w = moment.sunWarmth
+        return Color(red: 1, green: 0.95 - 0.35 * w, blue: 0.80 - 0.50 * w)
+    }
+
+    private func painting(_ name: String, _ size: CGSize) -> some View {
+        Image(name).resizable().scaledToFill()
+            .frame(width: size.width, height: size.height, alignment: .bottom)
+            .clipped()
     }
 }

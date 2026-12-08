@@ -35,7 +35,8 @@ struct DemoScenario {
         // The Today screen through the day (Riyadh, 12 Ramadan).
         case "home-dawn": hour = 5; minute = 40; readToday = 3
         case "home-day": hour = 10; minute = 0; readToday = 6
-        case "home-sunset": hour = 18; minute = 5
+        case "home-golden": hour = 16; minute = 40; readToday = 9
+        case "home-sunset": hour = 17; minute = 52; readToday = 14
         case "home-night": hour = 21; minute = 30; readToday = 16
         case "home-prayers": hour = 13; minute = 30; readToday = 6
         case "home-prayers-night": hour = 21; minute = 30; readToday = 16

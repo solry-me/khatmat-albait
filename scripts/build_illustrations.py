@@ -201,6 +201,49 @@ def app_icon():
     img.resize((1024, 1024)).save(os.path.join(ROOT, "design", "icon-1024.png"), "PNG", optimize=True)
     imageset("AppIconPreview", img.resize((120, 120), Image.LANCZOS))
 
+def house_scene():
+    """v10: the big house on Home (see SkyMoment). Five frames, one per prayer; a sky-only mask from
+    the midday frame so the sun sets behind the roofs; the painted sun and moon on black (drawn with
+    a screen blend, so the black disappears)."""
+    src = os.path.join(GPT, "v10")
+    # Frames lined up on the midday geometry by scripts/align_house_frames.py.
+    aligned = os.path.join(src, "aligned")
+    for f in ["fajr", "dhuhr", "asr", "maghrib", "isha"]:
+        p = os.path.join(aligned, f"house-{f}.png")
+        if not os.path.exists(p):
+            p = os.path.join(src, f"house-{f}.png")
+        if os.path.exists(p):
+            imageset(f"scene-house-{f}", Image.open(p).convert("RGB"), fmt="jpg", quality=86)
+    noon = os.path.join(src, "house-dhuhr.png")
+    if os.path.exists(noon):
+        img = Image.open(noon).convert("RGB").resize((512, 512), Image.LANCZOS)
+        px = img.load(); m = Image.new("L", img.size, 0); mp = m.load()
+        w, h = img.size
+        for y in range(h):
+            for x in range(w):
+                r, g, b = px[x, y]
+                # Sky is blue (b above r); plaster, doors and ground are warm.
+                mp[x, y] = 255 if b > r + 8 and y < h * 0.7 else 0
+        # Fill the sky from the top only, so blue-ish specks on the walls never let the sun through.
+        from PIL import ImageDraw as D
+        filled = m.copy(); D.floodfill(filled, (w // 2, 2), 128)
+        m = filled.point(lambda v: 255 if v == 128 else 0).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(1.2))
+        mask = Image.new("RGBA", img.size, (255, 255, 255, 0)); mask.putalpha(m)
+        imageset("scene-house-sky", mask)
+    sprites = os.path.join(src, "sprites.png")
+    if os.path.exists(sprites):
+        img = Image.open(sprites).convert("RGB")
+        w, h = img.size
+        for name, box in [("sprite-sun", (0, 0, w // 2, h)), ("sprite-moon", (w // 2, 0, w, h))]:
+            half = img.crop(box)
+            # Square crop centred on the brightest area, big enough for the glow.
+            gray = half.convert("L").point(lambda v: 255 if v > 24 else 0)
+            bb = gray.getbbox() or (0, 0, half.size[0], half.size[1])
+            cx, cy = (bb[0] + bb[2]) // 2, (bb[1] + bb[3]) // 2
+            r = max(bb[2] - bb[0], bb[3] - bb[1]) // 2 + 12
+            sq = half.crop((cx - r, cy - r, cx + r, cy + r)).resize((240, 240), Image.LANCZOS)
+            imageset(name, sq, fmt="jpg", quality=90)
+
 def main():
     os.makedirs(ASSETS, exist_ok=True)
     json.dump({"info": {"author": "xcode", "version": 1}, "properties": {"provides-namespace": False}},
@@ -218,15 +261,9 @@ def main():
     # v2: composed with the layout.
     hero("hero-closed", "hero-day-closed", "hero-night-closed")
     hero("hero-open", "hero-day-open", "hero-night-open")
-    # Time-of-day heroes for Today, each melting into its phase's page colour (SkyPhase.page).
     pages = {"dawn": (0x1A, 0x1C, 0x33), "day": (0xFB, 0xF4, 0xE6), "golden": (0xFB, 0xEA, 0xD0),
              "sunset": (0x24, 0x1A, 0x2E), "night": (0x13, 0x15, 0x24)}
-    for phase, colour in pages.items():
-        for state in ("closed", "open"):
-            name = f"hero-{phase}-{state}"
-            src = os.path.join(GPT, name + ".png")
-            if os.path.exists(src):
-                imageset_variants(name, [(blend_bottom(Image.open(src), colour), "jpg", None)])
+    house_scene()
     # v4: the family house front in each light (windows are placed on it by the app).
     for phase in pages:
         src = os.path.join(GPT, f"house-{phase}.png")

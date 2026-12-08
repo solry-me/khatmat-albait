@@ -115,6 +115,7 @@ enum Copy {
         static func afterPrayer(_ name: String) -> String { "بعد \(name)" }
         static let prayersTitle = "صلوات اليوم"
         static let afterEachPrayer = "بعد كل صلاة"
+        static let pray = "أُصلّي الآن"
         static let unlockedNote = "تطبيقاتك مفتوحة الآن"
         static let lockedNote = "تطبيقاتك تنتظر قراءتك"
         static let andAppsOpen = " وتُفتح تطبيقاتك"

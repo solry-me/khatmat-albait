@@ -119,12 +119,38 @@ final class PlannerTests: XCTestCase {
         let riyadh = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: "الرياض")
         let t = try XCTUnwrap(PrayerCalculator.times(on: DayKey(year: 2027, month: 2, day: 19), at: riyadh, method: .ummAlQura))
         XCTAssertEqual(SkyPhase.at(t.fajr.addingTimeInterval(-60), times: t), .night)
-        XCTAssertEqual(SkyPhase.at(t.fajr.addingTimeInterval(60), times: t), .dawn)
+        XCTAssertEqual(SkyPhase.at(t.fajr.addingTimeInterval(30 * 60), times: t), .dawn)
         XCTAssertEqual(SkyPhase.at(t.dhuhr, times: t), .day)
         XCTAssertEqual(SkyPhase.at(t.asr.addingTimeInterval(60), times: t), .golden)
         XCTAssertEqual(SkyPhase.at(t.maghrib, times: t), .sunset)
         XCTAssertEqual(SkyPhase.at(t.isha, times: t), .night)
         XCTAssertTrue(SkyPhase.night.isDark && SkyPhase.sunset.isDark && !SkyPhase.golden.isDark)
+    }
+
+    func testSkyMomentMatchesTheMinisAtPrayerTimes() throws {
+        let riyadh = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: "الرياض")
+        let t = try XCTUnwrap(PrayerCalculator.times(on: DayKey(year: 2027, month: 2, day: 19), at: riyadh, method: .ummAlQura))
+        // At each prayer the house shows that prayer's frame alone.
+        for (date, frame) in [(t.dhuhr, SkyFrame.dhuhr), (t.asr, .asr), (t.maghrib, .maghrib), (t.isha, .isha)] {
+            let m = SkyMoment.at(date, times: t)
+            XCTAssertEqual(m.mix < 0.001 ? m.from : m.to, frame)
+            XCTAssertTrue(m.mix < 0.001 || m.mix > 0.999)
+        }
+        // Between prayers it is a blend, and it only moves forwards.
+        let a = SkyMoment.at(t.asr.addingTimeInterval(40 * 60), times: t)
+        let b = SkyMoment.at(t.asr.addingTimeInterval(80 * 60), times: t)
+        XCTAssertEqual(a.from, .asr); XCTAssertEqual(a.to, .maghrib)
+        XCTAssertGreaterThan(b.mix, a.mix)
+        // The sun only goes one way, right to left, and is gone at night.
+        var lastX = 2.0
+        for minutes in stride(from: 0.0, through: 11 * 60, by: 20) {
+            if let sun = SkyMoment.at(t.sunrise.addingTimeInterval(minutes * 60), times: t).sun {
+                XCTAssertLessThan(sun.x, lastX); lastX = sun.x
+            }
+        }
+        XCTAssertNil(SkyMoment.at(t.isha, times: t).sun)
+        XCTAssertEqual(SkyMoment.at(t.isha, times: t).moon, 1)
+        XCTAssertEqual(SkyMoment.at(t.dhuhr, times: t).moon, 0)
     }
 
     func testCatchUp() {

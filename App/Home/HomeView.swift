@@ -11,29 +11,39 @@ struct HomeView: View {
     @Environment(\.colorScheme) private var systemScheme
 
     var body: some View {
-        let phase = model.skyPhase(system: systemScheme)
+        let moment = model.skyMoment(system: systemScheme)
+        let phase = moment.phase
         NavigationStack {
             GeometryReader { geo in
                 ScrollView {
-                    // Two things only: today's reading and the prayers it follows. The family has its
-                    // own tab; the time of day lives in the prayer minis and the page colour.
-                    VStack(alignment: .leading, spacing: 0) {
-                        header
-                            .padding(.top, geo.safeAreaInsets.top + 14)
-                        WirdPanel(openReader: openReader)
-                            .padding(.top, 28)
-                        PrayerStrip()
-                            .padding(.top, 36)
-                        if model.season.isLastTenNights {
-                            LastTenCard { showLastTen = true }.padding(.top, 32)
+                    VStack(spacing: 0) {
+                        // The house in the light of the real hour, edge to edge behind the status bar
+                        // and the date. It blends through the five prayer frames as the day goes on.
+                        ZStack(alignment: .top) {
+                            HouseScene(moment: moment)
+                                .frame(height: geo.safeAreaInsets.top + HouseScene.height(width: geo.size.width))
+                            header(dark: moment.dominant.isDark)
+                                .padding(.top, geo.safeAreaInsets.top + 6)
+                                .padding(.horizontal, Metrics.gutter)
                         }
-                        switch model.season {
-                        case .eid, .shawwal: ShawwalCard().padding(.top, 32)
-                        default: EmptyView()
+                        VStack(spacing: 16) {
+                            DayCard(openReader: openReader)
+                            Button(action: pray) {
+                                Label(Copy.Home.pray, systemImage: "hands.and.sparkles.fill")
+                            }
+                            .buttonStyle(PrimaryButtonStyle())
+                            if model.season.isLastTenNights {
+                                LastTenCard { showLastTen = true }.padding(.top, 12)
+                            }
+                            switch model.season {
+                            case .eid, .shawwal: ShawwalCard().padding(.top, 12)
+                            default: EmptyView()
+                            }
                         }
+                        .padding(.top, -HouseScene.overlap)
+                        .padding(.horizontal, Metrics.gutter)
+                        .padding(.bottom, 24)
                     }
-                    .padding(.horizontal, Metrics.gutter)
-                    .padding(.bottom, 24)
                 }
                 .ignoresSafeArea(edges: .top)
                 .scrollIndicators(.hidden)
@@ -50,15 +60,29 @@ struct HomeView: View {
         // After Maghrib (and at dawn) the whole Today screen turns to its night theme.
         .environment(\.colorScheme, phase.isDark ? .dark : .light)
         .animation(.easeInOut(duration: 1.2), value: phase)
+        .sensoryFeedback(.success, trigger: prayed)
     }
 
-    private var header: some View {
+    @State private var prayed = 0
+
+    /// Provisional: ticks the prayer whose time it is. To be matched to Sukoon's pray flow.
+    private func pray() {
+        guard let slot = model.prayerTimes?.current(at: model.now) ?? model.prayerTimes.flatMap({ t in
+            PrayerSlot.obligatory.last(where: { (t.time($0) ?? .distantFuture) <= model.now })
+        }) else { return }
+        if !model.todayRecord.prayers.contains(slot) { model.togglePrayer(slot) }
+        prayed += 1
+    }
+
+    /// The date over the sky, with the streak and settings. Its ink follows the sky behind it.
+    private func header(dark: Bool) -> some View {
         HStack(alignment: .center) {
             Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.now, tz: model.timeZone))
                 .font(Typo.display(24))
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+                .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
             Spacer()
             HStack(spacing: 8) {
                 Button { showRecord = true } label: { StreakChip(days: model.streak) }
@@ -67,43 +91,59 @@ struct HomeView: View {
                 RoundStepButton(symbol: "slider.horizontal.3", label: Copy.Settings.title, action: openSettings)
             }
         }
+        .environment(\.colorScheme, dark ? .dark : .light)
     }
 }
 
-/// Today's wird: how far you are, what's left, and the one button that matters.
-struct WirdPanel: View {
+/// The day in one card, like a page of a planner: the five prayers, then today's reading.
+/// Tapping the reading line opens the mushaf where you stopped.
+struct DayCard: View {
     @Environment(AppModel.self) private var model
     var openReader: () -> Void
 
     var body: some View {
         let done = model.isWirdDone
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             seasonBadge
-            if done {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(Copy.Home.wirdDone).font(Typo.display(28)).foregroundStyle(Palette.ink)
-                    Text(Copy.Home.pagesToday(model.pagesReadToday)).font(Typo.caption).foregroundStyle(Palette.ink2)
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(model.pagesReadToday.ar).font(Typo.display(48)).foregroundStyle(Palette.ink)
-                        Text(verbatim: "\u{200F}/ \(Copy.Common.pages(model.targetToday))")
-                            .font(Typo.display(20)).foregroundStyle(Palette.ink3)
+            PrayerStrip()
+            Line()
+                .stroke(Palette.ink3.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
+                .frame(height: 1)
+            Button(action: openReader) {
+                HStack(spacing: 12) {
+                    Image(systemName: done ? "checkmark" : "book.closed.fill")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Palette.ink)
+                        .frame(width: 42, height: 42)
+                        .background(done ? Palette.palmSoft : Palette.paper, in: Circle())
+                        .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(done ? Copy.Home.wirdDone : Copy.Home.wirdLabel)
+                            .font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                        // With the lock on, the apps open with the last page.
+                        Text(done ? Copy.Home.pagesToday(model.pagesReadToday)
+                                  : Copy.Home.pagesLeft(model.pagesLeftToday)
+                                    + (FeatureFlags.lock && model.settings.lockEnabled ? Copy.Home.andAppsOpen : ""))
+                            .font(Typo.caption).foregroundStyle(Palette.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    // With the lock on, the apps open with the last page.
-                    Text(Copy.Home.pagesLeft(model.pagesLeftToday)
-                         + (FeatureFlags.lock && model.settings.lockEnabled ? Copy.Home.andAppsOpen : ""))
-                        .font(Typo.caption).foregroundStyle(Palette.ink2)
+                    Spacer(minLength: 8)
+                    Text(Copy.Home.progress(model.pagesReadToday, model.targetToday))
+                        .font(Typo.display(17))
+                        .foregroundStyle(Palette.onAccent)
+                        .padding(.horizontal, 14)
+                        .frame(height: 40)
+                        .background(done ? Palette.palmSoft : Palette.saffron, in: Capsule())
+                        .overlay(Capsule().stroke(Palette.edge, lineWidth: 2))
+                        .fixedSize()
                 }
+                .contentShape(Rectangle())
             }
-            ChunkyProgress(value: model.todayRecord.progress)
+            .buttonStyle(.plain)
+            .accessibilityHint(Copy.Home.continueReading)
             if !done, let catchUp = model.catchUp {
                 CatchUpNote(info: catchUp)
             }
-            Button(done ? Copy.Home.readMore : (model.pagesReadToday == 0 ? Copy.Home.startReading : Copy.Home.continueReading),
-                   action: openReader)
-                .buttonStyle(PrimaryButtonStyle())
         }
         .sticker(padding: 18, radius: Metrics.heroRadius, lift: 4)
     }
@@ -123,7 +163,7 @@ struct WirdPanel: View {
     }
 }
 
-/// Shown inside the wird panel when a khatmah has fallen behind: the new numbers, said kindly, and
+/// Shown in the day card when a khatmah has fallen behind: the new numbers, said kindly, and
 /// one way to make it lighter. Never red, never a warning.
 struct CatchUpNote: View {
     @Environment(AppModel.self) private var model

@@ -17,12 +17,9 @@ public enum SkyPhase: String, CaseIterable, Sendable {
     /// Dark phases use the night theme.
     public var isDark: Bool { self == .dawn || self == .sunset || self == .night }
 
+    /// The phase of the frame the house painting mostly shows (see SkyMoment), so the page colour
+    /// and the light or dark theme turn with the painting.
     public static func at(_ date: Date, times t: PrayerTimesDay) -> SkyPhase {
-        if date < t.fajr { return .night }
-        if date < t.sunrise.addingTimeInterval(20 * 60) { return .dawn }
-        if date < t.asr { return .day }
-        if date < t.maghrib.addingTimeInterval(-15 * 60) { return .golden }
-        if date < t.maghrib.addingTimeInterval(45 * 60) { return .sunset }
-        return .night
+        SkyMoment.at(date, times: t).phase
     }
 }
