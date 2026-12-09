@@ -1,6 +1,6 @@
 # Sukoon's onboarding: notes (7 Dec 2026)
 
-Screens are in `sukoon-onboarding/01–20.png`, in flow order. Hamza captured them on his phone.
+Hamza captured the 20 screens on his phone, in flow order. They are kept privately, not in this public repo.
 
 ## The flow
 | # | Screen | What it does |

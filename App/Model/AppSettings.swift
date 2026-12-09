@@ -96,7 +96,7 @@ enum FeatureFlags {
 enum Config {
     static let supabaseURL = "https://tkgtyrobvittcgdgfrce.supabase.co"
     static let supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRrZ3R5cm9idml0dGNnZGdmcmNlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NjYyMjcsImV4cCI6MjExMjE0MjIyN30.gWhfpjrMoy9a645WKmkN14FvZHLdllxquZYY3T8_y9I"   // public anon key (safe to ship; RLS protects data)
-    static let privacyURL = URL(string: "https://solry-me.github.io/ba3d-wirdak/privacy.html")!
+    static let privacyURL = URL(string: "https://solry-me.github.io/khatmat-albait/privacy.html")!
     static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
     static let tanzilURL = URL(string: "https://tanzil.net")!
     static let inviteScheme = "khatmatalbait"
