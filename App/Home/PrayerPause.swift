@@ -110,8 +110,8 @@ private struct PauseHeader: View {
         HStack(alignment: .center, spacing: 14) {
             BackTile(color: color, label: Copy.Reader.backHome, action: close)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Typo.display(26)).foregroundStyle(Palette.ink)
-                Text(subtitle).font(Typo.caption).foregroundStyle(Palette.ink2)
+                Text(title).font(Typo.display(28)).foregroundStyle(Palette.ink)
+                Text(subtitle).font(Typo.ui(14, .medium)).foregroundStyle(Palette.ink2)
             }
             Spacer(minLength: 8)
             Image(systemName: "hands.and.sparkles.fill")
@@ -140,25 +140,32 @@ private struct PauseRunning: View {
             let total = max(1, pause.end.timeIntervalSince(pause.start))
             let left = max(0, pause.end.timeIntervalSince(now))
             let done = ended || left <= 0
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 0) {
                 PauseHeader(title: done ? Copy.Home.accepted : Copy.Pause.activeTitle,
                             subtitle: done ? Copy.Pause.logged(pause.slot) : Copy.Pause.subtitle(pause.slot),
                             color: Palette.lilac, close: close)
-                timer(left: left, total: total, done: done)
-                if !done { steps(elapsed: total - left) }
-                if pause.locks { status(done: done) }
-                Spacer(minLength: 8)
-                if done {
-                    doneActions
-                } else {
-                    Button {
-                        withAnimation(.spring(response: 0.45)) { ended = true }
-                        model.finishPause()
-                    } label: {
-                        Label(Copy.Pause.finish, systemImage: "checkmark")
+                // One group, centred in the space under the header: no empty gap between a top
+                // section and a bottom one.
+                VStack(spacing: 20) {
+                    timer(left: left, total: total, done: done)
+                    if !done { steps(elapsed: total - left) }
+                    if pause.locks { status(done: done) }
+                    Group {
+                        if done {
+                            doneActions
+                        } else {
+                            Button {
+                                withAnimation(.spring(response: 0.45)) { ended = true }
+                                model.finishPause()
+                            } label: {
+                                Label(Copy.Pause.finish, systemImage: "checkmark")
+                            }
+                            .buttonStyle(SecondaryButtonStyle())
+                        }
                     }
-                    .buttonStyle(SecondaryButtonStyle())
+                    .padding(.top, 6)
                 }
+                .frame(maxHeight: .infinity)
             }
             .padding(.bottom, 12)
             .onChange(of: done) { _, isDone in
@@ -170,10 +177,9 @@ private struct PauseRunning: View {
 
     /// The countdown dial (display only).
     private func timer(left: TimeInterval, total: TimeInterval, done: Bool) -> some View {
-        PauseClock(fraction: left / total, time: clock(left), done: done)
-            .frame(width: 320, height: 320)
+        PauseClock(slot: pause.slot, fraction: left / total, time: clock(left), done: done)
+            .frame(width: 300, height: 300)
             .frame(maxWidth: .infinity)
-            .padding(.top, 14)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(done ? Copy.Pause.logged(pause.slot) : "\(Copy.Pause.untilEnd) \(clock(left))")
     }
@@ -241,23 +247,34 @@ private struct PauseRunning: View {
     }
 }
 
-/// The countdown, after Sukoon's: a square dark teal card a little narrower than the screen,
-/// raised, with a strip of tape on its corner; a thick saffron ring with a thin ink line just
-/// inside it, emptying from the top as the pause runs; the pray icon in saffron and the time in
-/// cream. Too big to read as a button, so it keeps the raised edge.
+/// The countdown. From Sukoon we keep what works: a square raised card a little narrower than the
+/// screen, a thick saffron ring with a thin ink line inside, a big friendly time. Ours: the card
+/// takes the colour of the prayer's own sky (the same five as the prayer minis), that prayer's
+/// mini is pinned on its corner, and the ring empties from the top as the pause runs.
 private struct PauseClock: View {
+    let slot: PrayerSlot?
     /// Time left, 0–1.
     let fraction: Double
     let time: String
     let done: Bool
+
+    /// Deep versions of the minis' skies, dark enough for cream text and a saffron ring.
+    private var sky: Color {
+        switch slot {
+        case .fajr: return Color(hex: 0x37366F)
+        case .asr: return Color(hex: 0x8C4A1E)
+        case .maghrib: return Color(hex: 0x4D2853)
+        case .isha: return Color(hex: 0x1C2446)
+        default: return Color(hex: 0x2C5878)        // Dhuhr, and the morning
+        }
+    }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
         let cream = Color(hex: 0xFFF6E3)
         let f = done ? 1 : max(0, min(1, fraction))
         ZStack {
-            // The ring: saffron band (what's left) on a faint track, then a thin ink line inside.
-            Circle().stroke(cream.opacity(0.12), lineWidth: 13)
+            Circle().stroke(Color.black.opacity(0.18), lineWidth: 13)
                 .padding(26)
             Circle().trim(from: 0, to: f)
                 .stroke(Palette.saffron, style: StrokeStyle(lineWidth: 13, lineCap: .round))
@@ -270,30 +287,33 @@ private struct PauseClock: View {
                     .font(.system(size: 70, weight: .heavy))
                     .foregroundStyle(Palette.saffron)
             } else {
-                VStack(spacing: 8) {
-                    Image(systemName: "hands.and.sparkles.fill")
-                        .font(.system(size: 34, weight: .bold))
-                        .foregroundStyle(Palette.saffron)
+                VStack(spacing: 0) {
                     Text(time)
-                        .font(Typo.display(60))
+                        .font(Typo.display(58))
                         .monospacedDigit()
                         .foregroundStyle(cream)
                     Text(Copy.Pause.untilEnd)
                         .font(Typo.ui(14, .medium))
-                        .foregroundStyle(cream.opacity(0.75))
+                        .foregroundStyle(cream.opacity(0.8))
                 }
             }
         }
-        .background(shape.fill(Palette.teal))
+        .background(shape.fill(sky))
         .overlay(shape.strokeBorder(Palette.edge, lineWidth: 2))
         .background(shape.fill(Palette.edge).offset(x: 3, y: 5))
         .overlay(alignment: .topLeading) {
-            // A strip of tape on the corner.
-            RoundedRectangle(cornerRadius: 2)
-                .fill(Palette.saffron.opacity(0.75))
-                .frame(width: 64, height: 22)
-                .rotationEffect(.degrees(-8))
-                .offset(x: 34, y: -8)
+            // The prayer's own mini, pinned on the corner.
+            let tile = RoundedRectangle(cornerRadius: 14, style: .continuous)
+            Image(Art.sky((slot ?? .dhuhr).rawValue))
+                .resizable()
+                .scaledToFill()
+                .frame(width: 58, height: 58)
+                .clipShape(tile)
+                .overlay(tile.strokeBorder(Palette.edge, lineWidth: 2))
+                .background(tile.fill(Palette.edge).offset(x: 2, y: 3))
+                .rotationEffect(.degrees(-7))
+                .offset(x: -12, y: -14)
+                .accessibilityHidden(true)
         }
         // Drawing coordinates: an Arabic layout must not mirror the ring's start.
         .environment(\.layoutDirection, .leftToRight)

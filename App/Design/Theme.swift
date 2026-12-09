@@ -79,9 +79,10 @@ enum Palette {
 }
 
 enum Typo {
-    /// Alexandria: bold, contemporary Arabic display face for headlines and numbers.
+    /// Baloo Bhaijaan 2: a round, heavy, friendly Arabic display face for headlines and numbers
+    /// (OFL; static ExtraBold and SemiBold cut from the variable font).
     static func display(_ size: CGFloat, bold: Bool = true) -> Font {
-        .custom(bold ? "Alexandria-ExtraBold" : "Alexandria-SemiBold", size: size, relativeTo: .title)
+        .custom(bold ? "BalooBhaijaan2-ExtraBold" : "BalooBhaijaan2-SemiBold", size: size, relativeTo: .title)
     }
     static func quran(_ size: CGFloat) -> Font { .custom("AmiriQuran-Regular", size: size, relativeTo: .body) }
     /// Amiri for du'a lines (classical naskh).
@@ -110,8 +111,8 @@ enum Typo {
 
     /// Navigation bars and tab bars use the same faces.
     static func applyUIKitAppearance() {
-        let title = UIFont(name: "Alexandria-ExtraBold", size: 17) ?? .boldSystemFont(ofSize: 17)
-        let large = UIFont(name: "Alexandria-ExtraBold", size: 32) ?? .boldSystemFont(ofSize: 32)
+        let title = UIFont(name: "BalooBhaijaan2-ExtraBold", size: 17) ?? .boldSystemFont(ofSize: 17)
+        let large = UIFont(name: "BalooBhaijaan2-ExtraBold", size: 32) ?? .boldSystemFont(ofSize: 32)
         let nav = UINavigationBar.appearance()
         nav.titleTextAttributes = [.font: title]
         nav.largeTitleTextAttributes = [.font: large]

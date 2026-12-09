@@ -166,7 +166,7 @@ struct SettingsView: View {
             BackTile(symbol: "xmark", color: Palette.sky, label: Copy.Common.done) { dismiss() }
             VStack(alignment: .leading, spacing: 2) {
                 Text(Copy.Settings.title).font(Typo.display(28)).foregroundStyle(Palette.ink)
-                Text(Copy.Settings.subtitle).font(Typo.caption).foregroundStyle(Palette.ink2)
+                Text(Copy.Settings.subtitle).font(Typo.ui(14, .medium)).foregroundStyle(Palette.ink2)
             }
             Spacer()
         }

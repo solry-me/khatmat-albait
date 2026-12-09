@@ -42,7 +42,7 @@
 		7E6FD14AFA81896D033010A4 /* TabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 225B0EE5429A90C8B5C8E35B /* TabBar.swift */; };
 		8674ED7841EB4B91952671A5 /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FADEE1B697D904C2E7D7E7A /* ReaderView.swift */; };
 		8D26F5368A1D1A8B1C469A07 /* LockAction.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D534D103E6E381CDC6283577 /* LockAction.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		8F9087DA11B2666F770C9C27 /* Alexandria-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 54715CC278714B553A8B84D9 /* Alexandria-SemiBold.ttf */; };
+		8F9087DA11B2666F770C9C27 /* BalooBhaijaan2-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 54715CC278714B553A8B84D9 /* BalooBhaijaan2-SemiBold.ttf */; };
 		90BAC4797DD479163BE3B7E1 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10671CDB395087C86A31578C /* AppModel.swift */; };
 		920FB51B007049A151FD4C49 /* SharedProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAAB09D299BC1F4C8879EA6C /* SharedProgress.swift */; };
 		92547EE9191AE7F7F02BFDBD /* SkyScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = B961A3D24FE532E8561B99D5 /* SkyScene.swift */; };
@@ -64,7 +64,7 @@
 		DA75A8F8740B5B0D7DB1938F /* LockShield.swift in Sources */ = {isa = PBXBuildFile; fileRef = 904BDBF8FA7101FCDD789266 /* LockShield.swift */; };
 		DB09394A8A9541FECFC5788B /* CircleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 533F12B3FC64220EEEEE10AA /* CircleView.swift */; };
 		DCE081A4FBA4F26EECA7D6ED /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E23BE67F123F309F1334EDD7 /* PaywallView.swift */; };
-		E3ACC794C644E1B976FD9459 /* Alexandria-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 64E9C920548AA05658D9A063 /* Alexandria-ExtraBold.ttf */; };
+		E3ACC794C644E1B976FD9459 /* BalooBhaijaan2-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 64E9C920548AA05658D9A063 /* BalooBhaijaan2-ExtraBold.ttf */; };
 		E993D067913BA6727862FC8C /* RecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D192B2BF96C06D20689F14FD /* RecordView.swift */; };
 		F3F7CCCB75946A3B0A863604 /* LockText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2342FF68041FCF970B50C414 /* LockText.swift */; };
 		F4317F013B75AEA7BDF3CC1C /* LockMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 61E6D11952C3F0C0895079F4 /* LockMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -132,12 +132,12 @@
 		46ADEE5BAA2F937AB5DD994A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		524667FF7E89FB96F06F27FA /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		533F12B3FC64220EEEEE10AA /* CircleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircleView.swift; sourceTree = "<group>"; };
-		54715CC278714B553A8B84D9 /* Alexandria-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Alexandria-SemiBold.ttf"; sourceTree = "<group>"; };
+		54715CC278714B553A8B84D9 /* BalooBhaijaan2-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BalooBhaijaan2-SemiBold.ttf"; sourceTree = "<group>"; };
 		54C08A64B235B936B490FCB3 /* OnboardingFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingFlow.swift; sourceTree = "<group>"; };
 		5699CD55223F2F21FCD38A03 /* SeasonViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonViews.swift; sourceTree = "<group>"; };
 		5939C218DE0903709C043203 /* LockScreen.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LockScreen.entitlements; sourceTree = "<group>"; };
 		61E6D11952C3F0C0895079F4 /* LockMonitor.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LockMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		64E9C920548AA05658D9A063 /* Alexandria-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Alexandria-ExtraBold.ttf"; sourceTree = "<group>"; };
+		64E9C920548AA05658D9A063 /* BalooBhaijaan2-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BalooBhaijaan2-ExtraBold.ttf"; sourceTree = "<group>"; };
 		664F0435F88F07AACEC8DE6C /* ShieldActionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldActionHandler.swift; sourceTree = "<group>"; };
 		767FF7D5EC24698AC6A99FF4 /* Storage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Storage.swift; sourceTree = "<group>"; };
 		78CC6AD80948FFFB2BC6533C /* BaadWirdakApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BaadWirdakApp.swift; sourceTree = "<group>"; };
@@ -348,8 +348,8 @@
 		92CA496FB79A65B32B211994 /* Fonts */ = {
 			isa = PBXGroup;
 			children = (
-				64E9C920548AA05658D9A063 /* Alexandria-ExtraBold.ttf */,
-				54715CC278714B553A8B84D9 /* Alexandria-SemiBold.ttf */,
+				64E9C920548AA05658D9A063 /* BalooBhaijaan2-ExtraBold.ttf */,
+				54715CC278714B553A8B84D9 /* BalooBhaijaan2-SemiBold.ttf */,
 				0B741E6DFAB046101C13C80E /* Amiri-Bold.ttf */,
 				A194571E7D7098C76F6DE509 /* Amiri-Regular.ttf */,
 				3AD115594D9EC4624B601415 /* AmiriQuran.ttf */,
@@ -572,8 +572,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				E3ACC794C644E1B976FD9459 /* Alexandria-ExtraBold.ttf in Resources */,
-				8F9087DA11B2666F770C9C27 /* Alexandria-SemiBold.ttf in Resources */,
+				E3ACC794C644E1B976FD9459 /* BalooBhaijaan2-ExtraBold.ttf in Resources */,
+				8F9087DA11B2666F770C9C27 /* BalooBhaijaan2-SemiBold.ttf in Resources */,
 				0A4BA24D81B7F6BF86AB8115 /* Amiri-Bold.ttf in Resources */,
 				CAD74A24034361CB61BFD1C0 /* Amiri-Regular.ttf in Resources */,
 				01DEB4731B93A23F141C9785 /* AmiriQuran.ttf in Resources */,
