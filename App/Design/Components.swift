@@ -156,6 +156,325 @@ struct StepButtonStyle: ButtonStyle {
     }
 }
 
+/// A toggle that lies flat (the deeds of the night, the six fasts): it only gives a little when pressed.
+struct FlatPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(response: 0.18, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+// MARK: One look for each job (design/CONSISTENCY.md). Screens build from these; they don't restyle them.
+
+/// The top of a screen: its title (always `Typo.screenTitle`), an optional line under it, and on a
+/// sheet the close tile (a sky ✕), or in a flow the back tile in that flow's colour.
+struct ScreenHeader: View {
+    enum Tile {
+        case none
+        case close(() -> Void)
+        case back(Color, () -> Void)
+    }
+
+    let title: String
+    var subtitle: String? = nil
+    var tile: Tile = .none
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 14) {
+            switch tile {
+            case .none: EmptyView()
+            case .close(let action): BackTile(symbol: "xmark", color: Palette.sky, label: Copy.Common.close, action: action)
+            case .back(let color, let action): BackTile(color: color, label: Copy.Reader.backHome, action: action)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(Typo.screenTitle).foregroundStyle(Palette.ink)
+                if let subtitle {
+                    Text(subtitle).font(Typo.ui(14, .medium)).foregroundStyle(Palette.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+/// A display (a month, totals, the du'a): the card face with an outline. Never raised, never pressed.
+struct Panel: ViewModifier {
+    var padding: CGFloat = 16
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous)
+        content
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.card, in: shape)
+            .overlay(shape.strokeBorder(Palette.edge, lineWidth: 2))
+    }
+}
+
+extension View {
+    func panel(padding: CGFloat = 16) -> some View { modifier(Panel(padding: padding)) }
+}
+
+/// A count or progress («١٢/٢١», «٢/٤»): flat and tinted, no outline. Saffron while it's going,
+/// palm once it's done.
+struct CountPill: View {
+    let text: String
+    var done = false
+
+    var body: some View {
+        Text(text)
+            .font(Typo.display(16))
+            .foregroundStyle(done ? Palette.ink : Palette.onSaffronSoft)
+            .padding(.horizontal, 12)
+            .frame(height: 34)
+            .background(done ? Palette.palmSoft : Palette.saffronSoft, in: Capsule())
+            .fixedSize()
+    }
+}
+
+/// The one tick. `.done` is palm: something done (a prayer, a deed of the night, a member's
+/// reading). `.chosen` is saffron: a choice made (onboarding options, the plan's prayers, what Plus
+/// includes). Off, it's an empty ring. Square only where several can be chosen.
+struct CheckDot: View {
+    enum Kind { case done, chosen }
+    var kind: Kind = .done
+    var on = true
+    var square = false
+    var size: CGFloat = 24
+
+    var body: some View {
+        let fill = kind == .done ? Palette.palm : Palette.saffron
+        let shape = square ? AnyShape(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)) : AnyShape(Circle())
+        ZStack {
+            shape.fill(on ? fill : Palette.paper)
+            shape.stroke(on ? fill.edgeShade : Palette.edge, lineWidth: 2)
+            if on {
+                Image(systemName: "checkmark")
+                    .font(.system(size: size * 0.46, weight: .heavy))
+                    .foregroundStyle(Palette.onAccent)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// One day (the record's month, the six fasts of Shawwal): a rounded square with its number.
+/// Done: lit saffron. Open (missed, or still to do): dashed. Paused: plaster. Later: just the
+/// number, faint. Today wears a saffron ring.
+struct DayTile: View {
+    enum Mark { case done, open, paused, later }
+    let number: Int
+    let mark: Mark
+    var today = false
+    /// Fills the width it's given (a row of six) instead of a fixed square.
+    var stretch = false
+    var size: CGFloat = 42
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
+        Text(number.ar)
+            .font(Typo.display(16))
+            .foregroundStyle(mark == .done ? Palette.onAccent : (today ? Palette.ink : (mark == .later ? Palette.ink3 : Palette.ink2)))
+            .padding(.top, 3)       // Baloo sits high in its line box
+            .frame(width: stretch ? nil : size, height: size)
+            .frame(maxWidth: stretch ? .infinity : nil)
+            .background {
+                switch mark {
+                case .done: shape.fill(Palette.saffron)
+                case .paused: shape.fill(Palette.plaster)
+                case .open, .later: shape.fill(Palette.paper.opacity(0.001))
+                }
+            }
+            .overlay {
+                if today {
+                    shape.strokeBorder(mark == .done ? Palette.saffron.edgeShade : Palette.saffron, lineWidth: 3)
+                } else if mark == .done {
+                    shape.strokeBorder(Palette.saffron.edgeShade, lineWidth: 2)
+                } else if mark == .open {
+                    shape.strokeBorder(Palette.ink3, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                }
+            }
+            .contentShape(shape)
+    }
+}
+
+/// A group of rows on a page (settings, the record's Plus row): a raised card, an optional title
+/// and line under it, rows inside with dashed lines between.
+struct GroupCard<Content: View>: View {
+    var title: String? = nil
+    var subtitle: String? = nil
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let title { Text(title).font(Typo.display(21)).foregroundStyle(Palette.ink) }
+            if let subtitle { Text(subtitle).font(Typo.caption).foregroundStyle(Palette.ink2) }
+            VStack(alignment: .leading, spacing: 0) { content() }
+                .padding(.top, title == nil ? 0 : 8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .sticker(padding: title == nil ? 12 : 18, radius: Metrics.heroRadius, lift: 4)
+    }
+}
+
+/// One row: a flat icon tile, a name with an optional hint, and its one control at the end
+/// (‹ when it opens something in the app, ↖ outside it, or a switch).
+struct ListRow<Icon: View, Trailing: View>: View {
+    let title: String
+    var subtitle: String?
+    @ViewBuilder var icon: () -> Icon
+    @ViewBuilder var trailing: () -> Trailing
+
+    init(title: String, subtitle: String? = nil, @ViewBuilder icon: @escaping () -> Icon, @ViewBuilder trailing: @escaping () -> Trailing) {
+        self.title = title; self.subtitle = subtitle; self.icon = icon; self.trailing = trailing
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            icon()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle).font(Typo.caption).foregroundStyle(Palette.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 8)
+            trailing()
+        }
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+    }
+}
+
+extension ListRow where Icon == IconTile {
+    init(symbol: String, color: Color, title: String, subtitle: String? = nil, @ViewBuilder trailing: @escaping () -> Trailing) {
+        self.init(title: title, subtitle: subtitle, icon: { IconTile(symbol: symbol, color: color, size: 40) }, trailing: trailing)
+    }
+}
+
+/// The row that offers Plus, wherever it's offered: the same tile, the same chevron.
+struct PlusRow: View {
+    let title: String
+    var subtitle: String? = nil
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ListRow(symbol: "plus", color: Palette.lilac, title: title, subtitle: subtitle) { Chevron() }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Dashed line between rows.
+struct DashedDivider: View {
+    var body: some View {
+        Rectangle()
+            .fill(.clear)
+            .frame(height: 1)
+            .overlay(Line().stroke(Palette.line, style: StrokeStyle(lineWidth: 1.5, dash: [5, 5])))
+    }
+
+    private struct Line: Shape {
+        func path(in rect: CGRect) -> Path {
+            var p = Path(); p.move(to: CGPoint(x: rect.minX, y: rect.midY)); p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY)); return p
+        }
+    }
+}
+
+/// Opens a screen inside the app.
+struct Chevron: View {
+    var body: some View {
+        Image(systemName: "chevron.left").font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.ink3)
+    }
+}
+
+/// Opens something outside the app.
+struct OutArrow: View {
+    var body: some View {
+        Image(systemName: "arrow.up.left").font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.ink3)
+    }
+}
+
+/// The streak's mark, everywhere it appears: the Najdi star, cream with an ink line.
+struct NajdiStar: View {
+    var size: CGFloat = 19
+    var body: some View {
+        StarShape().fill(Palette.onNight).overlay(StarShape().stroke(Palette.onAccent, lineWidth: 2))
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The streak as an icon tile (the record's row in settings): the star on saffron.
+struct StreakIconTile: View {
+    var size: CGFloat = 40
+    var body: some View {
+        NajdiStar(size: size * 0.5)
+            .frame(width: size, height: size)
+            .background(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).fill(Palette.saffron))
+            .overlay(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).stroke(Palette.saffron.edgeShade, lineWidth: 2))
+            .accessibilityHidden(true)
+    }
+}
+
+/// A choice on a page (onboarding's options, the goal): flat on the page, a raised soft-saffron
+/// sticker once chosen, the tick at the end.
+struct OptionCard<Icon: View>: View {
+    let title: String
+    var detail: String? = nil
+    let selected: Bool
+    var multi = false
+    @ViewBuilder var icon: () -> Icon
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                icon()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(Typo.ui(17, .bold)).foregroundStyle(Palette.ink)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let detail { Text(detail).font(Typo.caption).foregroundStyle(Palette.ink2) }
+                }
+                Spacer(minLength: 6)
+                CheckDot(kind: .chosen, on: selected, square: multi)
+            }
+            .modifier(OptionBackground(selected: selected))
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: selected)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+extension OptionCard where Icon == EmptyView {
+    init(title: String, detail: String? = nil, selected: Bool, multi: Bool = false, action: @escaping () -> Void) {
+        self.init(title: title, detail: detail, selected: selected, multi: multi, icon: { EmptyView() }, action: action)
+    }
+}
+
+/// Chosen options are raised soft-saffron stickers; the rest lie flat on the page with a thin line.
+/// (Dashes are kept for things still to do.)
+struct OptionBackground: ViewModifier {
+    let selected: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if selected {
+            content.sticker(padding: 14, fill: Palette.saffronSoft, radius: 18)
+        } else {
+            content
+                .padding(14)
+                .background(Palette.card.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Palette.line, lineWidth: 1.5))
+                .padding(.bottom, 3)
+        }
+    }
+}
+
 // MARK: Small pieces
 
 struct SectionHeader: View {
@@ -194,10 +513,12 @@ struct Badge: View {
     var fill: Color = Palette.saffron
     var textColor: Color = Palette.onAccent
     var icon: String?
+    /// The streak's star instead of a symbol.
+    var star = false
 
     var body: some View {
         HStack(spacing: 4) {
-            if let icon { Image(systemName: icon).font(.system(size: 10, weight: .bold)) }
+            if star { NajdiStar(size: 12) } else if let icon { Image(systemName: icon).font(.system(size: 10, weight: .bold)) }
             Text(text).font(Typo.smallBold)
         }
         .foregroundStyle(textColor)
@@ -284,8 +605,7 @@ struct StreakTile: View {
     var body: some View {
         HeaderTile(color: Palette.saffron, action: action) {
             HStack(spacing: 7) {
-                StarShape().fill(Palette.onNight).overlay(StarShape().stroke(Palette.onAccent, lineWidth: 2))
-                    .frame(width: 19, height: 19)
+                NajdiStar()
                 Text(days == 0 ? Copy.Home.startToday : Copy.Common.days(days))
                     .font(Typo.display(17))
                     .padding(.top, 3)       // Baloo sits high in its line box

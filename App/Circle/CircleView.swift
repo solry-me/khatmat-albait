@@ -51,7 +51,7 @@ struct CircleView: View {
                 .padding(.top, 36)
                 .overlay(alignment: .topLeading) { TapeLabel(text: "ختمة العائلة", angle: -5).offset(y: 30) }
                 .accessibilityHidden(true)
-            Text(Copy.Circle.createTitle).font(Typo.display(30)).foregroundStyle(Palette.ink).padding(.top, 22)
+            Text(Copy.Circle.createTitle).font(Typo.screenTitle).foregroundStyle(Palette.ink).padding(.top, 22)
             Text(Copy.Circle.createBody)
                 .font(Typo.body).foregroundStyle(Palette.ink2)
                 .multilineTextAlignment(.center).lineSpacing(4)
@@ -197,7 +197,7 @@ struct CircleDetail: View {
     private var header: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(circle.name).font(Typo.display(30)).foregroundStyle(phase.onSky)
+                Text(circle.name).font(Typo.screenTitle).foregroundStyle(phase.onSky)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 if let dedication = circle.dedication, !dedication.isEmpty {
                     Text(dedication).font(Typo.display(15, bold: false)).foregroundStyle(phase.dedication)
@@ -383,14 +383,7 @@ struct FamilyMember: View {
                 }
                 .frame(width: 54, height: 54)
                 .overlay(alignment: .bottomTrailing) {
-                    if member.isDoneToday {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 9, weight: .heavy))
-                            .foregroundStyle(Palette.onAccent)
-                            .frame(width: 18, height: 18)
-                            .background(Circle().fill(Palette.palm))
-                            .overlay(Circle().stroke(Palette.palm.edgeShade, lineWidth: 1.5))
-                    }
+                    if member.isDoneToday { CheckDot(kind: .done, size: 20) }
                 }
                 Text(isMe ? Copy.Circle.you : member.name)
                     .font(Typo.ui(12.5, .bold)).foregroundStyle(Palette.ink).lineLimit(1)
@@ -476,7 +469,7 @@ struct CreateCircleSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text(Copy.Circle.createTitle).font(Typo.display(28)).foregroundStyle(Palette.ink)
+                ScreenHeader(title: Copy.Circle.createTitle, tile: .close({ dismiss() })).padding(.bottom, 4)
                 field(Copy.Circle.namePlaceholder, $name)
                 field(Copy.Circle.yourName, $myName)
                 Text("صورتك في الحلقة").font(Typo.captionBold).foregroundStyle(Palette.ink2)
@@ -529,7 +522,7 @@ struct JoinCircleSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text(Copy.Circle.joinButton).font(Typo.display(28)).foregroundStyle(Palette.ink)
+                ScreenHeader(title: Copy.Circle.joinButton, tile: .close({ dismiss() })).padding(.bottom, 4)
                 TextField("K7Q2MX", text: $code)
                     .font(.system(size: 22, weight: .bold, design: .monospaced))
                     .textInputAutocapitalization(.characters)

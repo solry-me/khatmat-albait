@@ -31,6 +31,6 @@ The `~/.codex-images` folder is signed into the paid plan. The default `~/.codex
 | sky-* | Prayer steps on Home and the onboarding plan |
 | scene-rehal / town / reminder / night | Onboarding: goal / location / notifications / Plus |
 | scene-family | Empty circle state |
-| scene-lastten | Last ten nights |
+| scene-lastten-lit + scene-lastten-dark (v11) | Last ten nights: the roof of Home's house; each deed lights its lantern |
 | scene-eid | Eid and Shawwal card |
 | scene-night | Paywall |

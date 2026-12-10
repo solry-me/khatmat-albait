@@ -124,6 +124,8 @@ enum Typo {
             }
         }
     }
+    /// Every screen's title (through ScreenHeader), one size across the app.
+    static let screenTitle = display(28)
     static let title = ui(17, .bold, relativeTo: .headline)
     static let body = ui(15)
     static let bodyBold = ui(15, .bold)
@@ -159,7 +161,9 @@ enum Art {
     static let window = "window"
     static let family = "scene-family"
     static let rehal = "scene-rehal"
-    static let lastTen = "scene-lastten"
+    /// The roof on the last ten nights: every lantern lit, and every lantern dark (one picture).
+    static let lastTenLit = "scene-lastten-lit"
+    static let lastTenDark = "scene-lastten-dark"
     static let reminder = "scene-reminder"
     static let eid = "scene-eid"
     static let town = "scene-town"

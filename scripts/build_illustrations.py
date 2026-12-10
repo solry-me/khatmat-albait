@@ -244,6 +244,16 @@ def house_scene():
             sq = half.crop((cx - r, cy - r, cx + r, cy + r)).resize((240, 240), Image.LANCZOS)
             imageset(name, sq, fmt="jpg", quality=90)
 
+def lastten_scene():
+    """v11: the roof of Home's house on the last ten nights, in two frames of one picture: every
+    lantern lit, and every lantern dark (lined up on the lit one by scripts/align_pair.py). The app
+    shows the dark frame and lets the lit one through around each lantern whose deed is done."""
+    src = os.path.join(GPT, "v11")
+    for name, path in [("scene-lastten-lit", os.path.join(src, "lastten-lit.png")),
+                       ("scene-lastten-dark", os.path.join(src, "aligned", "lastten-dark.png"))]:
+        if os.path.exists(path):
+            imageset(name, Image.open(path).convert("RGB"), fmt="jpg", quality=86)
+
 def main():
     os.makedirs(ASSETS, exist_ok=True)
     json.dump({"info": {"author": "xcode", "version": 1}, "properties": {"provides-namespace": False}},
@@ -254,7 +264,7 @@ def main():
     square("door-closed", 1024)
     square("door-open", 1024)
     square("house-roof", 1024)
-    for s in ["scene-family", "scene-rehal", "scene-lastten", "scene-reminder", "scene-eid", "scene-town", "scene-night"]:
+    for s in ["scene-family", "scene-rehal", "scene-reminder", "scene-eid", "scene-town", "scene-night"]:
         square(s, 900)
     # v2: composed with the layout.
     hero("hero-closed", "hero-day-closed", "hero-night-closed")
@@ -262,6 +272,7 @@ def main():
     pages = {"dawn": (0x1A, 0x1C, 0x33), "day": (0xFB, 0xF4, 0xE6), "golden": (0xFB, 0xEA, 0xD0),
              "sunset": (0x24, 0x1A, 0x2E), "night": (0x13, 0x15, 0x24)}
     house_scene()
+    lastten_scene()
     # v4: the family house front in each light (windows are placed on it by the app).
     for phase in pages:
         src = os.path.join(GPT, f"house-{phase}.png")

@@ -269,7 +269,7 @@ private enum Stickers {
     ]
 }
 
-/// A selectable card: raised saffron sticker when chosen, flat on the page otherwise.
+/// A selectable card with its sticker: the shared option card (see OptionCard).
 private struct ChoiceCard: View {
     let symbol: String
     let color: Color
@@ -280,47 +280,9 @@ private struct ChoiceCard: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 14) {
-                StickerIcon(name: sticker ?? "", fallback: symbol, color: color, size: 48)
-                Text(title).font(Typo.ui(17, .bold)).foregroundStyle(Palette.ink)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 6)
-                ZStack {
-                    if multi {
-                        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(selected ? Palette.saffron : Palette.paper)
-                        RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(selected ? Palette.saffron.edgeShade : Palette.edge, lineWidth: 2)
-                    } else {
-                        Circle().fill(selected ? Palette.saffron : Palette.paper)
-                        Circle().stroke(selected ? Palette.saffron.edgeShade : Palette.edge, lineWidth: 2)
-                    }
-                    if selected { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.onAccent) }
-                }
-                .frame(width: 24, height: 24)
-            }
-            .modifier(OptionBackground(selected: selected))
-        }
-        .buttonStyle(.plain)
-        .sensoryFeedback(.selection, trigger: selected)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-/// Selected options are raised saffron stickers; the rest lie flat on the page with a thin line.
-/// (Dashes are kept for things still to do.)
-private struct OptionBackground: ViewModifier {
-    let selected: Bool
-    @ViewBuilder func body(content: Content) -> some View {
-        if selected {
-            content.sticker(padding: 14, fill: Palette.saffronSoft, radius: 18)
-        } else {
-            content
-                .padding(14)
-                .background(Palette.card.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Palette.line, lineWidth: 1.5))
-                .padding(.bottom, 3)
-        }
+        OptionCard(title: title, selected: selected, multi: multi, icon: {
+            StickerIcon(name: sticker ?? "", fallback: symbol, color: color, size: 48)
+        }, action: action)
     }
 }
 
@@ -677,24 +639,7 @@ private struct GoalStep: View {
     }
 
     private func option(title: String, detail: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 14) {
-                ZStack {
-                    Circle().fill(selected ? Palette.saffron : Palette.paper)
-                    Circle().stroke(Palette.edge, lineWidth: 2)
-                    if selected { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.onAccent) }
-                }
-                .frame(width: 24, height: 24)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                    Text(detail).font(Typo.caption).foregroundStyle(Palette.ink2)
-                }
-                Spacer()
-            }
-            .modifier(OptionBackground(selected: selected))
-        }
-        .buttonStyle(.plain)
-        .sensoryFeedback(.selection, trigger: selected)
+        OptionCard(title: title, detail: detail, selected: selected, action: action)
     }
 }
 
@@ -736,14 +681,7 @@ private struct PlanStep: View {
                                         .fill(Palette.lift).offset(y: on ? 3 : 0).opacity(on ? 1 : 0))
                                     .padding(.bottom, 3)
                                     .overlay(alignment: .topLeading) {
-                                        if on {
-                                            Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy))
-                                                .foregroundStyle(Palette.onAccent)
-                                                .frame(width: 20, height: 20)
-                                                .background(Palette.saffron, in: Circle())
-                                                .overlay(Circle().stroke(Palette.saffron.edgeShade, lineWidth: 2))
-                                                .offset(x: -6, y: -6)
-                                        }
+                                        if on { CheckDot(kind: .chosen, size: 22).offset(x: -7, y: -7) }
                                     }
                                 Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, .bold)).foregroundStyle(on ? Palette.ink : Palette.ink3)
                             }

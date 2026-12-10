@@ -1,53 +1,53 @@
 import SwiftUI
 import WirdCore
 
-/// «سجلّك»: the streak, then this Hijri month as a calendar where each day whose reading was
-/// completed lights up in saffron, a missed day is dashed and today is ringed. Days run ١ to the
-/// month's end in order, so the numbers read like a calendar. The streak and the month are free;
-/// the totals are a Plus tool, offered in one row instead of a locked tile for each.
+/// «سجلّك», built only from the shared pieces (design/CONSISTENCY.md): the screen header with the
+/// sheet's close tile; the streak with the same star tile as Home's and Settings'; this Hijri month
+/// as day tiles, lit saffron on each day whose reading was completed (the same tiles as the six
+/// fasts of Shawwal); and Plus offered with the same row as in Settings.
 struct RecordView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
     @State private var paywall = false
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Text(Copy.Record.title).font(Typo.display(30)).foregroundStyle(Palette.ink)
+            VStack(alignment: .leading, spacing: 20) {
+                ScreenHeader(title: Copy.Record.title, tile: .close({ dismiss() }))
+                    .padding(.top, 22)
                 streak
                 month
-                if model.isPremium { totals } else { unlockRow }
+                if model.isPremium {
+                    totals
+                } else {
+                    GroupCard {
+                        PlusRow(title: Copy.Record.unlock, subtitle: Copy.Record.unlockDetail) { paywall = true }
+                    }
+                }
             }
-            .padding(22)
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
+        .background(Palette.paper.ignoresSafeArea())
         .environment(\.layoutDirection, .rightToLeft)
         .sheet(isPresented: $paywall) { PaywallView().paperSheet(Palette.night) }
     }
 
-    /// The streak's number in the Najdi star (the same star as on Home's streak tile), and what lights the month.
+    /// The streak, said the way Home and Settings say it, beside the streak's star tile.
     private var streak: some View {
-        let n = model.streak
-        return HStack(spacing: 14) {
-            ZStack {
-                StarShape().fill(Palette.saffron)
-                StarShape().stroke(Palette.saffron.edgeShade, lineWidth: 3)
-                Text(n.ar)
-                    .font(Typo.display(n >= 100 ? 22 : 30))
-                    .foregroundStyle(Palette.onAccent)
-                    .padding(.top, 4)       // Baloo sits high in its line box
-            }
-            .frame(width: 74, height: 74)
+        HStack(spacing: 14) {
+            StreakIconTile(size: 56)
             VStack(alignment: .leading, spacing: 2) {
-                Text(Copy.Record.streakWords(n)).font(Typo.display(22)).foregroundStyle(Palette.ink)
+                Text(Copy.Home.streak(model.streak)).font(Typo.display(22)).foregroundStyle(Palette.ink)
                 Text(Copy.Record.lights).font(Typo.caption).foregroundStyle(Palette.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Copy.Home.streak(n))
+        .accessibilityElement(children: .combine)
     }
 
-    /// This Hijri month, one circle a day. A display panel: outlined, not raised.
+    /// This Hijri month, one day tile a day: a display panel.
     private var month: some View {
         let h = model.hijriToday
         let length = model.hijri.monthLength(year: h.year, month: h.month)
@@ -55,75 +55,56 @@ struct RecordView: View {
         let days = (0..<length).map { first.adding(days: $0) }
         let started = model.state.days.keys.min()
         let doneCount = days.filter { $0 <= model.today && model.state.days[$0]?.isComplete == true }.count
-        let monthName = "\(ArabicDate.monthName(h.month)) \(h.year.ar)"
+        let monthName = ArabicDate.monthName(h.month)
         return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: monthName).font(Typo.display(17)).foregroundStyle(Palette.ink)
+            HStack(alignment: .center) {
+                Text(verbatim: "\(monthName) \(h.year.ar)").font(Typo.display(17)).foregroundStyle(Palette.ink)
                 Spacer(minLength: 8)
-                if doneCount > 0 {
-                    Text(Copy.Record.doneIn(doneCount)).font(Typo.caption).foregroundStyle(Palette.ink2)
-                }
+                if doneCount > 0 { CountPill(text: Copy.Record.doneIn(doneCount)) }
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 6), spacing: 10) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 6), spacing: 8) {
                 ForEach(Array(days.enumerated()), id: \.offset) { i, day in
-                    cell(day, number: i + 1, started: started, monthName: ArabicDate.monthName(h.month))
+                    DayTile(number: i + 1, mark: mark(day, started: started), today: day == model.today)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text(verbatim: "\((i + 1).ar) \(monthName)"))
+                        .accessibilityValue(model.state.days[day]?.isComplete == true ? Copy.Common.done : "")
                 }
             }
             HStack(spacing: 16) {
-                legend(Copy.Record.legendDone) { Circle().fill(Palette.saffron) }
-                legend(Copy.Record.legendMissed) {
-                    Circle().strokeBorder(Palette.ink3, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
-                }
-                legend(Copy.Record.legendToday) { Circle().strokeBorder(Palette.saffron, lineWidth: 2.5) }
+                legend(Copy.Record.legendDone, .done)
+                legend(Copy.Record.legendMissed, .open)
+                legend(Copy.Record.legendToday, .later, today: true)
             }
             .accessibilityHidden(true)
         }
-        .padding(16)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
+        .panel()
     }
 
-    private func cell(_ day: DayKey, number: Int, started: DayKey?, monthName: String) -> some View {
+    /// Done; missed (after the first day with a plan, not today, not paused); paused; or nothing yet.
+    private func mark(_ day: DayKey, started: DayKey?) -> DayTile.Mark {
         let record = model.state.days[day]
-        let isToday = day == model.today
-        let done = record?.isComplete == true
-        let paused = model.state.pausedDays.contains(day)
-        let future = day > model.today
-        // A missed day: after the first day with a plan, not today, not paused, and not done.
-        let missed = !done && !paused && !isToday && !future && record?.target != 0 && started.map { day >= $0 } == true
-        return Text(number.ar)
-            .font(Typo.display(15))
-            .foregroundStyle(done ? Palette.onAccent : (isToday ? Palette.ink : Palette.ink3))
-            .padding(.top, 3)
-            .frame(width: 42, height: 42)
-            .background {
-                if done {
-                    Circle().fill(Palette.saffron).shadow(color: Palette.saffron.opacity(0.45), radius: 6)
-                } else if paused {
-                    Circle().fill(Palette.plaster)
-                }
-            }
-            .overlay {
-                if isToday {
-                    Circle().strokeBorder(done ? Palette.saffron.edgeShade : Palette.saffron, lineWidth: 2.5)
-                } else if missed {
-                    Circle().strokeBorder(Palette.ink3, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-                }
-            }
-            .opacity(future ? 0.7 : 1)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: "\(number.ar) \(monthName)"))
-            .accessibilityValue(done ? Copy.Common.done : "")
+        if record?.isComplete == true { return .done }
+        if model.state.pausedDays.contains(day) { return .paused }
+        let missed = day < model.today && record?.target != 0 && started.map { day >= $0 } == true
+        return missed ? .open : .later
     }
 
-    private func legend<Mark: View>(_ label: String, @ViewBuilder mark: () -> Mark) -> some View {
-        HStack(spacing: 5) {
-            mark().frame(width: 12, height: 12)
+    private func legend(_ label: String, _ mark: DayTile.Mark, today: Bool = false) -> some View {
+        HStack(spacing: 6) {
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(mark == .done ? Palette.saffron : .clear)
+                .overlay {
+                    let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    if today { shape.strokeBorder(Palette.saffron, lineWidth: 2) }
+                    else if mark == .open { shape.strokeBorder(Palette.ink3, style: StrokeStyle(lineWidth: 1.2, dash: [2.5, 2])) }
+                    else { shape.strokeBorder(Palette.saffron.edgeShade, lineWidth: 1.2) }
+                }
+                .frame(width: 13, height: 13)
             Text(label).font(Typo.small).foregroundStyle(Palette.ink2)
         }
     }
 
-    /// Plus: the totals, as plain numbers in one outlined panel (a display, not buttons).
+    /// Plus: the totals, as plain numbers in one display panel.
     private var totals: some View {
         let s = model.state
         let items: [(label: String, value: String)] = [
@@ -142,28 +123,6 @@ struct RecordView: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .padding(18)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
-    }
-
-    /// Free: one row that opens Plus (it opens something, so it ends with a chevron).
-    private var unlockRow: some View {
-        Button { paywall = true } label: {
-            HStack(spacing: 12) {
-                IconTile(symbol: "chart.bar.fill", color: Palette.lilac, size: 42)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Copy.Record.unlock).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                    Text(Copy.Record.unlockDetail).font(Typo.caption).foregroundStyle(Palette.ink2)
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.left").font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.ink3)
-            }
-            .padding(14)
-            .background(Palette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        .panel(padding: 18)
     }
 }

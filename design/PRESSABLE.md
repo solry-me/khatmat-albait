@@ -1,5 +1,7 @@
 # What you can press, and what you can't
 
+Which shared piece does each job (headers, panels, counts, ticks, days, options) is in `CONSISTENCY.md`.
+
 Sukoon's cards and labels look alike, so you can't always tell what's clickable (Hamza, 8 Dec 2026). Then the same raised look got overused here: "these should just be flat buttons". So:
 
 **The raised look (an ink edge underneath) is for the few things that act:**
@@ -13,7 +15,7 @@ Sukoon's cards and labels look alike, so you can't always tell what's clickable 
 | What it is | How it looks | Examples |
 |---|---|---|
 | **Main action** | Raised: a coloured face, a 2 pt ink outline and a hard ink edge underneath. It presses down. | «بدء الوقفة», «متابعة القراءة», the pray button on Home |
-| **Back / close** | Raised coloured rounded square with a chevron (after Sukoon's) | The top of the pause screens and of Settings |
+| **Back / close** | Raised coloured rounded square (after Sukoon's): a chevron in a flow, the sky ✕ on every sheet | The top of the pause screens; Settings, the record, the goal, Last Ten, the family sheets |
 | **Secondary action** | **Flat**: a paper face and an ink outline. It darkens when pressed. | «أنهيتُ صلاتي», «تعديل الاختيار» |
 | **A choice among a few** | **Flat** outlined capsules; the chosen one is filled saffron | Pause length, which prayers to read after |
 | **A row that opens something** | Flat row ending in ‹ (inside the app) or ↖ (outside) | The reading line, settings rows |

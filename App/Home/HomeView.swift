@@ -123,17 +123,8 @@ struct DayCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 8)
-                    // A count, not a button: flat, no outline.
-                    Text(Copy.Home.progress(model.pagesReadToday, model.targetToday))
-                        .font(Typo.display(16))
-                        .foregroundStyle(done ? Palette.ink : Palette.onSaffronSoft)
-                        .padding(.horizontal, 12)
-                        .frame(height: 34)
-                        .background(done ? Palette.palmSoft : Palette.saffronSoft, in: Capsule())
-                        .fixedSize()
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(Palette.ink3)
+                    CountPill(text: Copy.Home.progress(model.pagesReadToday, model.targetToday), done: done)
+                    Chevron()
                 }
                 .contentShape(Rectangle())
             }
@@ -279,15 +270,7 @@ struct PrayerStep: View {
                         }
                     }
                     .overlay(alignment: .topLeading) {
-                        if prayed {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 10, weight: .heavy))
-                                .foregroundStyle(.white)
-                                .frame(width: 22, height: 22)
-                                .background(Palette.palm, in: Circle())
-                                .overlay(Circle().stroke(Palette.palm.edgeShade, lineWidth: 2))
-                                .offset(x: -7, y: -7)
-                        }
+                        if prayed { CheckDot(kind: .done, size: 22).offset(x: -7, y: -7) }
                     }
             }
             .buttonStyle(StepButtonStyle())

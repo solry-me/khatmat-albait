@@ -17,7 +17,7 @@ struct LockView: View {
         let lock = model.lock
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(Copy.Lock.title).font(Typo.display(28)).foregroundStyle(Palette.ink)
+                ScreenHeader(title: Copy.Lock.title)
                     .padding(.top, 8)
 
                 if lock.access != .approved { accessCard }

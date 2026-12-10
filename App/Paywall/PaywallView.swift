@@ -127,12 +127,7 @@ struct PaywallView: View {
 
     private func benefit(_ text: String) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "checkmark")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Palette.onAccent)
-                .frame(width: 24, height: 24)
-                .background(Palette.saffron, in: Circle())
-                .overlay(Circle().stroke(Palette.saffron.edgeShade, lineWidth: 2))
+            CheckDot(kind: .chosen)
             Text(text).font(Typo.body).foregroundStyle(Palette.onNight)
         }
     }

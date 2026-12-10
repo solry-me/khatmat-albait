@@ -298,16 +298,6 @@ enum Copy {
 
     enum Record {
         static let title = "سجلّك"
-        /// Beside the streak's number (in the star).
-        static func streakWords(_ n: Int) -> String {
-            switch n {
-            case 0: return Home.startToday
-            case 1: return "يوم"
-            case 2: return "يومان متتاليان"
-            case 3...10: return "أيام متتالية"
-            default: return "يومًا متتاليًا"
-            }
-        }
         static let lights = "يضيء في الشهر كل يوم تتمّ فيه القراءة."
         static func doneIn(_ n: Int) -> String { "تمّت في \(Common.days(n))" }
         static let legendDone = "تمّت"
@@ -329,8 +319,8 @@ enum Copy {
         static let dua = "اللهم إنك عفوٌّ تحب العفو فاعفُ عني"
         static let duaSource = "رواه الترمذي"
         static let deedsTitle = "أعمال الليلة"
-        /// Under tonight's number: what the lanterns mean.
-        static let lanternsNote = "فانوس كل ليلة يضيء بأعمالها."
+        /// Under the deeds' title: what the lanterns in the painting mean.
+        static let lanternsNote = "كل عمل تتمّه يضيء فانوسًا على السطح."
         static let duaTag = "دعاء الليلة"
         static func deed(_ d: NightDeed) -> String {
             switch d {

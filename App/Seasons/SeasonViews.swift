@@ -1,7 +1,8 @@
 import SwiftUI
 import WirdCore
 
-/// Home card during the last ten nights.
+/// Home card during the last ten nights: a row that opens the page (so it ends with ‹), with
+/// tonight's deeds as a count.
 struct LastTenCard: View {
     @Environment(AppModel.self) private var model
     var open: () -> Void
@@ -17,10 +18,8 @@ struct LastTenCard: View {
                 }
                 Spacer(minLength: 0)
                 let done = model.todayRecord.night.count
-                Text(verbatim: "\(done.ar)/\(NightDeed.allCases.count.ar)")
-                    .font(Typo.display(15)).foregroundStyle(Palette.onAccent)
-                    .padding(.horizontal, 10).padding(.vertical, 6)
-                    .background(Palette.saffron, in: Capsule())
+                CountPill(text: Copy.Home.progress(done, NightDeed.allCases.count), done: done == NightDeed.allCases.count)
+                Chevron()
             }
             .sticker(padding: 12, fill: Palette.card)
             .overlay(alignment: .topLeading) {
@@ -35,42 +34,28 @@ struct LastTenCard: View {
     }
 }
 
-/// The last ten nights page, always in the night theme: the painting, tonight's number, the nights
-/// as lanterns (a night's lantern lights when one of its deeds is done), tonight's deeds and the du'a.
+/// The last ten nights page, always in the night theme. At the top, the roof of Home's house with
+/// four lanterns, one for each deed of the night, lit as the deeds are done; tonight's number over
+/// its empty floor. Then the ten nights (a night lights when one of its deeds was done), tonight's
+/// deeds, and the du'a.
 struct LastTenView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let tonight: Int? = { if case let .ramadan(_, _, t?) = model.season { return t } else { return nil } }()
         ScrollView {
             VStack(spacing: 0) {
-                // The painting, its foot melting into the night page. Nothing is written over it.
-                Image(Art.lastTen).resizable().scaledToFill()
-                    .frame(minWidth: 0, maxWidth: .infinity)
-                    .frame(height: 290, alignment: .top)
-                    .clipped()
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0.62), .init(color: .clear, location: 1)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .accessibilityHidden(true)
-
+                hero(tonight: tonight)
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .center, spacing: 10) {
-                        Text(tonight.map(Copy.Season.night) ?? Copy.LastTen.title)
-                            .font(Typo.display(40)).foregroundStyle(Palette.ink)
-                        if model.season.isOddLastTenNight {
-                            Badge(text: Copy.Season.maybeQadr, icon: "sparkles")
-                        }
-                    }
                     if let tonight {
-                        Text(Copy.LastTen.lanternsNote).font(Typo.caption).foregroundStyle(Palette.ink2)
-                        NightLanterns(nights: 21...max(21, ramadanLength), tonight: tonight, lit: { isLit($0, tonight: tonight) })
-                            .padding(.top, 18)
+                        NightBeads(nights: 21...max(21, ramadanLength), tonight: tonight, lit: { isLit($0, tonight: tonight) })
+                            .frame(maxWidth: .infinity)
                     }
-                    deeds.padding(.top, 26)
-                    dua.padding(.top, 32)
+                    deeds.padding(.top, 28)
+                    dua.padding(.top, 34)
                 }
                 .padding(.horizontal, Metrics.gutter)
-                .padding(.top, -14)
                 .padding(.bottom, 40)
             }
         }
@@ -78,7 +63,30 @@ struct LastTenView: View {
         .background(Palette.paper.ignoresSafeArea())
         .environment(\.colorScheme, .dark)
         .environment(\.layoutDirection, .rightToLeft)
-        .presentationDragIndicator(.visible)
+    }
+
+    /// The painting, square, its floor melting into the page; tonight's number and, on odd nights,
+    /// the Laylat al-Qadr badge stand on the empty floor. The sheet's close tile sits in the sky.
+    private func hero(tonight: Int?) -> some View {
+        ZStack(alignment: .bottom) {
+            LastTenPainting(lit: model.todayRecord.night)
+            LinearGradient(stops: [.init(color: Palette.paper.opacity(0), location: 0.62), .init(color: Palette.paper, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+            VStack(spacing: 6) {
+                Text(tonight.map(Copy.Season.night) ?? Copy.LastTen.title)
+                    .font(Typo.display(42)).foregroundStyle(Palette.ink)
+                if model.season.isOddLastTenNight {
+                    Badge(text: Copy.Season.maybeQadr, icon: "sparkles")
+                }
+            }
+            .padding(.bottom, 6)
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .overlay(alignment: .topLeading) {
+            BackTile(symbol: "xmark", color: Palette.sky, label: Copy.Common.close) { dismiss() }
+                .padding(.top, 12)
+                .padding(.leading, Metrics.gutter)
+        }
     }
 
     private var ramadanLength: Int {
@@ -86,23 +94,27 @@ struct LastTenView: View {
         return 30
     }
 
-    /// A night's lantern is lit when one of its deeds was done. Deeds are kept on the day whose
-    /// evening the night falls in, which is as far from today as the night is from tonight.
+    /// A night is lit when one of its deeds was done. Deeds are kept on the day whose evening the
+    /// night falls in, which is as far from today as the night is from tonight.
     private func isLit(_ night: Int, tonight: Int) -> Bool {
         if night > tonight { return false }
         if night == tonight { return !model.todayRecord.night.isEmpty }
         return model.state.days[model.today.adding(days: night - tonight)]?.night.isEmpty == false
     }
 
-    /// Tonight's four deeds: flat toggles (outlined; filled and ticked when done).
+    /// Tonight's four deeds: flat toggles. Done, a deed gets the palm tick (as a prayed prayer does
+    /// on Home) and its lantern lights in the painting.
     private var deeds: some View {
         let done = model.todayRecord.night
+        let all = NightDeed.allCases.count
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(Copy.LastTen.deedsTitle).font(Typo.display(18)).foregroundStyle(Palette.ink)
-                Spacer()
-                Text(verbatim: "\(done.count.ar)/\(NightDeed.allCases.count.ar)")
-                    .font(Typo.display(15)).foregroundStyle(Palette.saffron)
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Copy.LastTen.deedsTitle).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                    Text(Copy.LastTen.lanternsNote).font(Typo.caption).foregroundStyle(Palette.ink2)
+                }
+                Spacer(minLength: 0)
+                CountPill(text: Copy.Home.progress(done.count, all), done: done.count == all)
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 ForEach(NightDeed.allCases, id: \.self) { deed in
@@ -113,23 +125,15 @@ struct LastTenView: View {
                             IconTile(symbol: deed.symbol, color: deed.color, size: 34)
                             Text(Copy.LastTen.deed(deed)).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                             Spacer(minLength: 0)
-                            ZStack {
-                                Circle().strokeBorder(on ? Palette.saffron : Palette.ink3, lineWidth: 2)
-                                if on {
-                                    Circle().fill(Palette.saffron)
-                                    Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy))
-                                        .foregroundStyle(Palette.onAccent)
-                                }
-                            }
-                            .frame(width: 24, height: 24)
+                            CheckDot(kind: .done, on: on)
                         }
                         .padding(.horizontal, 12)
                         .frame(height: 58)
-                        .background(on ? Palette.saffronSoft : Palette.card, in: shape)
-                        .overlay(shape.strokeBorder(on ? Palette.saffron : Palette.edge, lineWidth: 2))
+                        .background(on ? Palette.palmSoft : Palette.card, in: shape)
+                        .overlay(shape.strokeBorder(on ? Palette.palm.edgeShade : Palette.edge, lineWidth: 2))
                         .contentShape(shape)
                     }
-                    .buttonStyle(DeedPressStyle())
+                    .buttonStyle(FlatPressStyle())
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -137,7 +141,7 @@ struct LastTenView: View {
         .sensoryFeedback(.selection, trigger: model.todayRecord.night)
     }
 
-    /// The du'a: a display panel (outlined, not raised) with a tape label on its corner.
+    /// The du'a: a display panel with a tape label on its corner.
     private var dua: some View {
         VStack(spacing: 10) {
             Text(Copy.LastTen.dua)
@@ -147,10 +151,9 @@ struct LastTenView: View {
                 .lineSpacing(6)
             Text(Copy.LastTen.duaSource).font(Typo.caption).foregroundStyle(Palette.ink2)
         }
-        .padding(.horizontal, 20).padding(.top, 28).padding(.bottom, 20)
         .frame(maxWidth: .infinity)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
+        .padding(.top, 12)
+        .panel(padding: 20)
         .overlay(alignment: .topLeading) {
             TapeLabel(text: Copy.LastTen.duaTag).padding(.leading, 18).offset(y: -11)
         }
@@ -177,49 +180,85 @@ private extension NightDeed {
     }
 }
 
-private struct DeedPressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.spring(response: 0.18, dampingFraction: 0.7), value: configuration.isPressed)
+/// The roof of Home's house on the last ten nights (the same houses, the same night). Four lanterns
+/// hang over it, one for each deed of the night, and each lights when its deed is done: the dark
+/// frame, with the lit frame showing through a soft pool around that lantern. Lit flames breathe.
+struct LastTenPainting: View {
+    let lit: Set<NightDeed>
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Each deed's lantern, by its centre across the painting (0–1, left to right). The first deed
+    /// hangs on the right, where an Arabic reader starts, as in the toggles below.
+    private static let lanterns: [(deed: NightDeed, x: CGFloat)] = [
+        (.sadaqah, 0.194), (.dua, 0.401), (.quran, 0.600), (.qiyam, 0.807),
+    ]
+
+    var body: some View {
+        GeometryReader { g in
+            let side = max(g.size.width, g.size.height)
+            let origin = CGPoint(x: (g.size.width - side) / 2, y: (g.size.height - side) / 2)
+            TimelineView(.animation(minimumInterval: 1 / 12, paused: reduceMotion || lit.isEmpty)) { context in
+                let t = context.date.timeIntervalSinceReferenceDate
+                ZStack {
+                    layer(Art.lastTenDark, g.size)
+                    ForEach(Array(Self.lanterns.enumerated()), id: \.offset) { i, lantern in
+                        let on = lit.contains(lantern.deed)
+                        let breath: Double = reduceMotion ? 1 : 0.9 + 0.1 * sin(t * (2.1 + Double(i) * 0.37) + Double(i) * 1.7)
+                        layer(Art.lastTenLit, g.size)
+                            .mask {
+                                Ellipse()
+                                    .frame(width: side * 0.26, height: side * 0.56)
+                                    .position(x: origin.x + lantern.x * side, y: origin.y + 0.43 * side)
+                                    .blur(radius: side * 0.035)
+                            }
+                            .opacity(on ? breath : 0)
+                            .animation(.easeInOut(duration: 0.9), value: on)
+                    }
+                }
+            }
+        }
+        // Painting coordinates, not reading order: an Arabic layout must not mirror the lanterns.
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
+    }
+
+    private func layer(_ name: String, _ size: CGSize) -> some View {
+        Image(name).resizable().scaledToFill()
+            .frame(width: size.width, height: size.height)
+            .clipped()
     }
 }
 
-/// The last ten nights as lanterns hanging from one line. A night's lantern lights when one of its
-/// deeds is done, so the nights already kept glow; tonight's is a little larger, its number in
-/// saffron. Odd nights, when Laylat al-Qadr is sought, hang lower.
-struct NightLanterns: View {
+/// The last ten nights in a row: a star for each odd night (when Laylat al-Qadr is sought), a dot
+/// for each even one. A night lights saffron when one of its deeds was done; tonight is larger,
+/// ringed until it lights.
+struct NightBeads: View {
     let nights: ClosedRange<Int>
     let tonight: Int
     let lit: (Int) -> Bool
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
+        HStack(spacing: 9) {
             ForEach(Array(nights), id: \.self) { n in
                 let on = lit(n)
-                VStack(spacing: 4) {
-                    // One painted lantern for all: the even nights lose the top of their chain, so
-                    // they hang higher from the same line.
-                    Image(Art.cutLantern).resizable().scaledToFit()
-                        .frame(width: 30, height: 88)
-                        .frame(height: n % 2 == 1 ? 88 : 70, alignment: .bottom)
-                        .clipped()
-                        .colorMultiply(on ? .white : Color(white: 0.42))
-                        .saturation(on ? 1 : 0.4)
-                        .shadow(color: Color(hex: 0xFFC46B).opacity(on ? 0.85 : 0), radius: 9)
-                        .scaleEffect(n == tonight ? 1.1 : 1, anchor: .top)
-                    Text(n.ar)
-                        .font(Typo.display(13))
-                        .foregroundStyle(n == tonight ? Palette.saffron : (on ? Palette.ink2 : Palette.ink3))
-                        .padding(.top, n == tonight ? 8 : 0)
+                let fill: Color = on ? Palette.saffron : Palette.ink3.opacity(n < tonight ? 0.6 : 0.25)
+                let size: CGFloat = n == tonight ? 28 : 20
+                ZStack {
+                    if n % 2 == 1 {
+                        StarShape().fill(n == tonight && !on ? .clear : fill)
+                        if n == tonight && !on { StarShape().stroke(Palette.saffron, lineWidth: 2) }
+                    } else {
+                        Circle().fill(n == tonight && !on ? .clear : fill).padding(size * 0.22)
+                        if n == tonight && !on { Circle().strokeBorder(Palette.saffron, lineWidth: 2).padding(size * 0.22) }
+                    }
                 }
-                .frame(maxWidth: .infinity)
+                .frame(width: size, height: size)
+                .shadow(color: Palette.saffron.opacity(on ? 0.5 : 0), radius: 5)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Copy.Season.night(n))
                 .accessibilityValue(on ? Copy.Common.done : "")
             }
         }
-        .background(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 2) }
         .animation(.easeInOut(duration: 0.6), value: nights.map(lit))
     }
 }
@@ -239,15 +278,10 @@ struct ShawwalCard: View {
                 ForEach(0..<6, id: \.self) { i in
                     let on = done.contains(i)
                     Button { model.toggleShawwalFast(i) } label: {
-                        Text((i + 1).ar)
-                            .font(Typo.display(17))
-                            .foregroundStyle(on ? Palette.onAccent : Palette.ink2)
-                            .frame(maxWidth: .infinity).frame(height: 44)
-                            .background(on ? Palette.saffron : Palette.paper, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .strokeBorder(on ? Palette.saffron.edgeShade : Palette.ink3, style: StrokeStyle(lineWidth: 1.5, dash: on ? [] : [5, 4])))
+                        DayTile(number: i + 1, mark: on ? .done : .open, stretch: true, size: 44)
                     }
-                    .buttonStyle(StepButtonStyle(radius: 14))
+                    .buttonStyle(FlatPressStyle())
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
             if model.state.goal.isKhatmah {

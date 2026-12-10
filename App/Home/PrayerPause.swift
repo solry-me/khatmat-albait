@@ -106,15 +106,8 @@ private struct PauseHeader: View {
     var close: () -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: 14) {
-            BackTile(color: color, label: Copy.Reader.backHome, action: close)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Typo.display(28)).foregroundStyle(Palette.ink)
-                Text(subtitle).font(Typo.ui(14, .medium)).foregroundStyle(Palette.ink2)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.top, 12)
+        ScreenHeader(title: title, subtitle: subtitle, tile: .back(color, close))
+            .padding(.top, 12)
     }
 }
 
