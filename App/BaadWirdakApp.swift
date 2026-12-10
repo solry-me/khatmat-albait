@@ -197,7 +197,7 @@ struct RootView: View {
         case "reader-sura": model.openReader(at: 562); tab = .mushaf      // start of Al-Mulk, nothing read yet
         case let s where s.hasPrefix("circle") || s.hasPrefix("juz"): tab = .circle
         case let s where s.hasPrefix("lock"): tab = .lock
-        case "settings": showSettings = true
+        case let s where s.hasPrefix("settings"): showSettings = true
         case "paywall": paywall = true
         case "completion": model.celebration = .wird
         default: tab = .today

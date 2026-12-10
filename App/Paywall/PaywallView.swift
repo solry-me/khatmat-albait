@@ -160,7 +160,7 @@ struct PaywallView: View {
                     Text(priceNote).font(Typo.small).opacity(0.7)
                 }
             }
-            .foregroundStyle(selected ? Palette.edge : Palette.onNight)
+            .foregroundStyle(selected ? Palette.onAccent : Palette.onNight)
             .padding(.horizontal, 16).padding(.vertical, 14)
             .background(selected ? Color(hex: 0xFBF3E4) : .white.opacity(0.05),
                         in: RoundedRectangle(cornerRadius: 20, style: .continuous))

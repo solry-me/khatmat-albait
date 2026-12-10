@@ -58,7 +58,7 @@ struct HomeView: View {
             .fullScreenCover(isPresented: $showPause) { PrayerPauseFlow() }
             .onAppear {
                 if ScreenshotMode.screen == "lastten" { showLastTen = true }
-                if ScreenshotMode.screen == "record" { showRecord = true }
+                if ScreenshotMode.screen?.hasPrefix("record") == true { showRecord = true }
                 if ScreenshotMode.screen?.hasPrefix("pause") == true { showPause = true }
             }
         }

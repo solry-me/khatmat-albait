@@ -93,9 +93,10 @@ struct LastTenView: View {
                                         Spacer()
                                     }
                                     .font(Typo.bodyBold)
-                                    .foregroundStyle(on ? Palette.edge : Palette.onNight)
+                                    .foregroundStyle(on ? Palette.onAccent : Palette.onNight)
                                     .padding(.horizontal, 16).frame(height: 52)
-                                    .background(on ? Palette.saffron : Color.white.opacity(0.07),
+                                    // Opaque, so the raised edge underneath doesn't show through.
+                                    .background(on ? Palette.saffron : Color(hex: 0x23253A),
                                                 in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                                     .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
                                         .strokeBorder(on ? Palette.edge : Palette.onNight.opacity(0.35),
