@@ -143,9 +143,10 @@ private struct PauseRunning: View {
                             subtitle: done ? Copy.Pause.logged(pause.slot) : Copy.Pause.subtitle(pause.slot),
                             color: Palette.lilac, close: close)
                 // The clock, steps and status as one group, centred between the header and the button.
+                // The same group when it ends (every step ticked), so nothing jumps.
                 VStack(spacing: 20) {
                     timer(left: left, total: total, done: done)
-                    if !done { steps(elapsed: total - left) }
+                    steps(elapsed: done ? .infinity : total - left)
                     if pause.locks { status(done: done) }
                 }
                 .frame(maxHeight: .infinity)
@@ -172,10 +173,10 @@ private struct PauseRunning: View {
         .sensoryFeedback(.success, trigger: ended)
     }
 
-    /// The countdown dial (display only).
+    /// The countdown (display only): a square as wide as the page allows, smaller on short phones.
     private func timer(left: TimeInterval, total: TimeInterval, done: Bool) -> some View {
         PauseClock(slot: pause.slot, fraction: left / total, time: clock(left), done: done)
-            .frame(width: 300, height: 300)
+            .aspectRatio(1, contentMode: .fit)
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(done ? Copy.Pause.logged(pause.slot) : "\(Copy.Pause.untilEnd) \(clock(left))")
@@ -183,8 +184,9 @@ private struct PauseRunning: View {
 
     /// The three steps as outlined pills, after Sukoon's: a coloured number dot and the word. They
     /// are labels (outline, no raised edge). Done steps show a tick; the one for now is tinted.
+    /// When the pause is over (elapsed = infinity) all three are ticked.
     private func steps(elapsed: TimeInterval) -> some View {
-        let current = elapsed < 60 ? 0 : (elapsed < 5 * 60 ? 1 : 2)
+        let current = elapsed.isInfinite ? 3 : (elapsed < 60 ? 0 : (elapsed < 5 * 60 ? 1 : 2))
         let dots = [Palette.sky, Palette.palm, Palette.saffron]
         return HStack(spacing: 8) {
             ForEach(0..<3, id: \.self) { i in
@@ -280,13 +282,13 @@ private struct PauseClock: View {
             Group {
                 if done {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 46, weight: .heavy))
+                        .font(.system(size: 54, weight: .heavy))
                         .foregroundStyle(Palette.saffron)
-                        .frame(width: 104, height: 104)
+                        .frame(width: 120, height: 120)
                 } else {
                     VStack(spacing: 0) {
                         Text(time)
-                            .font(Typo.display(50))
+                            .font(Typo.display(58))
                             .monospacedDigit()
                             .foregroundStyle(cream)
                         Text(Copy.Pause.untilEnd)
