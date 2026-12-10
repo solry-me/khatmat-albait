@@ -27,26 +27,28 @@ extension Color {
 enum Palette {
     // «ختمة البيت» v3: clean cream pages, near-black ink and 2pt outlines with hard shadows,
     // muted earthy Najdi-door accents (mustard, brick, slate, sage). Dark is a real night theme (also used by the Today screen
-    // after Maghrib, when it follows the time of day).
+    // after Maghrib, when it follows the time of day). At night the ink lines are slate-indigo, not black: black
+    // outlines and edges vanish on a navy page, and the sticker look is what makes the light theme.
     static let paper = Color(light: 0xFBF4E6, dark: 0x131524)
-    static let card = Color(light: 0xFFFCF5, dark: 0x1F2235)
-    static let raised = Color(light: 0xFFFFFF, dark: 0x2A2E45)
-    static let plaster = Color(light: 0xEDE2CC, dark: 0x2C3049)
+    static let card = Color(light: 0xFFFCF5, dark: 0x1F2238)
+    static let raised = Color(light: 0xFFFFFF, dark: 0x2A2E48)
+    static let plaster = Color(light: 0xEDE2CC, dark: 0x2C3050)
     static let ink = Color(light: 0x141414, dark: 0xF6F0E4)
-    static let ink2 = Color(light: 0x5F5A54, dark: 0xB3AFC2)
-    static let ink3 = Color(light: 0xA39C93, dark: 0x6F6C83)
-    static let line = Color(light: 0xE6DCC9, dark: 0x30344F)
+    static let ink2 = Color(light: 0x5F5A54, dark: 0xB9B5CB)
+    static let ink3 = Color(light: 0xA39C93, dark: 0x7C7996)
+    static let line = Color(light: 0xE6DCC9, dark: 0x343858)
     /// Outlines and the hard edge under raised buttons and sticker cards.
-    static let edge = Color(light: 0x141414, dark: 0x05060B)
+    static let edge = Color(light: 0x141414, dark: 0x4A507C)
 
     static let saffron = Color(light: 0xEDAA33, dark: 0xF0B446)
-    static let saffronSoft = Color(light: 0xF6E0B0, dark: 0x4A3A17)
+    /// Soft fills carry `ink` (dark by day, cream at night), never `onAccent`.
+    static let saffronSoft = Color(light: 0xF6E0B0, dark: 0x5A4416)
     static let red = Color(light: 0xCC6047, dark: 0xE08470)
-    static let redSoft = Color(light: 0xF3D9CF, dark: 0x45231D)
+    static let redSoft = Color(light: 0xF3D9CF, dark: 0x4E2A24)
     static let blue = Color(light: 0x4F8396, dark: 0x86B3C2)
-    static let blueSoft = Color(light: 0xDCE8EB, dark: 0x1E3036)
+    static let blueSoft = Color(light: 0xDCE8EB, dark: 0x203A47)
     static let palm = Color(light: 0x5B9A72, dark: 0x7DBB92)
-    static let palmSoft = Color(light: 0xDDEBDD, dark: 0x22352A)
+    static let palmSoft = Color(light: 0xDDEBDD, dark: 0x26412F)
     static let lilac = Color(light: 0x8E7BB8, dark: 0xA897CC)
     static let sky = Color(light: 0x9CC3D2, dark: 0x9CC3D2)
     /// Text drawn on saturated fills (always dark, in both themes).
@@ -161,7 +163,6 @@ enum Art {
     /// Cut-outs that hang from above (a chain runs off the top) rather than stand on the page.
     static func hangs(_ name: String) -> Bool { name == cutLantern }
 
-    static func sky(_ slot: String) -> String { "sky-\(slot)" }
     /// The big house on Home, one frame per prayer (see SkyMoment), plus the sky-only mask and the
     /// painted sun and moon laid over it.
     static func house(_ frame: SkyFrame) -> String { "scene-house-\(frame.rawValue)" }

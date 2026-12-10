@@ -124,7 +124,7 @@ struct DayCard: View {
                     // A count, not a button: flat, no outline.
                     Text(Copy.Home.progress(model.pagesReadToday, model.targetToday))
                         .font(Typo.display(16))
-                        .foregroundStyle(Palette.onAccent)
+                        .foregroundStyle(Palette.ink)
                         .padding(.horizontal, 12)
                         .frame(height: 34)
                         .background(done ? Palette.palmSoft : Palette.saffronSoft, in: Capsule())
@@ -265,10 +265,7 @@ struct PrayerStep: View {
                 // Same edge as every card and button in the app: a 2 pt ink outline on a hard ink
                 // edge (StepButtonStyle). The next prayer gets the saffron ring used for "now".
                 let tile = RoundedRectangle(cornerRadius: 16, style: .continuous)
-                Image(Art.sky(slot.rawValue))
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 54, height: 54)
+                PrayerSky(slot: slot, side: 54)
                     .clipShape(tile)
                     .overlay(tile.strokeBorder(Palette.edge, lineWidth: 2))
                     .background {

@@ -337,16 +337,27 @@ struct PlasterWall: View {
 
 // MARK: Icons
 
+extension Color {
+    /// The ink that reads on this fill in the current theme: near-black on light fills, cream on
+    /// dark ones (the soft fills turn dark at night).
+    func readableInk(in environment: EnvironmentValues) -> Color {
+        let c = resolve(in: environment)          // linear sRGB
+        let luminance = 0.2126 * Double(c.red) + 0.7152 * Double(c.green) + 0.0722 * Double(c.blue)
+        return luminance > 0.185 ? Palette.onAccent : Palette.onNight
+    }
+}
+
 /// A coloured tactile tile holding an SF Symbol (fallback when a sticker isn't available).
 struct IconTile: View {
     let symbol: String
     var color: Color = Palette.saffron
     var size: CGFloat = 46
+    @Environment(\.self) private var environment
 
     var body: some View {
         Image(systemName: symbol)
             .font(.system(size: size * 0.4, weight: .semibold))
-            .foregroundStyle(Palette.onAccent)
+            .foregroundStyle(color.readableInk(in: environment))
             .frame(width: size, height: size)
             .background(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).fill(color))
             .overlay(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).stroke(Palette.edge, lineWidth: 2))

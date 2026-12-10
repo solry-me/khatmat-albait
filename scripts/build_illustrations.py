@@ -251,8 +251,6 @@ def main():
     for a in ["avatar-baba", "avatar-mama", "avatar-son", "avatar-daughter", "avatar-jadd", "avatar-jaddah"]:
         avatar(a)
     window("window")
-    for s in ["sky-fajr", "sky-dhuhr", "sky-asr", "sky-maghrib", "sky-isha"]:
-        square(s, 180, inset=0.04)
     square("door-closed", 1024)
     square("door-open", 1024)
     square("house-roof", 1024)

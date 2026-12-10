@@ -725,8 +725,7 @@ private struct PlanStep: View {
                         let on = slots.contains(slot)
                         Button { toggle(slot) } label: {
                             VStack(spacing: 5) {
-                                Image(Art.sky(slot.rawValue)).resizable().scaledToFill()
-                                    .frame(width: 52, height: 52)
+                                PrayerSky(slot: slot, side: 52)
                                     .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
                                     .saturation(on ? 1 : 0.1)
                                     .opacity(on ? 1 : 0.55)
@@ -1122,8 +1121,7 @@ private struct ReadyStep: View {
                     ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
                         if split[i] > 0 {
                             HStack(spacing: 12) {
-                                Image(Art.sky(slot.rawValue)).resizable().scaledToFill()
-                                    .frame(width: 34, height: 34)
+                                PrayerSky(slot: slot, side: 34)
                                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                     .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Palette.edge, lineWidth: 2))
                                 VStack(alignment: .leading, spacing: 0) {

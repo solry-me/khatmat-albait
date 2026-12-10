@@ -122,6 +122,17 @@ struct HouseScene: View {
     }
 }
 
+/// A prayer's own picture, small (the prayer minis): Home's house at the moment the prayer's time
+/// begins, the same picture Home shows then and the pause card shows.
+struct PrayerSky: View {
+    let slot: PrayerSlot
+    let side: CGFloat
+
+    var body: some View {
+        SkyPainting(moment: .still(SkyFrame(rawValue: slot.rawValue) ?? .dhuhr), size: CGSize(width: side, height: side))
+    }
+}
+
 /// The house painting at one moment: two neighbouring frames blended, the moon after dusk, and the
 /// painted sun laid over the sky only, so it sets behind the roofs. The square painting fills
 /// `size`, bottom-aligned, and the sun and moon are placed and sized in its own 0–1 coordinates.

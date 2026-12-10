@@ -476,7 +476,7 @@ struct SuraIndexSheet: View {
                     HStack(spacing: 12) {
                         Text(s.ar)
                             .font(Typo.display(12))
-                            .foregroundStyle(Palette.onAccent)
+                            .foregroundStyle(s == current ? Palette.onAccent : Palette.ink)
                             .frame(width: 34, height: 34)
                             .background(Circle().fill(s == current ? Palette.saffron : Palette.saffronSoft))
                             .overlay(Circle().strokeBorder(Palette.edge, lineWidth: 1.5))

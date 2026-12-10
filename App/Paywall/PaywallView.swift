@@ -129,7 +129,7 @@ struct PaywallView: View {
         HStack(spacing: 12) {
             Image(systemName: "checkmark")
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Palette.edge)
+                .foregroundStyle(Palette.onAccent)
                 .frame(width: 24, height: 24)
                 .background(Palette.saffron, in: Circle())
                 .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
@@ -146,7 +146,7 @@ struct PaywallView: View {
                         Text(title).font(.system(size: 16, weight: .bold))
                         if let badge {
                             Text(badge).font(.system(size: 11, weight: .heavy))
-                                .foregroundStyle(Palette.edge)
+                                .foregroundStyle(Palette.onAccent)
                                 .padding(.horizontal, 8).padding(.vertical, 2)
                                 .background(Palette.saffron, in: Capsule())
                                 .overlay(Capsule().stroke(Palette.edge, lineWidth: 1))
