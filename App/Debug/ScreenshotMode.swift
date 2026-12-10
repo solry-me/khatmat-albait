@@ -59,7 +59,15 @@ struct DemoScenario {
             if screen.hasSuffix("-day") { hour = 10; minute = 0 }
             if screen.hasSuffix("-sunset") { hour = 18; minute = 5 }
         }
-        let now = cal.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: hour, minute: minute))!
+        var now = cal.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: hour, minute: minute))!
+        let riyadh = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: "الرياض")
+        // "home-at-asr", …: Home at the very minute a prayer's time begins, to compare with that
+        // prayer's pause card. "pause-fajr", "pause-maghrib": seven minutes into those pauses.
+        if let slot = PrayerSlot.obligatory.first(where: { screen == "home-at-\($0.rawValue)" || screen == "pause-\($0.rawValue)" }),
+           let at = PrayerCalculator.times(on: day, at: riyadh, method: PrayerMethod.forCountry("SA"), inRamadan: true)?.time(slot) {
+            now = screen.hasPrefix("home") ? at : at.addingTimeInterval(7 * 60)
+            hour = cal.component(.hour, from: now); minute = cal.component(.minute, from: now)
+        }
 
         let end = start.adding(days: 28)                           // Ramadan 1448 has 29 days (Umm al-Qura)
         var state = WirdState(goal: .khatmah(count: 1, start: start, end: end))
@@ -90,13 +98,16 @@ struct DemoScenario {
         settings.displayName = "حمزة"
         settings.lockEnabled = screen != "lock-off"
         // "pause": six minutes into a 20-minute Asr pause; "pause-done": its time is up;
-        // "pause-night": the same at Isha, in the night theme.
-        if ["pause", "pause-done", "pause-night", "pause-day"].contains(screen) {
-            settings.activePause = PrayerPause(slot: screen == "pause-night" ? .isha : (screen == "pause-day" ? .dhuhr : .asr),
+        // "pause-night": the same at Isha, in the night theme; "pause-day" at Dhuhr; "pause-fajr" and
+        // "pause-maghrib" just after those prayers.
+        let pauseSlots: [String: PrayerSlot] = ["pause": .asr, "pause-done": .asr, "pause-night": .isha, "pause-day": .dhuhr,
+                                                "pause-fajr": .fajr, "pause-maghrib": .maghrib]
+        if let slot = pauseSlots[screen] {
+            settings.activePause = PrayerPause(slot: slot,
                                                start: now.addingTimeInterval(screen == "pause-done" ? -21 * 60 : -(6 * 60 + 17)),
                                                minutes: 20, locks: true)
         }
-        settings.location = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: "الرياض")
+        settings.location = riyadh
 
         let me = "me"
         let names = [(me, "حمزة", 12, 20, 11, "son"), ("m2", "أم خالد", 20, 20, 12, "mama"), ("m3", "أبو خالد", 20, 20, 9, "baba"),

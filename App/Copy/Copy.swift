@@ -164,7 +164,6 @@ enum Copy {
         static func logged(_ slot: PrayerSlot?) -> String {
             slot.map { "سُجّلت صلاة \(Prayer.name($0))" } ?? "انتهت الوقفة"
         }
-        static func readPages(_ n: Int) -> String { "قراءة \(Common.pages(n))" }
         static let appsOpen = "عادت تطبيقاتك"
     }
 

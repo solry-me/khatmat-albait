@@ -1,7 +1,7 @@
 import Foundation
 
-/// The five painted frames of the big house on Home, one per prayer. They match the five prayer
-/// minis: at each prayer's time the house looks like that prayer's card.
+/// The five painted frames of the big house on Home, one per prayer. At each prayer's time the
+/// house shows that prayer's frame alone, exactly as the prayer's pause card does (`still`).
 public enum SkyFrame: String, CaseIterable, Sendable {
     case fajr, dhuhr, asr, maghrib, isha
 
@@ -43,12 +43,34 @@ public struct SkyMoment: Equatable, Sendable {
         self.from = from; self.to = to; self.mix = mix; self.sun = sun; self.sunWarmth = sunWarmth; self.moon = moon
     }
 
-    /// A still frame (used when Home follows the system appearance instead of the clock).
+    /// The sky at the moment a prayer's time begins: that prayer's frame alone, with the sun or moon
+    /// where `at` puts them then. The pause card for a prayer draws this, so at each prayer's time
+    /// Home and the card show the same picture. (Also the still frame when Home follows the system
+    /// appearance instead of the clock.)
     public static func still(_ frame: SkyFrame) -> SkyMoment {
-        let sunny = frame == .dhuhr || frame == .asr
-        return SkyMoment(from: frame, to: frame, mix: 0,
-                         sun: sunny ? sunPath[frame == .dhuhr ? 1 : 2].point : nil,
-                         sunWarmth: frame == .asr ? 0.45 : 0, moon: frame == .isha ? 1 : 0)
+        switch frame {
+        case .fajr: return SkyMoment(from: .fajr, to: .fajr, mix: 0, sun: nil, sunWarmth: 1, moon: 0)
+        case .dhuhr: return SkyMoment(from: .dhuhr, to: .dhuhr, mix: 0, sun: sunPath[1].point, sunWarmth: sunPath[1].warmth, moon: 0)
+        case .asr: return SkyMoment(from: .asr, to: .asr, mix: 0, sun: sunPath[2].point, sunWarmth: sunPath[2].warmth, moon: 0)
+        case .maghrib: return SkyMoment(from: .maghrib, to: .maghrib, mix: 0, sun: sunPath[3].point, sunWarmth: sunPath[3].warmth, moon: 0)
+        case .isha: return SkyMoment(from: .isha, to: .isha, mix: 0, sun: nil, sunWarmth: 1, moon: 1)
+        }
+    }
+
+    /// Two moments look the same: the same frame alone (or the same blend), sun and moon in the same place.
+    public func looksLike(_ other: SkyMoment, tolerance: Double = 0.001) -> Bool {
+        func shown(_ m: SkyMoment) -> (SkyFrame, SkyFrame, Double) {
+            if m.mix < tolerance { return (m.from, m.from, 0) }
+            if m.mix > 1 - tolerance { return (m.to, m.to, 0) }
+            return (m.from, m.to, m.mix)
+        }
+        let a = shown(self), b = shown(other)
+        guard a.0 == b.0, a.1 == b.1, abs(a.2 - b.2) < tolerance, abs(moon - other.moon) < tolerance else { return false }
+        switch (sun, other.sun) {
+        case (nil, nil): return true
+        case let (p?, q?): return abs(p.x - q.x) < tolerance && abs(p.y - q.y) < tolerance && abs(sunWarmth - other.sunWarmth) < tolerance
+        default: return false
+        }
     }
 
     /// The frame that shows most, and so the page colour and light or dark theme.
@@ -74,13 +96,18 @@ public struct SkyMoment: Equatable, Sendable {
         }
         func smooth(_ s: Double) -> Double { s * s * (3 - 2 * s) }
         let minute = 60.0
+        // Each prayer's frame is reached exactly at its time. Before Fajr the night holds, then
+        // pales quickly in its last half hour (as the afternoon warms towards Asr and Maghrib).
+        let lastNight = t.fajr.addingTimeInterval(-30 * minute)
+        let dawn = pow(span(lastNight, t.fajr), 2.2)
         let firstLight = t.fajr.addingTimeInterval(25 * minute)
         let fullDay = t.sunrise.addingTimeInterval(40 * minute)
 
-        // Frames: night holds until Fajr; then dawn, day, the long golden afternoon, sunset, night.
+        // Frames: night, dawn (held a while after Fajr), day, the long golden afternoon, sunset, night.
         let (from, to, mix): (SkyFrame, SkyFrame, Double)
-        if date < t.fajr { (from, to, mix) = (.isha, .isha, 0) }
-        else if date < firstLight { (from, to, mix) = (.isha, .fajr, smooth(span(t.fajr, firstLight))) }
+        if date < lastNight { (from, to, mix) = (.isha, .isha, 0) }
+        else if date < t.fajr { (from, to, mix) = (.isha, .fajr, dawn) }
+        else if date < firstLight { (from, to, mix) = (.fajr, .fajr, 0) }
         else if date < fullDay { (from, to, mix) = (.fajr, .dhuhr, smooth(span(firstLight, fullDay))) }
         else if date < t.dhuhr { (from, to, mix) = (.dhuhr, .dhuhr, 0) }
         // The afternoon stays bright for a long while, then warms quickly towards each prayer.
@@ -115,11 +142,11 @@ public struct SkyMoment: Equatable, Sendable {
             }
         }
 
-        // Moon: comes out after sunset, stays through the night, fades in the first light.
+        // Moon: comes out after sunset, stays through the night, fades as the dawn comes.
         let moon: Double
-        if date >= t.isha || date < t.fajr { moon = 1 }
+        if date >= t.isha || date < lastNight { moon = 1 }
         else if date >= t.maghrib { moon = smooth(span(t.maghrib.addingTimeInterval(15 * minute), t.isha)) }
-        else if date < firstLight { moon = 1 - smooth(span(t.fajr, firstLight)) }
+        else if date < t.fajr { moon = 1 - dawn }
         else { moon = 0 }
 
         return SkyMoment(from: from, to: to, mix: mix, sun: sun, sunWarmth: warmth, moon: moon)

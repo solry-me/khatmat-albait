@@ -55,7 +55,7 @@ struct HomeView: View {
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showLastTen) { LastTenView().paperSheet(Palette.night) }
             .sheet(isPresented: $showRecord) { RecordView().presentationDetents([.large]).paperSheet() }
-            .fullScreenCover(isPresented: $showPause) { PrayerPauseFlow(openReader: openReader) }
+            .fullScreenCover(isPresented: $showPause) { PrayerPauseFlow() }
             .onAppear {
                 if ScreenshotMode.screen == "lastten" { showLastTen = true }
                 if ScreenshotMode.screen == "record" { showRecord = true }

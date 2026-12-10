@@ -302,13 +302,6 @@ final class AppModel {
         syncLock()
     }
 
-    /// Pages to read after a prayer (0 when the day isn't split, or the reading is done).
-    func pagesAfter(_ slot: PrayerSlot?) -> Int {
-        guard let slot, settings.splitAfterPrayers, !isWirdDone,
-              let i = PrayerSlot.obligatory.firstIndex(of: slot) else { return 0 }
-        return min(prayerSplit[i], pagesLeftToday)
-    }
-
     func togglePrayer(_ slot: PrayerSlot) {
         state.togglePrayer(slot, day: today)
     }

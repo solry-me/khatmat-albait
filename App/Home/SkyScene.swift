@@ -2,8 +2,9 @@ import SwiftUI
 import WirdCore
 
 // The Today screen follows the real time of day. The big house painting blends through five
-// frames, one per prayer, matching the prayer minis; the sun crosses on one path from right to
-// left and the moon comes out after dusk. The phase of the frame that shows most sets the page
+// frames, one per prayer, reaching each at its prayer's time (when it looks exactly like that
+// prayer's pause card); the sun crosses on one path from right to left and the moon comes out
+// after dusk. The phase of the frame that shows most sets the page
 // colour and the light or night theme.
 
 extension SkyPhase {
@@ -96,10 +97,8 @@ struct StarField: View {
     }
 }
 
-/// The big house on Home in the light of the real hour (see SkyMoment). Two neighbouring frames
-/// are blended; the painted sun is laid over the sky only, so it sets behind the roofs; the moon
-/// comes out after dusk. The ground melts into the page, and the day card stands on it.
-/// Stretches when the page is pulled down.
+/// The big house on Home in the light of the real hour (see SkyMoment), drawn by SkyPainting. The
+/// ground melts into the page, and the day card stands on it. Stretches when the page is pulled down.
 struct HouseScene: View {
     let moment: SkyMoment
 
@@ -111,45 +110,57 @@ struct HouseScene: View {
     var body: some View {
         GeometryReader { g in
             let pull = max(0, g.frame(in: .scrollView).minY)
-            let size = CGSize(width: g.size.width, height: g.size.height + pull)
-            // Square painting, filled and bottom-aligned: map its 0–1 points into the view.
-            let side = max(size.width, size.height)
-            let origin = CGPoint(x: (size.width - side) / 2, y: size.height - side)
-            let at = { (p: SkyMoment.Point) in CGPoint(x: origin.x + p.x * side, y: origin.y + p.y * side) }
-            ZStack(alignment: .topLeading) {
-                painting(Art.house(moment.from), size)
-                painting(Art.house(moment.to), size).opacity(moment.mix)
-                if moment.moon > 0 {
-                    Image(Art.moon).resizable()
-                        .frame(width: side * 0.11, height: side * 0.11)
-                        .position(at(.init(x: 0.83, y: 0.37)))
-                        .opacity(moment.moon)
-                        .blendMode(.screen)
-                }
-                if let sun = moment.sun {
-                    ZStack(alignment: .topLeading) {
-                        // The painted disc is a third of the sprite: about 6% of the painting, as in the minis.
-                        Image(Art.sun).resizable()
-                            .frame(width: side * 0.18, height: side * 0.18)
-                            .colorMultiply(sunTint)
-                            .position(at(sun))
-                    }
-                    .frame(width: size.width, height: size.height)
-                    .mask(painting(Art.houseSky, size))
-                    .blendMode(.screen)
-                }
-            }
-            .frame(width: size.width, height: size.height)
-            // Painting coordinates, not reading order: the sun crosses right to left as in the minis,
-            // and an Arabic (right-to-left) layout must not mirror its path.
-            .environment(\.layoutDirection, .leftToRight)
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.84),
-                                         .init(color: .clear, location: 1)],
-                                 startPoint: .top, endPoint: .bottom))
-            .offset(y: -pull)
-            .animation(.easeInOut(duration: 1.5), value: moment)
+            SkyPainting(moment: moment, size: CGSize(width: g.size.width, height: g.size.height + pull))
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.84),
+                                             .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+                .offset(y: -pull)
+                .animation(.easeInOut(duration: 1.5), value: moment)
         }
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The house painting at one moment: two neighbouring frames blended, the moon after dusk, and the
+/// painted sun laid over the sky only, so it sets behind the roofs. The square painting fills
+/// `size`, bottom-aligned, and the sun and moon are placed and sized in its own 0–1 coordinates.
+/// Home and the pause card both draw this, so at a prayer's time they show the same picture.
+struct SkyPainting: View {
+    let moment: SkyMoment
+    let size: CGSize
+
+    var body: some View {
+        let side = max(size.width, size.height)
+        let origin = CGPoint(x: (size.width - side) / 2, y: size.height - side)
+        let at = { (p: SkyMoment.Point) in CGPoint(x: origin.x + p.x * side, y: origin.y + p.y * side) }
+        ZStack(alignment: .topLeading) {
+            painting(Art.house(moment.from))
+            painting(Art.house(moment.to)).opacity(moment.mix)
+            if moment.moon > 0 {
+                Image(Art.moon).resizable()
+                    .frame(width: side * 0.11, height: side * 0.11)
+                    .position(at(.init(x: 0.83, y: 0.37)))
+                    .opacity(moment.moon)
+                    .blendMode(.screen)
+            }
+            if let sun = moment.sun {
+                ZStack(alignment: .topLeading) {
+                    // The painted disc is a third of the sprite: about 6% of the painting.
+                    Image(Art.sun).resizable()
+                        .frame(width: side * 0.18, height: side * 0.18)
+                        .colorMultiply(sunTint)
+                        .position(at(sun))
+                }
+                .frame(width: size.width, height: size.height)
+                .mask(painting(Art.houseSky))
+                .blendMode(.screen)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        // Painting coordinates, not reading order: the sun crosses right to left, and an Arabic
+        // (right-to-left) layout must not mirror its path.
+        .environment(\.layoutDirection, .leftToRight)
         .accessibilityHidden(true)
     }
 
@@ -159,7 +170,7 @@ struct HouseScene: View {
         return Color(red: 1, green: 0.93 - 0.33 * w, blue: 0.70 - 0.42 * w)
     }
 
-    private func painting(_ name: String, _ size: CGSize) -> some View {
+    private func painting(_ name: String) -> some View {
         Image(name).resizable().scaledToFill()
             .frame(width: size.width, height: size.height, alignment: .bottom)
             .clipped()

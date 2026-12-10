@@ -118,7 +118,8 @@ final class PlannerTests: XCTestCase {
     func testSkyPhaseThroughTheDay() throws {
         let riyadh = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: "الرياض")
         let t = try XCTUnwrap(PrayerCalculator.times(on: DayKey(year: 2027, month: 2, day: 19), at: riyadh, method: .ummAlQura))
-        XCTAssertEqual(SkyPhase.at(t.fajr.addingTimeInterval(-60), times: t), .night)
+        XCTAssertEqual(SkyPhase.at(t.fajr.addingTimeInterval(-40 * 60), times: t), .night)
+        XCTAssertEqual(SkyPhase.at(t.fajr, times: t), .dawn)
         XCTAssertEqual(SkyPhase.at(t.fajr.addingTimeInterval(30 * 60), times: t), .dawn)
         XCTAssertEqual(SkyPhase.at(t.dhuhr, times: t), .day)
         XCTAssertEqual(SkyPhase.at(t.asr.addingTimeInterval(60), times: t), .golden)
@@ -130,12 +131,17 @@ final class PlannerTests: XCTestCase {
     func testSkyMomentMatchesTheMinisAtPrayerTimes() throws {
         let riyadh = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: "الرياض")
         let t = try XCTUnwrap(PrayerCalculator.times(on: DayKey(year: 2027, month: 2, day: 19), at: riyadh, method: .ummAlQura))
-        // At each prayer the house shows that prayer's frame alone.
-        for (date, frame) in [(t.dhuhr, SkyFrame.dhuhr), (t.asr, .asr), (t.maghrib, .maghrib), (t.isha, .isha)] {
+        // At each prayer the house shows that prayer's frame alone, sun and moon included: the very
+        // picture on that prayer's pause card.
+        for (date, frame) in [(t.fajr, SkyFrame.fajr), (t.dhuhr, .dhuhr), (t.asr, .asr), (t.maghrib, .maghrib), (t.isha, .isha)] {
             let m = SkyMoment.at(date, times: t)
             XCTAssertEqual(m.mix < 0.001 ? m.from : m.to, frame)
             XCTAssertTrue(m.mix < 0.001 || m.mix > 0.999)
+            XCTAssertTrue(m.looksLike(.still(frame)), "\(frame): \(m) vs \(SkyMoment.still(frame))")
         }
+        // The night holds until the last half hour before Fajr; the dawn frame holds a while after it.
+        XCTAssertTrue(SkyMoment.at(t.fajr.addingTimeInterval(-40 * 60), times: t).looksLike(.still(.isha)))
+        XCTAssertTrue(SkyMoment.at(t.fajr.addingTimeInterval(20 * 60), times: t).looksLike(.still(.fajr)))
         // Between prayers it is a blend, and it only moves forwards.
         let a = SkyMoment.at(t.asr.addingTimeInterval(40 * 60), times: t)
         let b = SkyMoment.at(t.asr.addingTimeInterval(80 * 60), times: t)

@@ -2,15 +2,14 @@ import SwiftUI
 import WirdCore
 
 /// «وقفة للصلاة», after Sukoon's pray flow: choose how long, the chosen apps lock for that long,
-/// then a calm timer with three quiet steps. At the end the prayer
-/// is ticked, the apps open, and the pages that follow the prayer are one tap away.
+/// then a calm timer with three quiet steps. At the end the prayer is ticked and the apps open.
+/// One flat button at the bottom: «أنهيتُ صلاتي» while it runs, then the way back.
 ///
 /// Pressable things are raised (an ink edge underneath). Labels, steps and status are flat, and
 /// notes are dashed, so nothing here only looks like a button.
 struct PrayerPauseFlow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    var openReader: () -> Void
     @State private var minutes = 20
     /// The pause as it started, kept after the model ends it so its end can still be shown.
     @State private var shown: PrayerPause?
@@ -18,7 +17,7 @@ struct PrayerPauseFlow: View {
     var body: some View {
         Group {
             if let pause = shown ?? model.settings.activePause {
-                PauseRunning(pause: pause, openReader: { dismiss(); openReader() }, close: { dismiss() })
+                PauseRunning(pause: pause, close: { dismiss() })
             } else {
                 setup
             }
@@ -123,13 +122,12 @@ private struct PauseHeader: View {
     }
 }
 
-/// The pause running: a ring over the prayer's painting counting down, the three steps, the lock
-/// status, and "I've prayed". When the time is up (or after "I've prayed"): «تقبّل الله», the
-/// prayer is ticked, and the pages that follow it.
+/// The pause running: the prayer's sky under a veil that drops with the time, the three steps and
+/// the lock status, centred; "I've prayed" at the bottom. When the time is up (or after "I've
+/// prayed"): «تقبّل الله», the prayer is ticked, and the way back takes the button's place.
 private struct PauseRunning: View {
     @Environment(AppModel.self) private var model
     let pause: PrayerPause
-    var openReader: () -> Void
     var close: () -> Void
     @State private var ended = false
 
@@ -144,28 +142,27 @@ private struct PauseRunning: View {
                 PauseHeader(title: done ? Copy.Home.accepted : Copy.Pause.activeTitle,
                             subtitle: done ? Copy.Pause.logged(pause.slot) : Copy.Pause.subtitle(pause.slot),
                             color: Palette.lilac, close: close)
-                // One group, centred in the space under the header: no empty gap between a top
-                // section and a bottom one.
+                // The clock, steps and status as one group, centred between the header and the button.
                 VStack(spacing: 20) {
                     timer(left: left, total: total, done: done)
                     if !done { steps(elapsed: total - left) }
                     if pause.locks { status(done: done) }
-                    Group {
-                        if done {
-                            doneActions
-                        } else {
-                            Button {
-                                withAnimation(.spring(response: 0.45)) { ended = true }
-                                model.finishPause()
-                            } label: {
-                                Label(Copy.Pause.finish, systemImage: "checkmark")
-                            }
-                            .buttonStyle(SecondaryButtonStyle())
-                        }
-                    }
-                    .padding(.top, 6)
                 }
                 .frame(maxHeight: .infinity)
+                // One flat button, always in the same place at the bottom.
+                Group {
+                    if done {
+                        Button(Copy.Reader.backHome, action: close)
+                    } else {
+                        Button {
+                            withAnimation(.spring(response: 0.45)) { ended = true }
+                            model.finishPause()
+                        } label: {
+                            Label(Copy.Pause.finish, systemImage: "checkmark")
+                        }
+                    }
+                }
+                .buttonStyle(SecondaryButtonStyle())
             }
             .padding(.bottom, 12)
             .onChange(of: done) { _, isDone in
@@ -230,35 +227,17 @@ private struct PauseRunning: View {
             .frame(maxWidth: .infinity)
     }
 
-    /// Two buttons and nothing floating: the next step says what it is («قراءة ٤ صفحات»), and the
-    /// way back is a flat button of the same width.
-    @ViewBuilder private var doneActions: some View {
-        let pages = model.pagesAfter(pause.slot)
-        if pages > 0 {
-            VStack(spacing: 12) {
-                Button(action: openReader) {
-                    Label(Copy.Pause.readPages(pages), systemImage: "book.fill")
-                }
-                .buttonStyle(PrimaryButtonStyle())
-                Button(Copy.Reader.backHome, action: close)
-                    .buttonStyle(SecondaryButtonStyle())
-            }
-        } else {
-            Button(Copy.Reader.backHome, action: close)
-                .buttonStyle(PrimaryButtonStyle())
-        }
-    }
-
     private func clock(_ t: TimeInterval) -> String {
         let s = Int(t.rounded(.up))
         return String(format: "%d:%02d", s / 60, s % 60).arabicDigits
     }
 }
 
-/// The countdown as a window onto the prayer's own painting. A veil in the prayer's deep sky colour
-/// covers it and drops as time runs out, its edge marked in saffron, like sand in an hourglass; when
-/// the pause ends the whole painting is lit. The time sits on its own small dark label stuck to the
-/// painting, so it reads over any sky. Square, raised card, as in Sukoon's; the rest is ours.
+/// The countdown as a window onto the prayer's sky: Home's own house painting at the moment the
+/// prayer's time began (SkyMoment.still), the same frame, sun and moon, so the card and Home match
+/// exactly then. A veil in the prayer's deep sky colour covers it and drops as time runs out, like
+/// sand in an hourglass; when the pause ends the whole painting is lit. The time sits on its own
+/// small dark label stuck to the painting, so it reads over any sky.
 private struct PauseClock: View {
     let slot: PrayerSlot?
     /// Time left, 0–1.
@@ -266,7 +245,9 @@ private struct PauseClock: View {
     let time: String
     let done: Bool
 
-    /// Deep versions of the minis' skies (the veil and the label).
+    private var frame: SkyFrame { slot.flatMap { SkyFrame(rawValue: $0.rawValue) } ?? .dhuhr }
+
+    /// Deep versions of the prayers' skies (the veil and the label).
     private var deep: Color {
         switch slot {
         case .fajr: return Color(hex: 0x2B2A5C)
@@ -283,17 +264,11 @@ private struct PauseClock: View {
         let f = done ? 0 : max(0, min(1, fraction))
         GeometryReader { g in
             ZStack(alignment: .bottom) {
-                Image(Art.skyCard((slot ?? .dhuhr).rawValue))
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: g.size.width, height: g.size.height)
+                SkyPainting(moment: .still(frame), size: g.size)
                 // The veil: what's left of the pause.
                 Rectangle()
                     .fill(deep.opacity(0.78))
                     .frame(height: g.size.height * f)
-                    .overlay(alignment: .top) {
-                        if f > 0.01 && f < 0.99 { Rectangle().fill(Palette.saffron).frame(height: 3) }
-                    }
                     .animation(.linear(duration: 1), value: f)
             }
             .frame(width: g.size.width, height: g.size.height)

@@ -253,8 +253,6 @@ def main():
     window("window")
     for s in ["sky-fajr", "sky-dhuhr", "sky-asr", "sky-maghrib", "sky-isha"]:
         square(s, 180, inset=0.04)
-        # The same painting, large, for the pause card.
-        imageset(f"{s}-card", center_square(load(s)).resize((900, 900), Image.LANCZOS), fmt="jpg", quality=84)
     square("door-closed", 1024)
     square("door-open", 1024)
     square("house-roof", 1024)

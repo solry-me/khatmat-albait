@@ -162,8 +162,6 @@ enum Art {
     static func hangs(_ name: String) -> Bool { name == cutLantern }
 
     static func sky(_ slot: String) -> String { "sky-\(slot)" }
-    /// The same prayer painting at full size (the pause card).
-    static func skyCard(_ slot: String) -> String { "sky-\(slot)-card" }
     /// The big house on Home, one frame per prayer (see SkyMoment), plus the sky-only mask and the
     /// painted sun and moon laid over it.
     static func house(_ frame: SkyFrame) -> String { "scene-house-\(frame.rawValue)" }
