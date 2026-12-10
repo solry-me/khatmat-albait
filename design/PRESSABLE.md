@@ -26,3 +26,10 @@ Sukoon's cards and labels look alike, so you can't always tell what's clickable 
 | **Decoration** | Flat. Icon tiles have an outline, never the edge. | Icon tiles |
 
 Illustrations stay in their own places (the house on Home, the prayer minis). They are not used as backgrounds behind numbers or controls.
+
+## Dark theme
+
+- Ink lines at night are slate-indigo (`Palette.edge` dark = #4A507C), not black. Black outlines and edges vanish on a navy page, and the sticker edge is what makes the light theme work.
+- Anything that sits on a raised edge has an opaque fill. A see-through fill lets the edge show through as a lavender block.
+- Soft fills (`saffronSoft`, `palmSoft`, `blueSoft`, `redSoft`, `plaster`) turn deep at night, so text on them is `Palette.ink`, never `onAccent`. Icon tiles pick their ink from the fill (`Color.readableInk`).
+- Text on saffron or cream is `onAccent`, never `edge`.
