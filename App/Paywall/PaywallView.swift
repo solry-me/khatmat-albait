@@ -132,7 +132,7 @@ struct PaywallView: View {
                 .foregroundStyle(Palette.onAccent)
                 .frame(width: 24, height: 24)
                 .background(Palette.saffron, in: Circle())
-                .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
+                .overlay(Circle().stroke(Palette.saffron.edgeShade, lineWidth: 2))
             Text(text).font(Typo.body).foregroundStyle(Palette.onNight)
         }
     }
@@ -149,7 +149,7 @@ struct PaywallView: View {
                                 .foregroundStyle(Palette.onAccent)
                                 .padding(.horizontal, 8).padding(.vertical, 2)
                                 .background(Palette.saffron, in: Capsule())
-                                .overlay(Capsule().stroke(Palette.edge, lineWidth: 1))
+                                .overlay(Capsule().stroke(Palette.saffron.edgeShade, lineWidth: 1))
                         }
                     }
                     Text(detail).font(Typo.caption).opacity(0.7)

@@ -77,11 +77,13 @@ struct HomeView: View {
                 .minimumScaleFactor(0.8)
                 .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
             Spacer()
-            HStack(spacing: 8) {
-                Button { showRecord = true } label: { StreakChip(days: model.streak) }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(Copy.Record.title)
-                RoundStepButton(symbol: "slider.horizontal.3", label: Copy.Settings.title, action: openSettings)
+            // Two coloured tiles, after Sukoon's settings button: solid colour, hard edge, bold glyph.
+            HStack(spacing: 10) {
+                StreakTile(days: model.streak) { showRecord = true }
+                HeaderTile(color: Palette.brick, action: openSettings) {
+                    Image(systemName: "gearshape.fill").font(.system(size: 20, weight: .bold))
+                }
+                .accessibilityLabel(Copy.Settings.title)
             }
         }
         .environment(\.colorScheme, dark ? .dark : .light)
@@ -124,7 +126,7 @@ struct DayCard: View {
                     // A count, not a button: flat, no outline.
                     Text(Copy.Home.progress(model.pagesReadToday, model.targetToday))
                         .font(Typo.display(16))
-                        .foregroundStyle(Palette.ink)
+                        .foregroundStyle(done ? Palette.ink : Palette.onSaffronSoft)
                         .padding(.horizontal, 12)
                         .frame(height: 34)
                         .background(done ? Palette.palmSoft : Palette.saffronSoft, in: Capsule())
@@ -283,7 +285,7 @@ struct PrayerStep: View {
                                 .foregroundStyle(.white)
                                 .frame(width: 22, height: 22)
                                 .background(Palette.palm, in: Circle())
-                                .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
+                                .overlay(Circle().stroke(Palette.palm.edgeShade, lineWidth: 2))
                                 .offset(x: -7, y: -7)
                         }
                     }

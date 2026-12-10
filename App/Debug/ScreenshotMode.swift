@@ -28,7 +28,7 @@ struct DemoScenario {
 
         switch screen {
         case "lastten":
-            day = start.adding(days: 19)                           // 20 Ramadan evening -> tonight is night 21
+            day = start.adding(days: 21)                           // 22 Ramadan evening -> tonight is night 23
             hour = 21; minute = 40
         case "home-done", "reader-done":
             readToday = 21
@@ -76,7 +76,8 @@ struct DemoScenario {
         while d < day {
             let target = state.record(for: d).target
             // "home-behind": a few busy days with nothing read, to show the catch-up note.
-            let skipped = screen == "home-behind" && (4...7).contains(d.days(since: start))
+            let skipped = (screen == "home-behind" && (4...7).contains(d.days(since: start)))
+                || (screen.hasPrefix("record") && d.days(since: start) == 3)   // one missed day in the record
             if !skipped { for _ in 0..<target { state.markRead(page: page, day: d); page += 1 } }
             d = d.next
         }
@@ -86,6 +87,13 @@ struct DemoScenario {
             let mins = hour * 60 + minute
             for (slot, at) in [(PrayerSlot.fajr, 5 * 60 + 6), (.dhuhr, 12 * 60 + 7), (.asr, 15 * 60 + 24), (.maghrib, 17 * 60 + 50)]
             where mins >= at { state.togglePrayer(slot, day: day) }
+        }
+        if screen == "lastten" {
+            // Nights 21 and 22 kept, and two of tonight's deeds done.
+            let kept: [(Int, [NightDeed])] = [(-2, [.qiyam, .dua]), (-1, [.quran]), (0, [.quran, .dua])]
+            for (offset, deeds) in kept {
+                for deed in deeds { state.toggleNightDeed(deed, day: day.adding(days: offset)) }
+            }
         }
         if screen == "preramadan" {
             state = WirdState(goal: .daily(pages: 5))
@@ -97,6 +105,7 @@ struct DemoScenario {
         settings.onboardingDone = !screen.hasPrefix("onboarding")
         settings.displayName = "حمزة"
         settings.lockEnabled = screen != "lock-off"
+        settings.cantAffordGranted = screen.contains("-plus")      // "record-plus": the Plus record
         // "pause": six minutes into a 20-minute Asr pause; "pause-done": its time is up;
         // "pause-night": the same at Isha, in the night theme; "pause-day" at Dhuhr; "pause-fajr" and
         // "pause-maghrib" just after those prayers.

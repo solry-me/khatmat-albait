@@ -109,7 +109,7 @@ struct LockView: View {
         .background(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
             .fill(locked ? Palette.teal : (on && done ? Palette.palmSoft : Palette.card)))
         .overlay(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
-        .background(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).fill(Palette.edge).offset(y: 4))
+        .background(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).fill(Palette.lift).offset(y: 4))
         .padding(.bottom, 4)
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: locked)
     }
@@ -231,9 +231,9 @@ private struct StepPill: ButtonStyle {
             .foregroundStyle(Palette.onAccent)
             .padding(.horizontal, 14).frame(height: 40)
             .background(Capsule().fill(Palette.sky))
-            .overlay(Capsule().strokeBorder(Palette.edge, lineWidth: 2))
+            .overlay(Capsule().strokeBorder(Palette.sky.edgeShade, lineWidth: 2))
             .offset(y: pressed ? 3 : 0)
-            .background(Capsule().fill(Palette.edge).offset(y: 3))
+            .background(Capsule().fill(Palette.sky.edgeShade).offset(y: 3))
             .padding(.bottom, 3)
             .animation(.spring(response: 0.18, dampingFraction: 0.7), value: pressed)
     }

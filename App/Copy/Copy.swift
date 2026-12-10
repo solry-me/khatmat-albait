@@ -110,7 +110,16 @@ enum Copy {
         static let wirdDone = "تمّت قراءة اليوم"
         static let accepted = "تقبّل الله"
         static func pagesToday(_ n: Int) -> String { "\(Common.pages(n)) اليوم" }
-        static func streak(_ n: Int) -> String { n == 1 ? "يوم واحد" : "\(Common.days(n)) متتالية" }
+        static func streak(_ n: Int) -> String {
+            switch n {
+            case 0: return startToday
+            case 1: return "يوم واحد"
+            case 2: return "يومان متتاليان"
+            case 3...10: return "\(n.ar) أيام متتالية"
+            default: return "\(n.ar) يومًا متتاليًا"
+            }
+        }
+        static let startToday = "ابدأ اليوم"
         static func circleSummary(_ done: Int, _ total: Int) -> String { "\(done.ar) من \(total.ar) أتمّوا قراءة اليوم" }
         static func afterPrayer(_ name: String) -> String { "بعد \(name)" }
         static let prayersTitle = "صلوات اليوم"
@@ -289,14 +298,27 @@ enum Copy {
 
     enum Record {
         static let title = "سجلّك"
-        static let subtitle = "آخر ٣٠ يومًا: كل نافذة يوم، تضيء حين تتمّ قراءة اليوم."
-        static let streak = "أيام متتالية"
+        /// Beside the streak's number (in the star).
+        static func streakWords(_ n: Int) -> String {
+            switch n {
+            case 0: return Home.startToday
+            case 1: return "يوم"
+            case 2: return "يومان متتاليان"
+            case 3...10: return "أيام متتالية"
+            default: return "يومًا متتاليًا"
+            }
+        }
+        static let lights = "يضيء في الشهر كل يوم تتمّ فيه القراءة."
+        static func doneIn(_ n: Int) -> String { "تمّت في \(Common.days(n))" }
+        static let legendDone = "تمّت"
+        static let legendMissed = "فاتت"
+        static let legendToday = "اليوم"
         static let longest = "أطول سلسلة"
-        static let daysDone = "أيام أتممت فيها القراءة"
+        static let daysDone = "أيام تمّت فيها القراءة"
         static let pages = "صفحات قرأتها"
         static let khatmahs = "ختمات"
-        static let prayers = "صلوات سجّلتها"
         static let unlock = "سجلّك كاملًا مع بلس"
+        static let unlockDetail = "أطول سلسلة، الصفحات، الختمات"
     }
 
     enum LastTen {
@@ -306,7 +328,10 @@ enum Copy {
         // al-Tirmidhi). AI must not write or "fix" this text.
         static let dua = "اللهم إنك عفوٌّ تحب العفو فاعفُ عني"
         static let duaSource = "رواه الترمذي"
-        static let checklistTitle = "الليلة"
+        static let deedsTitle = "أعمال الليلة"
+        /// Under tonight's number: what the lanterns mean.
+        static let lanternsNote = "فانوس كل ليلة يضيء بأعمالها."
+        static let duaTag = "دعاء الليلة"
         static func deed(_ d: NightDeed) -> String {
             switch d {
             case .qiyam: return "قيام"

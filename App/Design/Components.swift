@@ -16,7 +16,7 @@ struct StickerCard: ViewModifier {
             .padding(padding)
             .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Palette.edge, lineWidth: 2))
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.edge).offset(y: lift))
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.lift).offset(y: lift))
             .padding(.bottom, lift)
     }
 }
@@ -64,9 +64,9 @@ struct PrimaryButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Palette.edge, lineWidth: 2))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(fill.edgeShade, lineWidth: 2))
             .offset(y: pressed ? 5 : 0)
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.edge).offset(y: 5))
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill.edgeShade).offset(y: 5))
             .padding(.bottom, 5)
             .animation(.spring(response: 0.18, dampingFraction: 0.7), value: pressed)
             .sensoryFeedback(.impact(weight: .light), trigger: pressed) { _, new in new }
@@ -103,7 +103,7 @@ struct ChoiceChipStyle: ButtonStyle {
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .background(Capsule().fill(on ? Palette.saffron : (configuration.isPressed ? Palette.plaster : Palette.card)))
-            .overlay(Capsule().strokeBorder(Palette.edge, lineWidth: 2))
+            .overlay(Capsule().strokeBorder(on ? Palette.saffron.edgeShade : Palette.edge, lineWidth: 2))
             .contentShape(Capsule())
             .accessibilityAddTraits(on ? .isSelected : [])
     }
@@ -123,9 +123,9 @@ struct BackTile: View {
                 .foregroundStyle(Palette.onAccent)
                 .frame(width: 50, height: 50)
                 .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(color))
-                .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
+                .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(color.edgeShade, lineWidth: 2))
         }
-        .buttonStyle(StepButtonStyle(radius: 15, lift: 3))
+        .buttonStyle(StepButtonStyle(radius: 15, lift: 3, edge: color.edgeShade))
         .accessibilityLabel(label)
     }
 }
@@ -144,11 +144,13 @@ struct QuietButtonStyle: ButtonStyle {
 struct StepButtonStyle: ButtonStyle {
     var radius: CGFloat = 16
     var lift: CGFloat = 3
+    /// The colour of the edge underneath: the shadow for neutral faces, `fill.edgeShade` for coloured ones.
+    var edge: Color = Palette.lift
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
         configuration.label
             .offset(y: pressed ? lift : 0)
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.edge).offset(y: lift))
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(edge).offset(y: lift))
             .padding(.bottom, lift)
             .animation(.spring(response: 0.16, dampingFraction: 0.7), value: pressed)
     }
@@ -180,8 +182,8 @@ struct TapeLabel: View {
             .foregroundStyle(Palette.onAccent)
             .padding(.horizontal, 11).padding(.vertical, 5)
             .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(color))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Palette.edge, lineWidth: 2))
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Palette.edge).offset(y: 2))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(color.edgeShade, lineWidth: 2))
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(color.edgeShade).offset(y: 2))
             .rotationEffect(.degrees(angle))
     }
 }
@@ -252,22 +254,49 @@ struct Avatar: View {
     }
 }
 
-struct StreakChip: View {
-    let days: Int
+/// A coloured raised tile in a screen's header, after Sukoon's settings button: a solid colour,
+/// an outline and a hard edge in a deeper shade of that colour, and a bold glyph or count in ink.
+struct HeaderTile<Content: View>: View {
+    var color: Color
+    var action: () -> Void
+    @ViewBuilder var label: () -> Content
+
     var body: some View {
-        HStack(spacing: 6) {
-            StarShape().fill(Palette.saffron).overlay(StarShape().stroke(Palette.edge, lineWidth: 2))
-                .frame(width: 15, height: 15)
-            Text(days == 0 ? "ابدأ اليوم" : Copy.Common.days(days))
-                .font(Typo.captionBold)
-                .foregroundStyle(Palette.ink)
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        Button(action: action) {
+            label()
+                .foregroundStyle(Palette.onAccent)
+                .frame(minWidth: 46)
+                .frame(height: 46)
+                .background(shape.fill(color))
+                .overlay(shape.strokeBorder(color.edgeShade, lineWidth: 2))
+                .contentShape(shape)
         }
-        .padding(.horizontal, 11).padding(.vertical, 6)
-        .background(Palette.card, in: Capsule())
-        .overlay(Capsule().stroke(Palette.edge, lineWidth: 2))
-        .background(Capsule().fill(Palette.edge).offset(y: 2))
-        .accessibilityElement(children: .combine)
+        .buttonStyle(StepButtonStyle(radius: 14, lift: 3, edge: color.edgeShade))
+    }
+}
+
+/// The streak in the Home header: the Najdi star and the days, on saffron. Opens the record.
+struct StreakTile: View {
+    let days: Int
+    var action: () -> Void
+
+    var body: some View {
+        HeaderTile(color: Palette.saffron, action: action) {
+            HStack(spacing: 7) {
+                StarShape().fill(Palette.onNight).overlay(StarShape().stroke(Palette.onAccent, lineWidth: 2))
+                    .frame(width: 19, height: 19)
+                Text(days == 0 ? Copy.Home.startToday : Copy.Common.days(days))
+                    .font(Typo.display(17))
+                    .padding(.top, 3)       // Baloo sits high in its line box
+            }
+            .padding(.horizontal, 13)
+        }
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Copy.Home.streak(days))
+        .accessibilityHint(Copy.Record.title)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { action() }
     }
 }
 
@@ -360,7 +389,7 @@ struct IconTile: View {
             .foregroundStyle(color.readableInk(in: environment))
             .frame(width: size, height: size)
             .background(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).fill(color))
-            .overlay(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).stroke(Palette.edge, lineWidth: 2))
+            .overlay(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).stroke(color.edgeShade, lineWidth: 2))
             // Decoration, so flat: only pressable things get the raised edge (see design/PRESSABLE.md).
             .accessibilityHidden(true)
     }

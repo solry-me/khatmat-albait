@@ -389,7 +389,7 @@ struct FamilyMember: View {
                             .foregroundStyle(Palette.onAccent)
                             .frame(width: 18, height: 18)
                             .background(Circle().fill(Palette.palm))
-                            .overlay(Circle().stroke(Palette.edge, lineWidth: 1.5))
+                            .overlay(Circle().stroke(Palette.palm.edgeShade, lineWidth: 1.5))
                     }
                 }
                 Text(isMe ? Copy.Circle.you : member.name)
@@ -565,7 +565,7 @@ struct JoinCircleSheet: View {
                         }
                     }
                 } label: {
-                    if joining { ProgressView().tint(Palette.edge) } else { Text(Copy.Circle.joinAction) }
+                    if joining { ProgressView().tint(Palette.onAccent) } else { Text(Copy.Circle.joinAction) }
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .disabled(code.count < 6 || joining)

@@ -290,12 +290,12 @@ private struct ChoiceCard: View {
                 ZStack {
                     if multi {
                         RoundedRectangle(cornerRadius: 7, style: .continuous).fill(selected ? Palette.saffron : Palette.paper)
-                        RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(Palette.edge, lineWidth: 2)
+                        RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(selected ? Palette.saffron.edgeShade : Palette.edge, lineWidth: 2)
                     } else {
                         Circle().fill(selected ? Palette.saffron : Palette.paper)
-                        Circle().stroke(Palette.edge, lineWidth: 2)
+                        Circle().stroke(selected ? Palette.saffron.edgeShade : Palette.edge, lineWidth: 2)
                     }
-                    if selected { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.edge) }
+                    if selected { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.onAccent) }
                 }
                 .frame(width: 24, height: 24)
             }
@@ -450,7 +450,7 @@ private struct NameStep: View {
                     .padding(14)
                     .background(Palette.card, in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).stroke(Palette.edge, lineWidth: 2))
-                    .background(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).fill(Palette.edge).offset(y: 4))
+                    .background(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).fill(Palette.lift).offset(y: 4))
                 Text(Copy.Onboarding.avatarLabel).font(Typo.captionBold).foregroundStyle(Palette.ink2)
                 AvatarPicker(selection: $avatar)
                 Label(Copy.Onboarding.namePrivacy, systemImage: "lock.fill")
@@ -662,12 +662,12 @@ private struct GoalStep: View {
                         Button { choice = .daily(p) } label: {
                             Text(Copy.Common.pages(p))
                                 .font(Typo.captionBold)
-                                .foregroundStyle(Palette.edge)
+                                .foregroundStyle(selectedPages == p ? Palette.onAccent : Palette.ink)
                                 .frame(maxWidth: .infinity).frame(height: 40)
                                 .background(selectedPages == p ? Palette.saffron : Palette.card, in: Capsule())
-                                .overlay(Capsule().stroke(Palette.edge, lineWidth: 2))
+                                .overlay(Capsule().stroke(selectedPages == p ? Palette.saffron.edgeShade : Palette.edge, lineWidth: 2))
                         }
-                        .buttonStyle(StepButtonStyle(radius: 20, lift: 2))
+                        .buttonStyle(StepButtonStyle(radius: 20, lift: 2, edge: selectedPages == p ? Palette.saffron.edgeShade : Palette.lift))
                     }
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
@@ -682,7 +682,7 @@ private struct GoalStep: View {
                 ZStack {
                     Circle().fill(selected ? Palette.saffron : Palette.paper)
                     Circle().stroke(Palette.edge, lineWidth: 2)
-                    if selected { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.edge) }
+                    if selected { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.onAccent) }
                 }
                 .frame(width: 24, height: 24)
                 VStack(alignment: .leading, spacing: 2) {
@@ -733,15 +733,15 @@ private struct PlanStep: View {
                                         .strokeBorder(on ? Palette.edge : Palette.ink3,
                                                       style: StrokeStyle(lineWidth: 2, dash: on ? [] : [4, 3])))
                                     .background(RoundedRectangle(cornerRadius: 15, style: .continuous)
-                                        .fill(Palette.edge).offset(y: on ? 3 : 0).opacity(on ? 1 : 0))
+                                        .fill(Palette.lift).offset(y: on ? 3 : 0).opacity(on ? 1 : 0))
                                     .padding(.bottom, 3)
                                     .overlay(alignment: .topLeading) {
                                         if on {
                                             Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy))
-                                                .foregroundStyle(Palette.edge)
+                                                .foregroundStyle(Palette.onAccent)
                                                 .frame(width: 20, height: 20)
                                                 .background(Palette.saffron, in: Circle())
-                                                .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
+                                                .overlay(Circle().stroke(Palette.saffron.edgeShade, lineWidth: 2))
                                                 .offset(x: -6, y: -6)
                                         }
                                     }
@@ -839,10 +839,10 @@ private struct TryItStep: View {
                                 .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 6)
-                            Text(aya.ar).font(Typo.display(15)).foregroundStyle(Palette.edge)
+                            Text(aya.ar).font(Typo.display(15)).foregroundStyle(isRead ? Palette.onAccent : Palette.ink)
                                 .frame(width: 32, height: 32)
                                 .background(isRead ? Palette.saffron : Palette.card, in: Circle())
-                                .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
+                                .overlay(Circle().stroke(isRead ? Palette.saffron.edgeShade : Palette.edge, lineWidth: 2))
                         }
                         .modifier(AyahCardBackground(read: isRead))
                     }

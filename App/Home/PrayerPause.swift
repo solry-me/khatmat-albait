@@ -98,7 +98,7 @@ struct PrayerPauseFlow: View {
     }
 }
 
-/// Back button, title and subtitle, with the pray icon. The icon is decoration (flat).
+/// Back button, title and subtitle. No icon beside them: a lone glyph in a header reads as a button.
 private struct PauseHeader: View {
     let title: String
     let subtitle: String
@@ -112,11 +112,7 @@ private struct PauseHeader: View {
                 Text(title).font(Typo.display(28)).foregroundStyle(Palette.ink)
                 Text(subtitle).font(Typo.ui(14, .medium)).foregroundStyle(Palette.ink2)
             }
-            Spacer(minLength: 8)
-            Image(systemName: "hands.and.sparkles.fill")
-                .font(.system(size: 26))
-                .foregroundStyle(Palette.ink)
-                .accessibilityHidden(true)
+            Spacer(minLength: 0)
         }
         .padding(.top, 12)
     }
@@ -193,7 +189,7 @@ private struct PauseRunning: View {
                 HStack(spacing: 7) {
                     ZStack {
                         Circle().fill(dots[i])
-                        Circle().strokeBorder(Palette.edge, lineWidth: 1.5)
+                        Circle().strokeBorder(dots[i].edgeShade, lineWidth: 1.5)
                         if i < current {
                             Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.onAccent)
                         } else {
@@ -210,7 +206,7 @@ private struct PauseRunning: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 46)
                 .background(Capsule().fill(i == current ? Palette.saffronSoft : Palette.card))
-                .overlay(Capsule().strokeBorder(Palette.edge, lineWidth: 2))
+                .overlay(Capsule().strokeBorder(i == current ? Palette.saffron.edgeShade : Palette.edge, lineWidth: 2))
             }
         }
         .accessibilityElement(children: .combine)
@@ -225,7 +221,7 @@ private struct PauseRunning: View {
             .padding(.horizontal, 22)
             .frame(height: 46)
             .background(Capsule().fill(done ? Color(hex: 0xCFE3CF) : Color(hex: 0x8FA77F)))
-            .overlay(Capsule().strokeBorder(Palette.edge, lineWidth: 2))
+            .overlay(Capsule().strokeBorder((done ? Color(hex: 0xCFE3CF) : Color(hex: 0x8FA77F)).edgeShade, lineWidth: 2))
             .frame(maxWidth: .infinity)
     }
 
@@ -301,10 +297,10 @@ private struct PauseClock: View {
             }
             .background(plate.fill(deep.opacity(0.92)))
             .overlay(plate.strokeBorder(Palette.edge, lineWidth: 2))
-            .background(plate.fill(Palette.edge).offset(x: 2, y: 3))
+            .background(plate.fill(Palette.lift).offset(x: 2, y: 3))
         }
         .overlay(shape.strokeBorder(Palette.edge, lineWidth: 2))
-        .background(shape.fill(Palette.edge).offset(x: 3, y: 5))
+        .background(shape.fill(Palette.lift).offset(x: 3, y: 5))
         .environment(\.layoutDirection, .leftToRight)
     }
 }

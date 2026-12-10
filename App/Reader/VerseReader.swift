@@ -154,7 +154,7 @@ struct VerseReader: View {
             .padding(14)
             .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Palette.teal))
             .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
-            .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Palette.edge).offset(y: 4))
+            .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Palette.lift).offset(y: 4))
             .padding(.bottom, 4)
 
             // Read verses on the right (they went that way), today's pages on the left.
@@ -286,9 +286,9 @@ private struct HeaderTile: View {
                 .foregroundStyle(Palette.onAccent)
                 .frame(width: 46, height: 46)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.saffron))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.saffron.edgeShade, lineWidth: 2))
         }
-        .buttonStyle(StepButtonStyle(radius: 14, lift: 3))
+        .buttonStyle(StepButtonStyle(radius: 14, lift: 3, edge: Palette.saffron.edgeShade))
         .accessibilityLabel(label)
     }
 }
@@ -338,7 +338,7 @@ struct VerseCard: View {
                 .padding(.vertical, 4)
             ZStack {
                 Circle().fill(badgeFill)
-                Circle().strokeBorder(Palette.edge, lineWidth: 1.5)
+                Circle().strokeBorder(badgeFill.edgeShade, lineWidth: 1.5)
                 if let number {
                     Text(number.ar)
                         .font(Typo.display(number > 99 ? 11 : 13))
@@ -432,7 +432,7 @@ struct ReadVersesSheet: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(ref.aya.ar)
                         .font(Typo.display(12))
-                        .foregroundStyle(Palette.onAccent)
+                        .foregroundStyle(Palette.ink)       // soft fills carry ink (cream at night)
                         .frame(width: 30, height: 30)
                         .background(Circle().fill(Palette.palmSoft))
                         .overlay(Circle().strokeBorder(Palette.edge, lineWidth: 1.5))

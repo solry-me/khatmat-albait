@@ -61,7 +61,7 @@ struct NajdTabBar: View {
             .padding(6)
             .background(tray.fill(Palette.card))
             .overlay(tray.strokeBorder(Palette.edge, lineWidth: 2))
-            .background(tray.fill(Palette.edge).offset(y: 3))
+            .background(tray.fill(Palette.lift).offset(y: 3))
             mushafButton
         }
         .padding(.horizontal, 20)
@@ -80,8 +80,8 @@ struct NajdTabBar: View {
                 .foregroundStyle(on ? Palette.onAccent : Palette.ink)   // ink adapts on the dark tray
                 .frame(width: 72, height: 72)
                 .background(Circle().fill(on ? AppTab.mushaf.tint : Palette.card))
-                .overlay(Circle().strokeBorder(Palette.edge, lineWidth: 2))
-                .background(Circle().fill(Palette.edge).offset(y: 3))
+                .overlay(Circle().strokeBorder(on ? AppTab.mushaf.tint.edgeShade : Palette.edge, lineWidth: 2))
+                .background(Circle().fill(on ? AppTab.mushaf.tint.edgeShade : Palette.lift).offset(y: 3))
         }
         .buttonStyle(TabPressStyle())
         .accessibilityLabel(AppTab.mushaf.title)
@@ -108,7 +108,7 @@ struct NajdTabBar: View {
             .background {
                 if on {
                     pill.fill(tab.tint)
-                        .overlay(pill.strokeBorder(Palette.edge, lineWidth: 2))
+                        .overlay(pill.strokeBorder(tab.tint.edgeShade, lineWidth: 2))
                         .matchedGeometryEffect(id: "selected", in: ns)
                 }
             }
