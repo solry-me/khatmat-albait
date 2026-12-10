@@ -33,7 +33,7 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                     DashedDivider()
                     Button { goalSheet = true } label: {
-                        ListRow(symbol: "target", color: Palette.saffron, title: Copy.Settings.goal,
+                        ListRow(symbol: "target", color: Palette.blue, title: Copy.Settings.goal,
                                     subtitle: goalDescription) { Chevron() }
                     }
                     .buttonStyle(.plain)

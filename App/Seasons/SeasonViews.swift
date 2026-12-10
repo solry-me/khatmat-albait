@@ -75,6 +75,7 @@ struct LastTenView: View {
             VStack(spacing: 6) {
                 Text(tonight.map(Copy.Season.night) ?? Copy.LastTen.title)
                     .font(Typo.display(42)).foregroundStyle(Palette.ink)
+                    .padding(.bottom, -12)      // Baloo leaves a tall gap under its line
                 if model.season.isOddLastTenNight {
                     Badge(text: Copy.Season.maybeQadr, icon: "sparkles")
                 }
