@@ -138,7 +138,7 @@ struct VerseReader: View {
             // One card holds the sura: index, name and place, settings, and progress.
             VStack(spacing: 12) {
                 HStack(spacing: 12) {
-                    HeaderTile(symbol: "list.bullet", label: Copy.Reader.suraIndex) { showIndex = true }
+                    SuraCardTile(symbol: "list.bullet", label: Copy.Reader.suraIndex) { showIndex = true }
                     Spacer(minLength: 0)
                     VStack(spacing: 2) {
                         Text(Copy.Reader.sura(info.name))
@@ -147,7 +147,7 @@ struct VerseReader: View {
                         Text(place).font(Typo.captionBold).foregroundStyle(cream.opacity(0.7))
                     }
                     Spacer(minLength: 0)
-                    HeaderTile(symbol: "gearshape.fill", label: Copy.Reader.settings, action: openSettings)
+                    SuraCardTile(symbol: "gearshape.fill", label: Copy.Reader.settings, action: openSettings)
                 }
                 SlimProgress(value: Double(read) / Double(info.ayas))
             }
@@ -274,7 +274,7 @@ struct VerseReader: View {
 }
 
 /// A square mustard tile on the sura card.
-private struct HeaderTile: View {
+private struct SuraCardTile: View {
     let symbol: String
     let label: String
     var action: () -> Void
