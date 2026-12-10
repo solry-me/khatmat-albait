@@ -288,7 +288,7 @@ private struct SuraCardTile: View {
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.saffron))
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.saffron.edgeShade, lineWidth: 2))
         }
-        .buttonStyle(StepButtonStyle(radius: 14, lift: 3, edge: Palette.saffron.edgeShade))
+        .buttonStyle(StepButtonStyle(radius: 14, lift: 3, edge: Palette.saffron.stepShade))
         .accessibilityLabel(label)
     }
 }
@@ -312,7 +312,7 @@ private struct SlimProgress: View {
 }
 
 /// One verse on a card. The current verse is bright and raised; the ones after it wait, dimmed.
-/// `number` nil is the basmala card: centred, with a star where the verse number would be.
+/// `number` nil is the basmala card: centred, with no badge.
 struct VerseCard: View {
     let number: Int?
     let text: String
@@ -325,7 +325,7 @@ struct VerseCard: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         let ink = night ? Color(Palette.pageNightInk) : Color(Palette.pageInk)
-        let fill = night ? Color(hex: 0x1F2235) : Color(hex: 0xFFFCF5)
+        let fill = night ? Color(hex: 0x232D38) : Color(hex: 0xFFFCF5)
         let edge = night ? Color.white.opacity(current ? 0.3 : 0.14) : Color(hex: 0x141414).opacity(current ? 1 : 0.6)
         let badgeFill = current ? Palette.saffron : (night ? Color(hex: 0x8A8478) : Color(hex: 0xF3E9D6))
         HStack(alignment: .center, spacing: 12) {
@@ -336,18 +336,17 @@ struct VerseCard: View {
                 .multilineTextAlignment(centered ? .center : .leading)
                 .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
                 .padding(.vertical, 4)
-            ZStack {
-                Circle().fill(badgeFill)
-                Circle().strokeBorder(badgeFill.edgeShade, lineWidth: 1.5)
-                if let number {
+            // The basmala has no number, so no badge (the eight-point star is the streak's).
+            if let number {
+                ZStack {
+                    Circle().fill(badgeFill)
+                    Circle().strokeBorder(badgeFill.edgeShade, lineWidth: 1.5)
                     Text(number.ar)
                         .font(Typo.display(number > 99 ? 11 : 13))
                         .foregroundStyle(Palette.onAccent)
-                } else {
-                    StarShape().fill(Palette.onAccent).frame(width: 14, height: 14)
                 }
+                .frame(width: 36, height: 36)
             }
-            .frame(width: 36, height: 36)
         }
         .padding(.leading, 16)
         .padding(.trailing, 12)
@@ -358,7 +357,7 @@ struct VerseCard: View {
             if current { shape.fill(night ? Color.black.opacity(0.6) : Palette.edge).offset(y: 3) }
         }
         .padding(.bottom, current ? 3 : 0)
-        .opacity(current ? 1 : 0.38)
+        .opacity(current ? 1 : 0.6)       // the verses still to come stay readable
         .contentShape(Rectangle())
         .onTapGesture(perform: tap)
         .animation(.easeOut(duration: 0.3), value: current)
@@ -413,16 +412,15 @@ struct NextSuraRow: View {
 /// The verses of this sura already read; swipe one to put it back.
 struct ReadVersesSheet: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
     let sura: Int
 
     var body: some View {
         let quran = model.quran
         let refs = (1...quran.sura(sura).ayas).map { VerseRef(sura, $0) }.filter { model.readVerses.contains($0) }
         VStack(alignment: .leading, spacing: 0) {
-            Text(Copy.Reader.readTitle).font(Typo.display(24)).foregroundStyle(Palette.ink)
-                .padding(.horizontal, 22).padding(.top, 22)
-            Text(Copy.Reader.readHint).font(Typo.small).foregroundStyle(Palette.ink2)
-                .padding(.horizontal, 22).padding(.top, 2).padding(.bottom, 8)
+            ScreenHeader(title: Copy.Reader.readTitle, subtitle: Copy.Reader.readHint, tile: .close({ dismiss() }))
+                .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 8)
             List(refs, id: \.self) { ref in
                 HStack(spacing: 12) {
                     Text(quran.displayParts(ref).body)
@@ -464,7 +462,7 @@ struct SuraIndexSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(Copy.Reader.suraIndex).font(Typo.display(24)).foregroundStyle(Palette.ink)
+            ScreenHeader(title: Copy.Reader.suraIndex, tile: .close({ dismiss() }))
                 .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 8)
             List(1...114, id: \.self) { s in
                 let info = model.quran.sura(s)

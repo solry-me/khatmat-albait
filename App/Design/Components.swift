@@ -4,20 +4,26 @@ import WirdCore
 
 // MARK: Cards
 
-/// A tactile card: crisp 2pt ink outline and a hard offset edge, like a sticker on paper.
+/// A tactile card: crisp 2pt ink outline and a hard offset edge, like a sticker on paper. At night
+/// a card stands out by its lighter face and a quiet outline, with no step: a step in the dark reads
+/// as "press me", and only pressable things have one (their button styles draw it).
 struct StickerCard: ViewModifier {
     var padding: CGFloat = 16
     var fill: Color = Palette.card
     var radius: CGFloat = Metrics.cardRadius
     var lift: CGFloat = 4
+    var stroke: Color = Palette.edge
+    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
+        let step = scheme == .dark ? 0 : lift
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
             .padding(padding)
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Palette.edge, lineWidth: 2))
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.lift).offset(y: lift))
-            .padding(.bottom, lift)
+            .background(shape.fill(fill))
+            .overlay(shape.stroke(stroke, lineWidth: 2))
+            .background(shape.fill(Palette.lift).offset(y: step))
+            .padding(.bottom, step)
     }
 }
 
@@ -38,8 +44,9 @@ struct DashedCard: ViewModifier {
 
 extension View {
     func card(padding: CGFloat = 16) -> some View { modifier(StickerCard(padding: padding)) }
-    func sticker(padding: CGFloat = 16, fill: Color = Palette.card, radius: CGFloat = Metrics.cardRadius, lift: CGFloat = 4) -> some View {
-        modifier(StickerCard(padding: padding, fill: fill, radius: radius, lift: lift))
+    func sticker(padding: CGFloat = 16, fill: Color = Palette.card, radius: CGFloat = Metrics.cardRadius, lift: CGFloat = 4,
+                 stroke: Color = Palette.edge) -> some View {
+        modifier(StickerCard(padding: padding, fill: fill, radius: radius, lift: lift, stroke: stroke))
     }
     func dashed(padding: CGFloat = 16, radius: CGFloat = Metrics.cardRadius, color: Color = Palette.ink3) -> some View {
         modifier(DashedCard(padding: padding, radius: radius, color: color))
@@ -66,7 +73,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(fill.edgeShade, lineWidth: 2))
             .offset(y: pressed ? 5 : 0)
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill.edgeShade).offset(y: 5))
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill.stepShade).offset(y: 5))
             .padding(.bottom, 5)
             .animation(.spring(response: 0.18, dampingFraction: 0.7), value: pressed)
             .sensoryFeedback(.impact(weight: .light), trigger: pressed) { _, new in new }
@@ -109,23 +116,25 @@ struct ChoiceChipStyle: ButtonStyle {
     }
 }
 
-/// Back (or close) at the top of a screen, after Sukoon's: a coloured rounded square, raised.
+/// Back or close at the top of a screen, after Sukoon's: a raised sky tile, the same everywhere.
+/// Sky is the colour of getting out: a chevron goes back in a flow (onboarding, the pause), ✕
+/// closes a sheet. Never another colour, size or shape.
 struct BackTile: View {
     var symbol = "chevron.right"      // points right: "back" in Arabic
-    var color: Color = Palette.saffron
-    let label: String
+    var label: String = Copy.Common.back
     var action: () -> Void
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 20, weight: .heavy))
                 .foregroundStyle(Palette.onAccent)
                 .frame(width: 50, height: 50)
-                .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(color))
-                .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(color.edgeShade, lineWidth: 2))
+                .background(shape.fill(Palette.sky))
+                .overlay(shape.strokeBorder(Palette.sky.edgeShade, lineWidth: 2))
         }
-        .buttonStyle(StepButtonStyle(radius: 15, lift: 3, edge: color.edgeShade))
+        .buttonStyle(StepButtonStyle(radius: 15, lift: 3, edge: Palette.sky.stepShade))
         .accessibilityLabel(label)
     }
 }
@@ -169,13 +178,13 @@ struct FlatPressStyle: ButtonStyle {
 
 /// The top of a screen: its title (always `Typo.screenTitle`) and an optional line under it, laid
 /// out like Home's header and Sukoon's: the title at the start, a tile at the far end. On a sheet the
-/// tile is the close tile (a sky ✕) at the far end; in a flow it's the back tile, which points back,
-/// so it comes first, before the title. Nothing ever stacks under a tile.
+/// tile is the close tile (the sky ✕) at the far end; in a flow it's the back tile (the sky chevron),
+/// which points back, so it comes first, before the title. Nothing ever stacks under a tile.
 struct ScreenHeader: View {
     enum Tile {
         case none
         case close(() -> Void)
-        case back(Color, () -> Void)
+        case back(() -> Void)
     }
 
     let title: String
@@ -184,8 +193,8 @@ struct ScreenHeader: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
-            if case let .back(color, action) = tile {
-                BackTile(color: color, label: Copy.Reader.backHome, action: action)
+            if case let .back(action) = tile {
+                BackTile(action: action)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(Typo.screenTitle).foregroundStyle(Palette.ink)
@@ -206,7 +215,7 @@ struct ScreenHeader: View {
 struct CloseTile: View {
     var action: () -> Void
     var body: some View {
-        BackTile(symbol: "xmark", color: Palette.sky, label: Copy.Common.close, action: action)
+        BackTile(symbol: "xmark", label: Copy.Common.close, action: action)
     }
 }
 
@@ -290,7 +299,7 @@ struct CheckDot: View {
         let shape = square ? AnyShape(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)) : AnyShape(Circle())
         ZStack {
             shape.fill(on ? fill : Palette.paper)
-            shape.stroke(on ? fill.edgeShade : Palette.edge, lineWidth: 2)
+            shape.stroke(on ? fill.edgeShade : Palette.controlEdge, lineWidth: 2)
             if on {
                 Image(systemName: "checkmark")
                     .font(.system(size: size * 0.46, weight: .heavy))
@@ -341,7 +350,7 @@ struct DayTile: View {
                 } else if mark == .done {
                     shape.strokeBorder(Palette.saffron.edgeShade, lineWidth: 2)
                 } else if mark == .open {
-                    shape.strokeBorder(Palette.ink3, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                    shape.strokeBorder(Palette.controlEdge, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                 }
             }
             .contentShape(shape)
@@ -398,7 +407,7 @@ struct ListRow<Icon: View, Trailing: View>: View {
 }
 
 extension ListRow where Icon == IconTile {
-    init(symbol: String, color: Color, title: String, subtitle: String? = nil, @ViewBuilder trailing: @escaping () -> Trailing) {
+    init(symbol: String, color: Color? = nil, title: String, subtitle: String? = nil, @ViewBuilder trailing: @escaping () -> Trailing) {
         self.init(title: title, subtitle: subtitle, icon: { IconTile(symbol: symbol, color: color, size: 40) }, trailing: trailing)
     }
 }
@@ -500,7 +509,8 @@ struct OptionBackground: ViewModifier {
     let selected: Bool
     @ViewBuilder func body(content: Content) -> some View {
         if selected {
-            content.sticker(padding: 14, fill: Palette.saffronSoft, radius: 18)
+            // Chosen: soft saffron with a saffron outline (at night the outline, not a step, says it).
+            content.sticker(padding: 14, fill: Palette.saffronSoft, radius: 18, stroke: Palette.saffron.edgeShade)
         } else {
             content
                 .padding(14)
@@ -538,7 +548,7 @@ struct TapeLabel: View {
             .padding(.horizontal, 11).padding(.vertical, 5)
             .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(color))
             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(color.edgeShade, lineWidth: 2))
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(color.edgeShade).offset(y: 2))
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(color.stepShade).offset(y: 2))
             .rotationEffect(.degrees(angle))
     }
 }
@@ -608,21 +618,27 @@ struct HeaderTile<Content: View>: View {
                 .overlay(shape.strokeBorder(color.edgeShade, lineWidth: 2))
                 .contentShape(shape)
         }
-        .buttonStyle(StepButtonStyle(radius: 14, lift: 3, edge: color.edgeShade))
+        .buttonStyle(StepButtonStyle(radius: 14, lift: 3, edge: color.stepShade))
     }
 }
 
 /// The streak in the Home header: the Najdi star and the days, on saffron. Opens the record.
+/// Always with its number: before the first day it's an unlit star and «٠» on a plain tile.
 struct StreakTile: View {
     let days: Int
     var action: () -> Void
 
     var body: some View {
-        HeaderTile(color: Palette.saffron, action: action) {
+        HeaderTile(color: days == 0 ? Palette.card : Palette.saffron, action: action) {
             HStack(spacing: 7) {
-                NajdiStar()
-                Text(days == 0 ? Copy.Home.startToday : Copy.Common.days(days))
+                if days == 0 {
+                    StarShape().stroke(Palette.ink3, lineWidth: 2).frame(width: 19, height: 19)
+                } else {
+                    NajdiStar()
+                }
+                Text(days == 0 ? 0.ar : Copy.Common.days(days))
                     .font(Typo.display(17))
+                    .foregroundStyle(days == 0 ? Palette.ink : Palette.onAccent)
                     .padding(.top, 3)       // Baloo sits high in its line box
             }
             .padding(.horizontal, 13)
@@ -701,31 +717,23 @@ struct PlasterWall: View {
 
 // MARK: Icons
 
-extension Color {
-    /// The ink that reads on this fill in the current theme: near-black on light fills, cream on
-    /// dark ones (the soft fills turn dark at night).
-    func readableInk(in environment: EnvironmentValues) -> Color {
-        let c = resolve(in: environment)          // linear sRGB
-        let luminance = 0.2126 * Double(c.red) + 0.7152 * Double(c.green) + 0.0722 * Double(c.blue)
-        return luminance > 0.185 ? Palette.onAccent : Palette.onNight
-    }
-}
 
-/// A coloured tactile tile holding an SF Symbol (fallback when a sticker isn't available).
+/// A flat tile holding an SF Symbol, beside a row's name. Neutral (plaster, ink glyph) unless its
+/// colour means something by the app's colour meanings (lilac: Plus): a colour that means nothing
+/// is noise. Decoration, so flat: only pressable things are raised (design/PRESSABLE.md).
 struct IconTile: View {
     let symbol: String
-    var color: Color = Palette.saffron
+    var color: Color? = nil
     var size: CGFloat = 46
-    @Environment(\.self) private var environment
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
         Image(systemName: symbol)
             .font(.system(size: size * 0.4, weight: .semibold))
-            .foregroundStyle(color.readableInk(in: environment))
+            .foregroundStyle(color == nil ? Palette.ink : Palette.onAccent)
             .frame(width: size, height: size)
-            .background(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).fill(color))
-            .overlay(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).stroke(color.edgeShade, lineWidth: 2))
-            // Decoration, so flat: only pressable things get the raised edge (see design/PRESSABLE.md).
+            .background(shape.fill(color ?? Palette.plaster))
+            .overlay(shape.stroke(color?.edgeShade ?? Palette.edge, lineWidth: 2))
             .accessibilityHidden(true)
     }
 }

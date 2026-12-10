@@ -29,7 +29,8 @@ struct PaywallView: View {
         ZStack {
             Palette.night.ignoresSafeArea()
             VStack(spacing: 0) {
-                Image(Art.night).resizable().scaledToFill()
+                // Home's house at night: the same picture as Home after Isha, not a new motif.
+                Image("scene-house-isha").resizable().scaledToFill()
                     .frame(height: 300).frame(maxWidth: .infinity).clipped()
                     .overlay(LinearGradient(colors: [.clear, Palette.night], startPoint: .center, endPoint: .bottom))
                 Spacer()
@@ -38,18 +39,15 @@ struct PaywallView: View {
 
             ScrollView {
                 VStack(spacing: 0) {
+                    // The sheet's ✕ at the far end, as on every sheet.
                     HStack {
                         Spacer()
-                        Button(Copy.Common.later) { finish() }
-                            .font(Typo.bodyBold)
-                            .foregroundStyle(Palette.onNight)
-                            .padding(.horizontal, 12).padding(.vertical, 6)
-                            .background(.black.opacity(0.3), in: Capsule())
+                        CloseTile { finish() }
                     }
                     .padding(.top, 8)
 
                     Spacer().frame(height: 150)
-                    TapeLabel(text: Copy.Paywall.trialBadge, angle: -4)
+                    Badge(text: Copy.Paywall.trialBadge, tone: .light)
                     Text(Copy.Paywall.title).font(Typo.display(34)).foregroundStyle(Palette.onNight).padding(.top, 10)
                     Text(Copy.Paywall.subtitle)
                         .font(Typo.body).foregroundStyle(Palette.onNight.opacity(0.75))
@@ -188,7 +186,7 @@ struct CantAffordSheet: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "heart.fill").font(.system(size: 30)).foregroundStyle(Palette.dawn).padding(.top, 10)
+            HStack { Spacer(); CloseTile { dismiss() } }
             Text(granted ? Copy.Paywall.cantAffordThanks : Copy.Paywall.cantAffordTitle)
                 .font(Typo.display(26)).foregroundStyle(Palette.ink).multilineTextAlignment(.center)
             if !granted {

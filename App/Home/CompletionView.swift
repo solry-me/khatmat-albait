@@ -35,7 +35,7 @@ struct CompletionView: View {
             .ignoresSafeArea()
 
             VStack(spacing: 0) {
-                TapeLabel(text: kind == .khatmah ? "ختمة" : Copy.Home.wirdLabel, angle: -4)
+                Badge(text: kind == .khatmah ? "ختمة" : Copy.Home.wirdLabel, tone: .light)
                 Text(kind == .khatmah ? Copy.Reader.khatmahDone : Copy.Home.wirdDone)
                     .font(Typo.display(36))
                     .foregroundStyle(Palette.onNight)

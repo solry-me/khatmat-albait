@@ -39,7 +39,7 @@ struct PrayerPauseFlow: View {
 
             VStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .center, spacing: 12) {
-                    IconTile(symbol: "hourglass", color: Palette.sky)
+                    IconTile(symbol: "hourglass")
                     VStack(alignment: .leading, spacing: 3) {
                         Text(Copy.Pause.howLong).font(Typo.title).foregroundStyle(Palette.ink)
                         Text(locks ? Copy.Pause.howLongLocks : Copy.Pause.howLongCalm)
@@ -84,7 +84,7 @@ struct PrayerPauseFlow: View {
                 model.startPause(minutes: minutes)
                 withAnimation(.spring(response: 0.45)) { shown = model.settings.activePause }
             } label: {
-                Label(Copy.Pause.begin, systemImage: locks ? "lock.fill" : "hands.and.sparkles.fill")
+                Text(Copy.Pause.begin)       // the lock, if any, is said in the note above
             }
             .buttonStyle(PrimaryButtonStyle())
 
@@ -102,11 +102,10 @@ struct PrayerPauseFlow: View {
 private struct PauseHeader: View {
     let title: String
     let subtitle: String
-    var color: Color = Palette.saffron
     var close: () -> Void
 
     var body: some View {
-        ScreenHeader(title: title, subtitle: subtitle, tile: .back(color, close))
+        ScreenHeader(title: title, subtitle: subtitle, tile: .back(close))
             .padding(.top, 12)
     }
 }
@@ -130,7 +129,7 @@ private struct PauseRunning: View {
             VStack(alignment: .leading, spacing: 0) {
                 PauseHeader(title: done ? Copy.Home.accepted : Copy.Pause.activeTitle,
                             subtitle: done ? Copy.Pause.logged(pause.slot) : Copy.Pause.subtitle(pause.slot),
-                            color: Palette.lilac, close: close)
+                            close: close)
                 // The clock, steps and status as one group, centred between the header and the button.
                 // The same group when it ends (every step ticked), so nothing jumps.
                 VStack(spacing: 20) {

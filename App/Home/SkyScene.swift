@@ -35,7 +35,7 @@ extension SkyPhase {
         case .day: return Color(hex: 0xFBF4E6)
         case .golden: return Color(hex: 0xFBEAD0)
         case .sunset: return Color(hex: 0x241A2E)
-        case .night: return Color(hex: 0x131524)
+        case .night: return Color(hex: 0x141A22)       // = the night `paper`
         }
     }
 

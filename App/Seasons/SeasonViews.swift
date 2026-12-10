@@ -10,7 +10,7 @@ struct LastTenCard: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: 14) {
-                IconTile(symbol: "moon.stars.fill", color: Palette.blue)
+                IconTile(symbol: "moon.stars.fill")
                 VStack(alignment: .leading, spacing: 4) {
                     Text(Copy.LastTen.title).font(Typo.display(17)).foregroundStyle(Palette.ink)
                     Text(Copy.LastTen.dua).font(Typo.naskh(15)).foregroundStyle(Palette.ink2).lineLimit(1)
@@ -112,12 +112,11 @@ struct LastTenView: View {
                     let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
                     Button { withAnimation(.spring(response: 0.35)) { model.toggleNightDeed(deed) } } label: {
                         HStack(spacing: 10) {
-                            IconTile(symbol: deed.symbol, color: deed.color, size: 34)
                             Text(Copy.LastTen.deed(deed)).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                             Spacer(minLength: 0)
                             CheckDot(kind: .done, on: on)
                         }
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 16)
                         .frame(height: 58)
                         .background(on ? Palette.palmSoft : Palette.card, in: shape)
                         .overlay(shape.strokeBorder(on ? Palette.palm.edgeShade : Palette.edge, lineWidth: 2))
@@ -146,26 +145,6 @@ struct LastTenView: View {
         .panel(padding: 20)
         .overlay(alignment: .topLeading) {
             TapeLabel(text: Copy.LastTen.duaTag).padding(.leading, 18).offset(y: -11)
-        }
-    }
-}
-
-private extension NightDeed {
-    var symbol: String {
-        switch self {
-        case .qiyam: return "moon.stars.fill"
-        case .quran: return "book.fill"
-        case .dua: return "sparkles"
-        case .sadaqah: return "heart.fill"
-        }
-    }
-
-    var color: Color {
-        switch self {
-        case .qiyam: return Palette.lilac
-        case .quran: return Palette.saffron
-        case .dua: return Palette.sky
-        case .sadaqah: return Palette.red
         }
     }
 }
@@ -225,8 +204,6 @@ struct ShawwalCard: View {
         let done = model.state.shawwalFasts[year] ?? []
         VStack(alignment: .leading, spacing: 14) {
             Text(Copy.Shawwal.sixTitle).font(Typo.display(17)).foregroundStyle(Palette.ink)
-                .padding(.top, 14)
-                .padding(.trailing, 100)
             HStack(spacing: 8) {
                 ForEach(0..<6, id: \.self) { i in
                     let on = done.contains(i)
@@ -244,15 +221,6 @@ struct ShawwalCard: View {
                     .buttonStyle(PrimaryButtonStyle())
             }
         }
-        .sticker(padding: 12)
-        .overlay(alignment: .topLeading) { TapeLabel(text: Copy.Season.eidBody, angle: -3).padding(.leading, 14).offset(y: -10) }
-        // Dates, a gift and a paper lantern sit on the card's corner.
-        .overlay(alignment: .topTrailing) {
-            Image(Art.cutEid).resizable().scaledToFit()
-                .frame(width: 104)
-                .padding(.trailing, 4)
-                .offset(y: -44)
-                .accessibilityHidden(true)
-        }
+        .sticker(padding: 16)
     }
 }

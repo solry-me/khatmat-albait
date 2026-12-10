@@ -81,7 +81,7 @@ struct NajdTabBar: View {
                 .frame(width: 72, height: 72)
                 .background(Circle().fill(on ? AppTab.mushaf.tint : Palette.card))
                 .overlay(Circle().strokeBorder(on ? AppTab.mushaf.tint.edgeShade : Palette.edge, lineWidth: 2))
-                .background(Circle().fill(on ? AppTab.mushaf.tint.edgeShade : Palette.lift).offset(y: 3))
+                .background(Circle().fill(on ? AppTab.mushaf.tint.stepShade : Palette.lift).offset(y: 3))
         }
         .buttonStyle(TabPressStyle())
         .accessibilityLabel(AppTab.mushaf.title)
@@ -177,7 +177,7 @@ extension View {
 
 extension View {
     /// Sheets sit on matte paper (not the system's translucent glass) with the card corner radius.
-    func paperSheet(_ color: Color = Palette.paper) -> some View {
+    func paperSheet(_ color: Color = Palette.sheet) -> some View {
         presentationBackground(color)
             .presentationCornerRadius(30)
     }

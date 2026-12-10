@@ -120,6 +120,8 @@ enum Copy {
             }
         }
         static let startToday = "ابدأ اليوم"
+        /// A day with no pages set (no goal yet, or a goal already finished).
+        static let noWirdToday = "لا وِرد محدّد اليوم"
         static func circleSummary(_ done: Int, _ total: Int) -> String { "\(done.ar) من \(total.ar) أتمّوا قراءة اليوم" }
         static func afterPrayer(_ name: String) -> String { "بعد \(name)" }
         static let prayersTitle = "صلوات اليوم"
@@ -429,7 +431,7 @@ enum Copy {
         static let location = "المدينة"
         static let reminders = "تذكير الصلوات"
         static let split = "تقسيم الصفحات على الصلوات"
-        static let followSky = "«اليوم» يتبع وقت النهار"
+        static let followSky = "«الرئيسية» تتبع وقت النهار"
         static let followSkyHint = "الفجر والعصر والمغرب والليل: يتغيّر المشهد مع الوقت، ويصير داكنًا بعد المغرب."
         static let wird = "القراءة"
         static let goal = "الهدف"
@@ -511,6 +513,7 @@ extension Copy.Common {
         }
     }
     static let back = "رجوع"
+    static let search = "ابحث"
 }
 
 extension Copy.Onboarding {
@@ -533,21 +536,21 @@ extension Copy.Onboarding {
 
     static let hopeTitle = "ما أكثر ما ترجوه؟"
     static let hopeSubtitle = "اختر الأقرب إلى قلبك."
-    static let hopes: [(id: String, icon: String, title: String)] = [
-        ("ramadan", "moon.stars.fill", "أختم القرآن في رمضان"),
-        ("steady", "calendar", "وِرد ثابت لا ينقطع"),
-        ("return", "arrow.uturn.backward", "أعود للقرآن بعد انقطاع"),
-        ("family", "house.fill", "نختم معًا في البيت"),
+    static let hopes: [(id: String, title: String)] = [
+        ("ramadan", "أختم القرآن في رمضان"),
+        ("steady", "وِرد ثابت لا ينقطع"),
+        ("return", "أعود للقرآن بعد انقطاع"),
+        ("family", "نختم معًا في البيت"),
     ]
 
     static let obstaclesTitle = "وما الذي يقف في الطريق؟"
     static let obstaclesSubtitle = "اختر كل ما ينطبق عليك."
-    static let obstacles: [(id: String, icon: String, title: String)] = [
-        ("fade", "chart.line.downtrend.xyaxis", "أبدأ بحماس ثم أتوقف"),
-        ("behind", "calendar.badge.exclamationmark", "يفوتني يوم فأستسلم"),
-        ("forget", "bell.slash.fill", "أنسى وسط زحمة اليوم"),
-        ("phone", "iphone", "الجوال يأخذ وقتي"),
-        ("unsure", "questionmark", "لا أعرف كم أقرأ كل يوم"),
+    static let obstacles: [(id: String, title: String)] = [
+        ("fade", "أبدأ بحماس ثم أتوقف"),
+        ("behind", "يفوتني يوم فأستسلم"),
+        ("forget", "أنسى وسط زحمة اليوم"),
+        ("phone", "الجوال يأخذ وقتي"),
+        ("unsure", "لا أعرف كم أقرأ كل يوم"),
     ]
     static let thatsMe = "نعم، هذا أنا"
 
@@ -592,7 +595,7 @@ extension Copy.Onboarding {
         "fade": ("square.stack.3d.up.fill", "قليل يتكرر", "صفحات قليلة بعد كل صلاة، لا جلسة طويلة تُثقلك."),
         "behind": ("arrow.triangle.2.circlepath", "إن فاتك يوم، فلا لوم", "نوزّع ما فاتك على الأيام الباقية بهدوء، أو نؤجّل الختمة أسبوعًا."),
         "forget": ("bell.badge.fill", "تذكير في وقته", "بعد الأذان بدقائق، ومعه عدد الصفحات المطلوبة."),
-        "phone": ("door.left.hand.open", "القرآن أولًا", "الباب على شاشتك لا يُفتح إلا بعد قراءتك، فتبدأ يومك بالأهم."),
+        "phone": ("lock.fill", "القرآن أولًا", "تبقى تطبيقاتك المُلهية مقفلة حتى تتمّ قراءتك، فتبدأ يومك بالأهم."),
         "unsure": ("list.number", "خطة واضحة كل يوم", "كم تقرأ اليوم، وأين تنتهي، وكم بقي لختمتك."),
         "family": ("house.fill", "بيت العائلة", "لكل جزء نافذة تضيء حين يُقرأ، والختمة تكتمل بكم."),
     ]

@@ -8,7 +8,7 @@ Consistency is kept by structure, not by eye. Each job below has **one** shared 
 |---|---|---|
 | A screen's title | `ScreenHeader` | `Typo.screenTitle` (28), an optional line under it. Laid out like Home's header and Sukoon's: the title at the start, the tile at the far end. A sheet has the sky ✕ (`CloseTile`) at the far end, Last Ten's included; a flow (the pause) has the back tile in its colour before the title, because it points back; a tab root has none. **Nothing ever stacks under a tile.** |
 | A display (a month, totals, the du'a) | `.panel()` | The card face with an outline, `heroRadius`. Never raised, never pressed. |
-| A group of rows | `GroupCard` + `ListRow` | A raised card, an optional title. Rows: icon tile, name, hint, one control. ‹ opens something in the app (`Chevron`), ↖ outside it (`OutArrow`). `DashedDivider` between rows. |
+| A group of rows | `GroupCard` + `ListRow` | A card (raised by day, flat at night), an optional title. Rows: a **neutral** icon tile, name, hint, one control. ‹ opens something in the app (`Chevron`), ↖ outside it (`OutArrow`). `DashedDivider` between rows. |
 | A badge: a count, a state, a note | `Badge` | One size and one font everywhere, flat, no outline. The tone is the colour meaning: `.going` soft saffron (a count still going, «١٢ / ٢١»); `.done` palm; `.light` saffron (the odd nights, the streak, lit windows, Eid, an offer); `.plus` lilac; `.plain` plaster (a neutral note, the pause's lock). A count is always «x / y» (`Copy.Home.progress`), never a sentence. |
 | A tick | `CheckDot` | **Palm = done** (a prayer, a deed of the night, a member's reading). **Saffron = chosen** (onboarding options, the plan's prayers, what Plus includes). Square only where several can be chosen. |
 | A day | `DayTile` | A day is lit or it isn't, and only lit days draw the eye, so a month needs no legend. Done: lit saffron. Quiet (missed, or still to come): a soft well, its number faint if it's still to come. Open (a fast of Shawwal you still mark yourself): dashed. Paused: plaster. Today: a saffron ring. The record's month and the six fasts of Shawwal use the same tile. |
@@ -20,11 +20,18 @@ Consistency is kept by structure, not by eye. Each job below has **one** shared 
 **Colour meanings.** These hold everywhere:
 - **Saffron** is light and the streak: lit days, lit nights, lit windows and lanterns, the streak, the main action.
 - **Palm** is done.
-- **Sky** closes a sheet.
+- **Sky** is getting out: the back tile and the close tile (`BackTile`, `CloseTile`), the same tile everywhere.
 - **Lilac** is Plus.
 
 **Art follows the same rule.** One scene has one source, and art carries state instead of decorating (see PRESSABLE.md):
 - Home's house, the prayer minis and the pause card all draw `SkyPainting`.
-- The Last Ten painting is the family's roof made ready. Each of its four lanterns lights the thing its deed is done with: the rug, the mushaf, the sky, the dates set aside to give.
+- The Last Ten painting is one calm picture in the same style as Home's house: a closed mushaf on its stand on the roof's parapet, under the night sky (the night it was sent down). One subject, no props.
 
-See also `PRESSABLE.md`, which covers what is raised, what is flat and what is dashed.
+**Every picture means what its words say** (Hamza, 11 Dec 2026: "It's like vibe-based designing, no mind whatsoever"):
+- Every icon or illustration has one named job, and it says the same as the text beside it. If it doesn't, or if it only repeats the title, remove it. A step whose content is already the picture (the prayer minis) needs no hero.
+- A colour on an icon tile must carry its meaning above (lilac for Plus). Otherwise the tile is neutral.
+- A symbol never stands without its number or words. The streak star always shows its days; at zero it's an unlit star and «٠».
+- One motif is not repeated across the app. Lanterns were on Last Ten, its Home card and the paywall at once; now there are none.
+- A painting must agree with itself: one light source logic (every vent lit at Isha, or none), and the ground in the same light as the sky.
+
+See also `PRESSABLE.md` for what is raised, what is flat and what is dashed, and `DARK.md` for the night theme.

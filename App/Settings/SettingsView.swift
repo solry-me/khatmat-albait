@@ -26,18 +26,18 @@ struct SettingsView: View {
 
                 GroupCard(title: Copy.Settings.wird, subtitle: Copy.Settings.wirdHint) {
                     Button { record = true } label: {
-                        ListRow(symbol: "calendar", color: Palette.saffron, title: Copy.Record.title,
+                        ListRow(symbol: "calendar", title: Copy.Record.title,
                                 subtitle: Copy.Home.streak(model.streak)) { Chevron() }
                     }
                     .buttonStyle(.plain)
                     DashedDivider()
                     Button { goalSheet = true } label: {
-                        ListRow(symbol: "target", color: Palette.blue, title: Copy.Settings.goal,
+                        ListRow(symbol: "target", title: Copy.Settings.goal,
                                     subtitle: goalDescription) { Chevron() }
                     }
                     .buttonStyle(.plain)
                     DashedDivider()
-                    ListRow(symbol: "sunrise.fill", color: Palette.saffronSoft, title: Copy.Settings.resetTime) {
+                    ListRow(symbol: "clock.arrow.circlepath", title: Copy.Settings.resetTime) {
                         Picker(Copy.Settings.resetTime, selection: $model.settings.resetRule) {
                             Text(Copy.Settings.resetAfterFajr).tag(AppSettings.ResetRule.afterFajr)
                             Text(Copy.Settings.resetMidnight).tag(AppSettings.ResetRule.midnight)
@@ -45,14 +45,14 @@ struct SettingsView: View {
                         .labelsHidden()
                     }
                     DashedDivider()
-                    ListRow(symbol: "pause.fill", color: Palette.plaster, title: Copy.Settings.pauseToday,
+                    ListRow(symbol: "pause.fill", title: Copy.Settings.pauseToday,
                                 subtitle: Copy.Settings.pauseHint) {
                         Toggle(Copy.Settings.pauseToday, isOn: Binding(get: { model.state.pausedDays.contains(model.today) },
                                                                        set: { _ in model.pauseToday() }))
                             .labelsHidden()
                     }
                     DashedDivider()
-                    ListRow(symbol: "sun.horizon.fill", color: Palette.sky, title: Copy.Settings.followSky,
+                    ListRow(symbol: "sun.horizon.fill", title: Copy.Settings.followSky,
                                 subtitle: Copy.Settings.followSkyHint) {
                         Toggle(Copy.Settings.followSky, isOn: Binding(get: { model.settings.skyFollowsTime },
                                                                       set: { model.settings.followSky = $0 }))
@@ -62,12 +62,12 @@ struct SettingsView: View {
 
                 GroupCard(title: Copy.Settings.prayer, subtitle: Copy.Settings.prayerHint) {
                     Button { cityPicker = true } label: {
-                        ListRow(symbol: "location.fill", color: Palette.blueSoft, title: Copy.Settings.location,
+                        ListRow(symbol: "location.fill", title: Copy.Settings.location,
                                     subtitle: model.settings.effectiveLocation.cityName) { Chevron() }
                     }
                     .buttonStyle(.plain)
                     DashedDivider()
-                    ListRow(symbol: "clock.fill", color: Palette.lilac, title: Copy.Settings.method) {
+                    ListRow(symbol: "clock.fill", title: Copy.Settings.method) {
                         Picker(Copy.Settings.method, selection: $model.settings.method) {
                             Text(verbatim: "\(Copy.Settings.automatic) (\(Copy.Prayer.method(PrayerMethod.forCountry(model.settings.location?.countryCode))))")
                                 .tag(PrayerMethod?.none)
@@ -78,22 +78,22 @@ struct SettingsView: View {
                         .labelsHidden()
                     }
                     DashedDivider()
-                    ListRow(symbol: "sun.max.fill", color: Palette.saffronSoft, title: Copy.Settings.asrHanafi) {
+                    ListRow(symbol: "sun.max.fill", title: Copy.Settings.asrHanafi) {
                         Toggle(Copy.Settings.asrHanafi, isOn: $model.settings.hanafiAsr).labelsHidden()
                     }
                     DashedDivider()
-                    ListRow(symbol: "moon.fill", color: Palette.plaster, title: Copy.Settings.hijriAdjust,
+                    ListRow(symbol: "moon.fill", title: Copy.Settings.hijriAdjust,
                                 subtitle: model.settings.hijriAdjustment == 0 ? Copy.Settings.noAdjustment
                                     : (model.settings.hijriAdjustment > 0 ? "+" : "−") + abs(model.settings.hijriAdjustment).ar) {
                         Stepper(Copy.Settings.hijriAdjust, value: $model.settings.hijriAdjustment, in: -2...2).labelsHidden()
                     }
                     DashedDivider()
-                    ListRow(symbol: "bell.fill", color: Palette.saffron, title: Copy.Settings.reminders,
+                    ListRow(symbol: "bell.fill", title: Copy.Settings.reminders,
                                 subtitle: Copy.Settings.remindersHint) {
                         Toggle(Copy.Settings.reminders, isOn: $model.settings.prayerReminders).labelsHidden()
                     }
                     DashedDivider()
-                    ListRow(symbol: "book.fill", color: Palette.palmSoft, title: Copy.Settings.split,
+                    ListRow(symbol: "book.fill", title: Copy.Settings.split,
                                 subtitle: Copy.Settings.splitHint) {
                         Toggle(Copy.Settings.split, isOn: $model.settings.splitAfterPrayers).labelsHidden()
                     }
@@ -102,22 +102,22 @@ struct SettingsView: View {
 
                 GroupCard(title: Copy.Settings.subscription) {
                     Button { Task { await model.store.restore() } } label: {
-                        ListRow(symbol: "arrow.clockwise", color: Palette.sky, title: Copy.Paywall.restore) { Chevron() }
+                        ListRow(symbol: "arrow.clockwise", title: Copy.Paywall.restore) { EmptyView() }
                     }
                     .buttonStyle(.plain)
                     DashedDivider()
                     if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
                         Link(destination: url) {
-                            ListRow(symbol: "creditcard.fill", color: Palette.saffron, title: Copy.Settings.manageSubscription) { OutArrow() }
+                            ListRow(symbol: "creditcard.fill", title: Copy.Settings.manageSubscription) { OutArrow() }
                         }
                         DashedDivider()
                     }
                     Link(destination: Config.privacyURL) {
-                        ListRow(symbol: "hand.raised.fill", color: Palette.palmSoft, title: Copy.Paywall.privacy) { OutArrow() }
+                        ListRow(symbol: "hand.raised.fill", title: Copy.Paywall.privacy) { OutArrow() }
                     }
                     DashedDivider()
                     Link(destination: Config.termsURL) {
-                        ListRow(symbol: "doc.text.fill", color: Palette.lilac, title: Copy.Paywall.terms) { OutArrow() }
+                        ListRow(symbol: "doc.text.fill", title: Copy.Paywall.terms) { OutArrow() }
                     }
                 }
 
@@ -134,10 +134,10 @@ struct SettingsView: View {
                     .padding(.vertical, 6)
                     DashedDivider()
                     Link(destination: Config.tanzilURL) {
-                        ListRow(symbol: "globe", color: Palette.blueSoft, title: "tanzil.net") { OutArrow() }
+                        ListRow(symbol: "globe", title: "tanzil.net") { OutArrow() }
                     }
                     DashedDivider()
-                    ListRow(symbol: "shippingbox.fill", color: Palette.redSoft, title: Copy.Settings.version) {
+                    ListRow(symbol: "info.circle.fill", title: Copy.Settings.version) {
                         Text(verbatim: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
                             .font(Typo.caption).foregroundStyle(Palette.ink2)
                     }
@@ -148,7 +148,7 @@ struct SettingsView: View {
         }
         .scrollIndicators(.hidden)
         .tint(Palette.palm)
-        .background(Palette.paper.ignoresSafeArea())
+        .background(Palette.sheet.ignoresSafeArea())
         .sheet(isPresented: $record) { RecordView().paperSheet() }
         .sheet(isPresented: $paywall) { PaywallView().paperSheet(Palette.night) }
         .sheet(isPresented: $cityPicker) {
@@ -227,7 +227,7 @@ struct GoalEditor: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
-        .background(Palette.paper.ignoresSafeArea())
+        .background(Palette.sheet.ignoresSafeArea())
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.medium, .large])
     }

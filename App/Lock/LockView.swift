@@ -185,7 +185,7 @@ struct LockView: View {
         @Bindable var model = model
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                IconTile(symbol: "sunrise.fill", color: Palette.saffronSoft)
+                IconTile(symbol: "clock.arrow.circlepath")
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Copy.Lock.resetTitle).font(Typo.title).foregroundStyle(Palette.ink)
                     Text(Copy.Lock.resetBody).font(Typo.caption).foregroundStyle(Palette.ink2)
@@ -233,7 +233,7 @@ private struct StepPill: ButtonStyle {
             .background(Capsule().fill(Palette.sky))
             .overlay(Capsule().strokeBorder(Palette.sky.edgeShade, lineWidth: 2))
             .offset(y: pressed ? 3 : 0)
-            .background(Capsule().fill(Palette.sky.edgeShade).offset(y: 3))
+            .background(Capsule().fill(Palette.sky.stepShade).offset(y: 3))
             .padding(.bottom, 3)
             .animation(.spring(response: 0.18, dampingFraction: 0.7), value: pressed)
     }

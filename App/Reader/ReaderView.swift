@@ -261,10 +261,12 @@ struct SuraHeader: View {
 
 struct ReaderSettingsSheet: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         @Bindable var model = model
         VStack(alignment: .leading, spacing: 22) {
+            ScreenHeader(title: Copy.Reader.settings, tile: .close({ dismiss() }))
             VStack(alignment: .leading, spacing: 10) {
                 Text(Copy.Reader.fontSize).font(Typo.bodyBold)
                 HStack(spacing: 14) {

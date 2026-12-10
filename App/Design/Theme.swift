@@ -23,74 +23,90 @@ extension Color {
         self = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
     }
 
-    /// The outline and hard edge of a raised control filled with this colour: ink by day; at night
-    /// a deeper shade of the colour itself (a slate line around a saffron button looks pasted on).
-    var edgeShade: Color {
+    /// The outline of a control filled with this colour: ink by day; at night a slightly deeper shade
+    /// of the colour itself (a grey line around a saffron button looks pasted on).
+    var edgeShade: Color { shade(0.78) }
+
+    /// The hard step under a raised control filled with this colour: ink by day; at night a much
+    /// deeper shade of it, so the face and the step read as two parts (one moulded block otherwise).
+    var stepShade: Color { shade(0.5) }
+
+    private func shade(_ k: CGFloat) -> Color {
         let base = UIColor(self)
         return Color(UIColor { traits in
             guard traits.userInterfaceStyle == .dark else { return UIColor(hex: 0x141414) }
             var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-            guard base.resolvedColor(with: traits).getRed(&r, green: &g, blue: &b, alpha: &a) else { return UIColor(hex: 0x07080F) }
-            return UIColor(red: r * 0.6, green: g * 0.6, blue: b * 0.6, alpha: 1)
+            guard base.resolvedColor(with: traits).getRed(&r, green: &g, blue: &b, alpha: &a) else { return UIColor(hex: 0x0A0E13) }
+            return UIColor(red: r * k, green: g * k, blue: b * k, alpha: 1)
         })
     }
 }
 
 enum Palette {
     // «ختمة البيت» v3: clean cream pages, near-black ink and 2pt outlines with hard shadows,
-    // muted earthy Najdi-door accents (mustard, brick, slate, sage). Dark is a real night theme (also
-    // used by the Today screen after Maghrib, when it follows the time of day). At night black lines
-    // vanish on the navy page, so the sticker look is rebuilt the way light falls at night: cards are
-    // a lighter navy with a quiet slate outline, they stand on a real shadow (darker than the page),
-    // and coloured controls are outlined and lifted in a deeper shade of their own colour
-    // (`edgeShade`), never in a grey line.
-    static let paper = Color(light: 0xFBF4E6, dark: 0x131524)
-    static let card = Color(light: 0xFFFCF5, dark: 0x222644)
-    static let raised = Color(light: 0xFFFFFF, dark: 0x2B2F52)
-    static let plaster = Color(light: 0xEDE2CC, dark: 0x2E3356)
-    static let ink = Color(light: 0x141414, dark: 0xF6F0E4)
-    static let ink2 = Color(light: 0x5F5A54, dark: 0xB9B5CB)
-    static let ink3 = Color(light: 0xA39C93, dark: 0x7C7996)
-    static let line = Color(light: 0xE6DCC9, dark: 0x343858)
-    /// Outlines of cards, tiles and neutral buttons.
-    static let edge = Color(light: 0x141414, dark: 0x3A4170)
-    /// The hard edge under raised things: ink by day, a shadow darker than the page at night.
-    static let lift = Color(light: 0x141414, dark: 0x07080F)
+    // muted earthy Najdi-door accents (mustard, brick, slate, sage).
+    //
+    // Night (v4, 11 Dec 2026, design/DARK.md): the same house after dark. The surfaces are its
+    // moonlit plaster, a low-chroma slate blue taken from the Isha painting (never violet); the page
+    // is the night sky behind it; the text is the cream of the daytime paper; the warm accents are
+    // the lamplight in its vents, matte, not glaring. Depth comes from lighter faces, not lines:
+    // display cards have a quiet outline and no step at night, and only pressable things stand on a
+    // step (see `StickerCard`, PRESSABLE.md).
+    static let paper = Color(light: 0xFBF4E6, dark: 0x141A22)
+    /// A sheet over the app (the record, settings, the family forms): Apple's elevated background,
+    /// a step lighter than the page at night.
+    static let sheet = Color(light: 0xFBF4E6, dark: 0x19202A)
+    static let card = Color(light: 0xFFFCF5, dark: 0x232D38)
+    static let raised = Color(light: 0xFFFFFF, dark: 0x2E3946)
+    static let plaster = Color(light: 0xEDE2CC, dark: 0x2C3541)
+    static let ink = Color(light: 0x141414, dark: 0xF3EADB)
+    static let ink2 = Color(light: 0x5F5A54, dark: 0xC4BCB0)
+    static let ink3 = Color(light: 0xA39C93, dark: 0x9C968D)
+    static let line = Color(light: 0xE6DCC9, dark: 0x343E4A)
+    /// Outlines of cards, tiles and neutral buttons: ink by day, a quiet plaster line at night.
+    static let edge = Color(light: 0x141414, dark: 0x45505D)
+    /// The outline of something you set or fill in, which must be seen even when empty: an empty
+    /// tick ring, a switch that's off, a radio, a dashed day still to do. Ink by day; at night a
+    /// light slate with at least 3:1 against the cards.
+    static let controlEdge = Color(light: 0x141414, dark: 0x8693A0)
+    /// The hard step under raised things: ink by day, a shadow darker than the page at night.
+    static let lift = Color(light: 0x141414, dark: 0x0A0E13)
 
-    static let saffron = Color(light: 0xEDAA33, dark: 0xF0B446)
+    static let saffron = Color(light: 0xEDAA33, dark: 0xDCA54C)
     /// Soft fills carry `ink` (dark by day, cream at night), never `onAccent`.
-    static let saffronSoft = Color(light: 0xF6E0B0, dark: 0x40361F)
-    static let red = Color(light: 0xCC6047, dark: 0xE08470)
-    /// Sadu brick for solid tiles (the same in both themes: the lighter night red is for text).
-    static let brick = Color(hex: 0xCC6047)
-    static let redSoft = Color(light: 0xF3D9CF, dark: 0x4E2A24)
-    static let blue = Color(light: 0x4F8396, dark: 0x86B3C2)
-    static let blueSoft = Color(light: 0xDCE8EB, dark: 0x203A47)
-    static let palm = Color(light: 0x5B9A72, dark: 0x7DBB92)
-    static let palmSoft = Color(light: 0xDDEBDD, dark: 0x26412F)
-    static let lilac = Color(light: 0x8E7BB8, dark: 0xA897CC)
-    static let sky = Color(light: 0x9CC3D2, dark: 0x9CC3D2)
+    static let saffronSoft = Color(light: 0xF6E0B0, dark: 0x3A3226)
+    static let red = Color(light: 0xCC6047, dark: 0xD9907C)
+    /// Sadu brick for solid tiles (the settings tile on Home).
+    static let brick = Color(light: 0xCC6047, dark: 0xC27A66)
+    static let redSoft = Color(light: 0xF3D9CF, dark: 0x3F2C2A)
+    static let blue = Color(light: 0x4F8396, dark: 0x93B4C3)
+    static let blueSoft = Color(light: 0xDCE8EB, dark: 0x26333E)
+    static let palm = Color(light: 0x5B9A72, dark: 0x8FB89A)
+    static let palmSoft = Color(light: 0xDDEBDD, dark: 0x25362C)
+    static let lilac = Color(light: 0x8E7BB8, dark: 0xB3A3D0)
+    static let sky = Color(light: 0x9CC3D2, dark: 0x93B5C3)
     /// Text drawn on saturated fills (always dark, in both themes).
     static let onAccent = Color(hex: 0x141414)
     /// Counts on a saffron-soft fill: ink by day, saffron at night (it glows on the dark amber).
-    static let onSaffronSoft = Color(light: 0x141414, dark: 0xF3C25E)
+    static let onSaffronSoft = Color(light: 0x141414, dark: 0xEDBC73)
     /// Deep teal for header cards (the reader's sura card).
-    static let teal = Color(light: 0x2F5E58, dark: 0x2B524D)
+    static let teal = Color(light: 0x2F5E58, dark: 0x27413E)
 
     // Legacy names used across views.
     static var dawn: Color { saffron }
     static var dawnSoft: Color { saffronSoft }
     static var sage: Color { palm }
-    static var gold: Color { Color(light: 0xB7791F, dark: 0xF0B84E) }
+    static var gold: Color { Color(light: 0xB7791F, dark: 0xDAB170) }
 
-    static let night = Color(hex: 0x141625)
+    /// Sheets that are always at night (Last Ten, the paywall): the night page.
+    static let night = Color(hex: 0x141A22)
     static let onNight = Color(hex: 0xFFF6E3)
     static let whatsapp = Color(hex: 0x1F9D57)
 
     /// Mushaf page colours (independent of the app theme so the reader can be paper or night).
     static let pagePaper = UIColor(hex: 0xFCF7EC)
     static let pageInk = UIColor(hex: 0x1F1A15)
-    static let pageNight = UIColor(hex: 0x14172A)
+    static let pageNight = UIColor(hex: 0x141A22)
     static let pageNightInk = UIColor(hex: 0xEFE7D6)
     static let markerPaper = UIColor(hex: 0xA8772C)
     static let markerNight = UIColor(hex: 0xD9AE62)

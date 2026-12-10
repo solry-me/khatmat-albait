@@ -162,16 +162,7 @@ private struct OnboardingHeader: View {
     var body: some View {
         HStack(spacing: 14) {
             if let back = nav.back {
-                Button(action: back) {
-                    Image(systemName: "chevron.backward")
-                        .font(.system(size: 16, weight: .heavy))
-                        .foregroundStyle(Palette.ink)
-                        .frame(width: 42, height: 42)
-                        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Palette.card))
-                        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Palette.edge, lineWidth: 2))
-                }
-                .buttonStyle(StepButtonStyle(radius: 13, lift: 3))
-                .accessibilityLabel(Copy.Common.back)
+                BackTile(action: back)
             }
             GeometryReader { g in
                 let f = CGFloat(nav.index) / CGFloat(max(1, nav.total))
@@ -191,12 +182,14 @@ private struct OnboardingHeader: View {
             .accessibilityElement()
             .accessibilityLabel("\(nav.index.ar) من \(nav.total.ar)")
         }
-        .frame(height: 44)
+        .frame(height: 53)
     }
 }
 
 /// Shared layout: header, an optional big sticker (gently floating), a centred title and subtitle,
-/// content, and the buttons pinned at the bottom.
+/// content, and the buttons pinned at the bottom. A sticker only where it is the step's subject (the
+/// mushaf for the goal, the bell for reminders); a step whose content is already the picture, or
+/// whose title says it all, has none.
 private struct StepScaffold<Content: View>: View {
     var art: String?
     let title: String
@@ -251,38 +244,6 @@ private struct StepScaffold<Content: View>: View {
         .padding(.horizontal, 20)
         .padding(.bottom, 10)
         .background(Palette.paper.ignoresSafeArea())
-    }
-}
-
-private let tileColors: [Color] = [Palette.saffron, Palette.sky, Palette.palm, Palette.red, Palette.lilac]
-
-/// Sticker icons for answers and benefits (generated set; SF Symbol tile as a fallback).
-private enum Stickers {
-    static let byID: [String: String] = [
-        "ramadan": "icon-crescent", "steady": "icon-calendar", "return": "icon-footsteps", "family": "icon-house",
-        "fade": "icon-candle", "behind": "icon-calendar-gap", "forget": "icon-bell-sleep", "phone": "icon-phone",
-        "unsure": "icon-question",
-    ]
-    static let benefit: [String: String] = [
-        "fade": "icon-pages", "behind": "icon-hourglass", "forget": "icon-bell", "phone": "icon-door",
-        "unsure": "icon-clipboard", "family": "icon-house",
-    ]
-}
-
-/// A selectable card with its sticker: the shared option card (see OptionCard).
-private struct ChoiceCard: View {
-    let symbol: String
-    let color: Color
-    var sticker: String? = nil
-    let title: String
-    let selected: Bool
-    var multi = false
-    let action: () -> Void
-
-    var body: some View {
-        OptionCard(title: title, selected: selected, multi: multi, icon: {
-            StickerIcon(name: sticker ?? "", fallback: symbol, color: color, size: 48)
-        }, action: action)
     }
 }
 
@@ -441,9 +402,10 @@ private struct HopeStep: View {
         StepScaffold(title: Copy.Onboarding.hopeTitle, subtitle: Copy.Onboarding.hopeSubtitle,
                      primary: Copy.Common.next, primaryDisabled: hope == nil, onPrimary: next) {
             VStack(spacing: 10) {
-                ForEach(Array(Copy.Onboarding.hopes.enumerated()), id: \.offset) { i, h in
-                    ChoiceCard(symbol: h.icon, color: tileColors[i % tileColors.count], sticker: Stickers.byID[h.id],
-                               title: h.title, selected: hope == h.id) { hope = h.id }
+                // Words only: the answer is the text, and no picture says it better.
+                ForEach(Copy.Onboarding.hopes.indices, id: \.self) { i in
+                    let h = Copy.Onboarding.hopes[i]
+                    OptionCard(title: h.title, selected: hope == h.id) { hope = h.id }
                 }
             }
         }
@@ -458,9 +420,9 @@ private struct ObstaclesStep: View {
         StepScaffold(title: Copy.Onboarding.obstaclesTitle, subtitle: Copy.Onboarding.obstaclesSubtitle,
                      primary: selected.isEmpty ? Copy.Common.next : Copy.Onboarding.thatsMe, onPrimary: next) {
             VStack(spacing: 10) {
-                ForEach(Array(Copy.Onboarding.obstacles.enumerated()), id: \.offset) { i, o in
-                    ChoiceCard(symbol: o.icon, color: tileColors[(i + 3) % tileColors.count], sticker: Stickers.byID[o.id],
-                               title: o.title, selected: selected.contains(o.id), multi: true) {
+                ForEach(Copy.Onboarding.obstacles.indices, id: \.self) { i in
+                    let o = Copy.Onboarding.obstacles[i]
+                    OptionCard(title: o.title, selected: selected.contains(o.id), multi: true) {
                         if let at = selected.firstIndex(of: o.id) { selected.remove(at: at) } else { selected.append(o.id) }
                     }
                 }
@@ -475,7 +437,7 @@ private struct PhoneStep: View {
     var next: () -> Void
 
     var body: some View {
-        StepScaffold(art: "icon-phone", title: Copy.Onboarding.phoneTitle, subtitle: Copy.Onboarding.phoneSubtitle,
+        StepScaffold(title: Copy.Onboarding.phoneTitle, subtitle: Copy.Onboarding.phoneSubtitle,
                      primary: Copy.Common.next, onPrimary: next) {
             VStack(spacing: 18) {
                 HStack(alignment: .lastTextBaseline, spacing: 8) {
@@ -514,7 +476,7 @@ private struct CostStep: View {
     var body: some View {
         let minutes = ramadanPages * 2
         let percent = max(1, Int((Double(minutes) * 100 / (Double(hours) * 60)).rounded()))
-        StepScaffold(art: "icon-hourglass", title: Copy.Onboarding.costTitle, subtitle: Copy.Onboarding.costSubtitle,
+        StepScaffold(title: Copy.Onboarding.costTitle, subtitle: Copy.Onboarding.costSubtitle,
                      primary: Copy.Onboarding.showMeHow, onPrimary: next) {
             VStack(alignment: .leading, spacing: 12) {
                 stat("icon-phone", "clock.fill", Copy.Common.hours(hours * 7), Copy.Onboarding.costWeek)
@@ -571,10 +533,10 @@ private struct ChangesStep: View {
         StepScaffold(title: Copy.Onboarding.changesTitle(model.settings.displayName),
                      subtitle: Copy.Onboarding.changesSubtitle, primary: Copy.Common.next, onPrimary: next) {
             VStack(spacing: 12) {
-                ForEach(Array(picks.enumerated()), id: \.offset) { i, id in
+                ForEach(picks, id: \.self) { id in
                     if let b = Copy.Onboarding.benefits[id] {
                         HStack(alignment: .top, spacing: 14) {
-                            StickerIcon(name: Stickers.benefit[id] ?? "", fallback: b.icon, color: tileColors[i % tileColors.count], size: 52)
+                            IconTile(symbol: b.icon, size: 44)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(b.title).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                                 Text(b.body).font(Typo.caption).foregroundStyle(Palette.ink2)
@@ -582,7 +544,7 @@ private struct ChangesStep: View {
                             }
                             Spacer(minLength: 0)
                         }
-                        .sticker(padding: 14, radius: 20, lift: 3)
+                        .panel(padding: 14)
                     }
                 }
             }
@@ -596,7 +558,7 @@ private struct GoalStep: View {
     var next: () -> Void
 
     var body: some View {
-        StepScaffold(art: "icon-crescent", title: Copy.Onboarding.goalTitle, subtitle: Copy.Onboarding.goalSubtitle,
+        StepScaffold(art: "icon-mushaf", title: Copy.Onboarding.goalTitle, subtitle: Copy.Onboarding.goalSubtitle,
                      primary: Copy.Common.next, onPrimary: next) {
             VStack(spacing: 10) {
                 if let window = model.ramadanWindow {
@@ -629,7 +591,7 @@ private struct GoalStep: View {
                                 .background(selectedPages == p ? Palette.saffron : Palette.card, in: Capsule())
                                 .overlay(Capsule().stroke(selectedPages == p ? Palette.saffron.edgeShade : Palette.edge, lineWidth: 2))
                         }
-                        .buttonStyle(StepButtonStyle(radius: 20, lift: 2, edge: selectedPages == p ? Palette.saffron.edgeShade : Palette.lift))
+                        .buttonStyle(StepButtonStyle(radius: 20, lift: 2, edge: selectedPages == p ? Palette.saffron.stepShade : Palette.lift))
                     }
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
@@ -661,7 +623,7 @@ private struct PlanStep: View {
     var body: some View {
         let slots = model.settings.readingSlots
         let split = WirdPlanner.prayerSplit(pages, over: slots)
-        StepScaffold(art: "icon-sun", title: Copy.Onboarding.planWhenTitle, subtitle: Copy.Onboarding.planWhenSubtitle,
+        StepScaffold(title: Copy.Onboarding.planWhenTitle, subtitle: Copy.Onboarding.planWhenSubtitle,
                      primary: Copy.Common.ok, onPrimary: next) {
             VStack(alignment: .leading, spacing: 16) {
                 Text(Copy.Onboarding.planLine(pages)).font(Typo.display(40)).foregroundStyle(Palette.ink)
@@ -813,7 +775,7 @@ private struct LocationStep: View {
     @State private var locator = LocationService()
 
     var body: some View {
-        StepScaffold(art: "icon-house", title: Copy.Onboarding.locationTitle, subtitle: Copy.Onboarding.locationBody,
+        StepScaffold(title: Copy.Onboarding.locationTitle, subtitle: Copy.Onboarding.locationBody,
                      primary: Copy.Onboarding.useMyLocation, secondary: Copy.Onboarding.pickCity,
                      onPrimary: {
                          locating = true
@@ -856,10 +818,19 @@ private struct LocationStep: View {
 
 struct CityPicker: View {
     var pick: (Cities.City) -> Void
+    @Environment(\.dismiss) private var dismiss
     @State private var query = ""
 
     var body: some View {
-        NavigationStack {
+        VStack(alignment: .leading, spacing: 12) {
+            ScreenHeader(title: Copy.Onboarding.pickCity, tile: .close({ dismiss() }))
+                .padding(.horizontal, Metrics.gutter).padding(.top, 22)
+            TextField(Copy.Common.search, text: $query)
+                .font(Typo.body)
+                .padding(14)
+                .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.edge, lineWidth: 2))
+                .padding(.horizontal, Metrics.gutter)
             List(Cities.all.filter { query.isEmpty || $0.name.contains(query) }) { city in
                 Button { pick(city) } label: {
                     Text(city.name).font(Typo.body).foregroundStyle(Palette.ink)
@@ -867,11 +838,8 @@ struct CityPicker: View {
                 .listRowBackground(Palette.card)
             }
             .scrollContentBackground(.hidden)
-            .background(Palette.paper)
-            .searchable(text: $query)
-            .navigationTitle(Copy.Onboarding.pickCity)
-            .navigationBarTitleDisplayMode(.inline)
         }
+        .background(Palette.sheet)
         .environment(\.layoutDirection, .rightToLeft)
     }
 }
@@ -885,7 +853,7 @@ private struct LockStep: View {
     @State private var draft = FamilyActivitySelection()
 
     var body: some View {
-        StepScaffold(art: "icon-door", title: Copy.Lock.stepTitle, subtitle: Copy.Lock.stepSubtitle,
+        StepScaffold(title: Copy.Lock.stepTitle, subtitle: Copy.Lock.stepSubtitle,
                      primary: Copy.Lock.stepPrimary, secondary: Copy.Common.later,
                      onPrimary: { Task { await enable() } }, onSecondary: next) {
             VStack(alignment: .leading, spacing: 12) {
@@ -1094,7 +1062,7 @@ private struct PlusStep: View {
     @State private var paywall = false
 
     var body: some View {
-        StepScaffold(art: "icon-star", title: Copy.Onboarding.plusTitle,
+        StepScaffold(title: Copy.Onboarding.plusTitle,
                      primary: Copy.Onboarding.startFree, secondary: Copy.Paywall.ctaTrial,
                      onPrimary: done, onSecondary: { paywall = true }) {
             VStack(alignment: .leading, spacing: 14) {
@@ -1143,17 +1111,18 @@ struct TrialTimeline: View {
                 .padding(.horizontal, 40)
                 .padding(.top, 20)
             HStack(alignment: .top, spacing: 0) {
-                node("icon-door", Copy.Onboarding.trialToday, Copy.Onboarding.trialTodayBody, ink, ink2)
-                node("icon-bell", Copy.Onboarding.trialDay2, Copy.Onboarding.trialDay2Body, ink, ink2)
-                node("icon-star", Copy.Onboarding.trialDay3, Copy.Onboarding.trialDay3Body, ink, ink2)
+                // Each picture says its line: Plus opens (its lilac ＋), we remind you, billing starts.
+                node(IconTile(symbol: "plus", color: Palette.lilac, size: 40), Copy.Onboarding.trialToday, Copy.Onboarding.trialTodayBody, ink, ink2)
+                node(IconTile(symbol: "bell.fill", size: 40), Copy.Onboarding.trialDay2, Copy.Onboarding.trialDay2Body, ink, ink2)
+                node(IconTile(symbol: "creditcard.fill", size: 40), Copy.Onboarding.trialDay3, Copy.Onboarding.trialDay3Body, ink, ink2)
             }
         }
         .accessibilityElement(children: .combine)
     }
 
-    private func node(_ sticker: String, _ title: String, _ body: String, _ ink: Color, _ ink2: Color) -> some View {
+    private func node(_ icon: IconTile, _ title: String, _ body: String, _ ink: Color, _ ink2: Color) -> some View {
         VStack(spacing: 4) {
-            StickerIcon(name: sticker, fallback: "circle.fill", size: 40)
+            icon
             Text(title).font(Typo.captionBold).foregroundStyle(ink)
             Text(body).font(Typo.small).foregroundStyle(ink2).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)

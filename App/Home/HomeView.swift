@@ -30,9 +30,14 @@ struct HomeView: View {
                         VStack(spacing: 16) {
                             DayCard(openReader: openReader)
                             // After Sukoon's pray button: a pause for the prayer whose time it is.
+                            // Words only: the old hands glyph read as clapping. The hourglass stays
+                            // while a pause runs, since it says just that.
                             Button { showPause = true } label: {
-                                Label(model.settings.activePause != nil ? Copy.Pause.running : Copy.Pause.button(model.currentPrayer),
-                                      systemImage: model.settings.activePause != nil ? "hourglass" : "hands.and.sparkles.fill")
+                                if model.settings.activePause != nil {
+                                    Label(Copy.Pause.running, systemImage: "hourglass")
+                                } else {
+                                    Text(Copy.Pause.button(model.currentPrayer))
+                                }
                             }
                             .buttonStyle(PrimaryButtonStyle())
                             if model.season.isLastTenNights {
@@ -97,13 +102,13 @@ struct DayCard: View {
     var openReader: () -> Void
 
     var body: some View {
-        let done = model.isWirdDone
+        // A day with no pages set is neither unfinished nor done: it says so, with no count.
+        let none = model.targetToday == 0
+        let done = model.isWirdDone && !none
         VStack(alignment: .leading, spacing: 16) {
             seasonBadge
             PrayerStrip()
-            Line()
-                .stroke(Palette.ink3.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
-                .frame(height: 1)
+            DashedDivider()
             Button(action: openReader) {
                 HStack(spacing: 12) {
                     Image(systemName: done ? "checkmark" : "book.closed.fill")
@@ -116,14 +121,17 @@ struct DayCard: View {
                         Text(done ? Copy.Home.wirdDone : Copy.Home.wirdLabel)
                             .font(Typo.bodyBold).foregroundStyle(Palette.ink)
                         // With the lock on, the apps open with the last page.
-                        Text(done ? Copy.Home.pagesToday(model.pagesReadToday)
+                        Text(none ? Copy.Home.noWirdToday
+                             : done ? Copy.Home.pagesToday(model.pagesReadToday)
                                   : Copy.Home.pagesLeft(model.pagesLeftToday)
                                     + (FeatureFlags.lock && model.settings.lockEnabled ? Copy.Home.andAppsOpen : ""))
                             .font(Typo.caption).foregroundStyle(Palette.ink2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 8)
-                    Badge(text: Copy.Home.progress(model.pagesReadToday, model.targetToday), tone: done ? .done : .going)
+                    if !none {
+                        Badge(text: Copy.Home.progress(model.pagesReadToday, model.targetToday), tone: done ? .done : .going)
+                    }
                     Chevron()
                 }
                 .contentShape(Rectangle())

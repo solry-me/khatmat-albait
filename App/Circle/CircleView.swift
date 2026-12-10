@@ -324,6 +324,7 @@ struct JuzSheet: View {
                     Text(Copy.Circle.pageRange(pages.lowerBound, pages.upperBound)).font(Typo.caption).foregroundStyle(Palette.ink2)
                 }
                 Spacer()
+                CloseTile { dismiss() }
             }
             HStack(spacing: 8) {
                 if let owner {
@@ -492,7 +493,7 @@ struct CreateCircleSheet: View {
             }
             .padding(24)
         }
-        .background(Palette.paper.ignoresSafeArea())
+        .background(Palette.sheet.ignoresSafeArea())
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.large])
         .onAppear {
@@ -567,7 +568,7 @@ struct JoinCircleSheet: View {
             }
             .padding(24)
         }
-        .background(Palette.paper.ignoresSafeArea())
+        .background(Palette.sheet.ignoresSafeArea())
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.large])
         .onAppear {
