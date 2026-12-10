@@ -184,41 +184,49 @@ private struct PauseRunning: View {
             .accessibilityLabel(done ? Copy.Pause.logged(pause.slot) : "\(Copy.Pause.untilEnd) \(clock(left))")
     }
 
-    /// A guide, not buttons: flat numbered steps. The one for now is filled; past ones are ticked.
+    /// The three steps as outlined pills, after Sukoon's: a coloured number dot and the word. They
+    /// are labels (outline, no raised edge). Done steps show a tick; the one for now is tinted.
     private func steps(elapsed: TimeInterval) -> some View {
         let current = elapsed < 60 ? 0 : (elapsed < 5 * 60 ? 1 : 2)
-        return HStack(spacing: 0) {
+        let dots = [Palette.sky, Palette.palm, Palette.saffron]
+        return HStack(spacing: 8) {
             ForEach(0..<3, id: \.self) { i in
-                HStack(spacing: 8) {
+                HStack(spacing: 7) {
                     ZStack {
-                        Circle().fill(i < current ? Palette.palmSoft : (i == current ? Palette.saffron : Color.clear))
-                        Circle().strokeBorder(i == current ? Palette.edge : Palette.ink3, lineWidth: 1.5)
+                        Circle().fill(dots[i])
+                        Circle().strokeBorder(Palette.edge, lineWidth: 1.5)
                         if i < current {
-                            Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.ink)
+                            Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.onAccent)
                         } else {
-                            Text((i + 1).ar).font(Typo.smallBold).foregroundStyle(i == current ? Palette.onAccent : Palette.ink3)
+                            Text((i + 1).ar).font(Typo.ui(13, .bold)).foregroundStyle(Palette.onAccent)
                         }
                     }
-                    .frame(width: 28, height: 28)
+                    .frame(width: 26, height: 26)
                     Text(Copy.Pause.steps[i])
-                        .font(i == current ? Typo.bodyBold : Typo.body)
-                        .foregroundStyle(i == current ? Palette.ink : Palette.ink2)
+                        .font(Typo.ui(15, .bold))
+                        .foregroundStyle(Palette.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
                 .frame(maxWidth: .infinity)
+                .frame(height: 46)
+                .background(Capsule().fill(i == current ? Palette.saffronSoft : Palette.card))
+                .overlay(Capsule().strokeBorder(Palette.edge, lineWidth: 2))
             }
         }
         .accessibilityElement(children: .combine)
     }
 
-    /// Status, flat and tinted.
+    /// Status: a filled, outlined pill with a lock (after Sukoon's). A label, so no raised edge.
     private func status(done: Bool) -> some View {
         Label(done ? Copy.Pause.appsOpen : Copy.Pause.locked(model.lock.chosenCount),
               systemImage: done ? "lock.open.fill" : "lock.fill")
-            .font(Typo.captionBold)
-            .foregroundStyle(Palette.ink)
-            .padding(.horizontal, 14)
-            .frame(height: 34)
-            .background(Capsule().fill(done ? Palette.palmSoft : Palette.saffronSoft))
+            .font(Typo.ui(15, .bold))
+            .foregroundStyle(Palette.onAccent)
+            .padding(.horizontal, 22)
+            .frame(height: 46)
+            .background(Capsule().fill(done ? Color(hex: 0xCFE3CF) : Color(hex: 0x8FA77F)))
+            .overlay(Capsule().strokeBorder(Palette.edge, lineWidth: 2))
             .frame(maxWidth: .infinity)
     }
 
@@ -247,10 +255,10 @@ private struct PauseRunning: View {
     }
 }
 
-/// The countdown. From Sukoon we keep what works: a square raised card a little narrower than the
-/// screen, a thick saffron ring with a thin ink line inside, a big friendly time. Ours: the card
-/// takes the colour of the prayer's own sky (the same five as the prayer minis), that prayer's
-/// mini is pinned on its corner, and the ring empties from the top as the pause runs.
+/// The countdown as a window onto the prayer's own painting. A veil in the prayer's deep sky colour
+/// covers it and drops as time runs out, its edge marked in saffron, like sand in an hourglass; when
+/// the pause ends the whole painting is lit. The time sits on its own small dark label stuck to the
+/// painting, so it reads over any sky. Square, raised card, as in Sukoon's; the rest is ours.
 private struct PauseClock: View {
     let slot: PrayerSlot?
     /// Time left, 0–1.
@@ -258,64 +266,68 @@ private struct PauseClock: View {
     let time: String
     let done: Bool
 
-    /// Deep versions of the minis' skies, dark enough for cream text and a saffron ring.
-    private var sky: Color {
+    /// Deep versions of the minis' skies (the veil and the label).
+    private var deep: Color {
         switch slot {
-        case .fajr: return Color(hex: 0x37366F)
-        case .asr: return Color(hex: 0x8C4A1E)
-        case .maghrib: return Color(hex: 0x4D2853)
-        case .isha: return Color(hex: 0x1C2446)
-        default: return Color(hex: 0x2C5878)        // Dhuhr, and the morning
+        case .fajr: return Color(hex: 0x2B2A5C)
+        case .asr: return Color(hex: 0x6E3A16)
+        case .maghrib: return Color(hex: 0x3E2045)
+        case .isha: return Color(hex: 0x141A36)
+        default: return Color(hex: 0x24496A)        // Dhuhr, and the morning
         }
     }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
         let cream = Color(hex: 0xFFF6E3)
-        let f = done ? 1 : max(0, min(1, fraction))
-        ZStack {
-            Circle().stroke(Color.black.opacity(0.18), lineWidth: 13)
-                .padding(26)
-            Circle().trim(from: 0, to: f)
-                .stroke(Palette.saffron, style: StrokeStyle(lineWidth: 13, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .padding(26)
-            Circle().stroke(Palette.edge, lineWidth: 2.5)
-                .padding(26 + 6.5 + 5)
-            if done {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 70, weight: .heavy))
-                    .foregroundStyle(Palette.saffron)
-            } else {
-                VStack(spacing: 0) {
-                    Text(time)
-                        .font(Typo.display(58))
-                        .monospacedDigit()
-                        .foregroundStyle(cream)
-                    Text(Copy.Pause.untilEnd)
-                        .font(Typo.ui(14, .medium))
-                        .foregroundStyle(cream.opacity(0.8))
+        let f = done ? 0 : max(0, min(1, fraction))
+        GeometryReader { g in
+            ZStack(alignment: .bottom) {
+                Image(Art.skyCard((slot ?? .dhuhr).rawValue))
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: g.size.width, height: g.size.height)
+                // The veil: what's left of the pause.
+                Rectangle()
+                    .fill(deep.opacity(0.78))
+                    .frame(height: g.size.height * f)
+                    .overlay(alignment: .top) {
+                        if f > 0.01 && f < 0.99 { Rectangle().fill(Palette.saffron).frame(height: 3) }
+                    }
+                    .animation(.linear(duration: 1), value: f)
+            }
+            .frame(width: g.size.width, height: g.size.height)
+        }
+        .clipShape(shape)
+        .overlay {
+            // The label with the time, stuck to the painting.
+            let plate = RoundedRectangle(cornerRadius: 22, style: .continuous)
+            Group {
+                if done {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 46, weight: .heavy))
+                        .foregroundStyle(Palette.saffron)
+                        .frame(width: 104, height: 104)
+                } else {
+                    VStack(spacing: 0) {
+                        Text(time)
+                            .font(Typo.display(50))
+                            .monospacedDigit()
+                            .foregroundStyle(cream)
+                        Text(Copy.Pause.untilEnd)
+                            .font(Typo.ui(13, .medium))
+                            .foregroundStyle(cream.opacity(0.8))
+                    }
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 12)
                 }
             }
+            .background(plate.fill(deep.opacity(0.92)))
+            .overlay(plate.strokeBorder(Palette.edge, lineWidth: 2))
+            .background(plate.fill(Palette.edge).offset(x: 2, y: 3))
         }
-        .background(shape.fill(sky))
         .overlay(shape.strokeBorder(Palette.edge, lineWidth: 2))
         .background(shape.fill(Palette.edge).offset(x: 3, y: 5))
-        .overlay(alignment: .topLeading) {
-            // The prayer's own mini, pinned on the corner.
-            let tile = RoundedRectangle(cornerRadius: 14, style: .continuous)
-            Image(Art.sky((slot ?? .dhuhr).rawValue))
-                .resizable()
-                .scaledToFill()
-                .frame(width: 58, height: 58)
-                .clipShape(tile)
-                .overlay(tile.strokeBorder(Palette.edge, lineWidth: 2))
-                .background(tile.fill(Palette.edge).offset(x: 2, y: 3))
-                .rotationEffect(.degrees(-7))
-                .offset(x: -12, y: -14)
-                .accessibilityHidden(true)
-        }
-        // Drawing coordinates: an Arabic layout must not mirror the ring's start.
         .environment(\.layoutDirection, .leftToRight)
     }
 }

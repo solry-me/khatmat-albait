@@ -91,8 +91,8 @@ struct DemoScenario {
         settings.lockEnabled = screen != "lock-off"
         // "pause": six minutes into a 20-minute Asr pause; "pause-done": its time is up;
         // "pause-night": the same at Isha, in the night theme.
-        if ["pause", "pause-done", "pause-night"].contains(screen) {
-            settings.activePause = PrayerPause(slot: screen == "pause-night" ? .isha : .asr,
+        if ["pause", "pause-done", "pause-night", "pause-day"].contains(screen) {
+            settings.activePause = PrayerPause(slot: screen == "pause-night" ? .isha : (screen == "pause-day" ? .dhuhr : .asr),
                                                start: now.addingTimeInterval(screen == "pause-done" ? -21 * 60 : -(6 * 60 + 17)),
                                                minutes: 20, locks: true)
         }

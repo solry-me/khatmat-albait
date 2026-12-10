@@ -7,3 +7,7 @@ xcuserdata/
 Packages/WirdCore/.swiftpm/
 Packages/WirdCore/Package.resolved
 /shots/
+
+# Reference screenshots of other apps stay private (this repo is public).
+design/gauntlet/r2/refs/
+design/gauntlet/r2/CONTEXT.md
