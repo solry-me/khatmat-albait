@@ -167,8 +167,10 @@ struct FlatPressStyle: ButtonStyle {
 
 // MARK: One look for each job (design/CONSISTENCY.md). Screens build from these; they don't restyle them.
 
-/// The top of a screen: its title (always `Typo.screenTitle`), an optional line under it, and on a
-/// sheet the close tile (a sky ✕), or in a flow the back tile in that flow's colour.
+/// The top of a screen: its title (always `Typo.screenTitle`) and an optional line under it, laid
+/// out like Home's header and Sukoon's: the title at the start, a tile at the far end. On a sheet the
+/// tile is the close tile (a sky ✕) at the far end; in a flow it's the back tile, which points back,
+/// so it comes first, before the title. Nothing ever stacks under a tile.
 struct ScreenHeader: View {
     enum Tile {
         case none
@@ -182,10 +184,8 @@ struct ScreenHeader: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
-            switch tile {
-            case .none: EmptyView()
-            case .close(let action): BackTile(symbol: "xmark", color: Palette.sky, label: Copy.Common.close, action: action)
-            case .back(let color, let action): BackTile(color: color, label: Copy.Reader.backHome, action: action)
+            if case let .back(color, action) = tile {
+                BackTile(color: color, label: Copy.Reader.backHome, action: action)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(Typo.screenTitle).foregroundStyle(Palette.ink)
@@ -195,7 +195,18 @@ struct ScreenHeader: View {
                 }
             }
             Spacer(minLength: 0)
+            if case let .close(action) = tile {
+                CloseTile(action: action)
+            }
         }
+    }
+}
+
+/// Closes a sheet, on every sheet: the sky ✕ tile, at the far end of the header.
+struct CloseTile: View {
+    var action: () -> Void
+    var body: some View {
+        BackTile(symbol: "xmark", color: Palette.sky, label: Copy.Common.close, action: action)
     }
 }
 
@@ -216,20 +227,51 @@ extension View {
     func panel(padding: CGFloat = 16) -> some View { modifier(Panel(padding: padding)) }
 }
 
-/// A count or progress («١٢/٢١», «٢/٤»): flat and tinted, no outline. Saffron while it's going,
-/// palm once it's done.
-struct CountPill: View {
+/// The one badge: a count, a state or a note on a card («١٢ / ٢١», «لعلّها ليلة القدر»,
+/// «٧ أيام متتالية»). One size and one font everywhere; flat, with no outline (an outline with a
+/// lift means "press me"). Its tone says what it is, by the app's colour meanings:
+/// - `.going`: soft saffron, a count still going (or a few things chosen);
+/// - `.done`: palm, done;
+/// - `.light`: saffron, light and the streak (the odd nights, the streak, lit windows, Eid, an offer);
+/// - `.plus`: lilac, Plus;
+/// - `.plain`: plaster, a neutral note.
+struct Badge: View {
+    enum Tone { case going, done, light, plus, plain }
+
     let text: String
-    var done = false
+    var tone: Tone = .going
+    var icon: String? = nil
+    /// The streak's star instead of a symbol.
+    var star = false
 
     var body: some View {
-        Text(text)
-            .font(Typo.display(16))
-            .foregroundStyle(done ? Palette.ink : Palette.onSaffronSoft)
-            .padding(.horizontal, 12)
-            .frame(height: 34)
-            .background(done ? Palette.palmSoft : Palette.saffronSoft, in: Capsule())
-            .fixedSize()
+        HStack(spacing: 5) {
+            if star { NajdiStar(size: 15) } else if let icon { Image(systemName: icon).font(.system(size: 12, weight: .bold)) }
+            Text(text).font(Typo.display(15)).padding(.top, 2)     // Baloo sits high in its line box
+        }
+        .foregroundStyle(foreground)
+        .padding(.horizontal, 12)
+        .frame(height: 30)
+        .background(background, in: Capsule())
+        .fixedSize()
+    }
+
+    private var background: Color {
+        switch tone {
+        case .going: return Palette.saffronSoft
+        case .done: return Palette.palmSoft
+        case .light: return Palette.saffron
+        case .plus: return Palette.lilac
+        case .plain: return Palette.plaster
+        }
+    }
+
+    private var foreground: Color {
+        switch tone {
+        case .going: return Palette.onSaffronSoft
+        case .light, .plus: return Palette.onAccent
+        case .done, .plain: return Palette.ink
+        }
     }
 }
 
@@ -260,14 +302,19 @@ struct CheckDot: View {
     }
 }
 
-/// One day (the record's month, the six fasts of Shawwal): a rounded square with its number.
-/// Done: lit saffron. Open (missed, or still to do): dashed. Paused: plaster. Later: just the
-/// number, faint. Today wears a saffron ring.
+/// One day (the record's month, the six fasts of Shawwal): a rounded square with its number. A day
+/// is either lit or not, and only lit days draw the eye:
+/// - `.done`: lit saffron.
+/// - `.quiet`: not lit, a soft well in the card (missed, or still to come when `later`, its number faint).
+/// - `.open`: dashed, a day you still mark yourself (a fast of Shawwal not kept yet).
+/// - `.paused`: plaster, a day the plan was paused.
+/// Today wears a saffron ring.
 struct DayTile: View {
-    enum Mark { case done, open, paused, later }
+    enum Mark { case done, quiet, open, paused }
     let number: Int
     let mark: Mark
     var today = false
+    var later = false
     /// Fills the width it's given (a row of six) instead of a fixed square.
     var stretch = false
     var size: CGFloat = 42
@@ -276,7 +323,7 @@ struct DayTile: View {
         let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
         Text(number.ar)
             .font(Typo.display(16))
-            .foregroundStyle(mark == .done ? Palette.onAccent : (today ? Palette.ink : (mark == .later ? Palette.ink3 : Palette.ink2)))
+            .foregroundStyle(mark == .done ? Palette.onAccent : (today ? Palette.ink : (later ? Palette.ink3 : Palette.ink2)))
             .padding(.top, 3)       // Baloo sits high in its line box
             .frame(width: stretch ? nil : size, height: size)
             .frame(maxWidth: stretch ? .infinity : nil)
@@ -284,7 +331,8 @@ struct DayTile: View {
                 switch mark {
                 case .done: shape.fill(Palette.saffron)
                 case .paused: shape.fill(Palette.plaster)
-                case .open, .later: shape.fill(Palette.paper.opacity(0.001))
+                case .quiet: shape.fill(Palette.paper.opacity(later ? 0.55 : 1))
+                case .open: shape.fill(Palette.paper.opacity(0.001))
                 }
             }
             .overlay {
@@ -409,18 +457,6 @@ struct NajdiStar: View {
     }
 }
 
-/// The streak as an icon tile (the record's row in settings): the star on saffron.
-struct StreakIconTile: View {
-    var size: CGFloat = 40
-    var body: some View {
-        NajdiStar(size: size * 0.5)
-            .frame(width: size, height: size)
-            .background(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).fill(Palette.saffron))
-            .overlay(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).stroke(Palette.saffron.edgeShade, lineWidth: 2))
-            .accessibilityHidden(true)
-    }
-}
-
 /// A choice on a page (onboarding's options, the goal): flat on the page, a raised soft-saffron
 /// sticker once chosen, the tick at the end.
 struct OptionCard<Icon: View>: View {
@@ -504,27 +540,6 @@ struct TapeLabel: View {
             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(color.edgeShade, lineWidth: 2))
             .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(color.edgeShade).offset(y: 2))
             .rotationEffect(.degrees(angle))
-    }
-}
-
-/// Pill badge with an ink outline.
-struct Badge: View {
-    let text: String
-    var fill: Color = Palette.saffron
-    var textColor: Color = Palette.onAccent
-    var icon: String?
-    /// The streak's star instead of a symbol.
-    var star = false
-
-    var body: some View {
-        HStack(spacing: 4) {
-            if star { NajdiStar(size: 12) } else if let icon { Image(systemName: icon).font(.system(size: 10, weight: .bold)) }
-            Text(text).font(Typo.smallBold)
-        }
-        .foregroundStyle(textColor)
-        .padding(.horizontal, 9).padding(.vertical, 4)
-        // A label, so flat and without an outline: outlines with a raised edge mean "press me".
-        .background(fill, in: Capsule())
     }
 }
 

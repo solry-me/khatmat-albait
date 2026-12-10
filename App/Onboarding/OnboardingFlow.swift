@@ -1099,7 +1099,7 @@ private struct PlusStep: View {
                      onPrimary: done, onSecondary: { paywall = true }) {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 9) {
-                    Badge(text: Copy.Onboarding.plusFreeHeader, fill: Palette.palmSoft, textColor: Palette.ink)
+                    Badge(text: Copy.Onboarding.plusFreeHeader, tone: .plain)
                     ForEach(Copy.Onboarding.plusFree, id: \.self) { item in
                         Label(item, systemImage: "checkmark").font(Typo.body).foregroundStyle(Palette.ink)
                     }
@@ -1108,7 +1108,7 @@ private struct PlusStep: View {
                 .sticker(padding: 14)
                 VStack(alignment: .leading, spacing: 9) {
                     HStack {
-                        Badge(text: Copy.Onboarding.plusPaidHeader)
+                        Badge(text: Copy.Onboarding.plusPaidHeader, tone: .plus)
                         Spacer()
                         Text(verbatim: "\(model.store.yearly?.displayPrice ?? "٩٩ ر.س") سنويًا · \(Copy.Paywall.trialBadge)")
                             .font(Typo.captionBold).foregroundStyle(Palette.ink2)

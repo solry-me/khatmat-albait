@@ -205,16 +205,10 @@ private struct PauseRunning: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Status: a filled, outlined pill with a lock (after Sukoon's). A label, so no raised edge.
+    /// Status, with a lock: the one badge (a label, so flat). Palm once the apps are open again.
     private func status(done: Bool) -> some View {
-        Label(done ? Copy.Pause.appsOpen : Copy.Pause.locked(model.lock.chosenCount),
-              systemImage: done ? "lock.open.fill" : "lock.fill")
-            .font(Typo.ui(15, .bold))
-            .foregroundStyle(Palette.onAccent)
-            .padding(.horizontal, 22)
-            .frame(height: 46)
-            .background(Capsule().fill(done ? Color(hex: 0xCFE3CF) : Color(hex: 0x8FA77F)))
-            .overlay(Capsule().strokeBorder((done ? Color(hex: 0xCFE3CF) : Color(hex: 0x8FA77F)).edgeShade, lineWidth: 2))
+        Badge(text: done ? Copy.Pause.appsOpen : Copy.Pause.locked(model.lock.chosenCount),
+              tone: done ? .done : .plain, icon: done ? "lock.open.fill" : "lock.fill")
             .frame(maxWidth: .infinity)
     }
 

@@ -125,7 +125,7 @@ struct LockView: View {
                     Text(Copy.Lock.callsNote).font(Typo.small).foregroundStyle(Palette.ink2)
                 }
                 Spacer()
-                if count > 0 { Badge(text: Copy.Lock.chosen(count), fill: Palette.saffronSoft, textColor: Palette.ink) }
+                if count > 0 { Badge(text: Copy.Lock.chosen(count)) }
             }
             if count > 0 {
                 HStack(spacing: 12) {

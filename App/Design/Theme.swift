@@ -161,9 +161,7 @@ enum Art {
     static let window = "window"
     static let family = "scene-family"
     static let rehal = "scene-rehal"
-    /// The roof on the last ten nights: every lantern lit, and every lantern dark (one picture).
-    static let lastTenLit = "scene-lastten-lit"
-    static let lastTenDark = "scene-lastten-dark"
+    static let lastTen = "scene-lastten"
     static let reminder = "scene-reminder"
     static let eid = "scene-eid"
     static let town = "scene-town"
@@ -179,14 +177,11 @@ enum Art {
     // Cut-outs on transparent backgrounds that sit on the page or overlap a card edge.
     static let cutDoor = "cut-door-ajar"
     static let cutRehal = "cut-rehal"
-    static let cutLantern = "cut-lantern-hanging"
     static let cutTown = "cut-town"
     static let cutFamily = "cut-family"
     static let cutHouse = "cut-house"
     static let cutEid = "cut-eid"
 
-    /// Cut-outs that hang from above (a chain runs off the top) rather than stand on the page.
-    static func hangs(_ name: String) -> Bool { name == cutLantern }
 
     /// The big house on Home, one frame per prayer (see SkyMoment), plus the sky-only mask and the
     /// painted sun and moon laid over it.

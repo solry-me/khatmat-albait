@@ -140,11 +140,7 @@ struct PaywallView: View {
                     HStack(spacing: 8) {
                         Text(title).font(.system(size: 16, weight: .bold))
                         if let badge {
-                            Text(badge).font(.system(size: 11, weight: .heavy))
-                                .foregroundStyle(Palette.onAccent)
-                                .padding(.horizontal, 8).padding(.vertical, 2)
-                                .background(Palette.saffron, in: Capsule())
-                                .overlay(Capsule().stroke(Palette.saffron.edgeShade, lineWidth: 1))
+                            Badge(text: badge, tone: .light)
                         }
                     }
                     Text(detail).font(Typo.caption).opacity(0.7)

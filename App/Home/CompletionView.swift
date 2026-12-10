@@ -46,9 +46,9 @@ struct CompletionView: View {
                     .foregroundStyle(Palette.onNight.opacity(0.85))
                     .padding(.top, 4)
                 HStack(spacing: 10) {
-                    Badge(text: Copy.Home.streak(model.streak), star: true)
+                    Badge(text: Copy.Home.streak(model.streak), tone: .light, star: true)
                     if FeatureFlags.lock && model.settings.lockEnabled {
-                        Badge(text: Copy.Home.unlockedNote, fill: Palette.palmSoft, textColor: Palette.ink, icon: "lock.open.fill")
+                        Badge(text: Copy.Home.unlockedNote, tone: .done, icon: "lock.open.fill")
                     }
                 }
                 .padding(.top, 16)

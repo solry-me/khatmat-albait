@@ -298,11 +298,8 @@ enum Copy {
 
     enum Record {
         static let title = "سجلّك"
-        static let lights = "يضيء في الشهر كل يوم تتمّ فيه القراءة."
-        static func doneIn(_ n: Int) -> String { "تمّت في \(Common.days(n))" }
-        static let legendDone = "تمّت"
-        static let legendMissed = "فاتت"
-        static let legendToday = "اليوم"
+        /// Under the month's name: what lights a day.
+        static let lights = "يضيء كل يوم تتمّ فيه قراءتك."
         static let longest = "أطول سلسلة"
         static let daysDone = "أيام تمّت فيها القراءة"
         static let pages = "صفحات قرأتها"
@@ -319,8 +316,6 @@ enum Copy {
         static let dua = "اللهم إنك عفوٌّ تحب العفو فاعفُ عني"
         static let duaSource = "رواه الترمذي"
         static let deedsTitle = "أعمال الليلة"
-        /// Under the deeds' title: what the lanterns in the painting mean.
-        static let lanternsNote = "كل عمل تتمّه يضيء فانوسًا على السطح."
         static let duaTag = "دعاء الليلة"
         static func deed(_ d: NightDeed) -> String {
             switch d {

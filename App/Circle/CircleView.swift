@@ -202,7 +202,7 @@ struct CircleDetail: View {
                 if let dedication = circle.dedication, !dedication.isEmpty {
                     Text(dedication).font(Typo.display(15, bold: false)).foregroundStyle(phase.dedication)
                 }
-                Badge(text: Copy.Circle.juzDone(circle.juzDoneCount), fill: Color(hex: 0xFFF6E3), textColor: Palette.onAccent)
+                Badge(text: Copy.Circle.juzDone(circle.juzDoneCount), tone: .light)
                     .padding(.top, 6)
             }
             Spacer()
@@ -334,7 +334,7 @@ struct JuzSheet: View {
                     Text(Copy.Circle.legendFree).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                 }
                 Spacer()
-                if slot.done { Badge(text: Copy.Circle.legendRead, fill: Palette.palmSoft, textColor: Palette.ink, icon: "checkmark") }
+                if slot.done { Badge(text: Copy.Circle.legendRead, tone: .done, icon: "checkmark") }
             }
             Spacer(minLength: 0)
             if slot.memberID == me {

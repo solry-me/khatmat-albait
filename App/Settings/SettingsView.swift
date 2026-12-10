@@ -26,9 +26,8 @@ struct SettingsView: View {
 
                 GroupCard(title: Copy.Settings.wird, subtitle: Copy.Settings.wirdHint) {
                     Button { record = true } label: {
-                        ListRow(title: Copy.Record.title, subtitle: Copy.Home.streak(model.streak)) {
-                            StreakIconTile()
-                        } trailing: { Chevron() }
+                        ListRow(symbol: "calendar", color: Palette.saffron, title: Copy.Record.title,
+                                subtitle: Copy.Home.streak(model.streak)) { Chevron() }
                     }
                     .buttonStyle(.plain)
                     DashedDivider()

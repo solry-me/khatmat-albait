@@ -123,7 +123,7 @@ struct DayCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 8)
-                    CountPill(text: Copy.Home.progress(model.pagesReadToday, model.targetToday), done: done)
+                    Badge(text: Copy.Home.progress(model.pagesReadToday, model.targetToday), tone: done ? .done : .going)
                     Chevron()
                 }
                 .contentShape(Rectangle())
@@ -141,11 +141,11 @@ struct DayCard: View {
     @ViewBuilder private var seasonBadge: some View {
         switch model.season {
         case let .ramadan(_, _, tonight?) where model.season.isOddLastTenNight:
-            Badge(text: "\(Copy.Season.night(tonight))، \(Copy.Season.maybeQadr)", icon: "moon.stars.fill")
+            Badge(text: "\(Copy.Season.night(tonight))، \(Copy.Season.maybeQadr)", tone: .light, icon: "moon.stars.fill")
         case let .preRamadan(daysLeft):
-            Badge(text: Copy.Season.preRamadan(daysLeft), icon: "moon.stars.fill")
+            Badge(text: Copy.Season.preRamadan(daysLeft), tone: .light, icon: "moon.stars.fill")
         case .eid:
-            Badge(text: "\(Copy.Season.eid(1))، \(Copy.Season.eidBody)", fill: Palette.palmSoft, textColor: Palette.ink, icon: "sparkles")
+            Badge(text: "\(Copy.Season.eid(1))، \(Copy.Season.eidBody)", tone: .light, icon: "sparkles")
         default:
             EmptyView()
         }

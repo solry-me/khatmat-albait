@@ -10,34 +10,25 @@ struct LastTenCard: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: 14) {
-                // Room for the lantern that hangs into the card from above.
-                Color.clear.frame(width: 50, height: 52)
+                IconTile(symbol: "moon.stars.fill", color: Palette.blue)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(Copy.LastTen.title).font(Typo.display(17)).foregroundStyle(Palette.ink)
                     Text(Copy.LastTen.dua).font(Typo.naskh(15)).foregroundStyle(Palette.ink2).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 let done = model.todayRecord.night.count
-                CountPill(text: Copy.Home.progress(done, NightDeed.allCases.count), done: done == NightDeed.allCases.count)
+                Badge(text: Copy.Home.progress(done, NightDeed.allCases.count), tone: done == NightDeed.allCases.count ? .done : .going)
                 Chevron()
             }
             .sticker(padding: 12, fill: Palette.card)
-            .overlay(alignment: .topLeading) {
-                Image(Art.cutLantern).resizable().scaledToFit()
-                    .frame(width: 64)
-                    .padding(.leading, 10)
-                    .offset(y: -30)
-                    .accessibilityHidden(true)
-            }
         }
         .buttonStyle(.plain)
     }
 }
 
-/// The last ten nights page, always in the night theme. At the top, the roof of Home's house with
-/// four lanterns, one for each deed of the night, lit as the deeds are done; tonight's number over
-/// its empty floor. Then the ten nights (a night lights when one of its deeds was done), tonight's
-/// deeds, and the du'a.
+/// The last ten nights page, always in the night theme. At the top, the painting, with tonight's
+/// number over its empty ground. Then the ten nights (a night lights when one of its deeds was
+/// done), tonight's deeds, and the du'a.
 struct LastTenView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -66,10 +57,10 @@ struct LastTenView: View {
     }
 
     /// The painting, square, its floor melting into the page; tonight's number and, on odd nights,
-    /// the Laylat al-Qadr badge stand on the empty floor. The sheet's close tile sits in the sky.
+    /// the Laylat al-Qadr badge stand on the empty floor. The sheet's ✕ sits in the sky.
     private func hero(tonight: Int?) -> some View {
         ZStack(alignment: .bottom) {
-            LastTenPainting(lit: model.todayRecord.night)
+            LastTenPainting()
             LinearGradient(stops: [.init(color: Palette.paper.opacity(0), location: 0.62), .init(color: Palette.paper, location: 1)],
                            startPoint: .top, endPoint: .bottom)
             VStack(spacing: 6) {
@@ -77,16 +68,17 @@ struct LastTenView: View {
                     .font(Typo.display(42)).foregroundStyle(Palette.ink)
                     .padding(.bottom, -12)      // Baloo leaves a tall gap under its line
                 if model.season.isOddLastTenNight {
-                    Badge(text: Copy.Season.maybeQadr, icon: "sparkles")
+                    Badge(text: Copy.Season.maybeQadr, tone: .light, icon: "sparkles")
                 }
             }
             .padding(.bottom, 6)
         }
         .aspectRatio(1, contentMode: .fit)
-        .overlay(alignment: .topLeading) {
-            BackTile(symbol: "xmark", color: Palette.sky, label: Copy.Common.close) { dismiss() }
+        // The sheet's ✕ at the far end, as in every sheet's header, over the painting's empty sky.
+        .overlay(alignment: .topTrailing) {
+            CloseTile { dismiss() }
                 .padding(.top, 12)
-                .padding(.leading, Metrics.gutter)
+                .padding(.trailing, Metrics.gutter)
         }
     }
 
@@ -104,18 +96,15 @@ struct LastTenView: View {
     }
 
     /// Tonight's four deeds: flat toggles. Done, a deed gets the palm tick (as a prayed prayer does
-    /// on Home) and its lantern lights in the painting.
+    /// on Home).
     private var deeds: some View {
         let done = model.todayRecord.night
         let all = NightDeed.allCases.count
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Copy.LastTen.deedsTitle).font(Typo.display(17)).foregroundStyle(Palette.ink)
-                    Text(Copy.LastTen.lanternsNote).font(Typo.caption).foregroundStyle(Palette.ink2)
-                }
+                Text(Copy.LastTen.deedsTitle).font(Typo.display(17)).foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
-                CountPill(text: Copy.Home.progress(done.count, all), done: done.count == all)
+                Badge(text: Copy.Home.progress(done.count, all), tone: done.count == all ? .done : .going)
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 ForEach(NightDeed.allCases, id: \.self) { deed in
@@ -181,52 +170,15 @@ private extension NightDeed {
     }
 }
 
-/// The roof of Home's house on the last ten nights (the same houses, the same night). Four lanterns
-/// hang over it, one for each deed of the night, and each lights when its deed is done: the dark
-/// frame, with the lit frame showing through a soft pool around that lantern. Lit flames breathe.
+/// The painting at the top of the Last Ten page: one calm picture, square, the same everywhere.
 struct LastTenPainting: View {
-    let lit: Set<NightDeed>
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    /// Each deed's lantern, by its centre across the painting (0–1, left to right). The first deed
-    /// hangs on the right, where an Arabic reader starts, as in the toggles below.
-    private static let lanterns: [(deed: NightDeed, x: CGFloat)] = [
-        (.sadaqah, 0.194), (.dua, 0.401), (.quran, 0.600), (.qiyam, 0.807),
-    ]
-
     var body: some View {
         GeometryReader { g in
-            let side = max(g.size.width, g.size.height)
-            let origin = CGPoint(x: (g.size.width - side) / 2, y: (g.size.height - side) / 2)
-            TimelineView(.animation(minimumInterval: 1 / 12, paused: reduceMotion || lit.isEmpty)) { context in
-                let t = context.date.timeIntervalSinceReferenceDate
-                ZStack {
-                    layer(Art.lastTenDark, g.size)
-                    ForEach(Array(Self.lanterns.enumerated()), id: \.offset) { i, lantern in
-                        let on = lit.contains(lantern.deed)
-                        let breath: Double = reduceMotion ? 1 : 0.9 + 0.1 * sin(t * (2.1 + Double(i) * 0.37) + Double(i) * 1.7)
-                        layer(Art.lastTenLit, g.size)
-                            .mask {
-                                Ellipse()
-                                    .frame(width: side * 0.26, height: side * 0.56)
-                                    .position(x: origin.x + lantern.x * side, y: origin.y + 0.43 * side)
-                                    .blur(radius: side * 0.035)
-                            }
-                            .opacity(on ? breath : 0)
-                            .animation(.easeInOut(duration: 0.9), value: on)
-                    }
-                }
-            }
+            Image(Art.lastTen).resizable().scaledToFill()
+                .frame(width: g.size.width, height: g.size.height)
+                .clipped()
         }
-        // Painting coordinates, not reading order: an Arabic layout must not mirror the lanterns.
-        .environment(\.layoutDirection, .leftToRight)
         .accessibilityHidden(true)
-    }
-
-    private func layer(_ name: String, _ size: CGSize) -> some View {
-        Image(name).resizable().scaledToFill()
-            .frame(width: size.width, height: size.height)
-            .clipped()
     }
 }
 
