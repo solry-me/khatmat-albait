@@ -25,7 +25,7 @@ Sukoon's cards and labels look alike, so you can't always tell what's clickable 
 | **A note** | **Dashed** outline, flat | «يُقفل ٣ تطبيقات أثناء صلاتك» |
 | **Decoration** | Flat. Icon tiles have an outline, never the edge. | Icon tiles |
 
-Illustrations stay in their own places (the house on Home, the prayer minis). They are not used as backgrounds behind numbers or controls.
+Illustrations stay in their own places: the house on Home, the prayer minis, and the pause card, where the time sits on its own dark label. They are not used as backgrounds behind other numbers or controls. All of these draw the same picture (`SkyPainting`), so at a prayer's time they match exactly.
 
 ## Dark theme
 
