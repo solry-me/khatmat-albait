@@ -90,7 +90,7 @@ struct LockView: View {
                 Spacer(minLength: 8)
                 Toggle(Copy.Lock.title, isOn: Binding(get: { model.settings.lockEnabled }, set: { setOn($0) }))
                     .labelsHidden()
-                    .tint(Palette.saffron)
+                    .tint(Palette.palm)       // every switch in the app: palm when on
             }
             if locked {
                 GeometryReader { g in
@@ -202,7 +202,7 @@ struct LockView: View {
                     Text(Copy.Settings.pauseHint).font(Typo.small).foregroundStyle(Palette.ink2)
                 }
             }
-            .tint(Palette.saffron)
+            .tint(Palette.palm)
         }
         .sticker(padding: 16, radius: Metrics.cardRadius, lift: 4)
     }

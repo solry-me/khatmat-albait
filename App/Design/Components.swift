@@ -21,7 +21,7 @@ struct StickerCard: ViewModifier {
         content
             .padding(padding)
             .background(shape.fill(fill))
-            .overlay(shape.stroke(stroke, lineWidth: 2))
+            .overlay(shape.stroke(stroke, lineWidth: Palette.outline(scheme)))
             .background(shape.fill(Palette.lift).offset(y: step))
             .padding(.bottom, step)
     }
@@ -222,13 +222,14 @@ struct CloseTile: View {
 /// A display (a month, totals, the du'a): the card face with an outline. Never raised, never pressed.
 struct Panel: ViewModifier {
     var padding: CGFloat = 16
+    @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous)
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Palette.card, in: shape)
-            .overlay(shape.strokeBorder(Palette.edge, lineWidth: 2))
+            .overlay(shape.strokeBorder(Palette.edge, lineWidth: Palette.outline(scheme)))
     }
 }
 
@@ -340,7 +341,7 @@ struct DayTile: View {
                 switch mark {
                 case .done: shape.fill(Palette.saffron)
                 case .paused: shape.fill(Palette.plaster)
-                case .quiet: shape.fill(Palette.paper.opacity(later ? 0.55 : 1))
+                case .quiet: shape.fill(Palette.paper.opacity(0.6))     // every quiet day alike; the number says past or to come
                 case .open: shape.fill(Palette.paper.opacity(0.001))
                 }
             }
@@ -510,7 +511,7 @@ struct OptionBackground: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
         if selected {
             // Chosen: soft saffron with a saffron outline (at night the outline, not a step, says it).
-            content.sticker(padding: 14, fill: Palette.saffronSoft, radius: 18, stroke: Palette.saffron.edgeShade)
+            content.sticker(padding: 14, fill: Palette.chosen, radius: 18, stroke: Palette.saffron.edgeShade)
         } else {
             content
                 .padding(14)

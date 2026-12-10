@@ -55,20 +55,26 @@ enum Palette {
     static let paper = Color(light: 0xFBF4E6, dark: 0x141A22)
     /// A sheet over the app (the record, settings, the family forms): Apple's elevated background,
     /// a step lighter than the page at night.
-    static let sheet = Color(light: 0xFBF4E6, dark: 0x19202A)
-    static let card = Color(light: 0xFFFCF5, dark: 0x232D38)
-    static let raised = Color(light: 0xFFFFFF, dark: 0x2E3946)
-    static let plaster = Color(light: 0xEDE2CC, dark: 0x2C3541)
+    static let sheet = Color(light: 0xFBF4E6, dark: 0x1C2430)
+    static let card = Color(light: 0xFFFCF5, dark: 0x293442)
+    static let raised = Color(light: 0xFFFFFF, dark: 0x34404F)
+    static let plaster = Color(light: 0xEDE2CC, dark: 0x303A48)
     static let ink = Color(light: 0x141414, dark: 0xF3EADB)
     static let ink2 = Color(light: 0x5F5A54, dark: 0xC4BCB0)
-    static let ink3 = Color(light: 0xA39C93, dark: 0x9C968D)
-    static let line = Color(light: 0xE6DCC9, dark: 0x343E4A)
+    static let ink3 = Color(light: 0xA39C93, dark: 0xA7A196)
+    static let line = Color(light: 0xE6DCC9, dark: 0x3A4553)
     /// Outlines of cards, tiles and neutral buttons: ink by day, a quiet plaster line at night.
-    static let edge = Color(light: 0x141414, dark: 0x45505D)
+    static let edge = Color(light: 0x141414, dark: 0x4B5664)
     /// The outline of something you set or fill in, which must be seen even when empty: an empty
     /// tick ring, a switch that's off, a radio, a dashed day still to do. Ink by day; at night a
     /// light slate with at least 3:1 against the cards.
     static let controlEdge = Color(light: 0x141414, dark: 0x8693A0)
+    /// What a chosen option stands on: soft saffron by day; at night a plain raised face, since a
+    /// broad dark amber reads brown. The saffron outline and tick say "chosen" in both.
+    static let chosen = Color(light: 0xF6E0B0, dark: 0x34404F)
+    /// Outlines are 2 pt by day (the ink sticker line); at night a card is set apart by its lighter
+    /// face, so its outline is quieter.
+    static func outline(_ scheme: ColorScheme) -> CGFloat { scheme == .dark ? 1.5 : 2 }
     /// The hard step under raised things: ink by day, a shadow darker than the page at night.
     static let lift = Color(light: 0x141414, dark: 0x0A0E13)
 

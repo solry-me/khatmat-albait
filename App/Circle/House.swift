@@ -16,6 +16,9 @@ extension SkyPhase {
     var dedication: Color { isDark ? Color(hex: 0xFFC98A) : Color(hex: 0xA8391C) }
     /// How strongly lit windows glow (stronger in the dark).
     var windowGlow: Double { self == .night ? 1 : isDark ? 0.8 : 0.5 }
+    /// At night everything that isn't lit stands in the same cool moonlight as Home's Isha house
+    /// (the painted shutters and door are daylit cut-outs); only windows whose juz is read are warm.
+    var moonlight: Color { self == .night ? Color(hex: 0x98A2B6) : .white }
     /// The very top of the painting's sky, which fills the space when the page is pulled down.
     var houseSkyTop: Color {
         switch self {
@@ -58,6 +61,7 @@ struct HouseDoor: View {
         Image("housedoor-\(phase.rawValue)-\(open ? "open" : "closed")")
             .resizable()
             .scaledToFit()
+            .colorMultiply(open ? .white : phase.moonlight)
             .frame(height: height)
             .id(open)
             .transition(.opacity)
@@ -126,7 +130,7 @@ struct WindowGrid: View {
                            mine: slot.memberID == myID,
                            lit: slot.done && (lightsOn || !live),
                            dimmed: highlight != nil && slot.memberID != highlight,
-                           glow: phase.windowGlow, height: windowHeight) { select(slot) }
+                           glow: phase.windowGlow, moonlight: phase.moonlight, height: windowHeight) { select(slot) }
                     .animation(.easeOut(duration: 0.45).delay(firstLight ? 0.15 + Double(slot.juz - 1) * 0.04 : 0.25),
                                value: slot.done && lightsOn)
                     .animation(.spring(response: 0.3, dampingFraction: 0.8), value: highlight)
@@ -159,6 +163,7 @@ struct WindowCell: View {
     let lit: Bool
     var dimmed = false
     var glow: Double = 0.6
+    var moonlight: Color = .white
     var height: CGFloat = 54
     let tap: () -> Void
 
@@ -167,6 +172,7 @@ struct WindowCell: View {
             VStack(spacing: -6) {
                 ZStack {
                     Image(Art.windowDark).resizable().scaledToFit()
+                        .colorMultiply(moonlight)
                     Image(Art.windowLit).resizable().scaledToFit()
                         .opacity(lit ? 1 : 0)
                         .shadow(color: Color(hex: 0xFFC94D).opacity(lit ? 0.9 * glow : 0), radius: 10 * glow)

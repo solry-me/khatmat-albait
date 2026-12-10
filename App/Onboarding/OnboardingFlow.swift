@@ -755,12 +755,12 @@ private struct TryItStep: View {
     }
 }
 
-/// Unread ayat are dashed (still to do); read ones become raised stickers.
+/// Unread ayat are dashed (still to do); read ones are done: palm, as everything done is.
 private struct AyahCardBackground: ViewModifier {
     let read: Bool
     @ViewBuilder func body(content: Content) -> some View {
         if read {
-            content.sticker(padding: 14, fill: Palette.saffronSoft, radius: 18)
+            content.sticker(padding: 14, fill: Palette.palmSoft, radius: 18, lift: 0, stroke: Palette.palm.edgeShade)
         } else {
             content.dashed(padding: 14, radius: 18)
         }

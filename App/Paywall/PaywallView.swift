@@ -119,6 +119,8 @@ struct PaywallView: View {
             .scrollIndicators(.hidden)
         }
         .environment(\.layoutDirection, .rightToLeft)
+        // The paywall is always the night page: its tokens must be the night ones too.
+        .environment(\.colorScheme, .dark)
         .sheet(isPresented: $showCantAfford) { CantAffordSheet { finish() }.paperSheet() }
         .task { Analytics.track(.paywallShown); await model.store.load() }
     }
@@ -130,32 +132,28 @@ struct PaywallView: View {
         }
     }
 
+    /// A plan is a choice like any other: the shared option face and tick (OptionBackground).
     private func planCard(_ p: Plan, title: String, badge: String?, detail: String, price: String, priceNote: String) -> some View {
         let selected = plan == p
         return Button { plan = p } label: {
-            HStack {
+            HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
-                        Text(title).font(.system(size: 16, weight: .bold))
+                        Text(title).font(Typo.ui(17, .bold)).foregroundStyle(Palette.ink)
                         if let badge {
                             Badge(text: badge, tone: .light)
                         }
                     }
-                    Text(detail).font(Typo.caption).opacity(0.7)
+                    Text(detail).font(Typo.caption).foregroundStyle(Palette.ink2)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 1) {
-                    Text(price).font(.system(size: 16, weight: .bold))
-                    Text(priceNote).font(Typo.small).opacity(0.7)
+                    Text(price).font(Typo.ui(16, .bold)).foregroundStyle(Palette.ink)
+                    Text(priceNote).font(Typo.small).foregroundStyle(Palette.ink2)
                 }
+                CheckDot(kind: .chosen, on: selected)
             }
-            .foregroundStyle(selected ? Palette.onAccent : Palette.onNight)
-            .padding(.horizontal, 16).padding(.vertical, 14)
-            .background(selected ? Color(hex: 0xFBF3E4) : .white.opacity(0.05),
-                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(selected ? Palette.saffron : .white.opacity(0.3),
-                              style: StrokeStyle(lineWidth: selected ? 3 : 1.5, dash: selected ? [] : [6, 5])))
+            .modifier(OptionBackground(selected: selected))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])

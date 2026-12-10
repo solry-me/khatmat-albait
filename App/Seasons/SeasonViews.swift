@@ -130,21 +130,20 @@ struct LastTenView: View {
         .sensoryFeedback(.selection, trigger: model.todayRecord.night)
     }
 
-    /// The du'a: a display panel with a tape label on its corner.
+    /// The du'a: titled like the deeds above it, then a display panel.
     private var dua: some View {
-        VStack(spacing: 10) {
-            Text(Copy.LastTen.dua)
-                .font(Typo.naskh(28))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Palette.ink)
-                .lineSpacing(6)
-            Text(Copy.LastTen.duaSource).font(Typo.caption).foregroundStyle(Palette.ink2)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 12)
-        .panel(padding: 20)
-        .overlay(alignment: .topLeading) {
-            TapeLabel(text: Copy.LastTen.duaTag).padding(.leading, 18).offset(y: -11)
+        VStack(alignment: .leading, spacing: 12) {
+            Text(Copy.LastTen.duaTag).font(Typo.display(17)).foregroundStyle(Palette.ink)
+            VStack(spacing: 10) {
+                Text(Copy.LastTen.dua)
+                    .font(Typo.naskh(28))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Palette.ink)
+                    .lineSpacing(6)
+                Text(Copy.LastTen.duaSource).font(Typo.caption).foregroundStyle(Palette.ink2)
+            }
+            .frame(maxWidth: .infinity)
+            .panel(padding: 20)
         }
     }
 }
@@ -173,7 +172,7 @@ struct NightBeads: View {
         HStack(spacing: 9) {
             ForEach(Array(nights), id: \.self) { n in
                 let on = lit(n)
-                let fill: Color = on ? Palette.saffron : Palette.ink3.opacity(n < tonight ? 0.6 : 0.25)
+                let fill: Color = on ? Palette.saffron : Palette.controlEdge.opacity(n < tonight ? 0.9 : 0.45)
                 let size: CGFloat = n == tonight ? 28 : 20
                 ZStack {
                     if n % 2 == 1 {
