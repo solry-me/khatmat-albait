@@ -172,15 +172,19 @@ struct NightBeads: View {
         HStack(spacing: 9) {
             ForEach(Array(nights), id: \.self) { n in
                 let on = lit(n)
-                let fill: Color = on ? Palette.saffron : Palette.controlEdge.opacity(n < tonight ? 0.9 : 0.45)
+                // Lit: solid saffron. A past night not lit: solid slate. Still to come: hollow.
+                // Tonight, until it lights: a saffron outline, and larger.
+                let hollow = !on && n >= tonight
+                let fill: Color = on ? Palette.saffron : Palette.controlEdge.opacity(0.7)
+                let line: Color = n == tonight ? Palette.saffron : Palette.controlEdge
                 let size: CGFloat = n == tonight ? 28 : 20
                 ZStack {
                     if n % 2 == 1 {
-                        StarShape().fill(n == tonight && !on ? .clear : fill)
-                        if n == tonight && !on { StarShape().stroke(Palette.saffron, lineWidth: 2) }
+                        StarShape().fill(hollow ? .clear : fill)
+                        if hollow { StarShape().stroke(line, lineWidth: 1.5) }
                     } else {
-                        Circle().fill(n == tonight && !on ? .clear : fill).padding(size * 0.22)
-                        if n == tonight && !on { Circle().strokeBorder(Palette.saffron, lineWidth: 2).padding(size * 0.22) }
+                        Circle().fill(hollow ? .clear : fill).padding(size * 0.22)
+                        if hollow { Circle().strokeBorder(line, lineWidth: 1.5).padding(size * 0.22) }
                     }
                 }
                 .frame(width: size, height: size)

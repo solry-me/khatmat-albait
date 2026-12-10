@@ -138,20 +138,21 @@ private struct PauseRunning: View {
                     if pause.locks { status(done: done) }
                 }
                 .frame(maxHeight: .infinity)
-                // One flat button, always in the same place at the bottom.
-                Group {
-                    if done {
-                        Button(Copy.Reader.backHome, action: close)
-                    } else {
-                        Button {
-                            withAnimation(.spring(response: 0.45)) { ended = true }
-                            model.finishPause()
-                        } label: {
-                            Label(Copy.Pause.finish, systemImage: "checkmark")
-                        }
+                // One button, always in the same place at the bottom. «أنهيت صلاتي» is the screen's
+                // action, so it's the raised one (after Sukoon's «I've prayed»); the clock above is a
+                // display. When it's over, going home is a quiet flat button.
+                if done {
+                    Button(Copy.Reader.backHome, action: close)
+                        .buttonStyle(SecondaryButtonStyle())
+                } else {
+                    Button {
+                        withAnimation(.spring(response: 0.45)) { ended = true }
+                        model.finishPause()
+                    } label: {
+                        Label(Copy.Pause.finish, systemImage: "checkmark")
                     }
+                    .buttonStyle(PrimaryButtonStyle())
                 }
-                .buttonStyle(SecondaryButtonStyle())
             }
             .padding(.bottom, 12)
             .onChange(of: done) { _, isDone in
@@ -179,16 +180,17 @@ private struct PauseRunning: View {
         return HStack(spacing: 8) {
             ForEach(0..<3, id: \.self) { i in
                 HStack(spacing: 7) {
-                    ZStack {
-                        Circle().fill(dots[i])
-                        Circle().strokeBorder(dots[i].edgeShade, lineWidth: 1.5)
-                        if i < current {
-                            Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.onAccent)
-                        } else {
+                    // A step that's done gets the one done tick (palm); one still to come, its number.
+                    if i < current {
+                        CheckDot(kind: .done, size: 26)
+                    } else {
+                        ZStack {
+                            Circle().fill(dots[i])
+                            Circle().strokeBorder(dots[i].edgeShade, lineWidth: 1.5)
                             Text((i + 1).ar).font(Typo.ui(13, .bold)).foregroundStyle(Palette.onAccent)
                         }
+                        .frame(width: 26, height: 26)
                     }
-                    .frame(width: 26, height: 26)
                     Text(Copy.Pause.steps[i])
                         .font(Typo.ui(15, .bold))
                         .foregroundStyle(Palette.ink)
@@ -242,6 +244,9 @@ private struct PauseClock: View {
         }
     }
 
+    /// A display, so at night it stands on no step (only pressable things do).
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
         let cream = Color(hex: 0xFFF6E3)
@@ -283,10 +288,10 @@ private struct PauseClock: View {
             }
             .background(plate.fill(deep.opacity(0.92)))
             .overlay(plate.strokeBorder(Palette.edge, lineWidth: 2))
-            .background(plate.fill(Palette.lift).offset(x: 2, y: 3))
+            .background(plate.fill(Palette.lift).offset(x: 2, y: 3).opacity(scheme == .dark ? 0 : 1))
         }
         .overlay(shape.strokeBorder(Palette.edge, lineWidth: 2))
-        .background(shape.fill(Palette.lift).offset(x: 3, y: 5))
+        .background(shape.fill(Palette.lift).offset(x: 3, y: 5).opacity(scheme == .dark ? 0 : 1))
         .environment(\.layoutDirection, .leftToRight)
     }
 }

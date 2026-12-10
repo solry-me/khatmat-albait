@@ -393,8 +393,9 @@ struct FamilyMember: View {
             }
             .frame(width: 76)
             .padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(selected ? Palette.saffronSoft : Palette.card))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(selected ? Palette.edge : Palette.line, lineWidth: 2))
+            // Chosen as everywhere: the chosen face and a saffron outline (OptionBackground's look).
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(selected ? Palette.chosen : Palette.card))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(selected ? Palette.saffron.edgeShade : Palette.line, lineWidth: 2))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
