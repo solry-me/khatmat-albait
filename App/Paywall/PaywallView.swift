@@ -132,7 +132,11 @@ struct PaywallView: View {
         .environment(\.layoutDirection, .rightToLeft)
         // The paywall is always the night page: its tokens must be the night ones too.
         .environment(\.colorScheme, .dark)
-        .sheet(isPresented: $showCantAfford) { CantAffordSheet { finish() }.paperSheet() }
+        // Opened from the night paywall, so it is a night sheet too (sheets don't inherit the
+        // paywall's forced appearance by themselves).
+        .sheet(isPresented: $showCantAfford) {
+            CantAffordSheet { finish() }.paperSheet().environment(\.colorScheme, .dark)
+        }
         .task {
             if ScreenshotMode.screen == "paywall-cantafford" { showCantAfford = true }
             Analytics.track(.paywallShown); await model.store.load()
@@ -197,13 +201,13 @@ struct CantAffordSheet: View {
     @State private var granted = false
 
     var body: some View {
-        VStack(spacing: 16) {
-            HStack { Spacer(); CloseTile { dismiss() } }
-            Text(granted ? Copy.Paywall.cantAffordThanks : Copy.Paywall.cantAffordTitle)
-                .font(Typo.display(26)).foregroundStyle(Palette.ink).multilineTextAlignment(.center)
+        VStack(alignment: .leading, spacing: 16) {
+            // The same header as every other sheet: title, and the sky ✕ at the far end.
+            ScreenHeader(title: granted ? Copy.Paywall.cantAffordThanks : Copy.Paywall.cantAffordTitle,
+                         tile: .close({ dismiss() }))
             if !granted {
                 Text(Copy.Paywall.cantAffordBody).font(Typo.body).foregroundStyle(Palette.ink2)
-                    .multilineTextAlignment(.center).lineSpacing(3)
+                    .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             Button(granted ? Copy.Common.done : Copy.Paywall.cantAffordButton) {
@@ -216,8 +220,8 @@ struct CantAffordSheet: View {
             .buttonStyle(PrimaryButtonStyle())
         }
         .padding(24)
-        .background(Palette.paper.ignoresSafeArea())
+        .background(Palette.sheet.ignoresSafeArea())
         .environment(\.layoutDirection, .rightToLeft)
-        .presentationDetents([.height(360)])
+        .presentationDetents([.height(340)])
     }
 }

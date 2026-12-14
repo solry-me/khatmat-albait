@@ -373,7 +373,6 @@ private struct NameStep: View {
                     .padding(14)
                     .background(Palette.card, in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).stroke(Palette.edge, lineWidth: 2))
-                    .background(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).fill(Palette.lift).offset(y: 4))
                 Text(Copy.Onboarding.avatarLabel).font(Typo.captionBold).foregroundStyle(Palette.ink2)
                 AvatarPicker(selection: $avatar)
                 Label(Copy.Onboarding.namePrivacy, systemImage: "lock.fill")
@@ -820,7 +819,7 @@ private struct LocationStep: View {
             }
         }
         .sheet(isPresented: $picking) {
-            CityPicker { city in
+            CityPicker(current: model.settings.location?.cityName) { city in
                 model.settings.location = city.location
                 picking = false
                 next()
@@ -831,6 +830,8 @@ private struct LocationStep: View {
 }
 
 struct CityPicker: View {
+    /// The city chosen now, if any: it carries the chosen tick.
+    var current: String? = nil
     var pick: (Cities.City) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
@@ -847,8 +848,14 @@ struct CityPicker: View {
                 .padding(.horizontal, Metrics.gutter)
             List(Cities.all.filter { query.isEmpty || $0.name.contains(query) }) { city in
                 Button { pick(city) } label: {
-                    Text(city.name).font(Typo.body).foregroundStyle(Palette.ink)
+                    HStack {
+                        Text(city.name).font(city.name == current ? Typo.bodyBold : Typo.body).foregroundStyle(Palette.ink)
+                        Spacer()
+                        if city.name == current { CheckDot(kind: .chosen, size: 24) }
+                    }
+                    .contentShape(Rectangle())
                 }
+                .accessibilityAddTraits(city.name == current ? .isSelected : [])
                 .listRowBackground(Palette.card)
             }
             .scrollContentBackground(.hidden)

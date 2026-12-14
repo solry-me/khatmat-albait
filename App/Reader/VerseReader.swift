@@ -151,15 +151,15 @@ struct VerseReader: View {
                         Text(place).font(Typo.captionBold).foregroundStyle(cream.opacity(0.7))
                     }
                     Spacer(minLength: 0)
-                    SuraCardTile(symbol: "gearshape.fill", label: Copy.Reader.settings, action: openSettings)
+                    // Text size and layout: the reading's own settings, not the app's (Home's gear).
+                    SuraCardTile(symbol: "textformat.size", label: Copy.Reader.settings, action: openSettings)
                 }
                 SlimProgress(value: Double(read) / Double(info.ayas))
             }
             .padding(14)
             .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Palette.teal))
             .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
-            .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Palette.lift).offset(y: 4))
-            .padding(.bottom, 4)
+            // A container, so no step under it: only its two tiles are pressable and raised.
 
             // Read verses on the right (they went that way), today's pages on the left.
             HStack(spacing: 8) {
@@ -331,11 +331,13 @@ struct VerseCard: View {
         let ink = night ? Color(Palette.pageNightInk) : Color(Palette.pageInk)
         let fill = night ? Color(hex: 0x232D38) : Color(hex: 0xFFFCF5)
         let edge = night ? Color.white.opacity(current ? 0.3 : 0.14) : Color(hex: 0x141414).opacity(current ? 1 : 0.6)
-        let badgeFill = current ? Palette.saffron : (night ? Color(hex: 0x8A8478) : Color(hex: 0xF3E9D6))
+        // Waiting verses: the words dim, but the number stays fully readable on a neutral disc.
+        let badgeFill = current ? Palette.saffron : (night ? Color(hex: 0x34404F) : Color(hex: 0xF3E9D6))
+        let badgeInk = current ? Palette.onAccent : (night ? Color(hex: 0xF3EADB) : Color(hex: 0x141414))
         HStack(alignment: .center, spacing: 12) {
             Text(text)
                 .font(Typo.quran(fontSize))
-                .foregroundStyle(ink)
+                .foregroundStyle(ink.opacity(current ? 1 : 0.62))
                 .lineSpacing(fontSize * 0.3)
                 .multilineTextAlignment(centered ? .center : .leading)
                 .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
@@ -347,7 +349,7 @@ struct VerseCard: View {
                     Circle().strokeBorder(badgeFill.edgeShade, lineWidth: 1.5)
                     Text(number.ar)
                         .font(Typo.display(number > 99 ? 11 : 13))
-                        .foregroundStyle(Palette.onAccent)
+                        .foregroundStyle(badgeInk)
                 }
                 .frame(width: 36, height: 36)
             }
@@ -361,7 +363,6 @@ struct VerseCard: View {
             if current { shape.fill(night ? Color.black.opacity(0.6) : Palette.edge).offset(y: 3) }
         }
         .padding(.bottom, current ? 3 : 0)
-        .opacity(current ? 1 : 0.6)       // the verses still to come stay readable
         .contentShape(Rectangle())
         .onTapGesture(perform: tap)
         .animation(.easeOut(duration: 0.3), value: current)

@@ -36,7 +36,9 @@ struct HomeView: View {
                                 if model.settings.activePause != nil {
                                     Label(Copy.Pause.running, systemImage: "hourglass")
                                 } else {
-                                    Text(Copy.Pause.button(model.currentPrayer))
+                                    // Named for the prayer whose time it is, until it's ticked.
+                                    let slot = model.currentPrayer.flatMap { model.todayRecord.prayers.contains($0) ? nil : $0 }
+                                    Text(Copy.Pause.button(slot))
                                 }
                             }
                             .buttonStyle(PrimaryButtonStyle())

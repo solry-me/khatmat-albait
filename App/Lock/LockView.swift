@@ -202,11 +202,9 @@ struct LockView: View {
                     Text(Copy.Lock.resetBody).font(Typo.caption).foregroundStyle(Palette.ink2)
                 }
             }
-            Picker(Copy.Lock.resetTitle, selection: $model.settings.resetRule) {
-                Text(Copy.Settings.resetAfterFajr).tag(AppSettings.ResetRule.afterFajr)
-                Text(Copy.Settings.resetMidnight).tag(AppSettings.ResetRule.midnight)
-            }
-            .pickerStyle(.segmented)
+            Segments(options: [(AppSettings.ResetRule.afterFajr, Copy.Settings.resetAfterFajr),
+                               (.midnight, Copy.Settings.resetMidnight)],
+                     selection: $model.settings.resetRule)
             Toggle(isOn: Binding(get: { model.state.pausedDays.contains(model.today) }, set: { _ in model.pauseToday() })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Copy.Settings.pauseToday).font(Typo.bodyBold).foregroundStyle(Palette.ink)

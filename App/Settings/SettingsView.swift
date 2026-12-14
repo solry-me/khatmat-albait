@@ -152,7 +152,7 @@ struct SettingsView: View {
         .sheet(isPresented: $record) { RecordView().paperSheet() }
         .sheet(isPresented: $paywall) { PaywallView().paperSheet(Palette.night) }
         .sheet(isPresented: $cityPicker) {
-            CityPicker { city in model.settings.location = city.location; cityPicker = false }
+            CityPicker(current: model.settings.location?.cityName) { city in model.settings.location = city.location; cityPicker = false }
         }
         .sheet(isPresented: $goalSheet) { GoalEditor().paperSheet() }
         .task {

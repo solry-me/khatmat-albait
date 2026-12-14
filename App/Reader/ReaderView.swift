@@ -18,7 +18,7 @@ struct ReaderView: View {
             }
         }
         .background((night ? Color(Palette.pageNight) : Palette.paper).ignoresSafeArea())
-        .sheet(isPresented: $showSettings) { ReaderSettingsSheet().presentationDetents([.height(420)]).paperSheet(Palette.card) }
+        .sheet(isPresented: $showSettings) { ReaderSettingsSheet().presentationDetents([.height(470)]).paperSheet(Palette.card) }
         .task { if ScreenshotMode.screen == "reader-settings" { showSettings = true } }
     }
 }
@@ -87,7 +87,7 @@ struct PageReader: View {
                 }
                 Spacer()
                 // (Not textformat.size: in Arabic it draws «عع», which reads like "٤٤".)
-                RoundStepButton(symbol: "slider.horizontal.3", label: Copy.Reader.fontSize, action: openSettings)
+                RoundStepButton(symbol: "textformat.size", label: Copy.Reader.fontSize, action: openSettings)
             }
             // Today's reading, at a glance while turning pages.
             HStack(spacing: 10) {
@@ -278,23 +278,19 @@ struct ReaderSettingsSheet: View {
             }
             VStack(alignment: .leading, spacing: 10) {
                 Text(Copy.Reader.layout).font(Typo.bodyBold)
-                Picker(Copy.Reader.layout, selection: Binding(get: { model.settings.readerLayout },
-                                                             set: { model.settings.readerLayoutChoice = $0 })) {
-                    Text(Copy.Reader.layoutVerses).tag(AppSettings.ReaderLayout.verses)
-                    Text(Copy.Reader.layoutPages).tag(AppSettings.ReaderLayout.pages)
-                }
-                .pickerStyle(.segmented)
+                Segments(options: [(AppSettings.ReaderLayout.verses, Copy.Reader.layoutVerses),
+                                   (.pages, Copy.Reader.layoutPages)],
+                         selection: Binding(get: { model.settings.readerLayout },
+                                            set: { model.settings.readerLayoutChoice = $0 }))
             }
             VStack(alignment: .leading, spacing: 10) {
                 Text(Copy.Reader.theme).font(Typo.bodyBold)
-                Picker(Copy.Reader.theme, selection: $model.settings.readerTheme) {
-                    Text(Copy.Reader.themeAuto).tag(AppSettings.ReaderTheme.auto)
-                    Text(Copy.Reader.themePaper).tag(AppSettings.ReaderTheme.paper)
-                    Text(Copy.Reader.themeNight).tag(AppSettings.ReaderTheme.night)
-                }
-                .pickerStyle(.segmented)
+                Segments(options: [(AppSettings.ReaderTheme.auto, Copy.Reader.themeAuto),
+                                   (.paper, Copy.Reader.themePaper), (.night, Copy.Reader.themeNight)],
+                         selection: $model.settings.readerTheme)
             }
             Text(Copy.Reader.source).font(Typo.small).foregroundStyle(Palette.ink2)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .padding(24)

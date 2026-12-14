@@ -175,6 +175,21 @@ def door_cutout(img, box=(330, 712, 692, 1294), feather=14, height=360):
     door.putalpha(mask)
     return door.resize((round(w * height / h), height), Image.LANCZOS)
 
+def home_door(img, height=360):
+    """Home's main door (v10/v14): the wooden lintel and the door below it, cut exactly along their
+    edges so the family house shows the very door Home shows, closed or open, in the same light."""
+    from PIL import ImageDraw, ImageFilter
+    lintel, door = (240, 661, 378, 681), (251, 676, 365, 892)
+    box = (lintel[0], lintel[1], lintel[2], door[3])
+    cut = img.convert("RGBA").crop(box)
+    mask = Image.new("L", cut.size, 0)
+    d = ImageDraw.Draw(mask)
+    d.rectangle((0, 0, lintel[2] - box[0], lintel[3] - box[1]), fill=255)
+    d.rectangle((door[0] - box[0], door[1] - box[1], door[2] - box[0], door[3] - box[1]), fill=255)
+    cut.putalpha(mask.filter(ImageFilter.GaussianBlur(0.6)))
+    w, h = cut.size
+    return cut.resize((round(w * height / h), height), Image.LANCZOS)
+
 def window_pair(names=("window-dark", "window-lit"), height=180):
     paths = [os.path.join(GPT, n + ".png") for n in names]
     if not all(os.path.exists(p) for p in paths):
@@ -283,13 +298,14 @@ def main():
         if n.startswith("icon-") and n.endswith(".png"):
             cutout(n[:-4], max_side=300)
     window_pair()
-    # The family house's front door: the Today door itself, cut from each Today painting (closed and
-    # open) with soft edges so it sits on the house wall seamlessly.
-    for phase in pages:
-        for state in ("closed", "open"):
-            src = os.path.join(GPT, f"hero-{phase}-{state}.png")
+    # The family house's front door: Home's own main door, cut from Home's frame of the same hour,
+    # closed (v10) and open (v14), so both houses have one door and it opens the same way.
+    frames = {"dawn": "fajr", "day": "dhuhr", "golden": "asr", "sunset": "maghrib", "night": "isha"}
+    for phase, frame in frames.items():
+        for state, src in (("closed", os.path.join(GPT, "v10", "aligned", f"house-{frame}.png")),
+                           ("open", os.path.join(GPT, "v14", f"house-{frame}-open.png"))):
             if os.path.exists(src):
-                imageset(f"housedoor-{phase}-{state}", door_cutout(Image.open(src)))
+                imageset(f"housedoor-{phase}-{state}", home_door(Image.open(src)))
     # The plaster behind the record and onboarding windows: the house painting's own lower wall.
     house_day = os.path.join(GPT, "house-day.png")
     if os.path.exists(house_day):
@@ -303,4 +319,5 @@ def main():
     app_icon()
     print("done:", sorted(os.listdir(ASSETS)))
 
-main()
+if __name__ == "__main__":
+    main()

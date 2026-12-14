@@ -16,7 +16,7 @@ struct CircleView: View {
                 if let circle = model.circles.primary {
                     CircleDetail(circle: circle, phase: phase, openReaderAt: openReaderAt)
                 } else {
-                    ScrollView { emptyState }.scrollIndicators(.hidden)
+                    emptyState(phase: phase)
                 }
             }
             .background(Palette.paper.ignoresSafeArea())
@@ -46,34 +46,61 @@ struct CircleView: View {
         .environment(\.colorScheme, phase.isDark ? .dark : .light)
     }
 
-    private var emptyState: some View {
-        VStack(spacing: 0) {
-            // The family sits right on the page, no frame.
-            Image(Art.cutFamily)
-                .resizable().scaledToFit()
-                .frame(maxWidth: 300)
-                .padding(.top, 36)
-                .overlay(alignment: .topLeading) { TapeLabel(text: Copy.Circle.defaultName, angle: -5).offset(y: 30) }
-                .accessibilityHidden(true)
-            Text(Copy.Circle.createTitle).font(Typo.screenTitle).foregroundStyle(Palette.ink).padding(.top, 22)
-            Text(Copy.Circle.createBody)
-                .font(Typo.body).foregroundStyle(Palette.ink2)
-                .multilineTextAlignment(.center).lineSpacing(4)
-                .padding(.top, 8).padding(.horizontal, 12)
-            Button(Copy.Circle.createButton) { creating = true }
-                .buttonStyle(PrimaryButtonStyle())
-                .padding(.top, 24)
-            Button(Copy.Circle.joinButton) { joining = true }
-                .buttonStyle(SecondaryButtonStyle())
-                .padding(.top, 8)
-            Text(Copy.Circle.privacy)
-                .font(Typo.small).foregroundStyle(Palette.ink2)
-                .multilineTextAlignment(.center)
-                .padding(.top, 14).padding(.horizontal, 20)
+    /// No house yet: the family's own house, all thirty windows still dark and the door closed,
+    /// waiting for its people. The same painting the house tab shows once it exists.
+    private func emptyState(phase: SkyPhase) -> some View {
+        GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 0) {
+                    let width = geo.size.width
+                    let window: CGFloat = 22
+                    ZStack(alignment: .top) {
+                        HousePainting(phase: phase)
+                        Text(Copy.Circle.createTitle)
+                            .font(Typo.screenTitle).foregroundStyle(phase.onSky)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.top, geo.safeAreaInsets.top + 10)
+                            .padding(.horizontal, Metrics.gutter)
+                        WindowGrid(circle: Self.emptyHouse, myID: "", phase: phase, windowHeight: window, live: false)
+                            .padding(.horizontal, 22)
+                            .padding(.top, HouseLayout.gridTop(width))
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                        HouseDoor(phase: phase, open: false, height: HouseLayout.doorHeight(window: window))
+                            .padding(.top, HouseLayout.doorTop(width: width, window: window))
+                    }
+                    .frame(height: HouseLayout.height(width: width, window: window))
+                    Rectangle().fill(Palette.edge).frame(height: 2)
+
+                    VStack(spacing: 0) {
+                        Text(Copy.Circle.createBody)
+                            .font(Typo.body).foregroundStyle(Palette.ink2)
+                            .multilineTextAlignment(.center).lineSpacing(4)
+                            .padding(.horizontal, 12)
+                        Button(Copy.Circle.createButton) { creating = true }
+                            .buttonStyle(PrimaryButtonStyle())
+                            .padding(.top, 20)
+                        Button(Copy.Circle.joinButton) { joining = true }
+                            .buttonStyle(SecondaryButtonStyle())
+                            .padding(.top, 8)
+                        Text(Copy.Circle.privacy)
+                            .font(Typo.small).foregroundStyle(Palette.ink2)
+                            .multilineTextAlignment(.center)
+                            .padding(.top, 14).padding(.horizontal, 20)
+                    }
+                    .padding(.horizontal, Metrics.gutter)
+                    .padding(.top, 18)
+                    .padding(.bottom, 24)
+                }
+            }
+            .ignoresSafeArea(edges: .top)
+            .scrollIndicators(.hidden)
         }
-        .padding(.horizontal, Metrics.gutter)
-        .padding(.bottom, 24)
     }
+
+    /// Thirty unread juz with nobody in them yet: every window dark.
+    private static let emptyHouse = ReadingCircle(id: "", name: "", code: "", members: [],
+                                                  khatmah: KhatmahSplit.assign(memberIDs: []))
 }
 
 struct CircleDetail: View {
@@ -224,8 +251,9 @@ struct CircleDetail: View {
                 }
             }
             Spacer()
-            HeaderTile(color: Palette.sky, action: { settingsOpen = true }) {
-                Image(systemName: "gearshape.fill").font(.system(size: 18, weight: .bold))
+            // Settings look the same everywhere: Home's brick gear tile (sky is for back and close).
+            HeaderTile(color: Palette.brick, action: { settingsOpen = true }) {
+                Image(systemName: "gearshape.fill").font(.system(size: 20, weight: .bold))
             }
             .accessibilityLabel(Copy.Circle.settings)
         }

@@ -249,9 +249,6 @@ private struct PauseClock: View {
         }
     }
 
-    /// A display, so at night it stands on no step (only pressable things do).
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
         let cream = Color(hex: 0xFFF6E3)
@@ -259,11 +256,16 @@ private struct PauseClock: View {
         GeometryReader { g in
             ZStack(alignment: .bottom) {
                 SkyPainting(moment: .still(frame), size: g.size, doorOpen: doorOpen)
-                // The veil: what's left of the pause.
-                Rectangle()
-                    .fill(deep.opacity(0.78))
-                    .frame(height: g.size.height * f)
-                    .animation(.linear(duration: 1), value: f)
+                // The veil: what's left of the pause. Its top edge is soft, like dusk falling, so
+                // it never reads as a hard overlay line across the sky.
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [deep.opacity(0), deep.opacity(0.78)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: f > 0 ? 36 : 0)
+                    Rectangle()
+                        .fill(deep.opacity(0.78))
+                        .frame(height: g.size.height * f)
+                }
+                .animation(.linear(duration: 1), value: f)
             }
             .frame(width: g.size.width, height: g.size.height)
         }
@@ -293,10 +295,8 @@ private struct PauseClock: View {
             }
             .background(plate.fill(deep.opacity(0.92)))
             .overlay(plate.strokeBorder(Palette.edge, lineWidth: 2))
-            .background(plate.fill(Palette.lift).offset(x: 2, y: 3).opacity(scheme == .dark ? 0 : 1))
         }
         .overlay(shape.strokeBorder(Palette.edge, lineWidth: 2))
-        .background(shape.fill(Palette.lift).offset(x: 3, y: 5).opacity(scheme == .dark ? 0 : 1))
         .environment(\.layoutDirection, .leftToRight)
     }
 }

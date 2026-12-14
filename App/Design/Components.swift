@@ -522,6 +522,35 @@ struct OptionBackground: ViewModifier {
     }
 }
 
+/// A choice between two or three short options, in the app's own chosen look rather than the
+/// stock grey segmented control: the chosen one in soft saffron with a saffron edge, as option cards.
+struct Segments<Value: Hashable>: View {
+    let options: [(value: Value, title: String)]
+    @Binding var selection: Value
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        HStack(spacing: 8) {
+            ForEach(options.indices, id: \.self) { i in
+                let option = options[i]
+                let on = option.value == selection
+                Button { selection = option.value } label: {
+                    Text(option.title)
+                        .font(on ? Typo.captionBold : Typo.caption)
+                        .foregroundStyle(Palette.ink)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(on ? Palette.chosen : Palette.card.opacity(0.6), in: shape)
+                        .overlay(shape.strokeBorder(on ? Palette.saffron.edgeShade : Palette.line, lineWidth: on ? 2 : 1.5))
+                        .contentShape(shape)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+}
+
 // MARK: Small pieces
 
 struct SectionHeader: View {

@@ -50,8 +50,8 @@ enum HouseLayout {
     }
 }
 
-/// The house's front door: the Today door itself (cut from the Today painting of the same hour),
-/// open once today's reading is done, as on Today.
+/// The house's front door: Home's main door itself, cut from Home's painting of the same hour (so it
+/// is already in that hour's light), open once today's reading is done, as on Home.
 struct HouseDoor: View {
     let phase: SkyPhase
     let open: Bool
@@ -61,7 +61,6 @@ struct HouseDoor: View {
         Image("housedoor-\(phase.rawValue)-\(open ? "open" : "closed")")
             .resizable()
             .scaledToFit()
-            .colorMultiply(open ? .white : phase.moonlight)
             .frame(height: height)
             .id(open)
             .transition(.opacity)

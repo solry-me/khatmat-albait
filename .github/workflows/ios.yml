@@ -69,6 +69,10 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           xcrun simctl install "$UDID" "$APP"
           mkdir -p shots
+          # The first launch after install is slow; warm it up so the first shot isn't blank.
+          xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot home > /dev/null || true
+          sleep 10
+          xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
           for s in ${{ inputs.screens }}; do
             name=${s%@*}; mode=light
             [[ "$s" == *@dark ]] && mode=dark
