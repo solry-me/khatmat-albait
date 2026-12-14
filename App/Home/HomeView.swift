@@ -37,7 +37,7 @@ struct HomeView: View {
                                     Label(Copy.Pause.running, systemImage: "hourglass")
                                 } else {
                                     // Named for the prayer whose time it is, until it's ticked.
-                                    let slot = model.currentPrayer.flatMap { model.todayRecord.prayers.contains($0) ? nil : $0 }
+                                    let slot = model.currentPrayer.flatMap { model.prayersPrayed.contains($0) ? nil : $0 }
                                     Text(Copy.Pause.button(slot))
                                 }
                             }
@@ -232,13 +232,17 @@ struct PrayerStrip: View {
                     ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
                         // Only a prayer whose time has come today: before Fajr, last night's Isha
                         // isn't in today's row.
+                        let times = model.prayerDayTimes
                         let isNow = model.currentPrayer == slot
-                            && (model.prayerTimes?.time(slot).map { $0 <= model.now } ?? false)
-                        let pages = model.settings.splitAfterPrayers && !model.isWirdDone ? model.prayerSplit[i] : 0
+                            && (times?.time(slot).map { $0 <= model.now } ?? false)
+                        // Pages follow the reading day's prayers; before Fajr under a midnight reset
+                        // the row still shows last night, so it says none.
+                        let pages = model.settings.splitAfterPrayers && !model.isWirdDone && model.prayerDay == model.today
+                            ? model.prayerSplit[i] : 0
                         PrayerStep(slot: slot,
-                                   time: model.prayerTimes?.time(slot)?.clock(model.timeZone).arabicDigits ?? "–",
+                                   time: times?.time(slot)?.clock(model.timeZone).arabicDigits ?? "–",
                                    pages: pages,
-                                   prayed: model.todayRecord.prayers.contains(slot),
+                                   prayed: model.prayersPrayed.contains(slot),
                                    isNow: isNow) {
                             model.togglePrayer(slot)
                         }
@@ -247,7 +251,7 @@ struct PrayerStrip: View {
                 }
             }
         }
-        .sensoryFeedback(.selection, trigger: model.todayRecord.prayers)
+        .sensoryFeedback(.selection, trigger: model.prayersPrayed)
     }
 }
 

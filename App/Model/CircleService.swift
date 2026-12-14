@@ -15,7 +15,12 @@ final class CircleService {
     private var today: String?
     private(set) var myID: String
     @ObservationIgnored private var syncing: Task<Void, Never>?
+    /// Set when something changed while a sync was running, so it runs once more.
+    @ObservationIgnored private var syncAgain = false
     @ObservationIgnored private var pending: [Action] = []
+    /// Verses of each assigned juz read for the family in its current round, keyed
+    /// "circle|round|juz". Personal khatmah history never counts toward a family window.
+    @ObservationIgnored private var juzLedger: [String: Set<VerseRef>] = [:]
     @ObservationIgnored private var desiredReport: Report?
     @ObservationIgnored private var lastReported: Report?
 
@@ -75,6 +80,7 @@ final class CircleService {
         if !demo {
             circles = storage.load([ReadingCircle].self, from: "circles") ?? []
             pending = storage.load([Action].self, from: "circle-outbox") ?? []
+            juzLedger = storage.load([String: Set<VerseRef>].self, from: "circle-juz-ledger") ?? [:]
         }
     }
 
@@ -83,40 +89,70 @@ final class CircleService {
     static func circleLimit(premium: Bool) -> Int { premium ? 10 : 1 }
 
     /// One sync at a time: flush the outbox, fetch, then overlay anything still unsent.
+    /// A change made while a sync runs (a juz finished, a page read) gets another pass, since
+    /// the running one may already be past its outbox and report steps. At most three passes.
     func refresh() async {
-        if let syncing { await syncing.value; return }
+        if let syncing { syncAgain = true; await syncing.value; return }
         guard let remote, !circles.isEmpty || !myID.isEmpty || !pending.isEmpty else { return }
-        let task = Task { await synchronize(remote) }
+        let task = Task {
+            var passes = 0
+            repeat {
+                syncAgain = false
+                passes += 1
+                await synchronize(remote)
+            } while syncAgain && passes < 3
+        }
         syncing = task
         await task.value
         syncing = nil
     }
 
+    /// The server refused this for good (bad input, gone, not allowed): retrying can't help.
+    /// Expired sessions, timeouts and rate limits are retried.
+    private static func isPermanent(_ status: Int) -> Bool {
+        (400..<500).contains(status) && ![401, 408, 429].contains(status)
+    }
+
     private func synchronize(_ remote: SupabaseCircles) async {
         var failed = false
+        var rejected = false
         var contested: [Action] = []
         do {
             myID = try await remote.userID()
             while let action = pending.first {
-                switch action.kind {
-                case "create":
-                    let id = try await remote.create(name: action.name!, memberName: action.memberName!, dedication: action.dedication,
-                                                     maxMembers: action.limit ?? 5, requestID: action.id)
-                    for i in pending.indices where pending[i].circleID == action.circleID { pending[i].circleID = id }
-                    if let i = circles.firstIndex(where: { $0.id == action.circleID }) {
-                        circles[i] = ReadingCircle(id: id, name: action.name!, code: "", members: [], khatmah: [])
+                do {
+                    switch action.kind {
+                    case "create":
+                        let id = try await remote.create(name: action.name!, memberName: action.memberName!, dedication: action.dedication,
+                                                         maxMembers: action.limit ?? 5, requestID: action.id)
+                        for i in pending.indices where pending[i].circleID == action.circleID { pending[i].circleID = id }
+                        // Reading counted before the house reached the server moves to its real id.
+                        for key in juzLedger.keys where key.hasPrefix(action.circleID + "|") {
+                            juzLedger[id + key.dropFirst(action.circleID.count)] = juzLedger.removeValue(forKey: key)
+                        }
+                        if let i = circles.firstIndex(where: { $0.id == action.circleID }) {
+                            circles[i] = ReadingCircle(id: id, name: action.name!, code: "", members: [], khatmah: [])
+                        }
+                        // Avatar failure is cosmetic; do not duplicate the creation or block the outbox.
+                        if let avatar = action.avatar { try? await remote.updateMe(avatar: avatar) }
+                    case "set":
+                        try await remote.setJuzDone(circleID: action.circleID, juz: action.juz!, done: action.done!, khatmah: action.round!)
+                    case "take":
+                        let applied = try await remote.takeJuz(circleID: action.circleID, juz: action.juz!, expected: action.expected)
+                        if !applied { contested.append(action) }
+                    case "release": try await remote.releaseJuz(circleID: action.circleID, juz: action.juz!)
+                    case "leave": try await remote.leave(circleID: action.circleID)
+                    case "upgrade": try await remote.upgradeOwnedCircles()
+                    default: break
                     }
-                    // Avatar failure is cosmetic; do not duplicate the creation or block the outbox.
-                    if let avatar = action.avatar { try? await remote.updateMe(avatar: avatar) }
-                case "set":
-                    try await remote.setJuzDone(circleID: action.circleID, juz: action.juz!, done: action.done!, khatmah: action.round!)
-                case "take":
-                    let applied = try await remote.takeJuz(circleID: action.circleID, juz: action.juz!, expected: action.expected)
-                    if !applied { contested.append(action) }
-                case "release": try await remote.releaseJuz(circleID: action.circleID, juz: action.juz!)
-                case "leave": try await remote.leave(circleID: action.circleID)
-                case "upgrade": try await remote.upgradeOwnedCircles()
-                default: break
+                } catch SupabaseCircles.Failure.http(let status, _) where Self.isPermanent(status) {
+                    // Drop it so it can't hold back every later change; a refused creation takes
+                    // its provisional house and that house's queued changes with it.
+                    if action.kind == "create" {
+                        circles.removeAll { $0.id == action.circleID }
+                        pending.removeAll { $0.circleID == action.circleID && $0.id != action.id }
+                    }
+                    rejected = true
                 }
                 pending.removeAll { $0.id == action.id }
                 save()
@@ -140,7 +176,9 @@ final class CircleService {
             guard let slot = circles.first(where: { $0.id == action.circleID })?.khatmah.first(where: { $0.juz == action.juz }) else { return false }
             return slot.memberID != myID
         }
-        lastError = failed ? Copy.Circle.offline : (changedOwner ? Copy.Circle.takenElsewhere : nil)
+        lastError = failed ? Copy.Circle.offline
+            : rejected ? Copy.Circle.rejected
+            : (changedOwner ? Copy.Circle.takenElsewhere : nil)
     }
 
     private func enqueue(_ action: Action) {
@@ -172,6 +210,12 @@ final class CircleService {
     }
 
     func create(name: String, myName: String, avatar: String? = nil, dedication: String? = nil, premium: Bool = false) {
+        // The database's limits (circles.name 60, members.name 40, dedication 80): longer input
+        // would be refused for good.
+        let name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
+        let myName = String(myName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+        let dedication = dedication.map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80)) }
+            .flatMap { $0.isEmpty ? nil : $0 }
         let id = UUID().uuidString
         let me = CircleMember(id: myID, name: myName, todayPages: 0, todayTarget: 0, streak: 0, avatar: avatar)
         var circle = ReadingCircle(id: id, name: name, code: remote == nil ? KhatmahSplit.makeCode() : "", members: [me],
@@ -186,7 +230,8 @@ final class CircleService {
     func join(code: String, myName: String, avatar: String?) async -> Bool {
         guard let remote else { lastError = Copy.Circle.joinSoon; return false }
         do {
-            try await remote.join(code: code.trimmingCharacters(in: .whitespacesAndNewlines), memberName: myName)
+            try await remote.join(code: code.trimmingCharacters(in: .whitespacesAndNewlines),
+                                  memberName: String(myName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)))
             myID = try await remote.userID()
             if let avatar { try? await remote.updateMe(avatar: avatar) }
             lastReported = nil
@@ -210,14 +255,48 @@ final class CircleService {
         setJuzDone(juz, in: circleID, done: !slot.done)
     }
 
-    /// Called before personal completion clears the verse set. Only the juz just read is considered.
-    func completeReadJuz(page: Int, quran: Quran, readVerses: Set<VerseRef>) {
-        // A boundary page can belong to two juz; check both when that page is marked.
-        let candidates = Set(circles.flatMap { $0.khatmah }.filter { $0.memberID == myID && !$0.done }.map(\.juz))
-        for juz in candidates.sorted() where quran.pages(inJuz: juz).contains(page) {
-            guard quran.pages(inJuz: juz).allSatisfy({ p in quran.verses(onPage: p).allSatisfy(readVerses.contains) }) else { continue }
-            for circle in circles { setJuzDone(juz, in: circle.id, done: true) }
+    /// Verses just marked read: each counts toward the juz it belongs to, in every house where
+    /// that juz is yours and not yet done this round. When all of a juz's own verses are in,
+    /// its window is done. Only reading done while the juz was yours counts.
+    func creditRead(_ verses: [VerseRef], quran: Quran) {
+        var changed = false
+        for circle in circles {
+            let round = circle.khatmahsCompleted
+            // Forget earlier rounds of this house.
+            for key in juzLedger.keys where key.hasPrefix(circle.id + "|") && !key.hasPrefix("\(circle.id)|\(round)|") {
+                juzLedger[key] = nil; changed = true
+            }
+            for slot in circle.khatmah where slot.memberID == myID && !slot.done {
+                let mine = verses.filter { quran.juz(of: $0) == slot.juz }
+                guard !mine.isEmpty else { continue }
+                let key = "\(circle.id)|\(round)|\(slot.juz)"
+                juzLedger[key, default: []].formUnion(mine)
+                changed = true
+                if juzLedger[key]!.count >= Self.verseCount(inJuz: slot.juz, quran: quran) {
+                    setJuzDone(slot.juz, in: circle.id, done: true)
+                }
+            }
         }
+        if changed { save() }
+    }
+
+    /// A verse unmarked: it no longer counts for the family either.
+    func uncreditRead(_ verse: VerseRef) {
+        var changed = false
+        for key in juzLedger.keys {
+            if juzLedger[key]?.remove(verse) != nil { changed = true }
+        }
+        if changed { save() }
+    }
+
+    private static var juzSizes: [Int: Int] = [:]
+    private static func verseCount(inJuz juz: Int, quran: Quran) -> Int {
+        if let n = juzSizes[juz] { return n }
+        let n = quran.pages(inJuz: juz).reduce(0) { total, page in
+            total + quran.verses(onPage: page).filter { quran.juz(of: $0) == juz }.count
+        }
+        juzSizes[juz] = n
+        return n
     }
 
     func takeJuz(_ juz: Int, in circleID: String) {
@@ -295,6 +374,7 @@ final class CircleService {
         guard !demo else { return }
         storage.save(circles, as: "circles")
         storage.save(pending, as: "circle-outbox")
+        storage.save(juzLedger, as: "circle-juz-ledger")
     }
 }
 

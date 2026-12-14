@@ -238,7 +238,7 @@ final class AppModel {
     func markRead(page: Int) {
         let wasDone = isWirdDone
         readVerses.formUnion(quran.verses(onPage: page))
-        circles.completeReadJuz(page: page, quran: quran, readVerses: readVerses)
+        circles.creditRead(quran.verses(onPage: page), quran: quran)
         let result = state.markRead(page: page, day: today, at: now)
         switch result {
         case .completedWird:
@@ -282,9 +282,11 @@ final class AppModel {
     func toggleVerse(_ ref: VerseRef) {
         if readVerses.contains(ref) {
             readVerses.remove(ref)
+            circles.uncreditRead(ref)
             return
         }
         readVerses.insert(ref)
+        circles.creditRead([ref], quran: quran)
         let page = quran.page(of: ref)
         if quran.verses(onPage: page).allSatisfy(readVerses.contains) { markRead(page: page) }
     }
@@ -311,6 +313,17 @@ final class AppModel {
 
     // MARK: Prayer pause
 
+    /// The day Home's five prayers belong to: before Fajr it is still the evening's day (last
+    /// night's Isha is its prayer), whichever rule starts the reading day.
+    var prayerDay: DayKey { nightDay }
+    /// That day's prayer times.
+    var prayerDayTimes: PrayerTimesDay? {
+        if let times = prayerTimes, now < times.fajr { return previousPrayerTimes }
+        return prayerTimes
+    }
+    /// The prayers ticked on that day.
+    var prayersPrayed: Set<PrayerSlot> { state.existingRecord(for: prayerDay)?.prayers ?? [] }
+
     /// The prayer whose time it is (nil between sunrise and Dhuhr).
     var currentPrayer: PrayerSlot? {
         if let times = prayerTimes, now < times.fajr { return previousPrayerTimes?.current(at: now) }
@@ -323,7 +336,7 @@ final class AppModel {
         let locks = FeatureFlags.lock && lock.canPausePrayer
         let length = locks ? max(LockShield.shortestPauseMinutes, minutes) : minutes
         settings.pauseLength = minutes
-        settings.activePause = PrayerPause(slot: currentPrayer, start: frozenNow ?? .now, minutes: length, locks: locks, day: today)
+        settings.activePause = PrayerPause(slot: currentPrayer, start: frozenNow ?? .now, minutes: length, locks: locks, day: prayerDay)
         if locks { lock.startPrayerPause(minutes: length) }
         Analytics.track(.prayerPauseStarted)
     }
@@ -331,17 +344,27 @@ final class AppModel {
     /// Ends the pause and opens the apps. Only an explicit confirmation records the prayer.
     func finishPause(prayed: Bool) {
         guard let pause = settings.activePause else { return }
-        let day = pause.day ?? today
-        if prayed, let slot = pause.slot, state.existingRecord(for: day)?.prayers.contains(slot) != true {
-            state.togglePrayer(slot, day: day)
-        }
+        if prayed { recordPrayer(of: pause) }
         if pause.locks { lock.endPrayerPause() }
         settings.activePause = nil
         syncLock()
     }
 
+    /// "I've prayed" after the time ran out: the pause has already ended and opened the apps,
+    /// but the prayer it was for can still be ticked.
+    func confirmPrayer(of pause: PrayerPause) {
+        if settings.activePause == pause { finishPause(prayed: true) } else { recordPrayer(of: pause) }
+    }
+
+    private func recordPrayer(of pause: PrayerPause) {
+        let day = pause.day ?? prayerDay
+        if let slot = pause.slot, state.existingRecord(for: day)?.prayers.contains(slot) != true {
+            state.togglePrayer(slot, day: day)
+        }
+    }
+
     func togglePrayer(_ slot: PrayerSlot) {
-        state.togglePrayer(slot, day: today)
+        state.togglePrayer(slot, day: prayerDay)
     }
 
     func toggleNightDeed(_ deed: NightDeed) {

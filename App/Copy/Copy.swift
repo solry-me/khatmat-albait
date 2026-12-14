@@ -255,6 +255,7 @@ enum Copy {
         static let joinSoon = "الانضمام بالرمز يحتاج اتصالًا بالخادم، وسيعمل قريبًا."
         static let joinFailed = "لم نجد بيتًا بهذا الرمز، أو اكتمل عدد أفراده. تأكد من الرمز وحاول مرة أخرى."
         static let offline = "تعذّر الاتصال الآن. تغييرات الأجزاء محفوظة للمحاولة القادمة."
+        static let rejected = "تعذّر حفظ أحد التغييرات فأُلغي. حاول مرة أخرى."
         static func members(_ n: Int, _ limit: Int) -> String { "\(n.ar) من \(limit.ar)" }
         static let nextJuz = "جزؤك التالي"
         static let readJuz = "اقرأ الجزء"

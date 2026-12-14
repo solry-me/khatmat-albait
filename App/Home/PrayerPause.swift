@@ -111,8 +111,8 @@ private struct PauseHeader: View {
 }
 
 /// The pause running: the prayer's sky under a veil that drops with the time, the three steps and
-/// the lock status, centred; "I've prayed" at the bottom. When the time is up (or after "I've
-/// prayed"), the way back takes the button's place. Only confirmation ticks the prayer.
+/// the lock status, centred; "I've prayed" at the bottom, still there after the time is up. Once
+/// it's pressed, the way back takes its place. Only confirmation ticks the prayer.
 private struct PauseRunning: View {
     @Environment(AppModel.self) private var model
     let pause: PrayerPause
@@ -140,13 +140,14 @@ private struct PauseRunning: View {
                 .frame(maxHeight: .infinity)
                 // One button, always in the same place at the bottom. «أنهيت صلاتي» is the screen's
                 // action, so it's the raised one (after Sukoon's «I've prayed»); the clock above is a
-                // display. When it's over, going home is a quiet flat button.
-                if done {
+                // display. It stays after the time runs out (praying can take longer than the
+                // pause); once the prayer is ticked, going home is a quiet flat button.
+                if prayed {
                     Button(Copy.Reader.backHome, action: close)
                         .buttonStyle(SecondaryButtonStyle())
                 } else {
                     Button {
-                        model.finishPause(prayed: true)
+                        model.confirmPrayer(of: pause)
                         withAnimation(.spring(response: 0.45)) { prayed = true }
                     } label: {
                         Label(Copy.Pause.finish, systemImage: "checkmark")
