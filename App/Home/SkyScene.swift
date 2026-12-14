@@ -31,10 +31,12 @@ extension SkyPhase {
     /// The page colour the painting's ground melts into (and the Today background).
     var page: Color {
         switch self {
-        case .dawn: return Color(hex: 0x1A1C33)
+        // The dark phases share the night page: surfaces are slate, never violet (DARK.md);
+        // the painting's own colour stays in the painting.
+        case .dawn: return Color(hex: 0x141A22)
         case .day: return Color(hex: 0xFBF4E6)
         case .golden: return Color(hex: 0xFBEAD0)
-        case .sunset: return Color(hex: 0x241A2E)
+        case .sunset: return Color(hex: 0x141A22)
         case .night: return Color(hex: 0x141A22)       // = the night `paper`
         }
     }

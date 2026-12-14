@@ -174,16 +174,16 @@ private struct PauseRunning: View {
     }
 
     /// The three steps as outlined pills, after Sukoon's: a coloured number dot and the word. They
-    /// are labels (outline, no raised edge). Done steps show a tick; the one for now is tinted.
-    /// Only confirmed prayer (elapsed = infinity) ticks all three.
+    /// are labels (outline, no raised edge). The one for now is tinted; ones the clock has passed
+    /// fade. A timer can't know anyone made wudu, so nothing is ticked until «أنهيت صلاتي»
+    /// (elapsed = infinity) ticks all three.
     private func steps(elapsed: TimeInterval) -> some View {
         let current = elapsed.isInfinite ? 3 : (elapsed < 60 ? 0 : (elapsed < 5 * 60 ? 1 : 2))
         let dots = [Palette.sky, Palette.palm, Palette.saffron]
         return HStack(spacing: 8) {
             ForEach(0..<3, id: \.self) { i in
                 HStack(spacing: 7) {
-                    // A step that's done gets the one done tick (palm); one still to come, its number.
-                    if i < current {
+                    if elapsed.isInfinite {
                         CheckDot(kind: .done, size: 26)
                     } else {
                         ZStack {
@@ -192,10 +192,11 @@ private struct PauseRunning: View {
                             Text((i + 1).ar).font(Typo.ui(13, .bold)).foregroundStyle(Palette.onAccent)
                         }
                         .frame(width: 26, height: 26)
+                        .opacity(i < current ? 0.45 : 1)
                     }
                     Text(Copy.Pause.steps[i])
                         .font(Typo.ui(15, .bold))
-                        .foregroundStyle(Palette.ink)
+                        .foregroundStyle(i < current && !elapsed.isInfinite ? Palette.ink2 : Palette.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
@@ -211,7 +212,9 @@ private struct PauseRunning: View {
     /// Status, with a lock: the one badge (a label, so flat). Palm once the apps are open again.
     private func status(done: Bool) -> some View {
         let open = !model.lock.shieldsUp
-        return Badge(text: open ? Copy.Pause.appsOpen : Copy.Pause.locked(model.lock.chosenCount),
+        // After the pause the day's lock may still hold them: say why.
+        return Badge(text: open ? Copy.Pause.appsOpen
+                     : (done ? Copy.Pause.lockedUntilReading : Copy.Pause.locked(model.lock.chosenCount)),
               tone: open ? .done : .plain, icon: open ? "lock.open.fill" : "lock.fill")
             .frame(maxWidth: .infinity)
     }
@@ -245,7 +248,7 @@ private struct PauseClock: View {
         case .fajr: return Color(hex: 0x2B2A5C)
         case .asr: return Color(hex: 0x6E3A16)
         case .maghrib: return Color(hex: 0x3E2045)
-        case .isha: return Color(hex: 0x141A36)
+        case .isha: return Color(hex: 0x141A22)          // the night page (DARK.md), not indigo
         default: return Color(hex: 0x24496A)        // Dhuhr, and the morning
         }
     }

@@ -119,12 +119,17 @@ struct DayCard: View {
             DashedDivider()
             Button(action: openReader) {
                 HStack(spacing: 12) {
-                    Image(systemName: done ? "checkmark" : "book.closed.fill")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(Palette.ink)
-                        .frame(width: 42, height: 42)
-                        .background(done ? Palette.palmSoft : Palette.paper, in: Circle())
-                        .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
+                    // Done: the one palm tick, as on the prayers above. Otherwise the mushaf.
+                    if done {
+                        CheckDot(kind: .done, size: 42)
+                    } else {
+                        Image(systemName: "book.closed.fill")
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundStyle(Palette.ink)
+                            .frame(width: 42, height: 42)
+                            .background(Palette.paper, in: Circle())
+                            .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
+                    }
                     VStack(alignment: .leading, spacing: 3) {
                         Text(done ? Copy.Home.wirdDone : Copy.Home.wirdLabel)
                             .font(Typo.bodyBold).foregroundStyle(Palette.ink)

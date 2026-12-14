@@ -168,7 +168,7 @@ struct VerseReader: View {
                 Button { showRead = true } label: {
                     HStack(spacing: 6) {
                         Badge(text: read == info.ayas ? Copy.Reader.suraDone : Copy.Reader.suraProgress(read, info.ayas),
-                              tone: read > 0 ? .done : .plain)
+                              tone: read == info.ayas ? .done : (read > 0 ? .going : .plain))   // palm only when done
                         if read > 0 { Chevron() }
                     }
                         .keyframeAnimator(initialValue: CGFloat(1), trigger: read) { view, s in
@@ -331,13 +331,14 @@ struct VerseCard: View {
         let ink = night ? Color(Palette.pageNightInk) : Color(Palette.pageInk)
         let fill = night ? Color(hex: 0x232D38) : Color(hex: 0xFFFCF5)
         let edge = night ? Color.white.opacity(current ? 0.3 : 0.14) : Color(hex: 0x141414).opacity(current ? 1 : 0.6)
-        // Waiting verses: the words dim, but the number stays fully readable on a neutral disc.
+        // Waiting verses: the words dim only a little (they're the Quran, not disabled text); the
+        // current verse is marked by its outline and saffron number.
         let badgeFill = current ? Palette.saffron : (night ? Color(hex: 0x34404F) : Color(hex: 0xF3E9D6))
         let badgeInk = current ? Palette.onAccent : (night ? Color(hex: 0xF3EADB) : Color(hex: 0x141414))
         HStack(alignment: .center, spacing: 12) {
             Text(text)
                 .font(Typo.quran(fontSize))
-                .foregroundStyle(ink.opacity(current ? 1 : 0.62))
+                .foregroundStyle(ink.opacity(current ? 1 : 0.84))
                 .lineSpacing(fontSize * 0.3)
                 .multilineTextAlignment(centered ? .center : .leading)
                 .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)

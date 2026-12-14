@@ -169,7 +169,7 @@ struct LockView: View {
             .disabled(lock.access != .approved)
             if !model.isPremium {
                 Text(Copy.Lock.freeLimit(LockController.freeLimit))
-                    .font(Typo.small).foregroundStyle(Palette.ink3)
+                    .font(Typo.small).foregroundStyle(Palette.ink2)
             }
         }
         .sticker(padding: 16, radius: Metrics.cardRadius, lift: 4)

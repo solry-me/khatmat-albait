@@ -57,10 +57,7 @@ struct PaywallView: View {
                     .padding(.top, 22)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 8)
-                    Text(Copy.Paywall.alwaysFree)
-                        .font(Typo.caption).foregroundStyle(Palette.onNight.opacity(0.7))
-                        .multilineTextAlignment(.center).lineSpacing(3)
-                        .padding(.top, 16).padding(.horizontal, 8)
+                    // What stays free is said once, in the subtitle.
 
                     if trial {
                         TrialTimeline(duration: model.store.trialLength, showReminder: model.store.showsTrialReminder, onNight: true).padding(.top, 20)

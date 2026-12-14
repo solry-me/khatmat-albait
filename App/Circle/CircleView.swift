@@ -230,7 +230,7 @@ struct CircleDetail: View {
                 selected = nil
                 openReaderAt(page)
             }
-            .presentationDetents([.height(400)])
+            .presentationDetents([.height(450)])
             .paperSheet()
         }
         .onAppear {
@@ -252,7 +252,8 @@ struct CircleDetail: View {
                 if let dedication = circle.dedication, !dedication.isEmpty {
                     Text(dedication).font(Typo.display(15, bold: false)).foregroundStyle(phase.dedication)
                 }
-                Badge(text: Copy.Circle.juzDone(circle.juzDoneCount), tone: .light)
+                // Progress is "going" (soft saffron); solid saffron is for light and the streak.
+                Badge(text: Copy.Circle.juzDone(circle.juzDoneCount), tone: .going)
                     .padding(.top, 6)
                 if circle.khatmahsCompleted > 0 {
                     Badge(text: Copy.Circle.completedCount(circle.khatmahsCompleted), tone: .done)
@@ -405,6 +406,10 @@ struct JuzSheet: View {
                         .buttonStyle(SecondaryButtonStyle())
                     Button(Copy.Circle.release) { model.circles.releaseJuz(juz, in: live.id) }
                         .buttonStyle(QuietButtonStyle())
+                        .frame(maxWidth: .infinity)
+                    Text(Copy.Circle.autoNote).font(Typo.small).foregroundStyle(Palette.ink2)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity)
                 }
             } else if !slot.done {

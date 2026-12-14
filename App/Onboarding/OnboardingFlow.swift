@@ -63,7 +63,7 @@ struct OnboardingFlow: View {
             case .phone: PhoneStep(hours: $answers.phoneHours, next: advance)
             case .cost: CostStep(hours: answers.phoneHours, next: advance)
             case .changes: ChangesStep(answers: answers, next: advance)
-            case .goal: GoalStep(choice: $choice) { applyGoal(); advance() }
+            case .goal: GoalStep(choice: $choice, forFamily: intent != .me) { applyGoal(); advance() }
             case .plan: PlanStep(choice: choice, next: advance)
             case .tryIt: TryItStep(next: advance)
             case .location: LocationStep(next: advance)
@@ -272,7 +272,7 @@ private struct WelcomeStep: View {
                     .clipped()
             }
                 .frame(maxWidth: .infinity)
-                .frame(height: 450, alignment: .bottom)
+                .frame(height: 400, alignment: .bottom)
                 .clipped()
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
                                      startPoint: .top, endPoint: .bottom))
@@ -290,6 +290,7 @@ private struct WelcomeStep: View {
                     .foregroundStyle(Palette.ink2)
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)    // never cut to one line
                     .padding(.horizontal, 20)
                     .padding(.top, 12)
                 Spacer(minLength: 12)
@@ -347,9 +348,9 @@ private struct WhoStep: View {
                             }
                         }
                         .fixedSize()
-                    } else {
-                        Image(systemName: "chevron.forward").font(.system(size: 17, weight: .heavy)).foregroundStyle(Palette.ink)
                     }
+                    // Both lead on: the shared chevron, on both.
+                    Chevron()
                 }
                 Text(body).font(Typo.ui(15)).foregroundStyle(Palette.ink2)
                     .multilineTextAlignment(.leading)
@@ -525,7 +526,7 @@ private struct CostStep: View {
             }
             Spacer(minLength: 0)
         }
-        .sticker(padding: 14, radius: 20, lift: 3)
+        .panel(padding: 14)          // a display: flat, so it never reads as a button
     }
 }
 
@@ -566,10 +567,13 @@ private struct ChangesStep: View {
 private struct GoalStep: View {
     @Environment(AppModel.self) private var model
     @Binding var choice: GoalChoice
+    /// Family or invited: say this is one's own reading, apart from the house's shared khatmah.
+    var forFamily = false
     var next: () -> Void
 
     var body: some View {
-        StepScaffold(art: "icon-mushaf", title: Copy.Onboarding.goalTitle, subtitle: Copy.Onboarding.goalSubtitle,
+        StepScaffold(art: "icon-mushaf", title: Copy.Onboarding.goalTitle,
+                     subtitle: forFamily ? Copy.Onboarding.goalSubtitleFamily : Copy.Onboarding.goalSubtitle,
                      primary: Copy.Common.next, onPrimary: next) {
             VStack(spacing: 10) {
                 if let window = model.ramadanWindow {
@@ -725,7 +729,9 @@ private struct TryItStep: View {
                     SkyPainting(moment: .still(scheme == .dark ? .isha : .asr), size: g.size, doorOpen: done)
                         .frame(width: g.size.width, height: g.size.height)
                 }
-                .aspectRatio(1 / 0.72, contentMode: .fit)
+                // A banner, so the first screenful is the reading itself: the doors and their
+                // threshold, the sky mostly cropped.
+                .aspectRatio(1 / 0.5, contentMode: .fit)
                 .clipped()
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
                                      startPoint: .top, endPoint: .bottom))
@@ -820,7 +826,7 @@ private struct LocationStep: View {
                             .frame(maxWidth: .infinity)
                         }
                     }
-                    .sticker(padding: 12)
+                    .panel(padding: 12)
                     Text(model.settings.effectiveLocation.cityName ?? "")
                         .font(Typo.caption).foregroundStyle(Palette.ink2)
                 }
@@ -890,9 +896,11 @@ private struct LockStep: View {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(Copy.Lock.stepPoints, id: \.self) { point in
-                        Label(point, systemImage: "checkmark.circle.fill")
-                            .font(Typo.bodyBold)
-                            .foregroundStyle(Palette.ink)
+                        HStack(alignment: .top, spacing: 10) {
+                            CheckDot(kind: .chosen, size: 22)
+                            Text(point).font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1124,14 +1132,14 @@ private struct PlusStep: View {
                      primary: Copy.Onboarding.startFree, secondary: model.store.offersTrial ? Copy.Paywall.ctaTrial(model.store.trialLength) : Copy.Paywall.ctaBuy,
                      onPrimary: done, onSecondary: { paywall = true }) {
             VStack(alignment: .leading, spacing: 14) {
+                // Free, said in one sentence; the choice here is between the two, not a feature table.
                 VStack(alignment: .leading, spacing: 9) {
                     Badge(text: Copy.Onboarding.plusFreeHeader, tone: .plain)
-                    ForEach(Copy.Onboarding.plusFree, id: \.self) { item in
-                        Label(item, systemImage: "checkmark").font(Typo.body).foregroundStyle(Palette.ink)
-                    }
+                    Text(FeatureFlags.lock ? Copy.Onboarding.plusFreeLineWithLock : Copy.Onboarding.plusFreeLine).font(Typo.body).foregroundStyle(Palette.ink)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .sticker(padding: 14)
+                .panel(padding: 14)
                 VStack(alignment: .leading, spacing: 9) {
                     HStack {
                         Badge(text: Copy.Onboarding.plusPaidHeader, tone: .plus)
@@ -1146,14 +1154,15 @@ private struct PlusStep: View {
                     }
                     // Only what exists today: the lock is listed once it ships.
                     ForEach((FeatureFlags.lock ? [Copy.Paywall.benefitApps] : []) + [Copy.Paywall.benefitCircles, Copy.Paywall.benefitStats], id: \.self) { item in
-                        Label(item, systemImage: "plus").font(Typo.body).foregroundStyle(Palette.ink)
+                        HStack(alignment: .top, spacing: 10) {
+                            CheckDot(kind: .chosen, size: 22)
+                            Text(item).font(Typo.body).foregroundStyle(Palette.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
-                    if model.store.offersTrial { TrialTimeline(duration: model.store.trialLength, showReminder: model.store.showsTrialReminder).padding(.top, 8) }
+                    // The trial's timeline is on the paywall, where the trial is taken.
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14)
-                .background(Palette.card.opacity(0.6), in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).stroke(Palette.line, lineWidth: 1.5))
+                .panel(padding: 14)
             }
         }
         .task { await model.store.load() }
@@ -1167,33 +1176,44 @@ struct TrialTimeline: View {
     var showReminder = true
     var onNight = false
 
+    /// Full-width rows: the Arabic captions get a whole line each instead of a third.
     var body: some View {
         let ink = onNight ? Palette.onNight : Palette.ink
         let ink2 = onNight ? Palette.onNight.opacity(0.7) : Palette.ink2
-        ZStack(alignment: .top) {
-            // One dashed line (a stroked rectangle drew two).
-            DashedDivider(color: ink2, lineWidth: 2)
-                .padding(.horizontal, 40)
-                .padding(.top, 20)
-            HStack(alignment: .top, spacing: 0) {
-                // Each picture says its line: Plus opens (its lilac ＋), we remind you, billing starts.
-                node(IconTile(symbol: "plus", color: Palette.lilac, size: 40), Copy.Onboarding.trialToday, Copy.Onboarding.trialTodayBody, ink, ink2)
-                if showReminder {
-                    node(IconTile(symbol: "bell.fill", size: 40), Copy.Onboarding.trialDay2, Copy.Onboarding.trialDay2Body, ink, ink2)
+        // Each picture says its line: Plus opens (its lilac ＋), we remind you, billing starts.
+        var steps: [(icon: IconTile, title: String, body: String)] = [
+            (IconTile(symbol: "plus", color: Palette.lilac, size: 36), Copy.Onboarding.trialToday, Copy.Onboarding.trialTodayBody)
+        ]
+        if showReminder {
+            steps.append((IconTile(symbol: "bell.fill", size: 36), Copy.Onboarding.trialDay2, Copy.Onboarding.trialDay2Body))
+        }
+        steps.append((IconTile(symbol: "creditcard.fill", size: 36), Copy.Onboarding.trialEnd(duration), Copy.Onboarding.trialDay3Body))
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { i, step in
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(spacing: 0) {
+                        step.icon
+                        if i < steps.count - 1 {
+                            TimelineLink().stroke(ink2, style: StrokeStyle(lineWidth: 2, dash: [4, 4]))
+                                .frame(width: 2, height: 16)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(step.title).font(Typo.captionBold).foregroundStyle(ink)
+                        Text(step.body).font(Typo.small).foregroundStyle(ink2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.top, 2)
+                    Spacer(minLength: 0)
                 }
-                node(IconTile(symbol: "creditcard.fill", size: 40), Copy.Onboarding.trialEnd(duration), Copy.Onboarding.trialDay3Body, ink, ink2)
             }
         }
         .accessibilityElement(children: .combine)
     }
 
-    private func node(_ icon: IconTile, _ title: String, _ body: String, _ ink: Color, _ ink2: Color) -> some View {
-        VStack(spacing: 4) {
-            icon
-            Text(title).font(Typo.captionBold).foregroundStyle(ink)
-            Text(body).font(Typo.small).foregroundStyle(ink2).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+    private struct TimelineLink: Shape {
+        func path(in rect: CGRect) -> Path {
+            var p = Path(); p.move(to: CGPoint(x: rect.midX, y: rect.minY)); p.addLine(to: CGPoint(x: rect.midX, y: rect.maxY)); return p
         }
-        .frame(maxWidth: .infinity)
     }
 }

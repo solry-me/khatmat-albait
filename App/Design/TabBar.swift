@@ -2,7 +2,7 @@ import SwiftUI
 
 // The app's own tab bar: a matte paper tray with an ink outline and a hard edge (like the sticker
 // cards), floating above the home indicator: اليوم and حلقتي in one tray (the selected one is a pill
-// in its own colour), and the mushaf as its own round button beside it. Icons are SF Symbols
+// in saffron), and the mushaf as its own round button beside it. Icons are SF Symbols
 // (filled), the one icon set used across the app. It replaces
 // the system bar, whose iOS 26 Liquid Glass look clashes with the flat, tactile «نجد» language.
 
@@ -19,15 +19,9 @@ enum AppTab: Hashable, CaseIterable, Identifiable {
         }
     }
 
-    /// The selected tab's pill: each tab keeps its own colour.
-    var tint: Color {
-        switch self {
-        case .today: return Palette.saffron
-        case .mushaf: return Color(hex: 0xA9CBB1)      // soft sage
-        case .circle: return Color(hex: 0xE3967F)      // soft brick
-        case .lock: return Color(hex: 0xA9C4CE)        // soft slate
-        }
-    }
+    /// The selected tab's pill: saffron for every tab, since saffron means "chosen". Per-tab
+    /// colours clashed with their meanings elsewhere (sky closes, brick is settings, palm is done).
+    var tint: Color { Palette.saffron }
 
     /// SF Symbols, filled, one weight everywhere.
     var symbol: String {

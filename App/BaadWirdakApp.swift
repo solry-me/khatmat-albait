@@ -71,7 +71,7 @@ struct RootView: View {
         }
         .overlay {
             if let kind = model.celebration {
-                CompletionView(kind: kind) { model.celebration = nil }
+                CompletionView(kind: kind, dismiss: { model.celebration = nil }, goHome: { tab = .today })
                     .transition(.opacity)
             }
         }
