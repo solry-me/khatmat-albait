@@ -429,16 +429,54 @@ struct PlusRow: View {
 
 /// Dashed line between rows.
 struct DashedDivider: View {
+    var color: Color = Palette.line
+    var lineWidth: CGFloat = 1.5
+
     var body: some View {
         Rectangle()
             .fill(.clear)
             .frame(height: 1)
-            .overlay(Line().stroke(Palette.line, style: StrokeStyle(lineWidth: 1.5, dash: [5, 5])))
+            .overlay(Line().stroke(color, style: StrokeStyle(lineWidth: lineWidth, dash: [5, 5])))
     }
 
     private struct Line: Shape {
         func path(in rect: CGRect) -> Path {
             var p = Path(); p.move(to: CGPoint(x: rect.minX, y: rect.midY)); p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY)); return p
+        }
+    }
+}
+
+/// Every switch in the app: palm when on. Off is a plaster track inside the control edge, so it
+/// still shows on a night card (the system's off track was 1.4:1 there). The label is drawn only
+/// when asked (`showsLabel`); otherwise it is the switch's spoken name.
+struct SwitchStyle: ToggleStyle {
+    var showsLabel = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        let on = configuration.isOn
+        let edge = on ? Palette.palm.edgeShade : Palette.controlEdge
+        HStack(spacing: 12) {
+            if showsLabel {
+                configuration.label
+                Spacer(minLength: 8)
+            }
+            Capsule()
+                .fill(on ? Palette.palm : Palette.plaster)
+                .overlay(Capsule().strokeBorder(edge, lineWidth: 1.5))
+                .frame(width: 52, height: 32)
+                .overlay(alignment: on ? .trailing : .leading) {
+                    Circle().fill(Color.white)
+                        .overlay(Circle().strokeBorder(edge, lineWidth: 1.5))
+                        .frame(width: 26, height: 26)
+                        .padding(3)
+                }
+                .animation(.spring(response: 0.3, dampingFraction: 0.8), value: on)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { configuration.isOn.toggle() }
+        .sensoryFeedback(.selection, trigger: on)
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
         }
     }
 }

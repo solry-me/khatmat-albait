@@ -35,12 +35,11 @@ struct CompletionView: View {
             .ignoresSafeArea()
 
             VStack(spacing: 0) {
-                Badge(text: kind == .khatmah ? "ختمة" : Copy.Home.wirdLabel, tone: .light)
+                // The title says what was finished; no badge repeating it above.
                 Text(kind == .khatmah ? Copy.Reader.khatmahDone : Copy.Home.wirdDone)
                     .font(Typo.display(36))
                     .foregroundStyle(Palette.onNight)
                     .multilineTextAlignment(.center)
-                    .padding(.top, 14)
                 Text(kind == .khatmah ? Copy.Reader.khatmahBody : Copy.Home.accepted)
                     .font(Typo.display(20, bold: false))
                     .foregroundStyle(Palette.onNight.opacity(0.85))

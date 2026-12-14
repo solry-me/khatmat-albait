@@ -174,8 +174,16 @@ struct CircleDetail: View {
                         Group {
                             if let id = highlight, let m = circle.members.first(where: { $0.id == id }) {
                                 let theirs = circle.khatmah.filter { $0.memberID == id }
-                                Text(Copy.Circle.memberJuz(m.id == myID ? nil : m.name, theirs.filter(\.done).count, theirs.count))
-                                    .font(Typo.captionBold).foregroundStyle(Palette.ink)
+                                // Whose windows are lit, and the way back to everyone's.
+                                HStack(spacing: 12) {
+                                    Text(Copy.Circle.memberJuz(m.id == myID ? nil : m.name, theirs.filter(\.done).count, theirs.count))
+                                        .font(Typo.captionBold).foregroundStyle(Palette.ink)
+                                    Button(Copy.Circle.showAll) {
+                                        withAnimation(.spring(response: 0.35)) { highlight = nil }
+                                    }
+                                    .font(Typo.captionBold).foregroundStyle(Palette.blue)
+                                    .buttonStyle(.plain)
+                                }
                             } else {
                                 Text(Copy.Circle.tapMemberHint).font(Typo.small).foregroundStyle(Palette.ink3)
                             }
@@ -222,7 +230,7 @@ struct CircleDetail: View {
                 selected = nil
                 openReaderAt(page)
             }
-            .presentationDetents([.height(330)])
+            .presentationDetents([.height(400)])
             .paperSheet()
         }
         .onAppear {
@@ -390,14 +398,14 @@ struct JuzSheet: View {
                     Button(Copy.Circle.undo) { model.circles.toggleJuz(juz, in: live.id) }
                         .buttonStyle(SecondaryButtonStyle())
                 } else {
+                    // Three real buttons, strongest first: read it, say it's read, give it back.
                     Button(Copy.Circle.readJuz) { read(pages.lowerBound) }
                         .buttonStyle(PrimaryButtonStyle())
-                    HStack {
-                        Button(Copy.Circle.markJuzRead) { model.circles.toggleJuz(juz, in: live.id); dismiss() }
-                        Spacer()
-                        Button(Copy.Circle.release) { model.circles.releaseJuz(juz, in: live.id) }
-                    }
-                    .buttonStyle(QuietButtonStyle())
+                    Button(Copy.Circle.markJuzRead) { model.circles.toggleJuz(juz, in: live.id); dismiss() }
+                        .buttonStyle(SecondaryButtonStyle())
+                    Button(Copy.Circle.release) { model.circles.releaseJuz(juz, in: live.id) }
+                        .buttonStyle(QuietButtonStyle())
+                        .frame(maxWidth: .infinity)
                 }
             } else if !slot.done {
                 Button(Copy.Circle.take) { model.circles.takeJuz(juz, in: live.id) }
@@ -520,11 +528,10 @@ struct CreateCircleSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 ScreenHeader(title: Copy.Circle.createTitle, tile: .close({ dismiss() })).padding(.bottom, 4)
-                field(Copy.Circle.namePlaceholder, $name)
-                field(Copy.Circle.yourName, $myName)
-                Text(Copy.Circle.avatarTitle).font(Typo.captionBold).foregroundStyle(Palette.ink2)
-                AvatarPicker(selection: $avatar)
-                field(Copy.Circle.dedicationPlaceholder, $dedication)
+                FormField(label: Copy.Circle.nameLabel) { FieldBox(placeholder: Copy.Circle.namePlaceholder, text: $name) }
+                FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName) }
+                FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
+                FormField(label: Copy.Circle.dedicationLabel) { FieldBox(placeholder: Copy.Circle.dedicationPlaceholder, text: $dedication) }
                 Button(Copy.Circle.createButton) {
                     let display = myName.isEmpty ? model.settings.displayName : myName
                     if !myName.isEmpty { model.settings.displayName = myName }
@@ -551,8 +558,28 @@ struct CreateCircleSheet: View {
         }
     }
 
-    private func field(_ placeholder: String, _ text: Binding<String>) -> some View {
-        TextField(placeholder, text: text)
+}
+
+/// A form field's name above it: it stays while you type, unlike a placeholder.
+struct FormField<Field: View>: View {
+    let label: String
+    @ViewBuilder var field: Field
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label).font(Typo.captionBold).foregroundStyle(Palette.ink2)
+            field
+        }
+    }
+}
+
+/// The one text box: card fill, control edge, an example as the placeholder.
+struct FieldBox: View {
+    let placeholder: String
+    @Binding var text: String
+
+    var body: some View {
+        TextField(placeholder, text: $text)
             .font(Typo.body)
             .padding(14)
             .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
@@ -573,25 +600,22 @@ struct JoinCircleSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 ScreenHeader(title: Copy.Circle.joinButton, tile: .close({ dismiss() })).padding(.bottom, 4)
-                TextField(Copy.Circle.codePlaceholder, text: Binding(
-                    get: { Copy.Circle.formattedCode(code) },
-                    set: { code = String($0.uppercased().filter { !$0.isWhitespace && $0 != "-" }.prefix(8)) }
-                ))
-                    .font(.system(size: 22, weight: .bold, design: .monospaced))
-                    .textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled()
-                    .multilineTextAlignment(.center)
-                    .padding(14)
-                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.edge, lineWidth: 2))
-                    .environment(\.layoutDirection, .leftToRight)
-                TextField(Copy.Circle.yourName, text: $myName)
-                    .font(Typo.body)
-                    .padding(14)
-                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.edge, lineWidth: 2))
-                Text(Copy.Circle.avatarTitle).font(Typo.captionBold).foregroundStyle(Palette.ink2)
-                AvatarPicker(selection: $avatar)
+                FormField(label: Copy.Circle.codeLabel) {
+                    TextField(Copy.Circle.codePlaceholder, text: Binding(
+                        get: { Copy.Circle.formattedCode(code) },
+                        set: { code = String($0.uppercased().filter { !$0.isWhitespace && $0 != "-" }.prefix(8)) }
+                    ))
+                        .font(.system(size: 22, weight: .bold, design: .monospaced))
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                        .multilineTextAlignment(.center)
+                        .padding(14)
+                        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.edge, lineWidth: 2))
+                        .environment(\.layoutDirection, .leftToRight)
+                }
+                FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName) }
+                FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
                 if let message { Text(message).font(Typo.caption).foregroundStyle(Palette.red) }
                 Button {
                     joining = true

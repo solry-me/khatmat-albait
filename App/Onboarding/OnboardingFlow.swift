@@ -225,12 +225,19 @@ private struct StepScaffold<Content: View>: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 26)
                 }
-                .padding(.bottom, 14)
+                .padding(.bottom, 22)
             }
             .scrollIndicators(.hidden)
+            // Long steps melt into the footer instead of being cut by it.
+            .mask(VStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 22)
+            })
             if let primary {
                 Button(primary, action: onPrimary)
-                    .buttonStyle(PrimaryButtonStyle(fill: primaryDisabled ? Palette.plaster : Palette.saffron))
+                    // Waiting reads as waiting: plaster with readable ink (black on night plaster was 1.6:1).
+                    .buttonStyle(PrimaryButtonStyle(fill: primaryDisabled ? Palette.plaster : Palette.saffron,
+                                                    text: primaryDisabled ? Palette.ink2 : Palette.onAccent))
                     .disabled(primaryDisabled)
                     .animation(.easeInOut(duration: 0.2), value: primaryDisabled)
             }
@@ -253,12 +260,17 @@ private struct WelcomeStep: View {
     var next: () -> Void
     var join: () -> Void
     @State private var appear = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(spacing: 0) {
-            // The home scene, already composed to melt into the page at its foot.
-            Image(Art.heroClosed)
-                .resizable().scaledToFill()
+            // Home's own house (the one the user will see every day): afternoon by day, after
+            // Isha by night. No separate hero painting.
+            GeometryReader { g in
+                SkyPainting(moment: .still(scheme == .dark ? .isha : .asr), size: g.size)
+                    .frame(width: g.size.width, height: g.size.height)
+                    .clipped()
+            }
                 .frame(maxWidth: .infinity)
                 .frame(height: 450, alignment: .bottom)
                 .clipped()
@@ -696,6 +708,7 @@ private struct TryItStep: View {
     var next: () -> Void
     @State private var read: Set<Int> = []
     @State private var focus = 1
+    @Environment(\.colorScheme) private var scheme
 
     private let sura = 103
 
@@ -706,17 +719,13 @@ private struct TryItStep: View {
         StepScaffold(title: Copy.Onboarding.tryTitle, subtitle: done ? Copy.Onboarding.tryDone : Copy.Onboarding.trySubtitle,
                      primary: done ? Copy.Common.next : Copy.Onboarding.tryWait, primaryDisabled: !done, onPrimary: next) {
             VStack(spacing: 12) {
-                // Frame the painting on the door itself (lintel to threshold: 43%–83% of its height).
+                // Home's house (Asr, for Surat al-Asr; Isha at night): its door opens once the
+                // sura is read, the same door Home opens when the day's reading is done.
                 GeometryReader { g in
-                    let h = g.size.width * 1.5
-                    ZStack {
-                        Image(Art.heroClosed).resizable().opacity(done ? 0 : 1)
-                        Image(Art.heroOpen).resizable().opacity(done ? 1 : 0)
-                    }
-                    .frame(width: g.size.width, height: h)
-                    .offset(y: -h * 0.43)
+                    SkyPainting(moment: .still(scheme == .dark ? .isha : .asr), size: g.size, doorOpen: done)
+                        .frame(width: g.size.width, height: g.size.height)
                 }
-                .aspectRatio(1 / (1.5 * 0.4), contentMode: .fit)
+                .aspectRatio(1 / 0.72, contentMode: .fit)
                 .clipped()
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
                                      startPoint: .top, endPoint: .bottom))
@@ -1059,11 +1068,24 @@ private struct ReadyStep: View {
 
     private func ready(name: String) -> some View {
         let split = WirdPlanner.prayerSplit(pages, over: model.settings.readingSlots)
+        // A khatmah plan made before Ramadan: what happens now comes first, then Ramadan's pages.
+        let daysToRamadan: Int? = {
+            guard case .khatmahs = choice, let w = model.ramadanWindow, model.today < w.start else { return nil }
+            return w.start.days(since: model.today)
+        }()
         return StepScaffold(title: Copy.Onboarding.readyTitle(name), subtitle: Copy.Onboarding.readySubtitle,
                             primary: Copy.Onboarding.readyGo, onPrimary: next) {
             VStack(alignment: .leading, spacing: 14) {
+                if let daysToRamadan {
+                    Label(Copy.Onboarding.readyRamadan(daysToRamadan), systemImage: "moon.stars.fill")
+                        .font(Typo.captionBold).foregroundStyle(Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .dashed(padding: 14, radius: 18)
+                }
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(Copy.Onboarding.planLine(pages)).font(Typo.display(30)).foregroundStyle(Palette.ink)
+                    Text(daysToRamadan == nil ? Copy.Onboarding.planLine(pages) : Copy.Onboarding.planLineRamadan(pages))
+                        .font(Typo.display(daysToRamadan == nil ? 30 : 26)).foregroundStyle(Palette.ink)
                     ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
                         if split[i] > 0 {
                             HStack(spacing: 12) {
@@ -1082,10 +1104,6 @@ private struct ReadyStep: View {
                     }
                 }
                 .sticker(padding: 16, radius: Metrics.heroRadius, lift: 4)
-                if case .khatmahs = choice, let w = model.ramadanWindow, model.today < w.start {
-                    Label(Copy.Onboarding.readyRamadan(w.start.days(since: model.today)), systemImage: "moon.stars.fill")
-                        .font(Typo.caption).foregroundStyle(Palette.ink2)
-                }
                 if intent == .family {
                     Label(Copy.Onboarding.readyFamily, systemImage: "house.fill").font(Typo.captionBold).foregroundStyle(Palette.red)
                 } else if intent == .join {
@@ -1153,8 +1171,8 @@ struct TrialTimeline: View {
         let ink = onNight ? Palette.onNight : Palette.ink
         let ink2 = onNight ? Palette.onNight.opacity(0.7) : Palette.ink2
         ZStack(alignment: .top) {
-            Rectangle().fill(.clear).frame(height: 1)
-                .overlay(Rectangle().stroke(ink2, style: StrokeStyle(lineWidth: 2, dash: [5, 5])))
+            // One dashed line (a stroked rectangle drew two).
+            DashedDivider(color: ink2, lineWidth: 2)
                 .padding(.horizontal, 40)
                 .padding(.top, 20)
             HStack(alignment: .top, spacing: 0) {

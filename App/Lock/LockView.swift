@@ -100,8 +100,7 @@ struct LockView: View {
                 }
                 Spacer(minLength: 8)
                 Toggle(Copy.Lock.title, isOn: Binding(get: { model.settings.lockEnabled }, set: { setOn($0) }))
-                    .labelsHidden()
-                    .tint(Palette.palm)       // every switch in the app: palm when on
+                    .toggleStyle(SwitchStyle())
             }
             if on && lock.progress.isPausedToday && !pause {
                 Button(Copy.Lock.resumeToday) { model.pauseToday() }
@@ -151,10 +150,11 @@ struct LockView: View {
                         }
                     } else {
                         // Screenshot demo: stand-ins for a typical choice.
+                        // Neutral tiles: the app's colours mean things (lilac is Plus), and real
+                        // app icons replace these on a phone.
                         let symbols = ["play.rectangle.fill", "camera.fill", "music.note"]
-                        let colors = [Palette.red, Palette.blue, Palette.lilac]
                         ForEach(0..<3, id: \.self) { i in
-                            IconTile(symbol: symbols[i], color: colors[i], size: 56)
+                            IconTile(symbol: symbols[i], size: 56)
                         }
                     }
                     Spacer(minLength: 0)
@@ -211,7 +211,7 @@ struct LockView: View {
                     Text(Copy.Settings.pauseHint).font(Typo.small).foregroundStyle(Palette.ink2)
                 }
             }
-            .tint(Palette.palm)
+            .toggleStyle(SwitchStyle(showsLabel: true))
         }
         .sticker(padding: 16, radius: Metrics.cardRadius, lift: 4)
     }

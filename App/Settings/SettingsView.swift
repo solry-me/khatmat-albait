@@ -148,6 +148,7 @@ struct SettingsView: View {
         }
         .scrollIndicators(.hidden)
         .tint(Palette.palm)
+        .toggleStyle(SwitchStyle())
         .background(Palette.sheet.ignoresSafeArea())
         .sheet(isPresented: $record) { RecordView().paperSheet() }
         .sheet(isPresented: $paywall) { PaywallView().paperSheet(Palette.night) }

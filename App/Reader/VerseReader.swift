@@ -163,14 +163,14 @@ struct VerseReader: View {
 
             // Read verses on the right (they went that way), today's pages on the left.
             HStack(spacing: 8) {
+                // The shared count badge with a chevron, as on Home's reading row: it opens the
+                // verses already read.
                 Button { showRead = true } label: {
-                    Label(read == info.ayas ? Copy.Reader.suraDone : Copy.Reader.suraProgress(read, info.ayas),
-                          systemImage: "checkmark.circle.fill")
-                        .font(Typo.smallBold)
-                        .foregroundStyle(ink.opacity(0.85))
-                        .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(Capsule().fill(read > 0 ? Palette.palmSoft : Color.clear))
-                        .overlay(Capsule().strokeBorder(read > 0 ? Palette.palm.opacity(0.6) : ink.opacity(0.2), lineWidth: 1.5))
+                    HStack(spacing: 6) {
+                        Badge(text: read == info.ayas ? Copy.Reader.suraDone : Copy.Reader.suraProgress(read, info.ayas),
+                              tone: read > 0 ? .done : .plain)
+                        if read > 0 { Chevron() }
+                    }
                         .keyframeAnimator(initialValue: CGFloat(1), trigger: read) { view, s in
                             view.scaleEffect(s)
                         } keyframes: { _ in
@@ -469,6 +469,7 @@ struct SuraIndexSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             ScreenHeader(title: Copy.Reader.suraIndex, tile: .close({ dismiss() }))
                 .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 8)
+            ScrollViewReader { proxy in
             List(1...114, id: \.self) { s in
                 let info = model.quran.sura(s)
                 let read = model.versesRead(inSura: s)
@@ -481,7 +482,8 @@ struct SuraIndexSheet: View {
                             .font(Typo.display(12))
                             .foregroundStyle(s == current ? Palette.onAccent : Palette.ink)
                             .frame(width: 34, height: 34)
-                            .background(Circle().fill(s == current ? Palette.saffron : Palette.saffronSoft))
+                            // Only the sura you're in is saffron (chosen); the rest are plain.
+                            .background(Circle().fill(s == current ? Palette.saffron : Color.clear))
                             .overlay(Circle().strokeBorder(Palette.edge, lineWidth: 1.5))
                         VStack(alignment: .leading, spacing: 1) {
                             Text(Copy.Reader.sura(info.name)).font(Typo.bodyBold).foregroundStyle(Palette.ink)
@@ -489,17 +491,23 @@ struct SuraIndexSheet: View {
                         }
                         Spacer()
                         if read == info.ayas {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.palm)
+                            CheckDot(kind: .done, size: 22)
                         } else if read > 0 {
                             Text(Copy.Reader.suraProgress(read, info.ayas)).font(Typo.small).foregroundStyle(Palette.ink2)
                         }
+                        Chevron()
                     }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .listRowBackground(Color.clear)
+                .id(s)
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            // Opens where you are, not at al-Fatiha.
+            .onAppear { proxy.scrollTo(current, anchor: .center) }
+            }
         }
         .environment(\.layoutDirection, .rightToLeft)
     }

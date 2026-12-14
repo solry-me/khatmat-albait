@@ -42,6 +42,11 @@ struct HomeView: View {
                                 }
                             }
                             .buttonStyle(PrimaryButtonStyle())
+                            // Behind on the khatmah: a dashed note under the button, so the button
+                            // stays where it is every day and above the tab bar.
+                            if !model.isWirdDone, let catchUp = model.catchUp {
+                                CatchUpNote(info: catchUp)
+                            }
                             if model.season.isLastTenNights {
                                 LastTenCard { showLastTen = true }.padding(.top, 12)
                             }
@@ -142,9 +147,6 @@ struct DayCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint(Copy.Home.continueReading)
-            if !done, let catchUp = model.catchUp {
-                CatchUpNote(info: catchUp)
-            }
         }
         .sticker(padding: 18, radius: Metrics.heroRadius, lift: 4)
     }
@@ -164,8 +166,8 @@ struct DayCard: View {
     }
 }
 
-/// Shown in the day card when a khatmah has fallen behind: the new numbers, said kindly, and
-/// one way to make it lighter. Never red, never a warning.
+/// Shown under the pause button when a khatmah has fallen behind: the new numbers, said kindly,
+/// and one way to make it lighter. A dashed note (it informs; only its link presses). Never red.
 struct CatchUpNote: View {
     @Environment(AppModel.self) private var model
     let info: CatchUp
@@ -183,8 +185,7 @@ struct CatchUpNote: View {
             .buttonStyle(.plain)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Palette.saffronSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .dashed(padding: 14, radius: 18)
     }
 }
 
@@ -211,7 +212,8 @@ struct ChunkyProgress: View {
 }
 
 /// «بعد كل صلاة»: the five prayer minis joined by a dashed path. Tapping one logs the prayer.
-/// Only the next prayer says anything more: how many pages to read after it.
+/// The prayer whose time it is now wears the saffron ring (the same prayer the pause button
+/// names) and says how many pages follow it; the header counts down to the next one.
 struct PrayerStrip: View {
     @Environment(AppModel.self) private var model
 
@@ -228,14 +230,16 @@ struct PrayerStrip: View {
                     .padding(.top, 28)
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
-                        // After Isha the next prayer is tomorrow's Fajr: nothing in today's row is "next".
-                        let isNext = next?.slot == slot && model.prayerTimes?.time(slot) == next?.time
+                        // Only a prayer whose time has come today: before Fajr, last night's Isha
+                        // isn't in today's row.
+                        let isNow = model.currentPrayer == slot
+                            && (model.prayerTimes?.time(slot).map { $0 <= model.now } ?? false)
                         let pages = model.settings.splitAfterPrayers && !model.isWirdDone ? model.prayerSplit[i] : 0
                         PrayerStep(slot: slot,
                                    time: model.prayerTimes?.time(slot)?.clock(model.timeZone).arabicDigits ?? "–",
                                    pages: pages,
                                    prayed: model.todayRecord.prayers.contains(slot),
-                                   isNext: isNext) {
+                                   isNow: isNow) {
                             model.togglePrayer(slot)
                         }
                         .frame(maxWidth: .infinity)
@@ -261,20 +265,20 @@ struct PrayerStep: View {
     let time: String
     let pages: Int
     let prayed: Bool
-    let isNext: Bool
+    let isNow: Bool
     let action: () -> Void
 
     var body: some View {
         VStack(spacing: 6) {
             Button(action: action) {
                 // Same edge as every card and button in the app: a 2 pt ink outline on a hard ink
-                // edge (StepButtonStyle). The next prayer gets the saffron ring used for "now".
+                // edge (StepButtonStyle). The prayer of now gets the saffron ring.
                 let tile = RoundedRectangle(cornerRadius: 16, style: .continuous)
                 PrayerSky(slot: slot, side: 54)
                     .clipShape(tile)
                     .overlay(tile.strokeBorder(Palette.edge, lineWidth: 2))
                     .background {
-                        if isNext {
+                        if isNow {
                             let ring = RoundedRectangle(cornerRadius: 21, style: .continuous)
                             ring.strokeBorder(Palette.edge, lineWidth: 6)
                                 .overlay(ring.inset(by: 1.5).strokeBorder(Palette.saffron, lineWidth: 3))
@@ -287,7 +291,7 @@ struct PrayerStep: View {
             }
             .buttonStyle(StepButtonStyle())
             Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, .bold)).foregroundStyle(Palette.ink)
-            if isNext && pages > 0 {
+            if isNow && pages > 0 {
                 Text(Copy.Common.pages(pages)).font(Typo.smallBold).foregroundStyle(Palette.ink2)
             }
         }

@@ -189,10 +189,6 @@ enum Art {
     static let town = "scene-town"
     static let night = "scene-night"
 
-    // v2: composed with the layout (see design/illustrations/gpt-brief-v2.md).
-    /// Full-bleed home scene; the asset holds a day version and a night (dark mode) version.
-    static let heroClosed = "hero-closed"
-    static let heroOpen = "hero-open"
     static let windowDark = "window-dark"
     static let windowLit = "window-lit"
     static let wallPlaster = "wall-plaster"

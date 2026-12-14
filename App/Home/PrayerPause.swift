@@ -275,9 +275,11 @@ private struct PauseClock: View {
             let plate = RoundedRectangle(cornerRadius: 22, style: .continuous)
             Group {
                 if done {
+                    // Prayed: the palm tick (done), in night palm since the plate is always deep
+                    // (day palm is 2.8:1 on Asr's brown). Timed out: the hourglass in cream.
                     Image(systemName: prayed ? "checkmark" : "hourglass")
                         .font(.system(size: 54, weight: .heavy))
-                        .foregroundStyle(Palette.saffron)
+                        .foregroundStyle(prayed ? Color(hex: 0x8FB89A) : cream)
                         .frame(width: 120, height: 120)
                 } else {
                     VStack(spacing: 0) {

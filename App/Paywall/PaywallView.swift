@@ -40,7 +40,7 @@ struct PaywallView: View {
                     }
                     .padding(.top, 8)
 
-                    Spacer().frame(height: 150)
+                    Spacer().frame(height: 120)
                     if trial { Badge(text: Copy.Paywall.trialBadge(model.store.trialLength), tone: .light) }
                     Text(Copy.Paywall.title).font(Typo.display(34)).foregroundStyle(Palette.onNight).padding(.top, 10)
                     Text(Copy.Paywall.subtitle)
@@ -90,26 +90,6 @@ struct PaywallView: View {
                             .buttonStyle(SecondaryButtonStyle()).padding(.top, 10)
                     }
 
-                    Button {
-                        Task { await buy() }
-                    } label: {
-                        if purchasing { ProgressView().tint(Palette.night) } else {
-                            Text(trial ? Copy.Paywall.ctaTrial(model.store.trialLength) : Copy.Paywall.ctaBuy)
-                        }
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .disabled(purchasing || !selectedAvailable)
-                    .padding(.top, 18)
-
-                    if selectedAvailable {
-                        Text(trial ? Copy.Paywall.smallPrintTrial(yearlyPrice, duration: model.store.trialLength)
-                             : Copy.Paywall.smallPrint(plan == .yearly ? yearlyPrice : monthlyPrice,
-                                                       period: plan == .yearly ? Copy.Paywall.yearlyPeriod : Copy.Paywall.monthlyPeriod))
-                            .font(Typo.caption).foregroundStyle(Palette.onNight)
-                            .multilineTextAlignment(.center).lineSpacing(3)
-                            .padding(.top, 12).padding(.horizontal, 6)
-                    }
-
                     HStack(spacing: 18) {
                         Button(Copy.Paywall.restore) { Task { await model.store.restore(); if model.store.hasPlus { finish() } } }
                             .foregroundStyle(Palette.onNight.opacity(0.7))
@@ -128,6 +108,8 @@ struct PaywallView: View {
                 .padding(.bottom, 24)
             }
             .scrollIndicators(.hidden)
+            // The button and what it bills stay in view; the plans scroll above them.
+            .safeAreaInset(edge: .bottom, spacing: 0) { buyBar }
         }
         .environment(\.layoutDirection, .rightToLeft)
         // The paywall is always the night page: its tokens must be the night ones too.
@@ -141,6 +123,38 @@ struct PaywallView: View {
             if ScreenshotMode.screen == "paywall-cantafford" { showCantAfford = true }
             Analytics.track(.paywallShown); await model.store.load()
         }
+    }
+
+    private var buyBar: some View {
+        VStack(spacing: 0) {
+            Button {
+                Task { await buy() }
+            } label: {
+                if purchasing { ProgressView().tint(Palette.night) } else {
+                    Text(trial ? Copy.Paywall.ctaTrial(model.store.trialLength) : Copy.Paywall.ctaBuy)
+                }
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .disabled(purchasing || !selectedAvailable)
+
+            if selectedAvailable {
+                Text(trial ? Copy.Paywall.smallPrintTrial(yearlyPrice, duration: model.store.trialLength)
+                     : Copy.Paywall.smallPrint(plan == .yearly ? yearlyPrice : monthlyPrice,
+                                               period: plan == .yearly ? Copy.Paywall.yearlyPeriod : Copy.Paywall.monthlyPeriod))
+                    .font(Typo.caption).foregroundStyle(Palette.onNight)
+                    .multilineTextAlignment(.center).lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10).padding(.horizontal, 6)
+            }
+        }
+        .padding(.horizontal, Metrics.gutter)
+        .padding(.top, 12)
+        .padding(.bottom, 6)
+        .background(alignment: .top) {
+            LinearGradient(colors: [Palette.night.opacity(0), Palette.night], startPoint: .top, endPoint: .bottom)
+                .frame(height: 28).offset(y: -28)
+        }
+        .background(Palette.night.ignoresSafeArea(edges: .bottom))
     }
 
     private func benefit(_ text: String) -> some View {

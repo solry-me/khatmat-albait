@@ -282,9 +282,7 @@ def main():
     square("house-roof", 1024)
     for s in ["scene-family", "scene-rehal", "scene-reminder", "scene-eid", "scene-town", "scene-night"]:
         square(s, 900)
-    # v2: composed with the layout.
-    hero("hero-closed", "hero-day-closed", "hero-night-closed")
-    hero("hero-open", "hero-day-open", "hero-night-open")
+    # The v2 hero paintings are retired: onboarding draws Home's house (SkyPainting).
     pages = {"dawn": (0x1A, 0x1C, 0x33), "day": (0xFB, 0xF4, 0xE6), "golden": (0xFB, 0xEA, 0xD0),
              "sunset": (0x24, 0x1A, 0x2E), "night": (0x13, 0x15, 0x24)}
     house_scene()
