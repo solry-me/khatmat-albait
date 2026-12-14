@@ -162,35 +162,22 @@ struct LastTenPainting: View {
 /// The last ten nights in a row: a star for each odd night (when Laylat al-Qadr is sought), a dot
 /// for each even one. A night lights saffron when one of its deeds was done; tonight is larger,
 /// ringed until it lights.
+/// The last ten nights as numbered days (the shared `DayTile`): lit nights are saffron (light),
+/// tonight has the ring, nights to come are quiet. Numbers, so no one counts backwards.
 struct NightBeads: View {
     let nights: ClosedRange<Int>
     let tonight: Int
     let lit: (Int) -> Bool
 
     var body: some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 4) {
             ForEach(Array(nights), id: \.self) { n in
                 let on = lit(n)
-                // Lit: solid saffron. A past night not lit: solid slate. Still to come: hollow.
-                // Tonight, until it lights: a saffron outline, and larger.
-                let hollow = !on && n >= tonight
-                let fill: Color = on ? Palette.saffron : Palette.controlEdge.opacity(0.7)
-                let line: Color = n == tonight ? Palette.saffron : Palette.controlEdge
-                let size: CGFloat = n == tonight ? 28 : 20
-                ZStack {
-                    if n % 2 == 1 {
-                        StarShape().fill(hollow ? .clear : fill)
-                        if hollow { StarShape().stroke(line, lineWidth: 1.5) }
-                    } else {
-                        Circle().fill(hollow ? .clear : fill).padding(size * 0.22)
-                        if hollow { Circle().strokeBorder(line, lineWidth: 1.5).padding(size * 0.22) }
-                    }
-                }
-                .frame(width: size, height: size)
-                .shadow(color: Palette.saffron.opacity(on ? 0.5 : 0), radius: 5)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Copy.Season.night(n))
-                .accessibilityValue(on ? Copy.Common.done : "")
+                DayTile(number: n, mark: on ? .done : (n < tonight ? .quiet : .open),
+                        today: n == tonight, later: n > tonight, stretch: true, size: 34)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Copy.Season.night(n))
+                    .accessibilityValue(on ? Copy.Common.done : "")
             }
         }
         .animation(.easeInOut(duration: 0.6), value: nights.map(lit))
