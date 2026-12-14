@@ -11,12 +11,11 @@ enum LockText {
     }
 
     static func pages(_ n: Int) -> String {
-        switch n {
-        case 1: return "صفحة واحدة"
-        case 2: return "صفحتان"
-        case 3...10: return "\(digits(n)) صفحات"
-        default: return "\(digits(n)) صفحة"
-        }
+        // Extensions cannot import the app's Copy; mirror Copy.Common.counted's rules here.
+        if n == 1 { return "صفحة واحدة" }
+        if n == 2 { return "صفحتان" }
+        let noun = (3...10).contains(n % 100) ? "صفحات" : "صفحة"
+        return "\(digits(n)) \(noun)"
     }
 
     /// The lock screen over a shielded app.
@@ -25,7 +24,7 @@ enum LockText {
     }
     static let shieldBody = "هذا اختيارك، وتطبيقاتك تفتح بعد قراءة اليوم."
     static let openReader = "فتح المصحف"
-    static func emergency(_ left: Int) -> String { "فتح مؤقت ٥ دقائق (\(digits(left)) متبقية)" }
+    static func emergency(_ left: Int) -> String { "فتح مؤقت ٥ دقائق · باقي اليوم: \(digits(left))" }
 
     /// The lock screen during a prayer pause.
     static let pauseTitle = "وقت الصلاة"
@@ -34,7 +33,7 @@ enum LockText {
         f.locale = Locale(identifier: "ar")
         f.timeStyle = .short
         f.dateStyle = .none
-        return "تعود تطبيقاتك عند \(f.string(from: until))."
+        return "تنتهي وقفة الصلاة عند \(f.string(from: until))، ويبقى قفل القراءة إن لم تتمّ قراءة اليوم."
     }
     static let pauseClose = "حسنًا"
 

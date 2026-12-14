@@ -1,0 +1,221 @@
+-- Idempotent upgrade of the original circles backend. Run as the database owner.
+begin;
+alter table public.circles add column if not exists create_request_id uuid;
+create unique index if not exists circles_create_request on public.circles(created_by, create_request_id);
+alter table public.circles drop constraint if exists circles_code_check;
+-- Private generator: 8 characters, excluding look-alike characters, from random UUID bytes.
+create or replace function public.new_circle_code() returns text
+language plpgsql set search_path = public, pg_temp as $$
+declare alphabet constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; result text := ''; b int;
+begin
+  while length(result) < 8 loop
+    b := get_byte(uuid_send(gen_random_uuid()), 0);
+    -- Rejection sampling avoids modulo bias.
+    if b < 256 - (256 % length(alphabet)) then result := result || substr(alphabet, 1 + b % length(alphabet), 1); end if;
+  end loop;
+  return result;
+end $$;
+-- Retire short legacy invite codes. Existing members keep their membership.
+update public.circles set code = new_circle_code() where length(code) < 8;
+alter table public.circles add constraint circles_code_check check (code ~ '^[A-HJ-NP-Z2-9]{8,16}$');
+create table if not exists public.circle_join_attempts (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  attempted_at timestamptz not null default now()
+);
+create index if not exists circle_join_attempts_user_time on public.circle_join_attempts(user_id, attempted_at);
+alter table public.circle_join_attempts enable row level security;
+revoke all on public.circle_join_attempts from public, anon, authenticated;
+
+create or replace function public.is_member(c uuid) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select exists(select 1 from circle_members where circle_id = c and user_id = auth.uid());
+$$;
+create or replace function redistribute_juz(c uuid) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  ids uuid[];
+  n int;
+  j int;
+  idx int;
+  base int;
+  extra int;
+  bound int;
+begin
+  select array_agg(user_id order by joined_at, user_id) into ids from circle_members where circle_id = c;
+  n := coalesce(array_length(ids, 1), 0);
+  if n = 0 then return; end if;
+  base := 30 / n; extra := 30 % n;
+  idx := 1; bound := base + (case when extra > 0 then 1 else 0 end);
+  for j in 1..30 loop
+    if j > bound then
+      idx := idx + 1;
+      bound := bound + base + (case when idx <= extra then 1 else 0 end);
+    end if;
+    insert into circle_juz (circle_id, juz, user_id, done) values (c, j, ids[idx], false)
+      on conflict (circle_id, juz) do update set user_id = excluded.user_id
+      where circle_juz.done = false;
+  end loop;
+end $$;
+
+-- Invite codes are generated on the server. The legacy invite_code argument is ignored.
+drop function if exists public.create_circle(text, text, text, text, integer);
+create or replace function public.create_circle(circle_name text, member_name text, invite_code text default null,
+  dedication text default null, max_members int default 5, request_id uuid default null)
+returns uuid language plpgsql security definer set search_path = public, pg_temp as $$
+declare c uuid; new_code text;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 1));
+  if request_id is not null then
+    select id into c from circles where created_by = auth.uid() and create_request_id = request_id;
+    if found then return c; end if;
+  end if;
+  new_code := new_circle_code();
+  -- Plus receipts cannot yet be verified server-side. Never accept a cap above 30.
+  insert into circles(name, dedication, code, max_members, created_by, create_request_id)
+    values(circle_name, dedication, new_code, least(greatest(max_members, 2), 30), auth.uid(), request_id) returning id into c;
+  insert into circle_members(circle_id, user_id, name) values(c, auth.uid(), member_name);
+  perform redistribute_juz(c);
+  return c;
+end $$;
+
+create or replace function public.join_circle(invite_code text, member_name text)
+returns uuid language plpgsql security definer set search_path = public, pg_temp as $$
+declare c uuid; cap int; cnt int;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 2));
+  select count(*) into cnt from circle_join_attempts where user_id = auth.uid() and attempted_at > now() - interval '1 hour';
+  if cnt >= 10 then return null; end if;
+  delete from circle_join_attempts where user_id = auth.uid() and attempted_at <= now() - interval '1 hour';
+  insert into circle_join_attempts(user_id) values(auth.uid());
+  select id, max_members into c, cap from circles where code = upper(regexp_replace(invite_code, '[[:space:]-]', '', 'g')) for update;
+  if c is null then return null; end if;
+  if is_member(c) then
+    update circle_members set name = member_name where circle_id = c and user_id = auth.uid();
+    return c;
+  end if;
+  select count(*) into cnt from circle_members where circle_id = c;
+  if cnt >= cap then return null; end if;
+  insert into circle_members(circle_id, user_id, name) values(c, auth.uid(), member_name);
+  perform redistribute_juz(c);
+  return c;
+end $$;
+
+-- The expected round makes retrying a timed-out final completion safe after the reset.
+create or replace function public.set_juz_done(c uuid, j int, d boolean, expected_khatmah int default null) returns boolean
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare round_number int;
+begin
+  select khatmahs_completed into round_number from circles where id = c for update;
+  if not found or (expected_khatmah is not null and expected_khatmah <> round_number) then return false; end if;
+  if not is_member(c) then return false; end if;
+  update circle_juz set done = d where circle_id = c and juz = j and user_id = auth.uid();
+  if not found then return false; end if;
+  if (select count(*) = 30 and bool_and(done) from circle_juz where circle_id = c) then
+    update circles set khatmahs_completed = khatmahs_completed + 1 where id = c;
+    update circle_juz set done = false where circle_id = c;
+  end if;
+  return true;
+end $$;
+
+create or replace function public.toggle_juz(c uuid, j int) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare d boolean;
+begin
+  perform 1 from circles where id = c for update;
+  select not done into d from circle_juz where circle_id = c and juz = j and user_id = auth.uid();
+  if found then perform set_juz_done(c, j, d); end if;
+end $$;
+
+-- The old two-argument RPC remains for old clients; new clients compare the owner they saw.
+create or replace function public.take_juz(c uuid, j int, expected uuid) returns boolean
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform 1 from circles where id = c for update;
+  if not is_member(c) then raise exception 'not a member'; end if;
+  update circle_juz set user_id = auth.uid() where circle_id = c and juz = j and not done and user_id is not distinct from expected;
+  return found;
+end $$;
+create or replace function public.take_juz(c uuid, j int) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare owner_id uuid;
+begin
+  perform 1 from circles where id = c for update;
+  select user_id into owner_id from circle_juz where circle_id = c and juz = j;
+  perform take_juz(c, j, owner_id);
+end $$;
+create or replace function public.release_juz(c uuid, j int) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform 1 from circles where id = c for update;
+  update circle_juz set user_id = null where circle_id = c and juz = j and user_id = auth.uid() and not done;
+end $$;
+
+create or replace function public.leave_circle(c uuid) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform 1 from circles where id = c for update;
+  delete from circle_members where circle_id = c and user_id = auth.uid();
+  if not found then return; end if;
+  if not exists(select 1 from circle_members where circle_id = c) then
+    delete from circles where id = c;
+  else
+    update circle_juz set user_id = null where circle_id = c and user_id = auth.uid();
+    -- Transfer management if the creator leaves.
+    update circles set created_by = (select user_id from circle_members where circle_id = c order by joined_at, user_id limit 1)
+      where id = c and created_by = auth.uid();
+    perform redistribute_juz(c);
+  end if;
+end $$;
+create or replace function public.remove_member(c uuid, member uuid) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform 1 from circles where id = c and created_by = auth.uid() for update;
+  if not found then raise exception 'owner only'; end if;
+  if member = auth.uid() then raise exception 'use leave_circle'; end if;
+  delete from circle_members where circle_id = c and user_id = member;
+  if not found then return; end if;
+  update circle_juz set user_id = null where circle_id = c and user_id = member;
+  perform redistribute_juz(c);
+end $$;
+create or replace function public.rotate_code(c uuid) returns text
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare new_code text;
+begin
+  update circles set code = new_circle_code()
+    where id = c and created_by = auth.uid() returning code into new_code;
+  if not found then raise exception 'owner only'; end if;
+  return new_code;
+end $$;
+create or replace function public.upgrade_owned_circles() returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  -- Plus receipts cannot yet be verified server-side; this RPC only affects the caller's houses.
+  update circles set max_members = 30 where created_by = auth.uid();
+end $$;
+create or replace function my_circles() returns json
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(json_agg(json_build_object(
+    'created_by', c.created_by, 'id', c.id, 'name', c.name, 'dedication', c.dedication, 'code', c.code,
+    'max_members', c.max_members, 'khatmahs_completed', c.khatmahs_completed,
+    'members', (select json_agg(json_build_object('id', m.user_id, 'name', m.name, 'avatar', m.avatar, 'day', m.day,
+                  'today_pages', m.today_pages, 'today_target', m.today_target, 'streak', m.streak)
+                  order by m.joined_at) from circle_members m where m.circle_id = c.id),
+    'juz', (select json_agg(json_build_object('juz', j.juz, 'user_id', j.user_id, 'done', j.done) order by j.juz)
+            from circle_juz j where j.circle_id = c.id)
+  ) order by c.created_at), '[]'::json)
+  from circles c where is_member(c.id);
+$$;
+
+-- Table-level UPDATE overrides column restrictions, so revoke it before granting columns.
+revoke update on public.circle_members from public, anon, authenticated;
+grant select on public.circles, public.circle_members, public.circle_juz to authenticated;
+grant update(avatar, day, today_pages, today_target, updated_at) on public.circle_members to authenticated;
+revoke execute on all functions in schema public from public, anon;
+revoke execute on function public.redistribute_juz(uuid), public.new_circle_code() from authenticated;
+grant execute on function public.is_member(uuid), public.create_circle(text,text,text,text,integer,uuid), public.join_circle(text,text),
+  public.set_juz_done(uuid,integer,boolean,integer), public.toggle_juz(uuid,integer), public.take_juz(uuid,integer),
+  public.take_juz(uuid,integer,uuid), public.release_juz(uuid,integer), public.leave_circle(uuid), public.my_circles(),
+  public.remove_member(uuid,uuid), public.rotate_code(uuid), public.upgrade_owned_circles() to authenticated;
+commit;

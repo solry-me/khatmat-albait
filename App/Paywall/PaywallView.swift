@@ -13,17 +13,11 @@ struct PaywallView: View {
     @State private var purchasing = false
     @State private var showCantAfford = false
 
-    // Shown when StoreKit can't load products (e.g. screenshots); real prices replace them.
-    private let fallbackYearly = "٩٩ ر.س"
-    private let fallbackMonthly = "٢٩ ر.س"
-    private let fallbackYearlyPerMonth = "٨٫٢٥ ر.س"
-
-    private var yearlyPrice: String { model.store.yearly?.displayPrice ?? fallbackYearly }
-    private var monthlyPrice: String { model.store.monthly?.displayPrice ?? fallbackMonthly }
-    private var yearlyPerMonth: String {
-        guard let y = model.store.yearly else { return fallbackYearlyPerMonth }
-        return (y.price / 12).formatted(y.priceFormatStyle)
-    }
+    private var demo: Bool { ScreenshotMode.screen != nil }
+    private var yearlyPrice: String { model.store.yearly?.displayPrice ?? (demo ? "٩٩ ر.س" : "") }
+    private var monthlyPrice: String { model.store.monthly?.displayPrice ?? (demo ? "٢٩ ر.س" : "") }
+    private var selectedAvailable: Bool { demo || (plan == .yearly ? model.store.yearly != nil : model.store.monthly != nil) }
+    private var trial: Bool { plan == .yearly && model.store.offersTrial }
 
     var body: some View {
         ZStack {
@@ -47,7 +41,7 @@ struct PaywallView: View {
                     .padding(.top, 8)
 
                     Spacer().frame(height: 150)
-                    Badge(text: Copy.Paywall.trialBadge, tone: .light)
+                    if trial { Badge(text: Copy.Paywall.trialBadge(model.store.trialLength), tone: .light) }
                     Text(Copy.Paywall.title).font(Typo.display(34)).foregroundStyle(Palette.onNight).padding(.top, 10)
                     Text(Copy.Paywall.subtitle)
                         .font(Typo.body).foregroundStyle(Palette.onNight.opacity(0.75))
@@ -59,45 +53,62 @@ struct PaywallView: View {
                         if FeatureFlags.lock { benefit(Copy.Paywall.benefitApps) }
                         benefit(Copy.Paywall.benefitCircles)
                         benefit(Copy.Paywall.benefitStats)
-                        if FeatureFlags.lock { benefit(Copy.Paywall.benefitSchedules) }
                     }
                     .padding(.top, 22)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 8)
-                    Text(Copy.Paywall.alwaysFree + (FeatureFlags.lock ? "" : "\n" + Copy.Paywall.comingSoon))
+                    Text(Copy.Paywall.alwaysFree)
                         .font(Typo.caption).foregroundStyle(Palette.onNight.opacity(0.7))
                         .multilineTextAlignment(.center).lineSpacing(3)
                         .padding(.top, 16).padding(.horizontal, 8)
 
-                    if plan == .yearly {
-                        TrialTimeline(onNight: true).padding(.top, 20)
+                    if trial {
+                        TrialTimeline(duration: model.store.trialLength, showReminder: model.store.showsTrialReminder, onNight: true).padding(.top, 20)
                     }
 
-                    VStack(spacing: 10) {
-                        planCard(.yearly, title: Copy.Paywall.yearly, badge: Copy.Paywall.best,
-                                 detail: "\(Copy.Paywall.trialBadge)، ثم \(Copy.Paywall.perYear(yearlyPrice))",
-                                 price: yearlyPerMonth, priceNote: "في الشهر")
-                        planCard(.monthly, title: Copy.Paywall.monthly, badge: nil,
-                                 detail: "بلا تجربة", price: monthlyPrice, priceNote: "في الشهر")
+                    if !yearlyPrice.isEmpty || !monthlyPrice.isEmpty {
+                        VStack(spacing: 10) {
+                            if !yearlyPrice.isEmpty {
+                                planCard(.yearly, title: Copy.Paywall.yearly, badge: Copy.Paywall.best,
+                                         detail: Copy.Paywall.yearlyDetail(yearlyPrice, trial: model.store.offersTrial ? model.store.trialLength : nil),
+                                         price: yearlyPrice, priceNote: Copy.Paywall.yearlyPeriod)
+                            }
+                            if !monthlyPrice.isEmpty {
+                                planCard(.monthly, title: Copy.Paywall.monthly, badge: nil,
+                                         detail: Copy.Paywall.noTrial, price: monthlyPrice, priceNote: Copy.Paywall.monthlyPeriod)
+                            }
+                        }
+                        .padding(.top, 22)
+                    } else if model.store.isLoading {
+                        Text(Copy.Paywall.loading).font(Typo.body).foregroundStyle(Palette.onNight).padding(.top, 22)
                     }
-                    .padding(.top, 22)
+                    if let error = model.store.lastError {
+                        Text(error).font(Typo.caption).foregroundStyle(Palette.onNight).padding(.top, 14)
+                    }
+                    if !selectedAvailable && !model.store.isLoading {
+                        Button(Copy.Paywall.retry) { Task { await model.store.load(force: true) } }
+                            .buttonStyle(SecondaryButtonStyle()).padding(.top, 10)
+                    }
 
                     Button {
                         Task { await buy() }
                     } label: {
                         if purchasing { ProgressView().tint(Palette.night) } else {
-                            Text(plan == .yearly ? Copy.Paywall.ctaTrial : Copy.Paywall.ctaBuy)
+                            Text(trial ? Copy.Paywall.ctaTrial(model.store.trialLength) : Copy.Paywall.ctaBuy)
                         }
                     }
                     .buttonStyle(PrimaryButtonStyle())
-                    .disabled(purchasing)
+                    .disabled(purchasing || !selectedAvailable)
                     .padding(.top, 18)
 
-                    Text(plan == .yearly ? Copy.Paywall.smallPrintTrial(yearlyPrice)
-                                         : Copy.Paywall.smallPrint(monthlyPrice, period: "شهريًا"))
-                        .font(.system(size: 11)).foregroundStyle(Palette.onNight.opacity(0.6))
-                        .multilineTextAlignment(.center).lineSpacing(2)
-                        .padding(.top, 10).padding(.horizontal, 6)
+                    if selectedAvailable {
+                        Text(trial ? Copy.Paywall.smallPrintTrial(yearlyPrice, duration: model.store.trialLength)
+                             : Copy.Paywall.smallPrint(plan == .yearly ? yearlyPrice : monthlyPrice,
+                                                       period: plan == .yearly ? Copy.Paywall.yearlyPeriod : Copy.Paywall.monthlyPeriod))
+                            .font(Typo.caption).foregroundStyle(Palette.onNight)
+                            .multilineTextAlignment(.center).lineSpacing(3)
+                            .padding(.top, 12).padding(.horizontal, 6)
+                    }
 
                     HStack(spacing: 18) {
                         Button(Copy.Paywall.restore) { Task { await model.store.restore(); if model.store.hasPlus { finish() } } }
@@ -151,7 +162,7 @@ struct PaywallView: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 1) {
-                    Text(price).font(Typo.ui(16, .bold)).foregroundStyle(Palette.ink)
+                    Text(price).font(Typo.ui(20, .bold)).foregroundStyle(Palette.ink)
                     Text(priceNote).font(Typo.small).foregroundStyle(Palette.ink2)
                 }
                 CheckDot(kind: .chosen, on: selected)
@@ -163,14 +174,14 @@ struct PaywallView: View {
     }
 
     private func buy() async {
-        guard let product = plan == .yearly ? model.store.yearly : model.store.monthly else { return }
+        guard !demo else { return }
+        guard let product = plan == .yearly ? model.store.yearly : model.store.monthly else {
+            model.store.lastError = Copy.Paywall.storeUnavailable
+            return
+        }
         purchasing = true
         let ok = await model.store.purchase(product)
         purchasing = false
-        if ok, let ends = model.store.lastTrialEnd {
-            model.settings.trialEndsAt = ends
-            await model.rescheduleNotifications()
-        }
         if ok { finish() }
     }
 

@@ -72,6 +72,8 @@ struct PrayerPause: Codable, Equatable {
     var start: Date
     var minutes: Int
     var locks: Bool
+    /// The wird day at the start; optional so pauses saved before this field still decode.
+    var day: DayKey? = nil
     var end: Date { start.addingTimeInterval(TimeInterval(minutes * 60)) }
 }
 

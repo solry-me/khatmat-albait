@@ -214,6 +214,11 @@ def house_scene():
             p = os.path.join(src, f"house-{f}.png")
         if os.path.exists(p):
             imageset(f"scene-house-{f}", Image.open(p).convert("RGB"), fmt="jpg", quality=86)
+        # The same frame with the main door open, once today's reading is done (v14; made by
+        # scripts/compose_open_door.py, which changes only the doorway).
+        q = os.path.join(GPT, "v14", f"house-{f}-open.png")
+        if os.path.exists(q):
+            imageset(f"scene-house-{f}-open", Image.open(q).convert("RGB"), fmt="jpg", quality=86)
     noon = os.path.join(src, "house-dhuhr.png")
     if os.path.exists(noon):
         img = Image.open(noon).convert("RGB").resize((512, 512), Image.LANCZOS)

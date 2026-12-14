@@ -1,0 +1,94 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+import XCTest
+@testable import WirdCore
+
+private final class CircleHTTP: URLProtocol {
+    static let lock = NSLock()
+    static var requests: [URLRequest] = []
+    static var response: (Int, String) = (503, "offline")
+
+    static func reset(status: Int, body: String) {
+        lock.lock(); defer { lock.unlock() }
+        requests = []; response = (status, body)
+    }
+    static func captured() -> [URLRequest] { lock.lock(); defer { lock.unlock() }; return requests }
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        Self.lock.lock()
+        Self.requests.append(request)
+        let response = Self.response
+        Self.lock.unlock()
+        // Keep overlapping userID calls in flight together, without real network access.
+        Thread.sleep(forTimeInterval: 0.05)
+        let http = HTTPURLResponse(url: request.url!, statusCode: response.0, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: http, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(response.1.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+}
+
+final class CircleSyncTests: XCTestCase {
+    private func client(expired: Bool = false, saved: Bool = true) -> SupabaseCircles {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [CircleHTTP.self]
+        let session = SupabaseCircles.Session(accessToken: "old-access", refreshToken: "old-refresh", userID: "same-user",
+                                              expiresAt: expired ? .distantPast : .distantFuture)
+        return SupabaseCircles(baseURL: URL(string: "https://circles.invalid")!, anonKey: "test-anon",
+                               session: saved ? session : nil, urlSession: URLSession(configuration: config)) { _ in }
+    }
+    func testFailedRefreshNeverSignsUpAndCanRetry() async throws {
+        CircleHTTP.reset(status: 503, body: "offline")
+        let remote = client(expired: true)
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<12 { group.addTask { do { _ = try await remote.userID(); XCTFail("refresh should fail") } catch {} } }
+        }
+        XCTAssertEqual(CircleHTTP.captured().count, 1, "single-flight refresh")
+        XCTAssertEqual(CircleHTTP.captured().first?.url?.path, "/auth/v1/token")
+        let retained = await remote.session
+        XCTAssertEqual(retained?.userID, "same-user")
+        CircleHTTP.reset(status: 200, body: """
+        {"access_token":"new-access","refresh_token":"new-refresh","expires_in":3600,"user":{"id":"same-user"}}
+        """)
+        let user = try await remote.userID()
+        XCTAssertEqual(user, "same-user")
+        XCTAssertEqual(CircleHTTP.captured().first?.url?.path, "/auth/v1/token")
+    }
+    func testConcurrentInitialSignInIsSingleFlight() async throws {
+        CircleHTTP.reset(status: 200, body: """
+        {"access_token":"new-access","refresh_token":"new-refresh","expires_in":3600,"user":{"id":"new-user"}}
+        """)
+        let remote = client(saved: false)
+        try await withThrowingTaskGroup(of: String.self) { group in
+            for _ in 0..<12 { group.addTask { try await remote.userID() } }
+            for try await id in group { XCTAssertEqual(id, "new-user") }
+        }
+        XCTAssertEqual(CircleHTTP.captured().count, 1)
+        XCTAssertEqual(CircleHTTP.captured().first?.url?.path, "/auth/v1/signup")
+    }
+    func testNullJoinFailsAndNormalizesPastedCode() async throws {
+        CircleHTTP.reset(status: 200, body: "null")
+        do { try await client().join(code: "k7q2 - mxaf", memberName: "me"); XCTFail("null is a miss") }
+        catch { XCTAssertEqual(error as? SupabaseCircles.Failure, .codeNotFound) }
+        let body = try XCTUnwrap(CircleHTTP.captured().first?.httpBody)
+        let args = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
+        XCTAssertEqual(args["invite_code"], "K7Q2MXAF")
+    }
+    func testProgressSendsNoStreakAndCompletionTargetsRound() async throws {
+        CircleHTTP.reset(status: 200, body: "true")
+        let remote = client()
+        try await remote.reportProgress(day: "2027-02-19", pages: 0, target: 0, streak: 90)
+        try await remote.setJuzDone(circleID: "circle", juz: 30, done: true, khatmah: 4)
+        let requests = CircleHTTP.captured()
+        let report = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(requests[0].httpBody)) as? [String: Any])
+        XCTAssertNil(report["streak"])
+        XCTAssertEqual(report["today_target"] as? Int, 0)
+        let done = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(requests[1].httpBody)) as? [String: Any])
+        XCTAssertEqual(done["expected_khatmah"] as? Int, 4)
+        XCTAssertEqual(done["d"] as? Bool, true)
+    }
+}

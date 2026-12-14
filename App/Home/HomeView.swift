@@ -21,7 +21,7 @@ struct HomeView: View {
                         // The house in the light of the real hour, edge to edge behind the status bar
                         // and the date. It blends through the five prayer frames as the day goes on.
                         ZStack(alignment: .top) {
-                            HouseScene(moment: moment)
+                            HouseScene(moment: moment, doorOpen: model.isWirdDone)
                                 .frame(height: geo.safeAreaInsets.top + HouseScene.height(width: geo.size.width))
                             header(dark: moment.dominant.isDark)
                                 .padding(.top, geo.safeAreaInsets.top + 6)
@@ -75,7 +75,7 @@ struct HomeView: View {
     /// The date over the sky, with the streak and settings. Its ink follows the sky behind it.
     private func header(dark: Bool) -> some View {
         HStack(alignment: .center) {
-            Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.now, tz: model.timeZone))
+            Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.today.startDate(in: model.timeZone), tz: model.timeZone))
                 .font(Typo.display(24))
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
@@ -104,6 +104,7 @@ struct DayCard: View {
     var body: some View {
         // A day with no pages set is neither unfinished nor done: it says so, with no count.
         let none = model.targetToday == 0
+        let paused = model.state.pausedDays.contains(model.today)
         let done = model.isWirdDone && !none
         VStack(alignment: .leading, spacing: 16) {
             seasonBadge
@@ -120,16 +121,17 @@ struct DayCard: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(done ? Copy.Home.wirdDone : Copy.Home.wirdLabel)
                             .font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                        // With the lock on, the apps open with the last page.
-                        Text(none ? Copy.Home.noWirdToday
+                        // Only while the lock really holds apps: they open with the last page.
+                        Text(paused ? Copy.Home.pausedToday
+                             : none ? Copy.Home.noWirdToday
                              : done ? Copy.Home.pagesToday(model.pagesReadToday)
                                   : Copy.Home.pagesLeft(model.pagesLeftToday)
-                                    + (FeatureFlags.lock && model.settings.lockEnabled ? Copy.Home.andAppsOpen : ""))
+                                    + (FeatureFlags.lock && model.lock.shieldsUp ? Copy.Home.andAppsOpen : ""))
                             .font(Typo.caption).foregroundStyle(Palette.ink2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 8)
-                    if !none {
+                    if !none && !paused {
                         Badge(text: Copy.Home.progress(model.pagesReadToday, model.targetToday), tone: done ? .done : .going)
                     }
                     Chevron()

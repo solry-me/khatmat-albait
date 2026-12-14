@@ -207,7 +207,11 @@ enum Art {
 
     /// The big house on Home, one frame per prayer (see SkyMoment), plus the sky-only mask and the
     /// painted sun and moon laid over it.
-    static func house(_ frame: SkyFrame) -> String { "scene-house-\(frame.rawValue)" }
+    /// Home's house at one prayer's light; `open`: the same frame with its main (left) door open,
+    /// once today's reading is done (only the doorway differs, so the two blend cleanly).
+    static func house(_ frame: SkyFrame, open: Bool = false) -> String {
+        "scene-house-\(frame.rawValue)" + (open ? "-open" : "")
+    }
     static let houseSky = "scene-house-sky"
     static let sun = "sprite-sun"
     static let moon = "sprite-moon"

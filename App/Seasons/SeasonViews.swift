@@ -16,7 +16,7 @@ struct LastTenCard: View {
                     Text(Copy.LastTen.dua).font(Typo.naskh(15)).foregroundStyle(Palette.ink2).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                let done = model.todayRecord.night.count
+                let done = model.state.days[model.nightDay]?.night.count ?? 0
                 Badge(text: Copy.Home.progress(done, NightDeed.allCases.count), tone: done == NightDeed.allCases.count ? .done : .going)
                 Chevron()
             }
@@ -91,14 +91,13 @@ struct LastTenView: View {
     /// night falls in, which is as far from today as the night is from tonight.
     private func isLit(_ night: Int, tonight: Int) -> Bool {
         if night > tonight { return false }
-        if night == tonight { return !model.todayRecord.night.isEmpty }
-        return model.state.days[model.today.adding(days: night - tonight)]?.night.isEmpty == false
+        return model.state.days[model.nightDay.adding(days: night - tonight)]?.night.isEmpty == false
     }
 
     /// Tonight's four deeds: flat toggles. Done, a deed gets the palm tick (as a prayed prayer does
     /// on Home).
     private var deeds: some View {
-        let done = model.todayRecord.night
+        let done = model.state.days[model.nightDay]?.night ?? []
         let all = NightDeed.allCases.count
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 10) {
@@ -127,7 +126,7 @@ struct LastTenView: View {
                 }
             }
         }
-        .sensoryFeedback(.selection, trigger: model.todayRecord.night)
+        .sensoryFeedback(.selection, trigger: model.state.days[model.nightDay]?.night ?? [])
     }
 
     /// The du'a: titled like the deeds above it, then a display panel.

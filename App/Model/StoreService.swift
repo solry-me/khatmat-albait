@@ -13,8 +13,13 @@ final class StoreService {
 
     private(set) var products: [Product] = []
     private(set) var hasPlus = false
-    /// End of a trial started in this session (the paywall saves it so we can remind the day before).
+    /// Active introductory trial, including restored and deferred purchases.
     private(set) var lastTrialEnd: Date?
+    private(set) var trialEligible = false
+    private(set) var trialDuration: String?
+    private(set) var trialHasReminderWindow = false
+    /// Installed by AppModel so every entitlement path persists and schedules the trial.
+    var onTrialChanged: ((Date?) async -> Void)?
     private(set) var isLoading = false
     var lastError: String? = nil
 
@@ -32,30 +37,45 @@ final class StoreService {
     var yearly: Product? { products.first { $0.id == Self.yearlyID } }
     var monthly: Product? { products.first { $0.id == Self.monthlyID } }
 
-    func load() async {
-        guard products.isEmpty else { return }
+    var offersTrial: Bool { ScreenshotMode.screen != nil || (trialEligible && trialDuration != nil) }
+    var trialLength: String { trialDuration ?? Copy.Common.days(3) }
+    var showsTrialReminder: Bool { ScreenshotMode.screen != nil || trialHasReminderWindow }
+
+    func load(force: Bool = false) async {
+        guard !isLoading else { return }
+        if !force && products.count == Self.productIDs.count { await loadTrialEligibility(); return }
         isLoading = true
         defer { isLoading = false }
+        lastError = nil
         do {
             products = try await Product.products(for: Self.productIDs)
+            if products.count != Self.productIDs.count { lastError = Copy.Paywall.storeUnavailable }
+            await loadTrialEligibility()
         } catch {
-            lastError = error.localizedDescription
+            lastError = Copy.Paywall.storeUnavailable
         }
         await refreshEntitlements()
     }
 
     func refreshEntitlements() async {
         var active = false
+        var trialEnd: Date?
         for await result in Transaction.currentEntitlements {
             if case .verified(let t) = result, Self.productIDs.contains(t.productID), t.revocationDate == nil {
                 active = true
+                if t.offerType == .introductory, let ends = t.expirationDate, ends > .now {
+                    trialEnd = max(trialEnd ?? .distantPast, ends)
+                }
             }
         }
         hasPlus = active
+        lastTrialEnd = trialEnd
+        await onTrialChanged?(trialEnd)
     }
 
     /// Returns true when the purchase went through.
     func purchase(_ product: Product) async -> Bool {
+        lastError = nil
         do {
             let result = try await product.purchase()
             switch result {
@@ -65,7 +85,6 @@ final class StoreService {
                 await refreshEntitlements()
                 let isTrial = t.offerType == .introductory
                 Analytics.track(isTrial ? .trialStarted : .purchase, ["product": product.id])
-                if isTrial { lastTrialEnd = t.expirationDate }
                 return true
             case .userCancelled, .pending:
                 return false
@@ -79,13 +98,35 @@ final class StoreService {
     }
 
     func restore() async {
-        try? await AppStore.sync()
-        await refreshEntitlements()
+        lastError = nil
+        do {
+            try await AppStore.sync()
+            await refreshEntitlements()
+            await loadTrialEligibility()
+        } catch { lastError = error.localizedDescription }
+    }
+
+    private func loadTrialEligibility() async {
+        trialEligible = await trialAvailable()
+        guard let offer = yearly?.subscription?.introductoryOffer, offer.paymentMode == .freeTrial else {
+            trialDuration = nil
+            trialHasReminderWindow = false
+            return
+        }
+        let value = offer.period.value * offer.periodCount
+        trialHasReminderWindow = offer.period.unit != .day || value > 2
+        switch offer.period.unit {
+        case .day: trialDuration = Copy.Common.days(value)
+        case .week: trialDuration = Copy.Paywall.trialWeeks(value)
+        case .month: trialDuration = Copy.Paywall.trialMonths(value)
+        case .year: trialDuration = Copy.Paywall.trialYears(value)
+        @unknown default: trialDuration = nil
+        }
     }
 
     /// Whether this person can still get the free trial on the yearly plan.
     func trialAvailable() async -> Bool {
-        guard let sub = yearly?.subscription, sub.introductoryOffer != nil else { return false }
+        guard let sub = yearly?.subscription, sub.introductoryOffer?.paymentMode == .freeTrial else { return false }
         return await sub.isEligibleForIntroOffer
     }
 }

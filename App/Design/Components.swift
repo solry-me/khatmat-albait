@@ -685,12 +685,11 @@ enum ArabicDate {
          "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"][max(0, min(11, m - 1))]
     }
 
-    /// "١:٢٠ س" style countdown: hours and minutes until a date.
+    /// Full Arabic units; the prayer strip's section header can wrap this text.
     static func countdown(from now: Date, to date: Date) -> String {
         let minutes = max(0, Int(date.timeIntervalSince(now) / 60))
         let h = minutes / 60, m = minutes % 60
-        if h == 0 { return "\(m.ar) د" }
-        return "\(h.ar):\(String(format: "%02d", m).arabicDigits) س"
+        return Copy.Common.countdown(hours: h, minutes: m)
     }
 
     /// Greeting by time of day.

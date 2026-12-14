@@ -8,7 +8,9 @@ struct SharedProgress: Codable, Equatable {
     var day = ""
     var pagesRead = 0
     var target = 0
-    /// The lock switch is on, today isn't paused, and Screen Time access was granted.
+    /// A paused reading day does not disable tomorrow's daily monitor.
+    var pausedDay: String?
+    /// The reading lock is enabled and Screen Time access was granted.
     var lockOn = false
     /// Short unlocks allowed per day (2, or 3 with Plus).
     var emergencyPerDay = 2
@@ -27,7 +29,8 @@ struct SharedProgress: Codable, Equatable {
     var inPrayerPause: Bool { (prayerPauseUntil ?? .distantPast) > Date() }
     /// Whether the chosen apps should be shielded right now: during a prayer pause, or until today's
     /// reading is done (a short unlock lifts only the reading lock, never a prayer pause).
-    var shouldShield: Bool { inPrayerPause || (lockOn && !isDone && !inEmergency) }
+    var isPausedToday: Bool { pausedDay != nil && pausedDay == day }
+    var shouldShield: Bool { inPrayerPause || (lockOn && target > 0 && !isPausedToday && !isDone && !inEmergency) }
 
     static var defaults: UserDefaults? { UserDefaults(suiteName: groupID) }
 

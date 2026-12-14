@@ -23,7 +23,7 @@ struct LockView: View {
                 if lock.access != .approved { accessCard }
                 statusCard
                 appsCard
-                if model.settings.lockEnabled && !model.isWirdDone { shortUnlockCard }
+                if lock.shieldsUp && !lock.progress.inPrayerPause { shortUnlockCard }
                 resetCard
 
                 Text(Copy.Lock.privacy)
@@ -61,7 +61,7 @@ struct LockView: View {
             if let error = model.lock.lastError {
                 Text(error).font(Typo.caption).foregroundStyle(Palette.red)
             }
-            Button(Copy.Lock.allow) { Task { await model.lock.requestAccess(); model.syncLock() } }
+            Button(Copy.Lock.allow) { setOn(true) }
                 .buttonStyle(PrimaryButtonStyle(height: 50, radius: 18))
         }
         .sticker(padding: 16, radius: Metrics.cardRadius, lift: 4)
@@ -74,16 +74,27 @@ struct LockView: View {
         let done = model.isWirdDone
         let brief = lock.progress.inEmergency
         let cream = Color(hex: 0xFFF6E3)
-        let locked = on && !done && !brief
+        let locked = lock.shieldsUp
+        let pause = locked && lock.progress.inPrayerPause
+        let status: (title: String, body: String)
+        if pause { status = (Copy.Lock.prayerTitle, Copy.Lock.prayerBody) }
+        else if !on { status = (Copy.Lock.offTitle, Copy.Lock.offBody) }
+        else if lock.access != .approved { status = (Copy.Lock.noAccessTitle, Copy.Lock.noAccessBody) }
+        else if lock.chosenCount == 0 { status = (Copy.Lock.noAppsTitle, Copy.Lock.noAppsBody) }
+        else if lock.progress.isPausedToday { status = (Copy.Lock.pausedTitle, Copy.Lock.pausedBody) }
+        else if model.targetToday == 0 { status = (Copy.Lock.openTitle, Copy.Lock.noReadingBody) }
+        else if done { status = (Copy.Lock.openTitle, Copy.Lock.openBody) }
+        else if brief { status = (Copy.Lock.briefTitle, Copy.Lock.briefBody) }
+        else if locked { status = (Copy.Lock.lockedTitle, Copy.Lock.lockedBody(model.pagesLeftToday)) }
+        else { status = (Copy.Lock.offTitle, Copy.Lock.offBody) }
         return VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
                 IconTile(symbol: locked ? "lock.fill" : "lock.open.fill",
                          color: locked ? Palette.saffron : (on ? Palette.palmSoft : Palette.plaster))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(!on ? Copy.Lock.offTitle : done ? Copy.Lock.openTitle : brief ? Copy.Lock.briefTitle : Copy.Lock.lockedTitle)
+                    Text(status.title)
                         .font(Typo.display(20)).foregroundStyle(locked ? cream : Palette.ink)
-                    Text(!on ? Copy.Lock.offBody : done ? Copy.Lock.openBody : brief ? Copy.Lock.briefBody
-                         : Copy.Lock.lockedBody(model.pagesLeftToday))
+                    Text(status.body)
                         .font(Typo.caption).foregroundStyle(locked ? cream.opacity(0.8) : Palette.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -92,7 +103,11 @@ struct LockView: View {
                     .labelsHidden()
                     .tint(Palette.palm)       // every switch in the app: palm when on
             }
-            if locked {
+            if on && lock.progress.isPausedToday && !pause {
+                Button(Copy.Lock.resumeToday) { model.pauseToday() }
+                    .buttonStyle(SecondaryButtonStyle())
+            }
+            if locked && !pause {
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
                         Capsule().fill(cream.opacity(0.18))
@@ -109,8 +124,6 @@ struct LockView: View {
         .background(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
             .fill(locked ? Palette.teal : (on && done ? Palette.palmSoft : Palette.card)))
         .overlay(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
-        .background(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).fill(Palette.lift).offset(y: 4))
-        .padding(.bottom, 4)
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: locked)
     }
 
@@ -165,16 +178,14 @@ struct LockView: View {
     /// Five minutes when it's needed, twice a day (three with Plus).
     private var shortUnlockCard: some View {
         let left = model.lock.progress.emergencyLeft
-        return HStack(spacing: 12) {
-            IconTile(symbol: "timer", color: Palette.sky)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Copy.Lock.shortTitle).font(Typo.title).foregroundStyle(Palette.ink)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                IconTile(symbol: "timer")
                 Text(Copy.Lock.emergencyLeft(left)).font(Typo.caption).foregroundStyle(Palette.ink2)
+                Spacer()
             }
-            Spacer(minLength: 8)
             Button(Copy.Lock.shortButton) { model.lock.shortUnlock(); model.syncLock() }
-                .font(Typo.bodyBold)
-                .buttonStyle(StepPill())
+                .buttonStyle(SecondaryButtonStyle())
                 .disabled(left == 0 || model.lock.progress.inEmergency)
         }
         .sticker(padding: 16, radius: Metrics.cardRadius, lift: 4)
@@ -214,27 +225,16 @@ struct LockView: View {
         if on {
             Analytics.track(.lockEnabled)
             if model.lock.access != .approved {
-                Task { await model.lock.requestAccess(); model.syncLock() }
+                Task {
+                    await model.lock.requestAccess()
+                    if model.lock.access != .approved { model.settings.lockEnabled = false }
+                    else if model.lock.chosenCount == 0 && model.lock.live { picking = true }
+                    model.syncLock()
+                }
             } else if model.lock.chosenCount == 0, model.lock.live {
                 picking = true
             }
         }
         model.syncLock()
-    }
-}
-
-/// A small raised pill button (the short unlock).
-private struct StepPill: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed
-        configuration.label
-            .foregroundStyle(Palette.onAccent)
-            .padding(.horizontal, 14).frame(height: 40)
-            .background(Capsule().fill(Palette.sky))
-            .overlay(Capsule().strokeBorder(Palette.sky.edgeShade, lineWidth: 2))
-            .offset(y: pressed ? 3 : 0)
-            .background(Capsule().fill(Palette.sky.stepShade).offset(y: 3))
-            .padding(.bottom, 3)
-            .animation(.spring(response: 0.18, dampingFraction: 0.7), value: pressed)
     }
 }

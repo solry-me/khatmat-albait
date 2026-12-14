@@ -19,7 +19,7 @@ struct SettingsView: View {
                 header
 
                 if !model.isPremium {
-                    GroupCard(title: Copy.Paywall.title, subtitle: Copy.Paywall.trialBadge) {
+                    GroupCard(title: Copy.Paywall.title, subtitle: model.store.offersTrial ? Copy.Paywall.trialBadge(model.store.trialLength) : Copy.Paywall.noTrial) {
                         PlusRow(title: Copy.Settings.plusRow) { paywall = true }
                     }
                 }

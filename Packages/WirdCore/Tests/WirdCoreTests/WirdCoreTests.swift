@@ -111,7 +111,7 @@ final class PlannerTests: XCTestCase {
         XCTAssertEqual(WirdPlanner.target(for: goal, on: start.adding(days: 10), pagesReadBefore: 100), 25)
         // Finished early.
         XCTAssertEqual(WirdPlanner.target(for: goal, on: start.adding(days: 25), pagesReadBefore: 604), 0)
-        // After the end date, the remainder is due "today".
+        // A small remainder below the original daily pace can still be finished today.
         XCTAssertEqual(WirdPlanner.target(for: goal, on: end.adding(days: 3), pagesReadBefore: 600), 4)
     }
 
@@ -342,7 +342,7 @@ final class CircleTests: XCTestCase {
         let four = KhatmahSplit.assign(memberIDs: ["a", "b", "c", "d"])
         XCTAssertEqual(four.filter { $0.memberID == "a" }.count, 8)
         XCTAssertEqual(four.filter { $0.memberID == "d" }.count, 7)
-        XCTAssertEqual(KhatmahSplit.makeCode().count, 6)
+        XCTAssertEqual(KhatmahSplit.makeCode().count, 8)
     }
 
     func testDecodeCirclesFromSupabase() throws {

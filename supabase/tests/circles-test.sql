@@ -1,34 +1,76 @@
 \set ON_ERROR_STOP on
-grant select, update on circles, circle_members, circle_juz to authenticated;
+create function pg_temp.assert(ok boolean, msg text) returns void language plpgsql as $$
+begin if ok is distinct from true then raise exception 'ASSERT: %', msg; end if; end $$;
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
-select create_circle('عائلة أبو خالد', 'حمزة', 'K7Q2MX', 'ختمة لروح الوالد', 5) is not null as created;
+select create_circle('ختمة العائلة','أ','CLIENTCODE',null,100,'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') as cid \gset
+select pg_temp.assert(create_circle('ختمة العائلة','أ','OTHER',null,5,'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') = :'cid', 'idempotent create');
+select pg_temp.assert(max_members = 30 and length(code) = 8 and code !~ '[01ILO]', 'server code and cap') from circles where id = :'cid';
+select code as code from circles where id = :'cid' \gset
 set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
-select join_circle('k7q2mx', 'نورة') is not null as joined;
-select string_agg(juz::text || ':' || left(user_id::text,1), ' ' order by juz) as split from circle_juz;
-select toggle_juz((select id from circles), 16) as toggled_own;
-select toggle_juz((select id from circles), 1) as toggled_other_noop;
-select juz, done from circle_juz where done;
-select release_juz((select id from circles), 17) as released_own;
-select user_id is null as juz17_free from circle_juz where juz = 17;
-select release_juz((select id from circles), 1) as release_other_noop;
-select user_id = '11111111-1111-1111-1111-111111111111' as juz1_still_owned from circle_juz where juz = 1;
-select take_juz((select id from circles), 1) as took_other;
-select user_id = '22222222-2222-2222-2222-222222222222' as juz1_now_mine from circle_juz where juz = 1;
-select take_juz((select id from circles), 16) as take_done_noop;
-set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
-do $$ begin perform take_juz((select id from circles), 2); raise exception 'outsider took a juz'; exception when others then if sqlerrm = 'outsider took a juz' then raise; end if; end $$;
-set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
--- RLS: user 3 (not a member) sees nothing directly
+select pg_temp.assert(join_circle(lower(:'code'),'ب') = :'cid', 'join');
+select pg_temp.assert((select count(*) = 15 from circle_juz where circle_id = :'cid' and user_id = auth.uid()), 'split');
+select pg_temp.assert(set_juz_done(:'cid',16,true,0), 'set own');
+select pg_temp.assert(set_juz_done(:'cid',16,true,0), 'retry idempotent');
+select pg_temp.assert(not set_juz_done(:'cid',1,true,0), 'cannot set others');
+select pg_temp.assert(take_juz(:'cid',1,'11111111-1111-1111-1111-111111111111'), 'compare and take');
+select pg_temp.assert(not take_juz(:'cid',1,'11111111-1111-1111-1111-111111111111'), 'stale take refused');
+select join_circle(:'code','ب');
+select pg_temp.assert(user_id = auth.uid(),'rejoin preserves allocation') from circle_juz where circle_id = :'cid' and juz = 1;
+select release_juz(:'cid',17);
+select pg_temp.assert(user_id is null,'release') from circle_juz where circle_id = :'cid' and juz = 17;
+-- Real role permissions, not merely RLS tested as a superuser.
 set role authenticated;
-set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
-select count(*) as visible_to_outsider from circles;
-set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
-select count(*) as visible_to_member from circle_members;
-update circle_members set today_pages = 12 where user_id = '11111111-1111-1111-1111-111111111111';
-select today_pages as other_row_unchanged from circle_members where user_id = '11111111-1111-1111-1111-111111111111';
+update circle_members set day='2027-02-19', today_pages=12, today_target=20, avatar='mama', updated_at=now() where circle_id=:'cid' and user_id=auth.uid();
+do $$ begin
+  update circle_members set joined_at=now(); raise exception 'unrestricted joined_at';
+exception when insufficient_privilege then null; end $$;
+do $$ begin
+  update circle_members set circle_id=gen_random_uuid(); raise exception 'unrestricted circle_id';
+exception when insufficient_privilege then null; end $$;
+do $$ begin
+  update circle_members set streak=10; raise exception 'unrestricted streak';
+exception when insufficient_privilege then null; end $$;
+update circle_members set today_pages=99 where user_id='11111111-1111-1111-1111-111111111111';
 reset role;
-select json_array_length(my_circles()) as my_circles_count;
-select my_circles()->0->>'dedication' as dedication, json_array_length(my_circles()->0->'members') as members, json_array_length(my_circles()->0->'juz') as juz;
-select leave_circle((select id from circles));
-select count(*) as members_after_leave from circle_members;
-select count(distinct user_id) as juz_owners_after_leave from circle_juz;
+select pg_temp.assert(today_pages=0,'RLS protects other member') from circle_members where user_id='11111111-1111-1111-1111-111111111111' and circle_id=:'cid';
+-- Non-owner controls are refused.
+select set_config('test.circle', :'cid', false);
+do $$ begin perform rotate_code(current_setting('test.circle')::uuid); raise exception 'non-owner rotation'; exception when others then if sqlerrm = 'non-owner rotation' then raise; end if; end $$;
+do $$ begin perform remove_member(current_setting('test.circle')::uuid,'11111111-1111-1111-1111-111111111111'); raise exception 'non-owner removal'; exception when others then if sqlerrm = 'non-owner removal' then raise; end if; end $$;
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+select leave_circle(:'cid');
+select pg_temp.assert(user_id = '22222222-2222-2222-2222-222222222222','outsider leave does not redistribute') from circle_juz where circle_id=:'cid' and juz=1;
+set role authenticated;
+select pg_temp.assert((select count(*) = 0 from circles),'outsider cannot read');
+reset role;
+do $$ declare i int; begin for i in 1..10 loop perform pg_temp.assert(join_circle('MISSING','ج') is null,'miss null'); end loop; end $$;
+select pg_temp.assert(join_circle(:'code','ج') is null,'10 per hour even for correct code');
+select pg_temp.assert(count(*)=10,'miss attempts survive') from circle_join_attempts where user_id=auth.uid();
+update circle_join_attempts set attempted_at=now()-interval '2 hours' where user_id=auth.uid();
+select pg_temp.assert(join_circle(:'code','ج') = :'cid','rate window expires');
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select pg_temp.assert(rotate_code(:'cid') <> :'code','owner rotation');
+select pg_temp.assert(my_circles()->0->>'created_by'=auth.uid()::text,'owner in payload');
+select remove_member(:'cid','33333333-3333-3333-3333-333333333333');
+select pg_temp.assert(not exists(select from circle_members where circle_id=:'cid' and user_id='33333333-3333-3333-3333-333333333333'),'owner removes');
+update circles set max_members=5 where id=:'cid';
+select upgrade_owned_circles();
+select pg_temp.assert(max_members=30,'Plus raises existing cap') from circles where id=:'cid';
+-- Complete and reset; retry from the previous round must not mark the new round.
+update circle_juz set done=true, user_id=auth.uid() where circle_id=:'cid';
+update circle_juz set done=false where circle_id=:'cid' and juz=30;
+select pg_temp.assert(set_juz_done(:'cid',30,true,0),'final set');
+select pg_temp.assert(khatmahs_completed=1,'count completed') from circles where id=:'cid';
+select pg_temp.assert(not set_juz_done(:'cid',30,true,0),'old-round retry refused');
+select pg_temp.assert(not bool_or(done),'reset stays reset') from circle_juz where circle_id=:'cid';
+select toggle_juz(:'cid',30);
+select pg_temp.assert(done,'legacy toggle works') from circle_juz where circle_id=:'cid' and juz=30;
+select pg_temp.assert(not has_function_privilege('anon','public.join_circle(text,text)','execute'),'anon denied');
+select pg_temp.assert(not has_function_privilege('authenticated','public.redistribute_juz(uuid)','execute'),'internal denied');
+select pg_temp.assert(bool_and('search_path=public, pg_temp'=any(proconfig)), 'definer search paths') from pg_proc where pronamespace='public'::regnamespace and prosecdef;
+select leave_circle(:'cid');
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select pg_temp.assert(created_by=auth.uid(),'owner transfers on leave') from circles where id=:'cid';
+select leave_circle(:'cid');
+select pg_temp.assert(not exists(select from circles where id=:'cid'),'last member deletes house');
+select 'circles assertions passed' as result;

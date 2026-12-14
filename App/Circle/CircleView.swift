@@ -53,7 +53,7 @@ struct CircleView: View {
                 .resizable().scaledToFit()
                 .frame(maxWidth: 300)
                 .padding(.top, 36)
-                .overlay(alignment: .topLeading) { TapeLabel(text: "ختمة العائلة", angle: -5).offset(y: 30) }
+                .overlay(alignment: .topLeading) { TapeLabel(text: Copy.Circle.defaultName, angle: -5).offset(y: 30) }
                 .accessibilityHidden(true)
             Text(Copy.Circle.createTitle).font(Typo.screenTitle).foregroundStyle(Palette.ink).padding(.top, 22)
             Text(Copy.Circle.createBody)
@@ -86,6 +86,7 @@ struct CircleDetail: View {
     /// A family member whose windows stand out (tap their picture).
     @State private var highlight: String?
     @State private var copied = false
+    @State private var settingsOpen = false
 
     var body: some View {
         let myID = model.circles.myID
@@ -109,6 +110,10 @@ struct CircleDetail: View {
                     .frame(height: HouseLayout.height(width: width, window: 42))
                     Rectangle().fill(Palette.edge).frame(height: 2)
 
+                    if let error = model.circles.lastError {
+                        Text(error).font(Typo.small).foregroundStyle(Palette.ink2)
+                            .padding(.horizontal, Metrics.gutter).padding(.top, 12)
+                    }
                     NextJuzCard(circle: circle, openReaderAt: openReaderAt) { selected = $0 }
                         .padding(.horizontal, Metrics.gutter)
                         .padding(.top, 16)
@@ -150,12 +155,16 @@ struct CircleDetail: View {
                         }
                         .padding(.top, 8)
 
-                        ShareLink(item: Copy.Circle.inviteMessage(code: circle.code, link: model.circles.inviteURL(for: circle).absoluteString)) {
+                        if !circle.code.isEmpty {
+                            codeChip.padding(.top, 16)
+
+                            ShareLink(item: Copy.Circle.inviteMessage(code: circle.code, link: model.circles.inviteURL(for: circle).absoluteString)) {
                             Label(Copy.Circle.invite, systemImage: "paperplane.fill")
                         }
                         .buttonStyle(PrimaryButtonStyle(fill: Palette.whatsapp, text: .white))
                         .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared) })
-                        .padding(.top, 20)
+                            .padding(.top, 20)
+                        }
 
                         if let card = inviteCard {
                             ShareLink(item: card, preview: SharePreview(circle.name, image: card)) {
@@ -179,7 +188,8 @@ struct CircleDetail: View {
             .scrollIndicators(.hidden)
         }
         .sensoryFeedback(.success, trigger: circle.juzDoneCount)
-        .task(id: circle) { inviteCard = InviteCard.render(circle) }
+        .task(id: circle) { inviteCard = circle.code.isEmpty ? nil : InviteCard.render(circle) }
+        .sheet(isPresented: $settingsOpen) { HouseSettingsSheet(circleID: circle.id).paperSheet() }
         .sheet(item: $selected) { slot in
             JuzSheet(circle: circle, juz: slot.juz) { page in
                 selected = nil
@@ -192,6 +202,7 @@ struct CircleDetail: View {
             if ScreenshotMode.screen?.hasPrefix("juz") == true {
                 selected = circle.khatmah.first { $0.memberID == myID && !$0.done }
             }
+            if ScreenshotMode.screen == "circle-settings" { settingsOpen = true }
             if ScreenshotMode.screen?.hasPrefix("circle-member") == true {
                 highlight = circle.members.dropFirst().first?.id
             }
@@ -208,9 +219,15 @@ struct CircleDetail: View {
                 }
                 Badge(text: Copy.Circle.juzDone(circle.juzDoneCount), tone: .light)
                     .padding(.top, 6)
+                if circle.khatmahsCompleted > 0 {
+                    Badge(text: Copy.Circle.completedCount(circle.khatmahsCompleted), tone: .done)
+                }
             }
             Spacer()
-            codeChip.padding(.top, 4)
+            HeaderTile(color: Palette.sky, action: { settingsOpen = true }) {
+                Image(systemName: "gearshape.fill").font(.system(size: 18, weight: .bold))
+            }
+            .accessibilityLabel(Copy.Circle.settings)
         }
     }
 
@@ -226,16 +243,11 @@ struct CircleDetail: View {
                 if copied {
                     Text(Copy.Circle.codeCopied).font(Typo.smallBold)
                 } else {
-                    Text(circle.code).font(.system(size: 13, weight: .heavy, design: .monospaced)).tracking(2)
+                    Text(Copy.Circle.formattedCode(circle.code)).font(.system(size: 13, weight: .heavy, design: .monospaced)).tracking(2)
                 }
             }
-            .foregroundStyle(Palette.onAccent)
-            .padding(.horizontal, 10)
-            .frame(height: 30)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(hex: 0xFFF6E3)))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Palette.edge, lineWidth: 2))
         }
-        .buttonStyle(StepButtonStyle(radius: 10, lift: 2.5))
+        .buttonStyle(SecondaryButtonStyle(height: 44, radius: 14))
         .environment(\.layoutDirection, .leftToRight)
         .sensoryFeedback(.success, trigger: copied) { _, new in new }
         .accessibilityLabel("\(Copy.Circle.codeLabel) \(circle.code)")
@@ -291,7 +303,7 @@ struct NextJuzCard: View {
             } else {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(Copy.Circle.allMineDone).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                    Text(help == nil ? Copy.Circle.khatmahAlmost : Copy.Circle.helpBody).font(Typo.caption).foregroundStyle(Palette.ink2)
+                    Text(help == nil ? Copy.Circle.completed : Copy.Circle.helpBody).font(Typo.caption).foregroundStyle(Palette.ink2)
                 }
                 Spacer(minLength: 0)
                 if let help {
@@ -312,6 +324,7 @@ struct JuzSheet: View {
     let circle: ReadingCircle
     let juz: Int
     var read: (Int) -> Void
+    @State private var openedRound: Int?
 
     var body: some View {
         // Re-read the slot from the live circle so the sheet updates after an action.
@@ -342,7 +355,9 @@ struct JuzSheet: View {
                 if slot.done { Badge(text: Copy.Circle.legendRead, tone: .done, icon: "checkmark") }
             }
             Spacer(minLength: 0)
-            if slot.memberID == me {
+            if live.khatmahsCompleted != (openedRound ?? circle.khatmahsCompleted) {
+                Text(Copy.Circle.completed).font(Typo.bodyBold).foregroundStyle(Palette.ink)
+            } else if slot.memberID == me {
                 if slot.done {
                     Button(Copy.Circle.undo) { model.circles.toggleJuz(juz, in: live.id) }
                         .buttonStyle(SecondaryButtonStyle())
@@ -362,6 +377,7 @@ struct JuzSheet: View {
                 Text(Copy.Circle.takeNote).font(Typo.small).foregroundStyle(Palette.ink2)
             }
         }
+        .onAppear { if openedRound == nil { openedRound = circle.khatmahsCompleted } }
         .padding(22)
         .environment(\.layoutDirection, .rightToLeft)
     }
@@ -431,7 +447,7 @@ struct InviteCard: View {
                 .padding(.horizontal, 16)
             VStack(spacing: 4) {
                 Text(Copy.Circle.cardFooter).font(Typo.caption).foregroundStyle(Palette.ink2)
-                Text(circle.code).font(.system(size: 26, weight: .heavy, design: .monospaced)).tracking(4)
+                Text(Copy.Circle.formattedCode(circle.code)).font(.system(size: 26, weight: .heavy, design: .monospaced)).tracking(4)
                     .foregroundStyle(Palette.ink)
                     .environment(\.layoutDirection, .leftToRight)
             }
@@ -478,19 +494,19 @@ struct CreateCircleSheet: View {
                 ScreenHeader(title: Copy.Circle.createTitle, tile: .close({ dismiss() })).padding(.bottom, 4)
                 field(Copy.Circle.namePlaceholder, $name)
                 field(Copy.Circle.yourName, $myName)
-                Text("صورتك في الحلقة").font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                Text(Copy.Circle.avatarTitle).font(Typo.captionBold).foregroundStyle(Palette.ink2)
                 AvatarPicker(selection: $avatar)
                 field(Copy.Circle.dedicationPlaceholder, $dedication)
                 Button(Copy.Circle.createButton) {
                     let display = myName.isEmpty ? model.settings.displayName : myName
                     if !myName.isEmpty { model.settings.displayName = myName }
                     model.settings.avatar = avatar.rawValue
-                    model.circles.create(name: name.isEmpty ? Copy.Circle.title : name,
+                    model.circles.create(name: name.isEmpty ? Copy.Circle.defaultName : name,
                                          myName: display.isEmpty ? Copy.Circle.you : display,
                                          avatar: avatar.rawValue,
                                          dedication: dedication.isEmpty ? nil : dedication,
                                          premium: model.isPremium)
-                    model.circles.reportProgress(day: model.today, pages: model.pagesReadToday, target: model.targetToday, streak: model.streak)
+                    model.circles.reportProgress(day: model.today, pages: model.pagesReadToday, target: model.state.pausedDays.contains(model.today) ? 0 : model.targetToday, streak: 0)
                     dismiss()
                 }
                 .buttonStyle(PrimaryButtonStyle())
@@ -529,7 +545,10 @@ struct JoinCircleSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 ScreenHeader(title: Copy.Circle.joinButton, tile: .close({ dismiss() })).padding(.bottom, 4)
-                TextField("K7Q2MX", text: $code)
+                TextField(Copy.Circle.codePlaceholder, text: Binding(
+                    get: { Copy.Circle.formattedCode(code) },
+                    set: { code = String($0.uppercased().filter { !$0.isWhitespace && $0 != "-" }.prefix(8)) }
+                ))
                     .font(.system(size: 22, weight: .bold, design: .monospaced))
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
@@ -543,7 +562,7 @@ struct JoinCircleSheet: View {
                     .padding(14)
                     .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.edge, lineWidth: 2))
-                Text("صورتك في الحلقة").font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                Text(Copy.Circle.avatarTitle).font(Typo.captionBold).foregroundStyle(Palette.ink2)
                 AvatarPicker(selection: $avatar)
                 if let message { Text(message).font(Typo.caption).foregroundStyle(Palette.red) }
                 Button {
@@ -557,7 +576,7 @@ struct JoinCircleSheet: View {
                         joining = false
                         if ok {
                             model.circles.reportProgress(day: model.today, pages: model.pagesReadToday,
-                                                         target: model.targetToday, streak: model.streak)
+                                                         target: model.state.pausedDays.contains(model.today) ? 0 : model.targetToday, streak: 0)
                             dismiss()
                         } else {
                             message = model.circles.lastError
@@ -567,7 +586,7 @@ struct JoinCircleSheet: View {
                     if joining { ProgressView().tint(Palette.onAccent) } else { Text(Copy.Circle.joinAction) }
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(code.count < 6 || joining)
+                .disabled(code.filter { !$0.isWhitespace && $0 != "-" }.count < 8 || joining)
                 .padding(.top, 6)
                 Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.ink2)
             }
@@ -580,5 +599,65 @@ struct JoinCircleSheet: View {
             myName = model.settings.displayName
             avatar = AvatarKind(rawValue: model.settings.avatar ?? "") ?? .son
         }
+    }
+}
+
+struct HouseSettingsSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let circleID: String
+    @State private var leaving = false
+    @State private var rotating = false
+    @State private var removing: CircleMember?
+    @State private var busy = false
+
+    var body: some View {
+        let circle = model.circles.circles.first { $0.id == circleID }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                ScreenHeader(title: Copy.Circle.settings, tile: .close { dismiss() })
+                if let circle {
+                    Text(circle.name).font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                    if circle.ownerID == model.circles.myID {
+                        Button(Copy.Circle.rotateCode) { rotating = true }
+                            .buttonStyle(SecondaryButtonStyle())
+                        GroupCard {
+                            ForEach(circle.members.filter { $0.id != model.circles.myID }) { member in
+                                ListRow(title: member.name) {
+                                    Avatar(name: member.name, colorIndex: 0, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 36, ring: nil)
+                                } trailing: {
+                                    Button(Copy.Circle.remove) { removing = member }
+                                        .buttonStyle(QuietButtonStyle())
+                                }
+                            }
+                        }
+                    }
+                    Button(Copy.Circle.leave) { leaving = true }
+                        .buttonStyle(SecondaryButtonStyle())
+                }
+                if let error = model.circles.lastError { Text(error).font(Typo.small).foregroundStyle(Palette.ink2) }
+            }
+            .padding(24)
+            .disabled(busy)
+        }
+        .background(Palette.sheet.ignoresSafeArea())
+        .environment(\.layoutDirection, .rightToLeft)
+        .confirmationDialog(Copy.Circle.leaveConfirm, isPresented: $leaving, titleVisibility: .visible) {
+            Button(Copy.Circle.leave, role: .destructive) { model.circles.leave(circleID); dismiss() }
+        } message: { Text(Copy.Circle.leaveBody) }
+        .confirmationDialog(Copy.Circle.rotateCode, isPresented: $rotating, titleVisibility: .visible) {
+            Button(Copy.Circle.rotateCode) { perform { await model.circles.rotateCode(circleID) } }
+        } message: { Text(Copy.Circle.rotateBody) }
+        .confirmationDialog(removing.map { Copy.Circle.removeConfirm($0.name) } ?? Copy.Circle.remove,
+                            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
+            if let member = removing {
+                Button(Copy.Circle.remove, role: .destructive) { perform { await model.circles.removeMember(member.id, from: circleID) } }
+            }
+        }
+    }
+
+    private func perform(_ work: @escaping @MainActor () async -> Void) {
+        busy = true
+        Task { await work(); busy = false }
     }
 }

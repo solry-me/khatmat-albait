@@ -2,7 +2,7 @@ import SwiftUI
 import WirdCore
 
 /// «وقفة للصلاة», after Sukoon's pray flow: choose how long, the chosen apps lock for that long,
-/// then a calm timer with three quiet steps. At the end the prayer is ticked and the apps open.
+/// then a calm timer with three quiet steps. Only "I've prayed" records the prayer.
 /// One flat button at the bottom: «أنهيتُ صلاتي» while it runs, then the way back.
 ///
 /// Pressable things are raised (an ink edge underneath). Labels, steps and status are flat, and
@@ -112,12 +112,12 @@ private struct PauseHeader: View {
 
 /// The pause running: the prayer's sky under a veil that drops with the time, the three steps and
 /// the lock status, centred; "I've prayed" at the bottom. When the time is up (or after "I've
-/// prayed"): «تقبّل الله», the prayer is ticked, and the way back takes the button's place.
+/// prayed"), the way back takes the button's place. Only confirmation ticks the prayer.
 private struct PauseRunning: View {
     @Environment(AppModel.self) private var model
     let pause: PrayerPause
     var close: () -> Void
-    @State private var ended = false
+    @State private var prayed = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -125,16 +125,16 @@ private struct PauseRunning: View {
             let now = ScreenshotMode.screen == nil ? context.date : model.now
             let total = max(1, pause.end.timeIntervalSince(pause.start))
             let left = max(0, pause.end.timeIntervalSince(now))
-            let done = ended || left <= 0
+            let done = prayed || left <= 0
             VStack(alignment: .leading, spacing: 0) {
-                PauseHeader(title: done ? Copy.Home.accepted : Copy.Pause.activeTitle,
-                            subtitle: done ? Copy.Pause.logged(pause.slot) : Copy.Pause.subtitle(pause.slot),
+                PauseHeader(title: prayed ? Copy.Home.accepted : done ? Copy.Pause.ended : Copy.Pause.activeTitle,
+                            subtitle: prayed ? Copy.Pause.logged(pause.slot) : Copy.Pause.subtitle(pause.slot),
                             close: close)
                 // The clock, steps and status as one group, centred between the header and the button.
-                // The same group when it ends (every step ticked), so nothing jumps.
+                // Timeout leaves the prayer step unticked.
                 VStack(spacing: 20) {
                     timer(left: left, total: total, done: done)
-                    steps(elapsed: done ? .infinity : total - left)
+                    steps(elapsed: prayed ? .infinity : total - left)
                     if pause.locks { status(done: done) }
                 }
                 .frame(maxHeight: .infinity)
@@ -146,8 +146,8 @@ private struct PauseRunning: View {
                         .buttonStyle(SecondaryButtonStyle())
                 } else {
                     Button {
-                        withAnimation(.spring(response: 0.45)) { ended = true }
-                        model.finishPause()
+                        model.finishPause(prayed: true)
+                        withAnimation(.spring(response: 0.45)) { prayed = true }
                     } label: {
                         Label(Copy.Pause.finish, systemImage: "checkmark")
                     }
@@ -155,25 +155,26 @@ private struct PauseRunning: View {
                 }
             }
             .padding(.bottom, 12)
-            .onChange(of: done) { _, isDone in
-                if isDone { model.finishPause() }
+            .onChange(of: left <= 0) { _, expired in
+                if expired { model.finishPause(prayed: false) }
             }
         }
-        .sensoryFeedback(.success, trigger: ended)
+        .sensoryFeedback(.success, trigger: prayed)
     }
 
     /// The countdown (display only): a square as wide as the page allows, smaller on short phones.
     private func timer(left: TimeInterval, total: TimeInterval, done: Bool) -> some View {
-        PauseClock(slot: pause.slot, fraction: left / total, time: clock(left), done: done)
+        PauseClock(slot: pause.slot, fraction: left / total, time: clock(left), done: done, prayed: prayed,
+                   doorOpen: model.isWirdDone)
             .aspectRatio(1, contentMode: .fit)
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(done ? Copy.Pause.logged(pause.slot) : "\(Copy.Pause.untilEnd) \(clock(left))")
+            .accessibilityLabel(done ? (prayed ? Copy.Pause.logged(pause.slot) : Copy.Pause.ended) : "\(Copy.Pause.untilEnd) \(clock(left))")
     }
 
     /// The three steps as outlined pills, after Sukoon's: a coloured number dot and the word. They
     /// are labels (outline, no raised edge). Done steps show a tick; the one for now is tinted.
-    /// When the pause is over (elapsed = infinity) all three are ticked.
+    /// Only confirmed prayer (elapsed = infinity) ticks all three.
     private func steps(elapsed: TimeInterval) -> some View {
         let current = elapsed.isInfinite ? 3 : (elapsed < 60 ? 0 : (elapsed < 5 * 60 ? 1 : 2))
         let dots = [Palette.sky, Palette.palm, Palette.saffron]
@@ -208,8 +209,9 @@ private struct PauseRunning: View {
 
     /// Status, with a lock: the one badge (a label, so flat). Palm once the apps are open again.
     private func status(done: Bool) -> some View {
-        Badge(text: done ? Copy.Pause.appsOpen : Copy.Pause.locked(model.lock.chosenCount),
-              tone: done ? .done : .plain, icon: done ? "lock.open.fill" : "lock.fill")
+        let open = !model.lock.shieldsUp
+        return Badge(text: open ? Copy.Pause.appsOpen : Copy.Pause.locked(model.lock.chosenCount),
+              tone: open ? .done : .plain, icon: open ? "lock.open.fill" : "lock.fill")
             .frame(maxWidth: .infinity)
     }
 
@@ -230,6 +232,9 @@ private struct PauseClock: View {
     let fraction: Double
     let time: String
     let done: Bool
+    let prayed: Bool
+    /// Today's reading is done, so the house's door is open, as on Home.
+    var doorOpen = false
 
     private var frame: SkyFrame { slot.flatMap { SkyFrame(rawValue: $0.rawValue) } ?? .dhuhr }
 
@@ -253,7 +258,7 @@ private struct PauseClock: View {
         let f = done ? 0 : max(0, min(1, fraction))
         GeometryReader { g in
             ZStack(alignment: .bottom) {
-                SkyPainting(moment: .still(frame), size: g.size)
+                SkyPainting(moment: .still(frame), size: g.size, doorOpen: doorOpen)
                 // The veil: what's left of the pause.
                 Rectangle()
                     .fill(deep.opacity(0.78))
@@ -268,7 +273,7 @@ private struct PauseClock: View {
             let plate = RoundedRectangle(cornerRadius: 22, style: .continuous)
             Group {
                 if done {
-                    Image(systemName: "checkmark")
+                    Image(systemName: prayed ? "checkmark" : "hourglass")
                         .font(.system(size: 54, weight: .heavy))
                         .foregroundStyle(Palette.saffron)
                         .frame(width: 120, height: 120)

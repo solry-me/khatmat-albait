@@ -21,6 +21,11 @@ public enum WirdPlanner {
             let total = count * Quran.pageCount
             let remaining = max(0, total - pagesReadBefore)
             if remaining == 0 { return 0 }
+            // After the finish date, carry on at the original pace rather than asking for the
+            // whole unfinished khatmah at once.
+            if day > end {
+                return min(remaining, pagesPerDay(khatmahs: count, days: end.days(since: start) + 1))
+            }
             let from = max(day, start)
             let daysLeft = max(1, end.days(since: from) + 1)
             // Nearest, not up: 604/30 -> 20 a day (the familiar "4 pages after each prayer").

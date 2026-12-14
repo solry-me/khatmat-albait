@@ -44,6 +44,17 @@ final class LockController {
         live ? selection.applicationTokens.count + selection.categoryTokens.count + selection.webDomainTokens.count : 3
     }
 
+    /// The same truth used by the status card for reading locks and prayer pauses.
+    var shieldsUp: Bool { access == .approved && chosenCount > 0 && progress.shouldShield }
+
+    /// Refresh changes made in Settings or by the shield extensions.
+    func refresh() {
+        guard live else { return }
+        access = Self.map(AuthorizationCenter.shared.authorizationStatus)
+        selection = LockShield.loadSelection()
+        progress = SharedProgress.load()
+    }
+
     /// Whether a prayer pause can lock anything: Screen Time access and at least one chosen app.
     var canPausePrayer: Bool { access == .approved && chosenCount > 0 }
 
@@ -93,16 +104,19 @@ final class LockController {
     /// Writes today's reading for the extensions and puts the shields up or down.
     /// - Parameters:
     ///   - resetLocal: the daily reset as hour and minute on the device's clock.
-    func sync(day: DayKey, pagesRead: Int, target: Int, on: Bool, emergencyPerDay: Int, resetLocal: (hour: Int, minute: Int)) {
+    func sync(day: DayKey, pagesRead: Int, target: Int, on: Bool, paused: Bool, emergencyPerDay: Int, resetLocal: (hour: Int, minute: Int)) {
+        refresh()
         var p = live ? SharedProgress.load() : progress
         if p.day != day.description {
             p.day = day.description
             p.emergencyUsed = 0
             p.emergencyUntil = nil
         }
+        p.pausedDay = paused ? day.description : nil
         p.pagesRead = pagesRead
         p.target = target
         p.lockOn = on && access == .approved
+        if !p.lockOn { p.emergencyUntil = nil }
         p.emergencyPerDay = emergencyPerDay
         progress = p
         guard live else { return }
@@ -116,7 +130,7 @@ final class LockController {
         if p.lockOn, scheduledReset != reset {
             LockShield.scheduleDaily(hour: resetLocal.hour, minute: resetLocal.minute)
             scheduledReset = reset
-        } else if !p.lockOn, scheduledReset != nil {
+        } else if !p.lockOn {
             LockShield.stopAll()
             scheduledReset = nil
         }
@@ -125,7 +139,7 @@ final class LockController {
     /// A five-minute unlock from inside the app.
     @discardableResult
     func shortUnlock() -> Bool {
-        guard live else { return false }
+        guard shieldsUp, !progress.inPrayerPause, live else { return false }
         let ok = LockShield.startEmergency()
         progress = SharedProgress.load()
         return ok

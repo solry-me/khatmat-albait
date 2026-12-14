@@ -12,18 +12,24 @@ public actor SupabaseCircles {
         public var refreshToken: String
         public var userID: String
         public var expiresAt: Date
+        public init(accessToken: String, refreshToken: String, userID: String, expiresAt: Date) {
+            self.accessToken = accessToken; self.refreshToken = refreshToken
+            self.userID = userID; self.expiresAt = expiresAt
+        }
     }
 
-    public enum Failure: Error, Equatable { case http(Int, String), notConfigured, decoding }
+    public enum Failure: Error, Equatable { case http(Int, String), notConfigured, decoding, codeNotFound }
 
     private let baseURL: URL
     private let anonKey: String
     private let urlSession: URLSession
     public private(set) var session: Session?
-    private let saveSession: @Sendable (Session) -> Void
+    private var authentication: Task<Session, Error>?
+    private var sessionNeedsSave = false
+    private let saveSession: @Sendable (Session) throws -> Void
 
     public init(baseURL: URL, anonKey: String, session: Session?, urlSession: URLSession = .shared,
-                saveSession: @escaping @Sendable (Session) -> Void) {
+                saveSession: @escaping @Sendable (Session) throws -> Void) {
         self.baseURL = baseURL
         self.anonKey = anonKey
         self.session = session
@@ -57,16 +63,27 @@ public actor SupabaseCircles {
         let s = Session(accessToken: r.access_token, refreshToken: r.refresh_token, userID: r.user.id,
                         expiresAt: Date().addingTimeInterval(r.expires_in - 60))
         session = s
-        saveSession(s)
+        sessionNeedsSave = true
+        try saveSession(s)
+        sessionNeedsSave = false
         return s
     }
 
     private func validSession() async throws -> Session {
-        if let s = session {
-            if s.expiresAt > Date() { return s }
-            if let r = try? await refresh(s) { return r }
+        if let s = session, s.expiresAt > Date() {
+            if sessionNeedsSave { try saveSession(s); sessionNeedsSave = false }
+            return s
         }
-        return try await signInAnonymously()
+        if let authentication { return try await authentication.value }
+        let saved = session
+        let task = Task { [self] in
+            // A failed refresh must preserve the saved identity, even after a reinstall.
+            if let saved { return try await refresh(saved) }
+            return try await signInAnonymously()
+        }
+        authentication = task
+        defer { authentication = nil }
+        return try await task.value
     }
 
     public func userID() async throws -> String { try await validSession().userID }
@@ -89,23 +106,49 @@ public actor SupabaseCircles {
     }
 
     @discardableResult
-    public func create(name: String, memberName: String, code: String, dedication: String?, maxMembers: Int) async throws -> String {
-        var args: [String: Any] = ["circle_name": name, "member_name": memberName, "invite_code": code, "max_members": maxMembers]
+    public func create(name: String, memberName: String, code: String = "", dedication: String?, maxMembers: Int, requestID: String = UUID().uuidString) async throws -> String {
+        var args: [String: Any] = ["circle_name": name, "member_name": memberName, "invite_code": code, "max_members": maxMembers, "request_id": requestID]
         if let dedication { args["dedication"] = dedication }
         let data = try await rpc("create_circle", args)
         return String(decoding: data, as: UTF8.self).trimmingCharacters(in: CharacterSet(charactersIn: "\" \n"))
     }
 
     public func join(code: String, memberName: String) async throws {
-        _ = try await rpc("join_circle", ["invite_code": code.uppercased(), "member_name": memberName])
+        let data = try await rpc("join_circle", ["invite_code": code.uppercased().filter { !$0.isWhitespace && $0 != "-" }, "member_name": memberName])
+        if String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) == "null" {
+            throw Failure.codeNotFound
+        }
     }
 
     public func toggleJuz(circleID: String, juz: Int) async throws {
         _ = try await rpc("toggle_juz", ["c": circleID, "j": juz])
     }
 
+    public func setJuzDone(circleID: String, juz: Int, done: Bool, khatmah: Int) async throws {
+        _ = try await rpc("set_juz_done", ["c": circleID, "j": juz, "d": done, "expected_khatmah": khatmah])
+    }
+
+    @discardableResult
+    public func takeJuz(circleID: String, juz: Int, expected: String?) async throws -> Bool {
+        let data = try await rpc("take_juz", ["c": circleID, "j": juz, "expected": expected.map { $0 as Any } ?? NSNull()])
+        return try JSONDecoder().decode(Bool.self, from: data)
+    }
+
+    /// Compatibility for older callers; the app always supplies the owner it displayed.
     public func takeJuz(circleID: String, juz: Int) async throws {
         _ = try await rpc("take_juz", ["c": circleID, "j": juz])
+    }
+
+    public func removeMember(circleID: String, memberID: String) async throws {
+        _ = try await rpc("remove_member", ["c": circleID, "member": memberID])
+    }
+
+    public func rotateCode(circleID: String) async throws {
+        _ = try await rpc("rotate_code", ["c": circleID])
+    }
+
+    public func upgradeOwnedCircles() async throws {
+        _ = try await rpc("upgrade_owned_circles", [:])
     }
 
     public func releaseJuz(circleID: String, juz: Int) async throws {
@@ -121,7 +164,7 @@ public actor SupabaseCircles {
         let uid = try await userID()
         _ = try await send(path: "rest/v1/circle_members", method: "PATCH",
                            query: [URLQueryItem(name: "user_id", value: "eq.\(uid)")],
-                           body: ["day": day, "today_pages": pages, "today_target": target, "streak": streak,
+                           body: ["day": day, "today_pages": pages, "today_target": target,
                                   "updated_at": ISO8601DateFormatter().string(from: Date())])
     }
 
@@ -132,6 +175,7 @@ public actor SupabaseCircles {
         let name: String
         let dedication: String?
         let code: String
+        let created_by: String?
         let khatmahs_completed: Int
         let members: [MemberDTO]?
         let juz: [JuzDTO]?
@@ -156,6 +200,7 @@ public actor SupabaseCircles {
                                        khatmah: (c.juz ?? []).map { JuzSlot(juz: $0.juz, memberID: $0.user_id, done: $0.done) },
                                        khatmahsCompleted: c.khatmahs_completed)
             circle.dedication = c.dedication
+            circle.ownerID = c.created_by
             return circle
         }
     }

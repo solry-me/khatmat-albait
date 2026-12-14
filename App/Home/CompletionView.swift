@@ -47,7 +47,7 @@ struct CompletionView: View {
                     .padding(.top, 4)
                 HStack(spacing: 10) {
                     Badge(text: Copy.Home.streak(model.streak), tone: .light, star: true)
-                    if FeatureFlags.lock && model.settings.lockEnabled {
+                    if FeatureFlags.lock && model.settings.lockEnabled && !model.lock.shieldsUp {
                         Badge(text: Copy.Home.unlockedNote, tone: .done, icon: "lock.open.fill")
                     }
                 }

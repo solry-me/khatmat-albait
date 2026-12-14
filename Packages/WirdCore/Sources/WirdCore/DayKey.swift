@@ -86,7 +86,7 @@ extension DayKey: Codable, CodingKeyRepresentable {
 }
 
 /// Decides which "wird day" a moment belongs to. A new wird day starts at `resetMinute`
-/// minutes after midnight (0 = midnight; the app sets it to today's Fajr by default),
+/// on the local clock (0 = midnight; the app sets it to today's Fajr by default),
 /// so reading at 1am still counts for the night before.
 public struct WirdClock: Sendable, Equatable {
     public var timeZone: TimeZone
@@ -108,6 +108,9 @@ public struct WirdClock: Sendable, Equatable {
 
     /// The moment this wird day began.
     public func start(of day: DayKey) -> Date {
-        day.startDate(in: timeZone).addingTimeInterval(TimeInterval(resetMinute * 60))
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        return cal.date(bySettingHour: resetMinute / 60, minute: resetMinute % 60, second: 0,
+                        of: day.startDate(in: timeZone))!
     }
 }

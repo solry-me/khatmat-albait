@@ -42,7 +42,7 @@
           },
           "localizations" : [
             {
-              "description" : "أدوات بعد وِردك بلس لمدة سنة",
+              "description" : "أدوات ختمة البيت بلس لمدة سنة",
               "displayName" : "بلس سنوي",
               "locale" : "ar_SA"
             }
@@ -69,7 +69,7 @@
           "internalID" : "6740000002",
           "localizations" : [
             {
-              "description" : "أدوات بعد وِردك بلس لمدة شهر",
+              "description" : "أدوات ختمة البيت بلس لمدة شهر",
               "displayName" : "بلس شهري",
               "locale" : "ar_SA"
             }

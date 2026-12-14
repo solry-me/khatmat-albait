@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+container="circle-tests-$$"
+trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+docker run --rm -d --name "$container" -e POSTGRES_HOST_AUTH_METHOD=trust -v "$PWD/supabase:/sql:ro" postgres:16-alpine >/dev/null
+for attempt in {1..60}; do
+  if docker exec "$container" pg_isready -U postgres >/dev/null 2>&1; then break; fi
+  sleep 0.5
+done
+psql() { docker exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U postgres "$@"; }
+psql -c 'create database fresh;' >/dev/null
+psql -c 'create database upgraded;' >/dev/null
+psql -d fresh -f /sql/tests/auth-stub.sql >/dev/null
+# The roles are cluster-wide; the second auth stub reuses them.
+psql -d upgraded < <(sed 's/create role authenticated; create role anon;//' supabase/tests/auth-stub.sql) >/dev/null
+psql -d fresh -f /sql/schema.sql >/dev/null
+psql -d upgraded -f /sql/tests/fixtures/circles-before-hardening.sql >/dev/null
+psql -d upgraded -c "insert into circles(id,name,code,created_by) values('dddddddd-dddd-dddd-dddd-dddddddddddd','legacy','K7Q2MX','11111111-1111-1111-1111-111111111111'); insert into circle_members(circle_id,user_id,name) values('dddddddd-dddd-dddd-dddd-dddddddddddd','11111111-1111-1111-1111-111111111111','a');" >/dev/null
+psql -d upgraded -f /sql/migrations/20261215_harden_circles.sql >/dev/null
+# Applying twice is intentional: the live migration must be idempotent.
+psql -d upgraded -f /sql/migrations/20261215_harden_circles.sql >/dev/null
+psql -d upgraded <<'SQL' >/dev/null
+do $$ begin
+  if not exists(select from circles where id='dddddddd-dddd-dddd-dddd-dddddddddddd' and length(code)=8)
+    or not exists(select from circle_members where circle_id='dddddddd-dddd-dddd-dddd-dddddddddddd') then
+    raise exception 'legacy code migration lost membership';
+  end if;
+end $$;
+delete from circles where id='dddddddd-dddd-dddd-dddd-dddddddddddd';
+SQL
+for database in fresh upgraded; do
+  psql -d "$database" -f /sql/tests/circles-test.sql > "/tmp/$container-$database.log"
+  echo "$database: SQL assertions passed"
+done
+# Compare fresh-install DDL with original schema + migration (including grants).
+for database in fresh upgraded; do
+  docker exec "$container" pg_dump -U postgres -d "$database" --schema-only --no-owner --exclude-schema=auth | sed '/^\\restrict /d; /^\\unrestrict /d' > "/tmp/$container-$database-schema.sql"
+done
+diff -u "/tmp/$container-fresh-schema.sql" "/tmp/$container-upgraded-schema.sql"
+# Concurrent joins compete for one remaining place.
+psql -d fresh -Atc "set request.jwt.claim.sub='11111111-1111-1111-1111-111111111111'; select create_circle('race','a',null,null,2);" >/dev/null
+race_id=$(psql -d fresh -Atc 'select id from circles limit 1')
+race_code=$(psql -d fresh -Atc 'select code from circles limit 1')
+psql -d fresh -c 'delete from circle_join_attempts;' >/dev/null
+psql -d fresh -c "set request.jwt.claim.sub='22222222-2222-2222-2222-222222222222'; begin; select join_circle('$race_code','b'); select pg_sleep(0.5); commit;" >/dev/null &
+first=$!
+psql -d fresh -c "set request.jwt.claim.sub='33333333-3333-3333-3333-333333333333'; select join_circle('$race_code','c');" >/dev/null &
+second=$!
+wait "$first"; wait "$second"
+psql -d fresh -c "do \$\$ begin if (select count(*) from circle_members where circle_id='$race_id') <> 2 then raise exception 'concurrent cap exceeded'; end if; end \$\$;" >/dev/null
+# Ensure user 2 is the second member regardless of which concurrent join won.
+psql -d fresh -c "delete from circle_members where circle_id='$race_id' and user_id='33333333-3333-3333-3333-333333333333'; insert into circle_members(circle_id,user_id,name) values('$race_id','22222222-2222-2222-2222-222222222222','b') on conflict do nothing;" >/dev/null
+# Two different members finish the final two juz in overlapping transactions.
+psql -d fresh -c "update circle_juz set user_id='11111111-1111-1111-1111-111111111111',done=(juz<=28) where circle_id='$race_id'; update circle_juz set user_id='22222222-2222-2222-2222-222222222222' where circle_id='$race_id' and juz=30;" >/dev/null
+psql -d fresh -c "set request.jwt.claim.sub='11111111-1111-1111-1111-111111111111'; begin; select set_juz_done('$race_id',29,true,0); select pg_sleep(0.5); commit;" >/dev/null &
+first=$!
+psql -d fresh -c "set request.jwt.claim.sub='22222222-2222-2222-2222-222222222222'; select set_juz_done('$race_id',30,true,0);" >/dev/null &
+second=$!
+wait "$first"; wait "$second"
+psql -d fresh -c "do \$\$ begin if (select khatmahs_completed from circles where id='$race_id') <> 1 or (select bool_or(done) from circle_juz where circle_id='$race_id') then raise exception 'concurrent completion stuck'; end if; end \$\$;" >/dev/null
+echo 'Fresh/upgrade DDL equivalent; concurrent cap and completion assertions passed'

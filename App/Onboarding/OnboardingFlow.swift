@@ -273,7 +273,7 @@ private struct WelcomeStep: View {
                     .multilineTextAlignment(.center)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(FeatureFlags.lock ? Copy.Onboarding.welcomeBody : Copy.Onboarding.welcomeBodyNoLock)
+                Text(FeatureFlags.lock ? Copy.Onboarding.welcomeBodyWithLock : Copy.Onboarding.welcomeBody)
                     .font(Typo.body)
                     .foregroundStyle(Palette.ink2)
                     .multilineTextAlignment(.center)
@@ -534,7 +534,7 @@ private struct ChangesStep: View {
                      subtitle: Copy.Onboarding.changesSubtitle, primary: Copy.Common.next, onPrimary: next) {
             VStack(spacing: 12) {
                 ForEach(picks, id: \.self) { id in
-                    if let b = Copy.Onboarding.benefits[id] {
+                    if let b = id == "phone" && FeatureFlags.lock ? Copy.Onboarding.phoneBenefitWithLock : Copy.Onboarding.benefits[id] {
                         HStack(alignment: .top, spacing: 14) {
                             IconTile(symbol: b.icon, size: 44)
                             VStack(alignment: .leading, spacing: 3) {
@@ -690,12 +690,13 @@ private struct PlanStep: View {
     }
 }
 
-/// «جرّبها الآن»: Surat al-ʿAsr, one ayah per card (Tanzil text, verbatim). Touch each after reading
-/// it; when all three are read, the door opens.
+/// Surat al-ʿAsr, one ayah per card (Tanzil text, verbatim). As in the reader, tapping moves
+/// focus; swiping the current verse marks it read. When all three are read, the door opens.
 private struct TryItStep: View {
     @Environment(AppModel.self) private var model
     var next: () -> Void
     @State private var read: Set<Int> = []
+    @State private var focus = 1
 
     private let sura = 103
 
@@ -729,25 +730,19 @@ private struct TryItStep: View {
                         .frame(maxWidth: .infinity)
                 }
                 ForEach(1...count, id: \.self) { aya in
-                    let isRead = read.contains(aya)
-                    let text = aya == 1 ? quran.displayParts(VerseRef(sura, 1)).body : quran.text(VerseRef(sura, aya))
-                    Button {
-                        withAnimation(.spring(response: 0.35)) { _ = read.insert(aya) }
-                    } label: {
-                        HStack(spacing: 12) {
-                            Text(text).font(Typo.quran(25)).foregroundStyle(Palette.ink)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 6)
-                            Text(aya.ar).font(Typo.display(15)).foregroundStyle(isRead ? Palette.onAccent : Palette.ink)
-                                .frame(width: 32, height: 32)
-                                .background(isRead ? Palette.saffron : Palette.card, in: Circle())
-                                .overlay(Circle().stroke(isRead ? Palette.saffron.edgeShade : Palette.edge, lineWidth: 2))
+                    if !read.contains(aya) {
+                        DemoVerseCard(number: aya, text: quran.displayParts(VerseRef(sura, aya)).body,
+                                      current: focus == aya, tap: { focus = aya }) {
+                            withAnimation(.spring(response: 0.35)) {
+                                _ = read.insert(aya)
+                                focus = (1...count).first { !read.contains($0) } ?? count
+                            }
                         }
-                        .modifier(AyahCardBackground(read: isRead))
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isRead ? .isSelected : [])
+                }
+                if done {
+                    Label(Copy.Reader.suraDone, systemImage: "checkmark.seal.fill")
+                        .font(Typo.bodyBold).foregroundStyle(Palette.palm)
                 }
             }
             .sensoryFeedback(.success, trigger: done)
@@ -755,15 +750,34 @@ private struct TryItStep: View {
     }
 }
 
-/// Unread ayat are dashed (still to do); read ones are done: palm, as everything done is.
-private struct AyahCardBackground: ViewModifier {
-    let read: Bool
-    @ViewBuilder func body(content: Content) -> some View {
-        if read {
-            content.sticker(padding: 14, fill: Palette.palmSoft, radius: 18, lift: 0, stroke: Palette.palm.edgeShade)
-        } else {
-            content.dashed(padding: 14, radius: 18)
-        }
+/// The same verse face and focus behaviour as the reader. Native swipeActions require a List;
+/// onboarding scrolls in StepScaffold, so a horizontal drag supplies the same read action here.
+private struct DemoVerseCard: View {
+    let number: Int
+    let text: String
+    let current: Bool
+    let tap: () -> Void
+    let markRead: () -> Void
+    @State private var drag: CGFloat = 0
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        VerseCard(number: number, text: text, current: current, night: scheme == .dark,
+                  fontSize: 25, tap: tap)
+            .offset(x: drag)
+            .simultaneousGesture(DragGesture(minimumDistance: 20)
+                .onChanged { value in
+                    guard current, abs(value.translation.width) > abs(value.translation.height) else { return }
+                    drag = value.translation.width
+                }
+                .onEnded { value in
+                    if current, abs(value.translation.width) >= 70,
+                       abs(value.translation.width) > abs(value.translation.height) {
+                        markRead()
+                    }
+                    withAnimation(.easeOut(duration: 0.2)) { drag = 0 }
+                })
+            .accessibilityAction(named: Text(Copy.Reader.markVerse)) { if current { markRead() } }
     }
 }
 
@@ -851,6 +865,7 @@ private struct LockStep: View {
     var next: () -> Void
     @State private var picking = false
     @State private var draft = FamilyActivitySelection()
+    @State private var selectionIssue: String?
 
     var body: some View {
         StepScaffold(title: Copy.Lock.stepTitle, subtitle: Copy.Lock.stepSubtitle,
@@ -866,6 +881,9 @@ private struct LockStep: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .sticker(padding: 16, radius: Metrics.cardRadius, lift: 4)
+                if let issue = selectionIssue ?? model.lock.lastError {
+                    Text(issue).font(Typo.caption).foregroundStyle(Palette.red)
+                }
                 Label(Copy.Lock.stepNote, systemImage: "info.circle.fill")
                     .font(Typo.caption)
                     .foregroundStyle(Palette.ink2)
@@ -874,23 +892,38 @@ private struct LockStep: View {
         .familyActivityPicker(isPresented: $picking, selection: $draft)
         .onChange(of: picking) { _, open in
             guard !open else { return }
-            // Over the free limit the choice is kept back; it can be adjusted in the «القفل» tab.
-            model.lock.choose(draft, premium: model.isPremium)
+            guard model.lock.choose(draft, premium: model.isPremium) else {
+                model.settings.lockEnabled = false
+                selectionIssue = Copy.Lock.selectionTooLarge
+                return
+            }
+            guard model.lock.chosenCount > 0 else {
+                model.settings.lockEnabled = false
+                selectionIssue = Copy.Lock.selectionEmpty
+                return
+            }
+            model.settings.lockEnabled = true
             model.syncLock()
+            Analytics.track(.lockEnabled)
             next()
         }
     }
 
     private func enable() async {
-        model.settings.lockEnabled = true
-        Analytics.track(.lockEnabled)
-        guard model.lock.live else { next(); return }
+        selectionIssue = nil
+        guard model.lock.live else {
+            model.settings.lockEnabled = true
+            model.syncLock()
+            next()
+            return
+        }
         await model.lock.requestAccess()
         if model.lock.access == .approved {
             draft = model.lock.selection
             picking = true
         } else {
-            next()
+            model.settings.lockEnabled = false
+            selectionIssue = Copy.Lock.accessFailed
         }
     }
 }
@@ -1063,7 +1096,7 @@ private struct PlusStep: View {
 
     var body: some View {
         StepScaffold(title: Copy.Onboarding.plusTitle,
-                     primary: Copy.Onboarding.startFree, secondary: Copy.Paywall.ctaTrial,
+                     primary: Copy.Onboarding.startFree, secondary: model.store.offersTrial ? Copy.Paywall.ctaTrial(model.store.trialLength) : Copy.Paywall.ctaBuy,
                      onPrimary: done, onSecondary: { paywall = true }) {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 9) {
@@ -1078,14 +1111,19 @@ private struct PlusStep: View {
                     HStack {
                         Badge(text: Copy.Onboarding.plusPaidHeader, tone: .plus)
                         Spacer()
-                        Text(verbatim: "\(model.store.yearly?.displayPrice ?? "٩٩ ر.س") سنويًا · \(Copy.Paywall.trialBadge)")
-                            .font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                        if let price = model.store.yearly?.displayPrice ?? (ScreenshotMode.screen != nil ? "٩٩ ر.س" : nil) {
+                            Text(Copy.Paywall.yearlyDetail(price, trial: model.store.offersTrial ? model.store.trialLength : nil))
+                                .font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                        } else {
+                            Text(model.store.isLoading ? Copy.Paywall.loading : Copy.Paywall.storeUnavailable)
+                                .font(Typo.caption).foregroundStyle(Palette.ink2)
+                        }
                     }
                     // Only what exists today: the lock is listed once it ships.
                     ForEach((FeatureFlags.lock ? [Copy.Paywall.benefitApps] : []) + [Copy.Paywall.benefitCircles, Copy.Paywall.benefitStats], id: \.self) { item in
                         Label(item, systemImage: "plus").font(Typo.body).foregroundStyle(Palette.ink)
                     }
-                    TrialTimeline().padding(.top, 8)
+                    if model.store.offersTrial { TrialTimeline(duration: model.store.trialLength, showReminder: model.store.showsTrialReminder).padding(.top, 8) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
@@ -1093,13 +1131,15 @@ private struct PlusStep: View {
                 .overlay(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).stroke(Palette.line, lineWidth: 1.5))
             }
         }
+        .task { await model.store.load() }
         .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }).paperSheet(Palette.night) }
     }
 }
 
-/// Today → day 2 (we remind you) → day 3 (billing starts, cancel before it). The reminder is real:
-/// it's scheduled when the trial starts.
+/// The offer's actual duration; the reminder depends on notification permission.
 struct TrialTimeline: View {
+    var duration: String
+    var showReminder = true
     var onNight = false
 
     var body: some View {
@@ -1113,8 +1153,10 @@ struct TrialTimeline: View {
             HStack(alignment: .top, spacing: 0) {
                 // Each picture says its line: Plus opens (its lilac ＋), we remind you, billing starts.
                 node(IconTile(symbol: "plus", color: Palette.lilac, size: 40), Copy.Onboarding.trialToday, Copy.Onboarding.trialTodayBody, ink, ink2)
-                node(IconTile(symbol: "bell.fill", size: 40), Copy.Onboarding.trialDay2, Copy.Onboarding.trialDay2Body, ink, ink2)
-                node(IconTile(symbol: "creditcard.fill", size: 40), Copy.Onboarding.trialDay3, Copy.Onboarding.trialDay3Body, ink, ink2)
+                if showReminder {
+                    node(IconTile(symbol: "bell.fill", size: 40), Copy.Onboarding.trialDay2, Copy.Onboarding.trialDay2Body, ink, ink2)
+                }
+                node(IconTile(symbol: "creditcard.fill", size: 40), Copy.Onboarding.trialEnd(duration), Copy.Onboarding.trialDay3Body, ink, ink2)
             }
         }
         .accessibilityElement(children: .combine)

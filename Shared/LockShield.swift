@@ -46,7 +46,7 @@ enum LockShield {
     @discardableResult
     static func startEmergency(now: Date = Date()) -> Bool {
         var progress = SharedProgress.load()
-        guard progress.emergencyLeft > 0 else { return false }
+        guard !progress.inPrayerPause, progress.shouldShield, !progress.inEmergency, progress.emergencyLeft > 0 else { return false }
         progress.emergencyUsed += 1
         progress.emergencyUntil = now.addingTimeInterval(TimeInterval(SharedProgress.emergencyMinutes * 60))
         progress.save()
@@ -111,9 +111,9 @@ enum LockShield {
         try? center.startMonitoring(wirdDay, during: schedule)
     }
 
-    /// The lock is switched off: no shields, no schedules.
+    /// Stops the reading lock; an independent prayer pause keeps its shields and monitor.
     static func stopAll() {
-        DeviceActivityCenter().stopMonitoring()
-        ManagedSettingsStore().clearAllSettings()
+        DeviceActivityCenter().stopMonitoring([wirdDay, emergency])
+        sync()
     }
 }

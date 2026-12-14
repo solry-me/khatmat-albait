@@ -44,6 +44,7 @@ final class AppModel {
         get { settingsValue }
         set {
             guard newValue != settingsValue else { return }
+            if newValue.cantAffordGranted && !settingsValue.cantAffordGranted { circles.upgradeOwnedCircles() }
             settingsValue = newValue
             storage.save(newValue, as: "settings")
             refreshDay()
@@ -57,6 +58,9 @@ final class AppModel {
     private(set) var today: DayKey
     private(set) var prayerTimes: PrayerTimesDay? = nil
     private(set) var season: Season = .regular
+    private var refreshedCalendarDay: DayKey?
+    private var refreshedBeforeFajr = false
+    private var previousPrayerTimes: PrayerTimesDay?
 
     /// Shown once when today's wird is completed (drives the completion moment).
     var celebration: Celebration? = nil
@@ -89,6 +93,14 @@ final class AppModel {
         self.now = start
         self.today = DayKey(start)
         refreshDay()
+        store.onTrialChanged = { [weak self] ends in
+            guard let self, self.frozenNow == nil else { return }
+            let changed = self.settings.trialEndsAt != ends
+            self.settings.trialEndsAt = ends
+            if ends != nil && changed { _ = await self.notifications.requestPermission() }
+            await self.rescheduleNotifications()
+            if self.isPremium { self.circles.upgradeOwnedCircles() }
+        }
     }
 
     static func defaultState() -> WirdState {
@@ -102,14 +114,20 @@ final class AppModel {
     var hijriToday: HijriDate { hijri.date(for: today) }
 
     func tick() {
+        lock.refresh()
         guard frozenNow == nil else { return }
         now = .now
         let newDay = clock.day(for: now)
-        if newDay != today { refreshDay() }
+        let calendarDay = DayKey(now, timeZone: timeZone)
+        let beforeFajr = prayerTimes.map { now < $0.fajr } ?? false
+        if newDay != today || calendarDay != refreshedCalendarDay || beforeFajr != refreshedBeforeFajr {
+            refreshDay()
+            Task { await rescheduleNotifications() }
+        }
         // A short unlock that ran out while the app was open: lock again.
         else if let until = lock.progress.emergencyUntil, until <= now { syncLock() }
-        // A prayer pause whose time is up: tick the prayer and open the apps.
-        if let pause = settings.activePause, pause.end <= now { finishPause() }
+        // Timeout opens the apps; only "I've prayed" ticks the prayer.
+        if let pause = settings.activePause, pause.end <= now { finishPause(prayed: false) }
     }
 
     var clock: WirdClock {
@@ -134,7 +152,12 @@ final class AppModel {
         prayerTimes = PrayerCalculator.times(on: calendarDay, at: settings.effectiveLocation,
                                              method: settings.effectiveMethod, hanafiAsr: settings.hanafiAsr,
                                              inRamadan: ramadanNow)
+        previousPrayerTimes = PrayerCalculator.times(on: calendarDay.previous, at: settings.effectiveLocation,
+                                                      method: settings.effectiveMethod, hanafiAsr: settings.hanafiAsr,
+                                                      inRamadan: hijri.date(for: calendarDay.previous).month == HijriDate.ramadan)
         let beforeFajr = prayerTimes.map { now < $0.fajr } ?? false
+        refreshedCalendarDay = calendarDay
+        refreshedBeforeFajr = beforeFajr
         season = hijri.season(on: calendarDay, beforeFajr: beforeFajr)
         if let scheduled = settings.scheduledGoal, case let .khatmah(_, start, _) = scheduled, today >= start {
             state.setGoal(scheduled, today: today)
@@ -142,6 +165,7 @@ final class AppModel {
             return
         }
         _ = state.record(for: today) // fixes today's target
+        circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
         syncLock()
     }
 
@@ -150,8 +174,9 @@ final class AppModel {
     /// Shares today's reading with the lock and puts the shields up or down to match.
     func syncLock() {
         guard FeatureFlags.lock else { return }
-        let on = settings.lockEnabled && !state.pausedDays.contains(today)
-        lock.sync(day: today, pagesRead: pagesReadToday, target: targetToday, on: on,
+        let on = settings.lockEnabled && targetToday > 0
+        lock.sync(day: today, pagesRead: isWirdDone ? max(pagesReadToday, targetToday) : pagesReadToday,
+                  target: targetToday, on: on, paused: state.pausedDays.contains(today),
                   emergencyPerDay: isPremium ? 3 : 2, resetLocal: resetOnDeviceClock)
     }
 
@@ -160,7 +185,8 @@ final class AppModel {
     private var resetOnDeviceClock: (hour: Int, minute: Int) {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = timeZone
-        let reset = cal.startOfDay(for: now).addingTimeInterval(TimeInterval(clock.resetMinute * 60))
+        let reset = cal.date(bySettingHour: clock.resetMinute / 60, minute: clock.resetMinute % 60,
+                             second: 0, of: now)!
         let c = Calendar.current.dateComponents([.hour, .minute], from: reset)
         return (c.hour ?? 4, c.minute ?? 0)
     }
@@ -176,6 +202,10 @@ final class AppModel {
     var pagesLeftToday: Int { max(0, targetToday - pagesReadToday) }
     var isWirdDone: Bool { todayRecord.isComplete }
     var streak: Int { state.streak(asOf: today) }
+    /// Nights stay on their evening's record through midnight, until Fajr.
+    var nightDay: DayKey {
+        prayerTimes?.nightDay(at: now, timeZone: timeZone) ?? DayKey(now, timeZone: timeZone)
+    }
 
     /// Set when a khatmah has fallen behind (the plan already spread the missed pages).
     var catchUp: CatchUp? {
@@ -196,7 +226,7 @@ final class AppModel {
 
     /// The obligatory prayer that comes next, for the home header.
     var nextPrayer: (slot: PrayerSlot, time: Date)? {
-        if let next = prayerTimes?.next(after: now) { return next }
+        if let next = prayerTimes?.next(after: now, includingPreviousNight: previousPrayerTimes) { return next }
         let tomorrow = DayKey(now, timeZone: timeZone).next
         return PrayerCalculator.times(on: tomorrow, at: settings.effectiveLocation, method: settings.effectiveMethod).map { (.fajr, $0.fajr) }
     }
@@ -206,7 +236,9 @@ final class AppModel {
     // MARK: Actions
 
     func markRead(page: Int) {
+        let wasDone = isWirdDone
         readVerses.formUnion(quran.verses(onPage: page))
+        circles.completeReadJuz(page: page, quran: quran, readVerses: readVerses)
         let result = state.markRead(page: page, day: today, at: now)
         switch result {
         case .completedWird:
@@ -220,7 +252,8 @@ final class AppModel {
         case .counted, .alreadyCounted:
             break
         }
-        circles.reportProgress(day: today, pages: pagesReadToday, target: targetToday, streak: streak)
+        if !wasDone && isWirdDone { Task { await rescheduleNotifications() } }
+        circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
         syncLock()
     }
 
@@ -274,13 +307,15 @@ final class AppModel {
     func rescheduleNotifications() async {
         guard frozenNow == nil else { return }
         await notifications.reschedule(settings: settings, state: state, today: today, hijri: hijri)
-        if isWirdDone { notifications.cancelTodayNudge(today) }
     }
 
     // MARK: Prayer pause
 
     /// The prayer whose time it is (nil between sunrise and Dhuhr).
-    var currentPrayer: PrayerSlot? { prayerTimes?.current(at: now) }
+    var currentPrayer: PrayerSlot? {
+        if let times = prayerTimes, now < times.fajr { return previousPrayerTimes?.current(at: now) }
+        return prayerTimes?.current(at: now)
+    }
 
     /// Starts a prayer pause: the chosen apps lock for its length when the lock can (never shorter
     /// than iOS allows), and the length is remembered for next time.
@@ -288,15 +323,18 @@ final class AppModel {
         let locks = FeatureFlags.lock && lock.canPausePrayer
         let length = locks ? max(LockShield.shortestPauseMinutes, minutes) : minutes
         settings.pauseLength = minutes
-        settings.activePause = PrayerPause(slot: currentPrayer, start: frozenNow ?? .now, minutes: length, locks: locks)
+        settings.activePause = PrayerPause(slot: currentPrayer, start: frozenNow ?? .now, minutes: length, locks: locks, day: today)
         if locks { lock.startPrayerPause(minutes: length) }
         Analytics.track(.prayerPauseStarted)
     }
 
-    /// Ends the pause (its time is up, or "I've prayed"): the prayer is ticked and the apps open.
-    func finishPause() {
+    /// Ends the pause and opens the apps. Only an explicit confirmation records the prayer.
+    func finishPause(prayed: Bool) {
         guard let pause = settings.activePause else { return }
-        if let slot = pause.slot, !todayRecord.prayers.contains(slot) { togglePrayer(slot) }
+        let day = pause.day ?? today
+        if prayed, let slot = pause.slot, state.existingRecord(for: day)?.prayers.contains(slot) != true {
+            state.togglePrayer(slot, day: day)
+        }
         if pause.locks { lock.endPrayerPause() }
         settings.activePause = nil
         syncLock()
@@ -307,7 +345,7 @@ final class AppModel {
     }
 
     func toggleNightDeed(_ deed: NightDeed) {
-        state.toggleNightDeed(deed, day: today)
+        state.toggleNightDeed(deed, day: nightDay)
     }
 
     func toggleShawwalFast(_ index: Int) {
@@ -316,7 +354,9 @@ final class AppModel {
 
     func pauseToday() {
         if state.pausedDays.contains(today) { state.pausedDays.remove(today) } else { state.pausedDays.insert(today) }
+        circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
         syncLock()
+        Task { await rescheduleNotifications() }
     }
 
     func setGoal(_ goal: WirdGoal) {

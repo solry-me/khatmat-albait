@@ -106,7 +106,7 @@ struct DemoScenario {
         settings.displayName = "حمزة"
         settings.lockEnabled = screen != "lock-off"
         settings.cantAffordGranted = screen.contains("-plus")      // "record-plus": the Plus record
-        // "pause": six minutes into a 20-minute Asr pause; "pause-done": its time is up;
+        // "pause": six minutes into a 20-minute Asr pause; "pause-done": timeout without prayer confirmation;
         // "pause-night": the same at Isha, in the night theme; "pause-day" at Dhuhr; "pause-fajr" and
         // "pause-maghrib" just after those prayers.
         let pauseSlots: [String: PrayerSlot] = ["pause": .asr, "pause-done": .asr, "pause-night": .isha, "pause-day": .dhuhr,
@@ -114,7 +114,7 @@ struct DemoScenario {
         if let slot = pauseSlots[screen] {
             settings.activePause = PrayerPause(slot: slot,
                                                start: now.addingTimeInterval(screen == "pause-done" ? -21 * 60 : -(6 * 60 + 17)),
-                                               minutes: 20, locks: true)
+                                               minutes: 20, locks: true, day: day)
         }
         settings.location = riyadh
 

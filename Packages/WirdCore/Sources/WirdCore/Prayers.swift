@@ -55,9 +55,20 @@ public struct PrayerTimesDay: Equatable, Sendable {
         }
     }
 
-    /// The next obligatory prayer after `date`, or nil after Isha.
-    public func next(after date: Date) -> (slot: PrayerSlot, time: Date)? {
-        PrayerSlot.obligatory.lazy.compactMap { s in self.time(s).map { (s, $0) } }.first { $0.1 > date }
+    /// The next obligatory prayer, including a previous evening's Isha after midnight.
+    public func next(after date: Date, includingPreviousNight previous: PrayerTimesDay? = nil) -> (slot: PrayerSlot, time: Date)? {
+        let next: (slot: PrayerSlot, time: Date)? = PrayerSlot.obligatory.lazy.compactMap { s in self.time(s).map { (s, $0) } }.first { $0.1 > date }
+        if let isha = previous?.isha, isha > date {
+            if let next, next.time <= isha { return next }
+            return (.isha, isha)
+        }
+        return next
+    }
+
+    /// The day whose evening owns this night. It changes at Fajr, independently of the wird reset.
+    public func nightDay(at date: Date, timeZone: TimeZone) -> DayKey {
+        let day = DayKey(date, timeZone: timeZone)
+        return date < fajr ? day.previous : day
     }
 
     /// The prayer whose time we're currently in (Fajr until sunrise, then nothing until Dhuhr…).

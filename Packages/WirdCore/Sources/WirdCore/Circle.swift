@@ -29,8 +29,9 @@ public struct JuzSlot: Codable, Hashable, Sendable, Identifiable {
 public struct ReadingCircle: Codable, Hashable, Sendable, Identifiable {
     public let id: String
     public var name: String
-    /// Short invite code, e.g. "K7Q2MX".
+    /// Short invite code, e.g. "K7Q2MXAF".
     public var code: String
+    public var ownerID: String?
     public var members: [CircleMember]
     public var khatmah: [JuzSlot]
     public var khatmahsCompleted: Int
@@ -66,7 +67,7 @@ public enum KhatmahSplit {
     }
 
     /// Invite codes without look-alike characters (no 0/O, 1/I/L).
-    public static func makeCode(length: Int = 6) -> String {
+    public static func makeCode(length: Int = 8) -> String {
         let alphabet = Array("ABCDEFGHJKMNPQRSTUVWXYZ23456789")
         return String((0..<length).map { _ in alphabet.randomElement()! })
     }

@@ -101,6 +101,8 @@ struct StarField: View {
 /// ground melts into the page, and the day card stands on it. Stretches when the page is pulled down.
 struct HouseScene: View {
     let moment: SkyMoment
+    /// Today's reading is done: the main door stands open (the promise onboarding makes).
+    var doorOpen = false
 
     /// Height below the status bar: the square painting minus a little of its sky.
     static func height(width: CGFloat) -> CGFloat { width * 0.86 }
@@ -110,12 +112,13 @@ struct HouseScene: View {
     var body: some View {
         GeometryReader { g in
             let pull = max(0, g.frame(in: .scrollView).minY)
-            SkyPainting(moment: moment, size: CGSize(width: g.size.width, height: g.size.height + pull))
+            SkyPainting(moment: moment, size: CGSize(width: g.size.width, height: g.size.height + pull), doorOpen: doorOpen)
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.84),
                                              .init(color: .clear, location: 1)],
                                      startPoint: .top, endPoint: .bottom))
                 .offset(y: -pull)
                 .animation(.easeInOut(duration: 1.5), value: moment)
+                .animation(.easeInOut(duration: 1.2), value: doorOpen)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -140,14 +143,17 @@ struct PrayerSky: View {
 struct SkyPainting: View {
     let moment: SkyMoment
     let size: CGSize
+    /// The main door open (Home and the pause card once today's reading is done; the prayer minis
+    /// stay closed). The open frames differ only in the doorway, so this fades just the door.
+    var doorOpen = false
 
     var body: some View {
         let side = max(size.width, size.height)
         let origin = CGPoint(x: (size.width - side) / 2, y: size.height - side)
         let at = { (p: SkyMoment.Point) in CGPoint(x: origin.x + p.x * side, y: origin.y + p.y * side) }
         ZStack(alignment: .topLeading) {
-            painting(Art.house(moment.from))
-            painting(Art.house(moment.to)).opacity(moment.mix)
+            frames(open: false)
+            frames(open: true).opacity(doorOpen ? 1 : 0)
             if moment.moon > 0 {
                 Image(Art.moon).resizable()
                     .frame(width: side * 0.11, height: side * 0.11)
@@ -179,6 +185,15 @@ struct SkyPainting: View {
     private var sunTint: Color {
         let w = moment.sunWarmth
         return Color(red: 1, green: 0.93 - 0.33 * w, blue: 0.70 - 0.42 * w)
+    }
+
+    /// The two neighbouring prayer frames, blended.
+    private func frames(open: Bool) -> some View {
+        ZStack {
+            painting(Art.house(moment.from, open: open))
+            painting(Art.house(moment.to, open: open)).opacity(moment.mix)
+        }
+        .compositingGroup()
     }
 
     private func painting(_ name: String) -> some View {
