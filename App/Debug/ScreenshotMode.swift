@@ -130,6 +130,6 @@ struct DemoScenario {
         let circle = ReadingCircle(id: "demo", name: "عائلة أبو خالد", code: "K7Q2MX", members: members, khatmah: khatmah,
                                    khatmahsCompleted: 1, dedication: "ختمة لروح جدّي رحمه الله")
 
-        return DemoScenario(now: now, state: state, settings: settings, circles: screen == "circle-empty" ? [] : [circle])
+        return DemoScenario(now: now, state: state, settings: settings, circles: ["circle-empty", "circle-create", "circle-join"].contains(screen) ? [] : [circle])
     }
 }

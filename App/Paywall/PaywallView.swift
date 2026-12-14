@@ -122,7 +122,10 @@ struct PaywallView: View {
         // The paywall is always the night page: its tokens must be the night ones too.
         .environment(\.colorScheme, .dark)
         .sheet(isPresented: $showCantAfford) { CantAffordSheet { finish() }.paperSheet() }
-        .task { Analytics.track(.paywallShown); await model.store.load() }
+        .task {
+            if ScreenshotMode.screen == "paywall-cantafford" { showCantAfford = true }
+            Analytics.track(.paywallShown); await model.store.load()
+        }
     }
 
     private func benefit(_ text: String) -> some View {

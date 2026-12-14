@@ -19,6 +19,7 @@ struct ReaderView: View {
         }
         .background((night ? Color(Palette.pageNight) : Palette.paper).ignoresSafeArea())
         .sheet(isPresented: $showSettings) { ReaderSettingsSheet().presentationDetents([.height(420)]).paperSheet(Palette.card) }
+        .task { if ScreenshotMode.screen == "reader-settings" { showSettings = true } }
     }
 }
 

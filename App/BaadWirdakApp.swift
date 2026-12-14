@@ -193,12 +193,13 @@ struct RootView: View {
     private func applyScreenshotRoute() {
         guard let screen = ScreenshotMode.screen else { return }
         switch screen {
-        case "reader", "reader-dark": model.openReaderAtBookmark(); tab = .mushaf
+        case "reader", "reader-dark", "reader-settings", "reader-index", "reader-verses":
+            model.openReaderAtBookmark(); tab = .mushaf
         case "reader-sura": model.openReader(at: 562); tab = .mushaf      // start of Al-Mulk, nothing read yet
         case let s where s.hasPrefix("circle") || s.hasPrefix("juz"): tab = .circle
         case let s where s.hasPrefix("lock"): tab = .lock
         case let s where s.hasPrefix("settings"): showSettings = true
-        case "paywall": paywall = true
+        case "paywall", "paywall-cantafford": paywall = true
         case "completion": model.celebration = .wird
         default: tab = .today
         }

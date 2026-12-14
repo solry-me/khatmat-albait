@@ -125,6 +125,10 @@ struct VerseReader: View {
                 .presentationDetents([.medium, .large])
                 .paperSheet()
         }
+        .task {
+            if ScreenshotMode.screen == "reader-index" { showIndex = true }
+            if ScreenshotMode.screen == "reader-verses" { showRead = true }
+        }
     }
 
     // MARK: Header

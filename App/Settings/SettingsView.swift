@@ -155,7 +155,10 @@ struct SettingsView: View {
             CityPicker { city in model.settings.location = city.location; cityPicker = false }
         }
         .sheet(isPresented: $goalSheet) { GoalEditor().paperSheet() }
-        .task { if ScreenshotMode.screen?.hasSuffix("-goal") == true { goalSheet = true } }
+        .task {
+            if ScreenshotMode.screen?.hasSuffix("-goal") == true { goalSheet = true }
+            if ScreenshotMode.screen?.hasSuffix("-city") == true { cityPicker = true }
+        }
         .onChange(of: model.settings) { _, _ in Task { await model.rescheduleNotifications() } }
     }
 
