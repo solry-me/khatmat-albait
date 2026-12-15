@@ -40,7 +40,7 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.lifestyle</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>نستخدم موقعك التقريبي لحساب أوقات الصلاة في مدينتك فقط، ولا يغادر جهازك.</string>
+	<string>نستخدم موقعك التقريبي مرة واحدة لحساب أوقات الصلاة ومعرفة اسم المدينة، ويبقى على جوالك ولا يصلنا.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>AmiriQuran.ttf</string>

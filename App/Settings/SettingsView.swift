@@ -10,6 +10,8 @@ struct SettingsView: View {
     @State private var cityPicker = false
     @State private var goalSheet = false
     @State private var record = false
+    @State private var confirmDelete = false
+    @State private var deleteResult: String?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -114,13 +116,37 @@ struct SettingsView: View {
                         }
                         DashedDivider()
                     }
+                    Link(destination: Config.termsURL) {
+                        ListRow(symbol: "doc.text.fill", title: Copy.Paywall.terms) { OutArrow() }
+                    }
+                }
+
+                // The privacy policy and deleting what the family house keeps on the server
+                // (Apple requires in-app deletion, anonymous accounts included).
+                GroupCard(title: Copy.Settings.yourData, subtitle: Copy.Settings.yourDataHint) {
                     Link(destination: Config.privacyURL) {
                         ListRow(symbol: "hand.raised.fill", title: Copy.Paywall.privacy) { OutArrow() }
                     }
                     DashedDivider()
-                    Link(destination: Config.termsURL) {
-                        ListRow(symbol: "doc.text.fill", title: Copy.Paywall.terms) { OutArrow() }
+                    Button { confirmDelete = true } label: {
+                        ListRow(symbol: "trash.fill", title: Copy.Settings.deleteData,
+                                subtitle: Copy.Settings.deleteDataHint) { EmptyView() }
                     }
+                    .buttonStyle(.plain)
+                }
+                .confirmationDialog(Copy.Settings.deleteConfirmTitle, isPresented: $confirmDelete, titleVisibility: .visible) {
+                    Button(Copy.Settings.deleteConfirm, role: .destructive) {
+                        Task {
+                            let ok = await model.circles.deleteMyData()
+                            deleteResult = ok ? Copy.Settings.deleted : (model.circles.lastError ?? Copy.Circle.connectionFailed)
+                        }
+                    }
+                    Button(Copy.Common.cancel, role: .cancel) {}
+                } message: {
+                    Text(Copy.Settings.deleteConfirmBody)
+                }
+                .alert(deleteResult ?? "", isPresented: Binding(get: { deleteResult != nil }, set: { if !$0 { deleteResult = nil } })) {
+                    Button(Copy.Common.ok) {}
                 }
 
                 GroupCard(title: Copy.Settings.about) {

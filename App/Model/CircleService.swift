@@ -343,6 +343,26 @@ final class CircleService {
     }
 
     func leave(_ circleID: String) { enqueue(Action(kind: "leave", circleID: circleID)) }
+
+    /// Deletes what this phone put on the server (every house left, the anonymous account
+    /// removed) and forgets that account: nothing is sent again until a house is created or
+    /// joined. Reading, prayers and settings stay on the phone. Offline, it fails and says so.
+    func deleteMyData() async -> Bool {
+        if let syncing { await syncing.value }
+        if let remote, !myID.isEmpty {
+            do { try await remote.deleteAccount() }
+            catch { lastError = Copy.Circle.connectionFailed; return false }
+            CircleSessionKeychain.delete()
+            myID = ""
+        }
+        circles = []
+        pending = []
+        juzLedger = [:]
+        lastReported = nil
+        lastError = nil
+        save()
+        return true
+    }
     func upgradeOwnedCircles() {
         guard remote != nil, !myID.isEmpty || !pending.isEmpty else { return }
         if !pending.contains(where: { $0.kind == "upgrade" }) { enqueue(Action(kind: "upgrade", circleID: "")) }
@@ -403,4 +423,5 @@ private enum CircleSessionKeychain {
         }
         guard status == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
     }
+    static func delete() { SecItemDelete(query as CFDictionary) }
 }

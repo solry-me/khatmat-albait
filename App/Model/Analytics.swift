@@ -25,6 +25,6 @@ enum Analytics {
 
     static func track(_ event: AnalyticsEvent, _ properties: [String: String] = [:]) {
         guard enabled else { return }
-        log.info("event \(event.rawValue, privacy: .public) \(properties.description, privacy: .public)")
+        log.info("event \(event.rawValue, privacy: .public) \(properties.description, privacy: .private)")
     }
 }

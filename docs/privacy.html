@@ -1,30 +1,26 @@
 <!doctype html>
 <!--
-  DRAFT for review (15 Dec 2026). Before publishing:
-  - fill in CONTACT_EMAIL (twice) and the effective date;
-  - confirm the hosting region once the new Supabase project exists;
-  - revisit the analytics section if TelemetryDeck (or anything else) is added.
-  Every statement here was checked against the code on the `gauntlet` branch: App/Model/LocationService.swift,
-  App/Model/Analytics.swift, App/Model/CircleService.swift, supabase/schema.sql, the lock extensions.
+  DRAFT for review (15 Dec 2026). Before publishing, replace OPERATOR_NAME, CONTACT_EMAIL, EFFECTIVE_DATE
+  and SERVER_REGION (the new Supabase project's region). Revisit the analytics section if anything is added.
+  Every statement was checked against the code on `gauntlet` by a separate review
+  (App/Model/*, Packages/WirdCore/Sources/WirdCore/SupabaseCircles.swift, supabase/schema.sql, the lock
+  extensions). No web fonts or scripts, so opening this page sends nothing to a third party.
 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>سياسة الخصوصية · ختمة البيت</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --paper:#FBF4E6; --card:#FFFCF5; --ink:#141414; --ink2:#5F5A54; --line:#E6DCC9; --accent:#B8862B; }
+  :root { --paper:#FBF4E6; --card:#FFFCF5; --ink:#141414; --ink2:#5F5A54; --line:#E6DCC9; --accent:#8A5F12; }
   @media (prefers-color-scheme: dark) {
     :root { --paper:#141A22; --card:#202A36; --ink:#F3EADB; --ink2:#C4BCB0; --line:#3A4553; --accent:#E3B65A; }
   }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--paper); color:var(--ink);
-         font: 17px/1.75 "IBM Plex Sans Arabic", system-ui, sans-serif; }
+         font: 17px/1.8 -apple-system, "SF Arabic", "Geeza Pro", "Segoe UI", Tahoma, sans-serif; }
   main { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; }
-  h1, h2 { font-family: Alexandria, "IBM Plex Sans Arabic", sans-serif; line-height: 1.3; }
+  h1, h2 { line-height: 1.35; }
   h1 { font-size: 30px; margin: 0 0 4px; }
   h2 { font-size: 20px; margin: 36px 0 8px; }
   .meta { color: var(--ink2); font-size: 15px; margin: 0 0 28px; }
@@ -34,99 +30,112 @@
   p { margin: 8px 0; }
   a { color: var(--accent); }
   hr { border: 0; border-top: 2px dashed var(--line); margin: 56px 0; }
-  [lang="en"] { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.6; }
-  [lang="en"] h1, [lang="en"] h2 { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  [lang="en"] { font-size: 16px; line-height: 1.6; }
 </style>
 </head>
 <body>
 <main>
 
 <h1>سياسة الخصوصية</h1>
-<p class="meta">تطبيق «ختمة البيت» · آخر تحديث: EFFECTIVE_DATE</p>
+<p class="meta">تطبيق «ختمة البيت» · يشغّله OPERATOR_NAME · آخر تحديث: EFFECTIVE_DATE</p>
 
 <div class="summary">
   <ul>
     <li>لا يطلب التطبيق بريدًا إلكترونيًا ولا رقم جوال ولا كلمة مرور.</li>
-    <li>خطة القراءة والتقدّم والإعدادات وقائمة التطبيقات المقفلة تبقى على الجوال.</li>
-    <li>عند الانضمام إلى بيت (مجموعة عائلية) يرى أفراده فقط: الاسم المكتوب، والصورة الرمزية المختارة، وصفحات اليوم وهدفه، والأجزاء المسندة وما قُرئ منها.</li>
+    <li>خطة القراءة وسجلّها والإعدادات وقائمة التطبيقات المقفلة تبقى على الجوال.</li>
+    <li>عند الانضمام إلى بيت (مجموعة عائلية) يرى أفراده فقط: الاسم المكتوب، والصورة الرمزية المختارة، وعدد صفحات اليوم والهدف اليومي، والأجزاء المسندة وحالة اكتمال كل جزء.</li>
+    <li>يمكن حذف كل ما على الخادم من داخل التطبيق في أي وقت.</li>
     <li>لا إعلانات، ولا بيع للبيانات، ولا تتبّع عبر التطبيقات أو المواقع.</li>
   </ul>
 </div>
 
 <h2>ما يبقى على الجوال</h2>
-<p>خطة القراءة، والصفحات المقروءة، والهدف، وأيام المواظبة وأيام الإيقاف، والصلوات المسجّلة، وجميع الإعدادات تُحفظ على الجوال ولا تصلنا.</p>
-<p><strong>الموقع:</strong> عند اختيار «تحديد موقعي» يُقرأ موقع تقريبي (بدقة نحو كيلومتر) مرة واحدة لحساب أوقات الصلاة. ويُرسَل إلى خدمة Apple لمعرفة اسم المدينة، ثم يُحفظ على الجوال وحده ولا يصلنا. ويمكن اختيار المدينة من القائمة بدل ذلك.</p>
-<p><strong>قفل التطبيقات:</strong> يُختار ما يُقفل عبر نظام «مدة استخدام الجهاز» من Apple. لا يعرف التطبيق أسماء التطبيقات المختارة ولا يرسلها، ويبقى الاختيار على الجوال.</p>
+<p>خطة القراءة، وسجلّ الصفحات المقروءة، وأيام المواظبة، والصلوات المسجّلة، والإعدادات كلها تُحفظ على الجوال ولا تصلنا. ولا يُرسَل منها شيء إلا عند الانضمام إلى بيت، وحينها يُرسَل عدد صفحات اليوم والهدف اليومي فقط (انظر «البيت»). وقد تدخل هذه البيانات في النسخة الاحتياطية للجوال لدى Apple إن كانت مفعّلة.</p>
+<p><strong>الموقع:</strong> عند اختيار «تحديد موقعي» يُقرأ موقع تقريبي مرة واحدة لحساب أوقات الصلاة. ويُرسَل إلى خدمة Apple لمعرفة اسم المدينة، ثم يُحفظ على الجوال ولا يصلنا. ويمكن اختيار المدينة من القائمة بدل ذلك، وإيقاف إذن الموقع من إعدادات الجوال.</p>
+<p><strong>قفل التطبيقات:</strong> يُختار ما يُقفل عبر «مدة استخدام الجهاز» من Apple. لا يقرأ التطبيق أسماء التطبيقات المختارة ولا يرسلها، ويبقى الاختيار على الجوال.</p>
 <p><strong>التذكيرات:</strong> إشعارات محلية يجدولها الجوال نفسه، دون خادم.</p>
 
 <h2>البيت (المجموعة العائلية)</h2>
-<p>هذا الجزء وحده يتصل بخادم، ولا يحدث إلا عند إنشاء بيت أو الانضمام إليه. يُستخدم لذلك مزوّد الاستضافة Supabase مع تسجيل دخول مجهول: معرّف عشوائي يُنشأ تلقائيًا، دون بريد أو رقم.</p>
+<p>هذا الجزء وحده يتصل بخادمنا، ولا يحدث إلا عند إنشاء بيت أو الانضمام إليه. يعمل الخادم لدى مزوّد الاستضافة Supabase (SERVER_REGION)، بحساب مجهول يُنشأ تلقائيًا: معرّف عشوائي دون بريد أو رقم، يُحفظ في سلسلة المفاتيح على الجوال.</p>
 <p>يُحفظ على الخادم:</p>
 <ul>
   <li>اسم البيت، والإهداء إن كُتب، ورمز الدعوة، وعدد الختمات المكتملة.</li>
-  <li>لكل فرد: الاسم كما كُتب، والصورة الرمزية المختارة (من صور التطبيق، لا صور حقيقية)، وعدد صفحات اليوم وهدفه، وأيام المواظبة.</li>
-  <li>توزيع الأجزاء الثلاثين وما قُرئ منها.</li>
-  <li>أوقات محاولات الانضمام بالرمز، للحدّ من تخمين الرموز، وتُحذف تلقائيًا بعد مرور ساعة.</li>
+  <li>لكل فرد: الاسم كما كُتب، والصورة الرمزية المختارة (من رسوم التطبيق، لا صور حقيقية)، وعدد صفحات اليوم والهدف اليومي واليوم الذي يُحسبان له، ومعرّف الحساب العشوائي، ووقت الانضمام وآخر تحديث.</li>
+  <li>توزيع الأجزاء الثلاثين وحالة اكتمال كل جزء.</li>
+  <li>أوقات محاولات الانضمام بالرمز، للحدّ من تخمين الرموز. لا يُعتدّ إلا بآخر ساعة منها، وتُحذف الأقدم مع المحاولات التالية، ولا يراها أحد من أفراد البيوت.</li>
 </ul>
-<p>لا يرى هذه البيانات إلا أفراد البيت نفسه، ويفرض الخادم ذلك. أوقات الصلاة والموقع وأيام الإيقاف لا تُرسَل إلى البيت.</p>
-<p><strong>المغادرة والحذف:</strong> مغادرة البيت من إعداداته تحذف بيانات الفرد منه، وتعود أجزاؤه إلى البيت. وإذا غادر آخر فرد حُذف البيت كله.</p>
+<p>لا يرى بيانات البيت إلا أفراده، ويفرض الخادم ذلك. ومن يملك رمز الدعوة يستطيع الانضمام، فالأفضل مشاركته مع الأهل والأصحاب فقط، ويستطيع منشئ البيت تغييره وإخراج أي فرد. ولا نطّلع عليها إلا لتشغيل الخدمة وإصلاح أعطالها. ويرى الخادم، كأي خدمة على الإنترنت، عنوان الاتصال (IP) وأوقات الطلبات.</p>
+<p>أوقات الصلاة والموقع لا تُرسَل إلى البيت. وفي يوم الإيقاف يظهر للبيت أن لا قراءة مطلوبة في ذلك اليوم.</p>
+<p>رمز الدعوة وبطاقة البيت (الاسم والإهداء) لا تُرسَل إلا إلى من يُختار عند المشاركة، عبر تطبيقات المشاركة في الجوال.</p>
+
+<h2>المغادرة والحذف</h2>
+<p><strong>مغادرة بيت</strong> من إعداداته تحذف بيانات الفرد منه، وتعود أجزاؤه إلى البيت. وإذا غادر آخر فرد حُذف البيت كله.</p>
+<p><strong>حذف كل شيء:</strong> من الإعدادات ← «بياناتك» ← «حذف بياناتي من الخادم». يُخرج ذلك من كل البيوت، ويحذف محاولات الانضمام والحساب المجهول نفسه من الخادم فورًا، ثم ينسى الجوال ذلك الحساب. ولا يمسّ ما على الجوال من قراءة وإعدادات. وقد تبقى نسخ من البيانات في النسخ الاحتياطية الدورية لدى مزوّد الاستضافة مدة محدودة ثم تُمحى.</p>
+<p>ولا يُلغي الحذفُ الاشتراكَ؛ فالاشتراك يُدار ويُلغى من إعدادات Apple.</p>
 
 <h2>الاشتراك</h2>
-<p>تتم المدفوعات عبر Apple. لا تصلنا بيانات البطاقة ولا معلومات الدفع؛ يعرف التطبيق فقط إن كان الاشتراك فعّالًا. ويُدار الاشتراك ويُلغى من إعدادات Apple.</p>
+<p>تتم المدفوعات عبر Apple، ولا تصلنا بيانات البطاقة ولا معلومات الدفع. ويعرف التطبيق من Apple الخطة المشتراة وحالتها وموعد تجديدها أو انتهائها، ليعرف ما يُفتح من ميزات.</p>
 
 <h2>الإحصاءات</h2>
-<p>لا يجمع التطبيق حاليًا أي إحصاءات استخدام ولا يرسلها. إذا أُضيفت لاحقًا فستكون مجهولة الهوية، وستُحدَّث هذه الصفحة قبل ذلك.</p>
+<p>لا يجمع التطبيق حاليًا أي إحصاءات استخدام ولا يرسلها إلى أي جهة. وإذا أُضيفت لاحقًا فلن تُفعّل قبل تحديث هذه الصفحة.</p>
 
-<h2>الصغار</h2>
-<p>صُمّم التطبيق للعائلات، وقد يستخدمه الصغار بعلم أهلهم. لا يُطلب منهم أكثر مما ورد هنا.</p>
+<h2>الأطفال</h2>
+<p>صُمّم التطبيق للعائلات. ويُستحسن أن يكون استخدام من هم دون الثالثة عشرة بإشراف أولياء أمورهم، ولا يُطلب منهم إلا ما ورد هنا.</p>
 
 <h2>التواصل والتغييرات</h2>
-<p>لأي سؤال أو طلب حذف: <a href="mailto:CONTACT_EMAIL">CONTACT_EMAIL</a>. وعند تغيير هذه السياسة يُحدَّث تاريخها أعلى الصفحة.</p>
+<p>لأي سؤال: <a href="mailto:CONTACT_EMAIL">CONTACT_EMAIL</a>. وعند تغيير هذه السياسة يُحدَّث تاريخها أعلى الصفحة.</p>
 
 <hr>
 
 <section lang="en" dir="ltr">
 <h1>Privacy Policy</h1>
-<p class="meta">Khatmat al-Bait · Last updated: EFFECTIVE_DATE</p>
+<p class="meta">Khatmat al-Bait · operated by OPERATOR_NAME · Last updated: EFFECTIVE_DATE</p>
 
 <div class="summary">
   <ul>
     <li>No email, phone number or password is ever asked for.</li>
-    <li>Your reading plan, progress, settings and the list of locked apps stay on your phone.</li>
-    <li>If you join a house (a family group), its members see only: the name you typed, the avatar you picked, today's pages and target, and the parts assigned to you and how many are read.</li>
+    <li>Your reading plan and its history, your settings and the list of locked apps stay on your phone.</li>
+    <li>If you join a house (a family group), its members see only: the name you typed, the avatar you picked, today's page count and daily target, and the parts assigned to you and whether each is finished.</li>
+    <li>Everything on the server can be deleted from inside the app at any time.</li>
     <li>No ads, no selling of data, no tracking across apps or websites.</li>
   </ul>
 </div>
 
 <h2>What stays on your phone</h2>
-<p>Your reading plan, pages read, goal, streak and paused days, prayers you log, and all settings are stored on your phone and never reach us.</p>
-<p><strong>Location:</strong> if you choose "use my location", an approximate position (about 1 km) is read once to work out prayer times. It is sent to Apple's service to find the city's name, then kept only on your phone; it never reaches us. You can pick your city from a list instead.</p>
-<p><strong>App lock:</strong> the apps to lock are chosen through Apple's Screen Time. The app cannot see their names and does not send them anywhere; your selection stays on your phone.</p>
+<p>Your reading plan, the history of pages read, your streak, the prayers you log and all settings are stored on your phone and never reach us. Nothing of this is sent unless you join a house, and then only today's page count and daily target (see "Houses"). This data may be included in your phone's Apple backup if you have backups turned on.</p>
+<p><strong>Location:</strong> if you choose "use my location", an approximate position is read once to work out prayer times. It is sent to Apple's service to find the city's name, then kept on your phone; it never reaches us. You can pick your city from a list instead, and turn location access off in your phone's settings.</p>
+<p><strong>App lock:</strong> the apps to lock are chosen through Apple's Screen Time. The app does not read their names or send them anywhere; your selection stays on your phone.</p>
 <p><strong>Reminders:</strong> local notifications scheduled by your phone itself, with no server.</p>
 
 <h2>Houses (family groups)</h2>
-<p>This is the only part that uses a server, and only once you create or join a house. It runs on Supabase (a hosting provider) with anonymous sign-in: a random identifier created automatically, with no email or phone number.</p>
+<p>This is the only part that talks to our server, and only once you create or join a house. The server runs on Supabase, a hosting provider (SERVER_REGION), with an anonymous account created automatically: a random identifier with no email or phone number, kept in your phone's keychain.</p>
 <p>Stored on the server:</p>
 <ul>
   <li>The house's name, its dedication if one was written, its invite code, and how many khatmahs it has completed.</li>
-  <li>For each member: the name they typed, their chosen avatar (one of the app's drawings, never a photo), today's pages and target, and their streak.</li>
-  <li>How the 30 parts are assigned and which are read.</li>
-  <li>The times of attempts to join with a code, to limit code guessing; these are deleted automatically after an hour.</li>
+  <li>For each member: the name they typed, their chosen avatar (one of the app's drawings, never a photo), today's page count and daily target and the day they count for, the random account identifier, and when they joined and last updated.</li>
+  <li>How the 30 parts are assigned and whether each is finished.</li>
+  <li>The times of attempts to join with a code, to limit code guessing. Only the last hour counts; older ones are deleted as new attempts come in, and no house member can see them.</li>
 </ul>
-<p>Only members of the same house can see this data, and the server enforces it. Prayer times, location and paused days are never sent to the house.</p>
-<p><strong>Leaving and deletion:</strong> leaving a house (in its settings) deletes your data from it and returns your parts to the house. When the last member leaves, the whole house is deleted.</p>
+<p>Only a house's members can see its data, and the server enforces it. Anyone with the invite code can join, so share it only with family and friends; the house's creator can change the code and remove members. We access it only to run the service and fix problems. Like any internet service, the server sees your connection's IP address and the times of requests.</p>
+<p>Prayer times and location are never sent to the house. On a paused day, the house sees that no reading is due that day.</p>
+<p>The invite code and the house card (its name and dedication) go only to the people you choose when you share them, through your phone's sharing apps.</p>
+
+<h2>Leaving and deleting</h2>
+<p><strong>Leaving a house</strong> (in its settings) deletes your data from it and returns your parts to the house. When the last member leaves, the whole house is deleted.</p>
+<p><strong>Deleting everything:</strong> Settings → "Your data" → "Delete my data from the server". This leaves every house and deletes your join attempts and the anonymous account itself from the server straight away, then your phone forgets that account. Your reading and settings on the phone are not touched. Copies may remain in the hosting provider's routine backups for a limited time before they are erased.</p>
+<p>Deleting does not cancel a subscription; subscriptions are managed and cancelled in your Apple settings.</p>
 
 <h2>Subscriptions</h2>
-<p>Payments go through Apple. We never receive card or payment details; the app only learns whether a subscription is active. You manage or cancel it in your Apple settings.</p>
+<p>Payments go through Apple. We never receive card or payment details. The app learns from Apple which plan you have, its status and when it renews or ends, to know which features to unlock.</p>
 
 <h2>Analytics</h2>
-<p>The app does not currently collect or send any usage analytics. If that changes, it will be anonymous, and this page will be updated first.</p>
+<p>The app does not currently collect usage analytics or send them anywhere. If that changes, nothing will be turned on before this page is updated.</p>
 
 <h2>Children</h2>
-<p>The app is made for families, and children may use it with their parents' knowledge. Nothing more is asked of them than described here.</p>
+<p>The app is made for families. Children under 13 should use it with a parent's or guardian's supervision; nothing more is asked of them than described here.</p>
 
 <h2>Contact and changes</h2>
-<p>For any question or deletion request: <a href="mailto:CONTACT_EMAIL">CONTACT_EMAIL</a>. When this policy changes, the date at the top is updated.</p>
+<p>For any question: <a href="mailto:CONTACT_EMAIL">CONTACT_EMAIL</a>. When this policy changes, the date at the top is updated.</p>
 </section>
 
 </main>

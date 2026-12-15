@@ -73,4 +73,17 @@ set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 select pg_temp.assert(created_by=auth.uid(),'owner transfers on leave') from circles where id=:'cid';
 select leave_circle(:'cid');
 select pg_temp.assert(not exists(select from circles where id=:'cid'),'last member deletes house');
+-- Deleting an account: every house left, join attempts cleared, the anonymous user removed.
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+select create_circle('بيت','ج',null,null,5,'cccccccc-cccc-cccc-cccc-cccccccccccc') as c3 \gset
+set role authenticated;
+select join_circle('NOPE2345','ج');
+select delete_my_account();
+reset role;
+select pg_temp.assert(not exists(select from circle_members where user_id='33333333-3333-3333-3333-333333333333'),'membership deleted');
+select pg_temp.assert(not exists(select from circles where id=:'c3'),'own last house deleted');
+select pg_temp.assert(not exists(select from circle_join_attempts where user_id='33333333-3333-3333-3333-333333333333'),'attempts deleted');
+select pg_temp.assert(not exists(select from auth.users where id='33333333-3333-3333-3333-333333333333'),'account deleted');
+-- The race tests in run.sh reuse this user.
+insert into auth.users values ('33333333-3333-3333-3333-333333333333');
 select 'circles assertions passed' as result;

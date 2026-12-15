@@ -159,6 +159,13 @@ public actor SupabaseCircles {
         _ = try await rpc("leave_circle", ["c": circleID])
     }
 
+    /// Deletes this account on the server (every house left, the anonymous user removed) and
+    /// forgets the session, so a later house signs in afresh.
+    public func deleteAccount() async throws {
+        _ = try await rpc("delete_my_account", [:])
+        session = nil
+    }
+
     /// Updates this user's row in every circle (RLS only allows your own row).
     public func reportProgress(day: String, pages: Int, target: Int, streak: Int) async throws {
         let uid = try await userID()

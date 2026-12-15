@@ -169,6 +169,20 @@ begin
     perform redistribute_juz(c);
   end if;
 end $$;
+-- Deletes the caller's account: leaves every house (as leave_circle does: parts go back, the last
+-- member's departure deletes the house), clears their join attempts, then removes the anonymous user.
+-- Apple requires in-app account deletion, guest accounts included.
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare c uuid;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  for c in select circle_id from circle_members where user_id = auth.uid() loop
+    perform leave_circle(c);
+  end loop;
+  delete from circle_join_attempts where user_id = auth.uid();
+  delete from auth.users where id = auth.uid();
+end $$;
 create or replace function public.remove_member(c uuid, member uuid) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
@@ -218,5 +232,6 @@ revoke execute on function public.redistribute_juz(uuid), public.new_circle_code
 grant execute on function public.is_member(uuid), public.create_circle(text,text,text,text,integer,uuid), public.join_circle(text,text),
   public.set_juz_done(uuid,integer,boolean,integer), public.toggle_juz(uuid,integer), public.take_juz(uuid,integer),
   public.take_juz(uuid,integer,uuid), public.release_juz(uuid,integer), public.leave_circle(uuid), public.my_circles(),
-  public.remove_member(uuid,uuid), public.rotate_code(uuid), public.upgrade_owned_circles() to authenticated;
+  public.remove_member(uuid,uuid), public.rotate_code(uuid), public.upgrade_owned_circles(),
+  public.delete_my_account() to authenticated;
 commit;
