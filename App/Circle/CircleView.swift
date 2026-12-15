@@ -480,7 +480,9 @@ struct MemberRow: View {
                     Text(member.name).font(Typo.bodyBold).foregroundStyle(Palette.ink).lineLimit(1)
                     if isMe { Text("(\(Copy.Circle.you))").font(Typo.caption).foregroundStyle(Palette.ink2) }
                 }
+                // One line: «الأجزاء ٢٥–٣٠، قُرئ منها ٣» broke after «قُرئ» beside today's count.
                 Text(Copy.Circle.memberParts(parts.map(\.juz), read: read)).font(Typo.caption).foregroundStyle(Palette.ink2)
+                    .lineLimit(1).minimumScaleFactor(0.8)
                 if !parts.isEmpty {
                     HStack(spacing: 2) {
                         ForEach(0..<parts.count, id: \.self) { k in
@@ -501,6 +503,7 @@ struct MemberRow: View {
                 } else {
                     Text(Copy.Circle.todayProgress(member.todayPages, member.todayTarget))
                         .font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                        .fixedSize()
                 }
             }
         }
