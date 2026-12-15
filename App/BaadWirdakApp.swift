@@ -76,7 +76,7 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.35), value: model.celebration)
-        .sheet(isPresented: $paywall) { PaywallView().paperSheet(Palette.night) }
+        .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
         .onAppear(perform: applyScreenshotRoute)
         // The family path ends in the house (create it, or join with a code).
         .onChange(of: model.settings.onboardingDone) { _, done in

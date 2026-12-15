@@ -42,7 +42,7 @@ struct LockView: View {
             if !lock.choose(draft, premium: model.isPremium) { paywall = true }
             model.syncLock()
         }
-        .sheet(isPresented: $paywall) { PaywallView().paperSheet(Palette.night) }
+        .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
     }
 
     // MARK: Cards
@@ -140,21 +140,21 @@ struct LockView: View {
                 if count > 0 { Badge(text: Copy.Lock.chosen(count)) }
             }
             if count > 0 {
-                HStack(spacing: 12) {
+                // As Sukoon shows them: each app's own icon with a small lock on its corner, and
+                // its name. On a phone iOS supplies both; the screenshot demo uses stand-ins.
+                HStack(alignment: .top, spacing: 14) {
                     if lock.live {
                         ForEach(Array(lock.selection.applicationTokens.prefix(4)), id: \.self) { token in
-                            Label(token).labelStyle(.iconOnly).scaleEffect(1.7).frame(width: 56, height: 56)
+                            LockedApp { Label(token).labelStyle(.iconOnly).scaleEffect(1.9) } name: { Label(token).labelStyle(.titleOnly) }
                         }
                         ForEach(Array(lock.selection.categoryTokens.prefix(max(0, 4 - lock.selection.applicationTokens.count))), id: \.self) { token in
-                            Label(token).labelStyle(.iconOnly).scaleEffect(1.7).frame(width: 56, height: 56)
+                            LockedApp { Label(token).labelStyle(.iconOnly).scaleEffect(1.9) } name: { Label(token).labelStyle(.titleOnly) }
                         }
                     } else {
-                        // Screenshot demo: stand-ins for a typical choice.
-                        // Neutral tiles: the app's colours mean things (lilac is Plus), and real
-                        // app icons replace these on a phone.
-                        let symbols = ["play.rectangle.fill", "camera.fill", "music.note"]
-                        ForEach(0..<3, id: \.self) { i in
-                            IconTile(symbol: symbols[i], size: 56)
+                        let demo = [("demo-app-youtube", "YouTube"), ("demo-app-instagram", "Instagram"),
+                                    ("demo-app-tiktok", "TikTok"), ("demo-app-snapchat", "Snapchat")]
+                        ForEach(Array(demo.prefix(min(4, count)).enumerated()), id: \.offset) { _, app in
+                            LockedApp { Image(app.0).resizable() } name: { Text(verbatim: app.1) }
                         }
                     }
                     Spacer(minLength: 0)
@@ -234,5 +234,35 @@ struct LockView: View {
             }
         }
         model.syncLock()
+    }
+}
+
+/// A chosen app: its icon with a small lock on the corner, and its name under it.
+private struct LockedApp<Icon: View, Name: View>: View {
+    @ViewBuilder var icon: Icon
+    @ViewBuilder var name: Name
+
+    var body: some View {
+        let face = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        VStack(spacing: 6) {
+            icon
+                .frame(width: 58, height: 58)
+                .clipShape(face)
+                .overlay(face.strokeBorder(Color.black.opacity(0.08), lineWidth: 1))
+                .overlay(alignment: .topLeading) {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(Palette.ink)
+                        .frame(width: 22, height: 22)
+                        .background(Palette.card, in: Circle())
+                        .overlay(Circle().strokeBorder(Palette.edge, lineWidth: 2))
+                        .offset(x: -7, y: -7)
+                }
+            name
+                .font(Typo.small).foregroundStyle(Palette.ink2)
+                .lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(width: 66)
+        .environment(\.layoutDirection, .leftToRight)      // app names are Latin
     }
 }

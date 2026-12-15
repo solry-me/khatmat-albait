@@ -11,12 +11,13 @@ struct CircleView: View {
 
     var body: some View {
         let phase = model.skyPhase(system: systemScheme)
+        let moment = model.skyMoment(system: systemScheme)
         NavigationStack {
             Group {
                 if let circle = model.circles.primary {
-                    CircleDetail(circle: circle, phase: phase, openReaderAt: openReaderAt)
+                    CircleDetail(circle: circle, moment: moment, openReaderAt: openReaderAt)
                 } else {
-                    emptyState(phase: phase)
+                    emptyState(moment: moment)
                 }
             }
             .background(Palette.paper.ignoresSafeArea())
@@ -46,32 +47,23 @@ struct CircleView: View {
         .environment(\.colorScheme, phase.isDark ? .dark : .light)
     }
 
-    /// No house yet: the family's own house, all thirty windows still dark and the door closed,
-    /// waiting for its people. The same painting the house tab shows once it exists.
-    private func emptyState(phase: SkyPhase) -> some View {
+    /// No house yet: Home's own house in the light of the hour, the title in its sky, then what a
+    /// family house is and the two ways in.
+    private func emptyState(moment: SkyMoment) -> some View {
         GeometryReader { geo in
             ScrollView {
                 VStack(spacing: 0) {
-                    let width = geo.size.width
-                    let window: CGFloat = 22
                     ZStack(alignment: .top) {
-                        HousePainting(phase: phase)
+                        HouseScene(moment: moment)
+                            .frame(height: geo.safeAreaInsets.top + geo.size.width * 0.8)
                         Text(Copy.Circle.createTitle)
-                            .font(Typo.screenTitle).foregroundStyle(phase.onSky)
+                            .font(Typo.screenTitle).foregroundStyle(Palette.ink)
+                            .shadow(color: (moment.dominant.isDark ? Color.black : Color.white).opacity(0.35), radius: 6)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, geo.safeAreaInsets.top + 10)
                             .padding(.horizontal, Metrics.gutter)
-                        WindowGrid(circle: Self.emptyHouse, myID: "", phase: phase, windowHeight: window, live: false)
-                            .padding(.horizontal, 22)
-                            .padding(.top, HouseLayout.gridTop(width))
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                        HouseDoor(phase: phase, open: false, height: HouseLayout.doorHeight(window: window))
-                            .padding(.top, HouseLayout.doorTop(width: width, window: window))
+                            .environment(\.colorScheme, moment.dominant.isDark ? .dark : .light)
                     }
-                    .frame(height: HouseLayout.height(width: width, window: window))
-                    Rectangle().fill(Palette.edge).frame(height: 2)
-
                     VStack(spacing: 0) {
                         Text(Copy.Circle.createBody)
                             .font(Typo.body).foregroundStyle(Palette.ink2)
@@ -89,7 +81,7 @@ struct CircleView: View {
                             .padding(.top, 14).padding(.horizontal, 20)
                     }
                     .padding(.horizontal, Metrics.gutter)
-                    .padding(.top, 18)
+                    .padding(.top, 4)
                     .padding(.bottom, 24)
                 }
             }
@@ -97,21 +89,18 @@ struct CircleView: View {
             .scrollIndicators(.hidden)
         }
     }
-
-    /// Thirty unread juz with nobody in them yet: every window dark.
-    private static let emptyHouse = ReadingCircle(id: "", name: "", code: "", members: [],
-                                                  khatmah: KhatmahSplit.assign(memberIDs: []))
 }
 
+/// The family's house: Home's own painting at the top (the same light, the same door), then the
+/// shared khatmah in one card (thirty parts in a row, and your next juz), the family as a list,
+/// and the invitation. Replaces the wall of thirty window sprites (Hamza, 15 Dec 2026).
 struct CircleDetail: View {
     @Environment(AppModel.self) private var model
     let circle: ReadingCircle
-    let phase: SkyPhase
+    let moment: SkyMoment
     var openReaderAt: (Int) -> Void
     @State private var inviteCard: Image?
     @State private var selected: JuzSlot?
-    /// A family member whose windows stand out (tap their picture).
-    @State private var highlight: String?
     @State private var copied = false
     @State private var settingsOpen = false
 
@@ -119,102 +108,28 @@ struct CircleDetail: View {
         let myID = model.circles.myID
         GeometryReader { geo in
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    // The painted house front in the light of the hour: the family's name in its sky,
-                    // one window per juz on its wall.
-                    let width = geo.size.width
+                VStack(spacing: 0) {
                     ZStack(alignment: .top) {
-                        HousePainting(phase: phase)
-                        header
+                        HouseScene(moment: moment, doorOpen: model.isWirdDone)
+                            .frame(height: geo.safeAreaInsets.top + geo.size.width * 0.66)
+                        header(dark: moment.dominant.isDark)
                             .padding(.top, geo.safeAreaInsets.top + 6)
                             .padding(.horizontal, Metrics.gutter)
-                        WindowGrid(circle: circle, myID: myID, phase: phase, highlight: highlight, windowHeight: 42) { selected = $0 }
-                            .padding(.horizontal, 22)
-                            .padding(.top, HouseLayout.gridTop(width))
-                        HouseDoor(phase: phase, open: model.isWirdDone, height: HouseLayout.doorHeight(window: 42))
-                            .padding(.top, HouseLayout.doorTop(width: width, window: 42))
                     }
-                    .frame(height: HouseLayout.height(width: width, window: 42))
-                    Rectangle().fill(Palette.edge).frame(height: 2)
-
-                    if let error = model.circles.lastError {
-                        Text(error).font(Typo.small).foregroundStyle(Palette.ink2)
-                            .padding(.horizontal, Metrics.gutter).padding(.top, 12)
-                    }
-                    NextJuzCard(circle: circle, openReaderAt: openReaderAt) { selected = $0 }
-                        .padding(.horizontal, Metrics.gutter)
-                        .padding(.top, 16)
-
-                    HouseLegend()
-                        .padding(.horizontal, Metrics.gutter)
-                        .padding(.top, 12)
-
-                    VStack(alignment: .leading, spacing: 0) {
-                        SectionHeader(title: Copy.Circle.familyTitle,
-                                      trailing: Copy.Home.circleSummary(circle.doneTodayCount, circle.members.count))
-                            .padding(.top, 26)
-                        ScrollView(.horizontal) {
-                            HStack(spacing: 8) {
-                                ForEach(Array(circle.members.enumerated()), id: \.element.id) { i, m in
-                                    FamilyMember(member: m, index: i, isMe: m.id == myID, selected: highlight == m.id) {
-                                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                                            highlight = highlight == m.id ? nil : m.id
-                                        }
-                                    }
-                                }
-                            }
-                            .padding(.vertical, 4)
-                            .padding(.horizontal, Metrics.gutter)
+                    VStack(spacing: 16) {
+                        KhatmahCard(circle: circle) { selected = $0 }
+                        if let error = model.circles.lastError {
+                            Text(error).font(Typo.small).foregroundStyle(Palette.ink2)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .scrollIndicators(.hidden)
-                        .padding(.horizontal, -Metrics.gutter)
-                        .padding(.top, 10)
-                        .sensoryFeedback(.selection, trigger: highlight)
-
-                        Group {
-                            if let id = highlight, let m = circle.members.first(where: { $0.id == id }) {
-                                let theirs = circle.khatmah.filter { $0.memberID == id }
-                                // Whose windows are lit, and the way back to everyone's.
-                                HStack(spacing: 12) {
-                                    Text(Copy.Circle.memberJuz(m.id == myID ? nil : m.name, theirs.filter(\.done).count, theirs.count))
-                                        .font(Typo.captionBold).foregroundStyle(Palette.ink)
-                                    Button(Copy.Circle.showAll) {
-                                        withAnimation(.spring(response: 0.35)) { highlight = nil }
-                                    }
-                                    .font(Typo.captionBold).foregroundStyle(Palette.blue)
-                                    .buttonStyle(.plain)
-                                }
-                            } else {
-                                Text(Copy.Circle.tapMemberHint).font(Typo.small).foregroundStyle(Palette.ink3)
-                            }
-                        }
-                        .padding(.top, 8)
-
-                        if !circle.code.isEmpty {
-                            codeChip.padding(.top, 16)
-
-                            ShareLink(item: Copy.Circle.inviteMessage(code: circle.code, link: model.circles.inviteURL(for: circle).absoluteString)) {
-                            Label(Copy.Circle.invite, systemImage: "paperplane.fill")
-                        }
-                        .buttonStyle(PrimaryButtonStyle(fill: Palette.whatsapp, text: .white))
-                        .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared) })
-                            .padding(.top, 20)
-                        }
-
-                        if let card = inviteCard {
-                            ShareLink(item: card, preview: SharePreview(circle.name, image: card)) {
-                                Label(Copy.Circle.shareCard, systemImage: "photo")
-                            }
-                            .buttonStyle(QuietButtonStyle())
-                            .frame(maxWidth: .infinity)
-                            .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared, ["kind": "card"]) })
-                        }
+                        MembersCard(circle: circle, myID: myID)
+                        if !circle.code.isEmpty { invite }
                         Text(Copy.Circle.privacy)
                             .font(Typo.small).foregroundStyle(Palette.ink3)
                             .frame(maxWidth: .infinity)
                             .multilineTextAlignment(.center)
-                            .padding(.top, 6)
                     }
+                    .padding(.top, -HouseScene.overlap)
                     .padding(.horizontal, Metrics.gutter)
                     .padding(.bottom, 24)
                 }
@@ -238,37 +153,48 @@ struct CircleDetail: View {
                 selected = circle.khatmah.first { $0.memberID == myID && !$0.done }
             }
             if ScreenshotMode.screen == "circle-settings" { settingsOpen = true }
-            if ScreenshotMode.screen?.hasPrefix("circle-member") == true {
-                highlight = circle.members.dropFirst().first?.id
-            }
         }
     }
 
-    private var header: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(circle.name).font(Typo.screenTitle).foregroundStyle(phase.onSky)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                if let dedication = circle.dedication, !dedication.isEmpty {
-                    Text(dedication).font(Typo.display(15, bold: false)).foregroundStyle(phase.dedication)
-                }
-                // Progress is "going" (soft saffron); solid saffron is for light and the streak.
-                Badge(text: Copy.Circle.juzDone(circle.juzDoneCount), tone: .going)
-                    .padding(.top, 6)
-                if circle.khatmahsCompleted > 0 {
-                    Badge(text: Copy.Circle.completedCount(circle.khatmahsCompleted), tone: .done)
-                }
-            }
+    /// The family's name over the sky, and the settings tile (Home's brick gear). Its ink follows
+    /// the sky behind it, as Home's date does.
+    private func header(dark: Bool) -> some View {
+        HStack(alignment: .center) {
+            Text(circle.name)
+                .font(Typo.screenTitle).foregroundStyle(Palette.ink)
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
             Spacer()
-            // Settings look the same everywhere: Home's brick gear tile (sky is for back and close).
             HeaderTile(color: Palette.brick, action: { settingsOpen = true }) {
                 Image(systemName: "gearshape.fill").font(.system(size: 20, weight: .bold))
             }
             .accessibilityLabel(Copy.Circle.settings)
         }
+        .environment(\.colorScheme, dark ? .dark : .light)
     }
 
-    /// The invite code on a little paper tag; a tap copies it.
+    /// One flat invite button, the code under it (a tap copies it), and the picture card quietly.
+    private var invite: some View {
+        VStack(spacing: 8) {
+            ShareLink(item: Copy.Circle.inviteMessage(code: circle.code, link: model.circles.inviteURL(for: circle).absoluteString)) {
+                Label(Copy.Circle.invite, systemImage: "paperplane.fill")
+            }
+            .buttonStyle(SecondaryButtonStyle())
+            .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared) })
+            HStack(spacing: 14) {
+                codeChip
+                if let card = inviteCard {
+                    ShareLink(item: card, preview: SharePreview(circle.name, image: card)) {
+                        Label(Copy.Circle.shareCard, systemImage: "photo")
+                    }
+                    .font(Typo.captionBold).foregroundStyle(Palette.blue)
+                    .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared, ["kind": "card"]) })
+                }
+            }
+        }
+    }
+
+    /// The invite code, quiet; a tap copies it.
     private var codeChip: some View {
         Button {
             UIPasteboard.general.string = circle.code
@@ -283,8 +209,9 @@ struct CircleDetail: View {
                     Text(Copy.Circle.formattedCode(circle.code)).font(.system(size: 13, weight: .heavy, design: .monospaced)).tracking(2)
                 }
             }
+            .foregroundStyle(Palette.ink2)
         }
-        .buttonStyle(SecondaryButtonStyle(height: 44, radius: 14))
+        .buttonStyle(.plain)
         .environment(\.layoutDirection, .leftToRight)
         .sensoryFeedback(.success, trigger: copied) { _, new in new }
         .accessibilityLabel("\(Copy.Circle.codeLabel) \(circle.code)")
@@ -292,65 +219,189 @@ struct CircleDetail: View {
     }
 }
 
-/// The house for the shareable card: the night painting with the lit windows, drawn still.
-struct HouseView: View {
-    let circle: ReadingCircle
-    var phase: SkyPhase = .night
-    var width: CGFloat = 348
-
-    var body: some View {
-        let height = HouseLayout.height(width: width, window: 36)
-        ZStack(alignment: .top) {
-            HousePainting(phase: phase, live: false)
-            WindowGrid(circle: circle, myID: "", phase: phase, windowHeight: 36, live: false)
-                .padding(.horizontal, 16)
-                .padding(.top, HouseLayout.gridTop(width))
-            HouseDoor(phase: phase, open: false, height: HouseLayout.doorHeight(window: 36))
-                .padding(.top, HouseLayout.doorTop(width: width, window: 36))
-        }
-        .frame(width: width, height: height)
-        .clipShape(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
-    }
-}
-
-/// «جزؤك التالي»: stands on the foot of the house wall. My next unread juz and one button to read
-/// it; when mine are all done, an offer to help with someone else's.
-struct NextJuzCard: View {
+/// The shared khatmah in one card: its name and dedication, the count, the thirty parts in a row
+/// (read = palm, yours outlined in saffron), and your next juz as a row that opens it. When yours
+/// are all read, an offer to help with someone else's.
+struct KhatmahCard: View {
     @Environment(AppModel.self) private var model
     let circle: ReadingCircle
-    var openReaderAt: (Int) -> Void
     var open: (JuzSlot) -> Void
 
     var body: some View {
+        let myID = model.circles.myID
         let next = model.circles.nextJuz(in: circle)
-        let help = circle.khatmah.first { !$0.done && $0.memberID != model.circles.myID }
-        HStack(spacing: 12) {
+        let help = circle.khatmah.first { !$0.done && $0.memberID != myID }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Copy.Circle.khatmahTitle).font(Typo.display(18)).foregroundStyle(Palette.ink)
+                    if let d = circle.dedication, !d.isEmpty {
+                        Text(d).font(Typo.caption).foregroundStyle(Palette.ink2)
+                    }
+                }
+                Spacer(minLength: 8)
+                Badge(text: Copy.Circle.juzDone(circle.juzDoneCount), tone: circle.juzDoneCount == 30 ? .done : .going)
+            }
+            JuzBar(circle: circle, myID: myID)
+            HStack(spacing: 14) {
+                legend(Copy.Circle.legendRead, fill: Palette.palm, mine: false)
+                legend(Copy.Circle.legendMine, fill: JuzBar.empty, mine: true)
+                Spacer(minLength: 0)
+                if circle.khatmahsCompleted > 0 {
+                    Text(Copy.Circle.completedBefore(circle.khatmahsCompleted)).font(Typo.small).foregroundStyle(Palette.ink2)
+                }
+            }
+            DashedDivider().padding(.vertical, 4)
             if let next {
                 let pages = model.quran.pages(inJuz: next.juz)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(Copy.Circle.nextJuz).font(Typo.smallBold).foregroundStyle(Palette.ink2)
-                    Text(Copy.Reader.juz(next.juz)).font(Typo.display(20)).foregroundStyle(Palette.ink)
-                    Text(Copy.Circle.pageRange(pages.lowerBound, pages.upperBound)).font(Typo.small).foregroundStyle(Palette.ink2)
+                Button { open(next) } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "book.closed.fill")
+                            .font(.system(size: 16, weight: .bold)).foregroundStyle(Palette.ink)
+                            .frame(width: 42, height: 42)
+                            .background(Palette.paper, in: Circle())
+                            .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(Copy.Circle.nextJuzLine(next.juz)).font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                            Text(Copy.Circle.pageRange(pages.lowerBound, pages.upperBound)).font(Typo.caption).foregroundStyle(Palette.ink2)
+                        }
+                        Spacer(minLength: 8)
+                        Chevron()
+                    }
+                    .contentShape(Rectangle())
                 }
-                Spacer(minLength: 0)
-                Button(Copy.Circle.readJuz) { openReaderAt(pages.lowerBound) }
-                    .buttonStyle(PrimaryButtonStyle(height: 46, radius: 15))
-                    .frame(width: 128)
+                .buttonStyle(.plain)
             } else {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(Copy.Circle.allMineDone).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                    Text(help == nil ? Copy.Circle.completed : Copy.Circle.helpBody).font(Typo.caption).foregroundStyle(Palette.ink2)
-                }
-                Spacer(minLength: 0)
-                if let help {
-                    Button(Copy.Circle.helpButton) { open(help) }
-                        .buttonStyle(SecondaryButtonStyle())
-                        .frame(width: 110)
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(Copy.Circle.allMineDone).font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                        Text(help == nil ? Copy.Circle.completed : Copy.Circle.helpBody).font(Typo.caption).foregroundStyle(Palette.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    if let help {
+                        Button(Copy.Circle.helpButton) { open(help) }
+                            .buttonStyle(SecondaryButtonStyle(height: 44, radius: 14))
+                            .frame(width: 96)
+                    }
                 }
             }
         }
-        .sticker(padding: 14, radius: Metrics.cardRadius, lift: 4)
+        .sticker(padding: 18, radius: Metrics.heroRadius, lift: 4)
+    }
+
+    private func legend(_ label: String, fill: Color, mine: Bool) -> some View {
+        HStack(spacing: 5) {
+            RoundedRectangle(cornerRadius: 3, style: .continuous).fill(fill)
+                .overlay { if mine { RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(Palette.saffron, lineWidth: 2) } }
+                .frame(width: 11, height: 11)
+            Text(label).font(Typo.small).foregroundStyle(Palette.ink2)
+        }
+    }
+}
+
+/// The thirty parts of the shared khatmah in a row, the first at the start (right): read ones
+/// palm, the rest quiet; yours keep a saffron outline, read or not.
+struct JuzBar: View {
+    let circle: ReadingCircle
+    let myID: String
+    static let empty = Color(light: 0xEDE2CC, dark: 0x3F4A5A)
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(1...30, id: \.self) { j in
+                let slot = circle.khatmah.first { $0.juz == j }
+                let shape = RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                shape.fill(slot?.done == true ? Palette.palm : Self.empty)
+                    .overlay { if slot?.memberID == myID { shape.strokeBorder(Palette.saffron, lineWidth: 2) } }
+                    .frame(height: 12)
+            }
+        }
+        .animation(.easeInOut(duration: 0.4), value: circle.juzDoneCount)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Copy.Circle.juzDone(circle.juzDoneCount))
+    }
+}
+
+/// The family as a list: each one's picture, name, parts (with a small bar of how many are read)
+/// and today's reading (a palm tick once done).
+struct MembersCard: View {
+    let circle: ReadingCircle
+    let myID: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(Copy.Circle.familyTitle).font(Typo.display(18)).foregroundStyle(Palette.ink)
+                .padding(.bottom, 4)
+            ForEach(Array(circle.members.enumerated()), id: \.element.id) { i, m in
+                if i > 0 { DashedDivider() }
+                MemberRow(member: m, index: i, isMe: m.id == myID,
+                          parts: circle.khatmah.filter { $0.memberID == m.id }.sorted { $0.juz < $1.juz })
+            }
+        }
+        .sticker(padding: 18, radius: Metrics.heroRadius, lift: 4)
+    }
+}
+
+struct MemberRow: View {
+    let member: CircleMember
+    let index: Int
+    let isMe: Bool
+    let parts: [JuzSlot]
+
+    var body: some View {
+        let read = parts.filter(\.done).count
+        HStack(spacing: 12) {
+            Avatar(name: member.name, colorIndex: index, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 42, ring: nil)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 5) {
+                    Text(member.name).font(Typo.bodyBold).foregroundStyle(Palette.ink).lineLimit(1)
+                    if isMe { Text("(\(Copy.Circle.you))").font(Typo.caption).foregroundStyle(Palette.ink2) }
+                }
+                Text(Copy.Circle.memberParts(parts.map(\.juz), read: read)).font(Typo.caption).foregroundStyle(Palette.ink2)
+                if !parts.isEmpty {
+                    HStack(spacing: 2) {
+                        ForEach(0..<parts.count, id: \.self) { k in
+                            Capsule().fill(k < read ? Palette.palm : JuzBar.empty).frame(height: 5)
+                        }
+                    }
+                    .frame(width: CGFloat(min(parts.count, 10)) * 14)
+                    .padding(.top, 2)
+                }
+            }
+            Spacer(minLength: 8)
+            if member.todayTarget > 0 {
+                if member.isDoneToday {
+                    HStack(spacing: 6) {
+                        CheckDot(kind: .done, size: 20)
+                        Text(Copy.Circle.doneToday).font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                    }
+                } else {
+                    Text(Copy.Circle.todayProgress(member.todayPages, member.todayTarget))
+                        .font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                }
+            }
+        }
+        .padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The house for the shareable card: Home's house at night, and the thirty parts under it.
+struct HouseView: View {
+    let circle: ReadingCircle
+    var width: CGFloat = 348
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous)
+        VStack(spacing: 12) {
+            SkyPainting(moment: .still(.isha), size: CGSize(width: width, height: width * 0.62))
+                .frame(width: width, height: width * 0.62)
+                .clipShape(shape)
+                .overlay(shape.strokeBorder(Palette.edge, lineWidth: 2))
+            JuzBar(circle: circle, myID: "")
+                .frame(width: width)
+        }
     }
 }
 
@@ -372,7 +423,6 @@ struct JuzSheet: View {
         let pages = model.quran.pages(inJuz: juz)
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                Image(slot.done ? Art.windowLit : Art.windowDark).resizable().scaledToFit().frame(height: 54)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(Copy.Reader.juz(juz)).font(Typo.display(24)).foregroundStyle(Palette.ink)
                     Text(Copy.Circle.pageRange(pages.lowerBound, pages.upperBound)).font(Typo.caption).foregroundStyle(Palette.ink2)
@@ -421,46 +471,6 @@ struct JuzSheet: View {
         .onAppear { if openedRound == nil { openedRound = circle.khatmahsCompleted } }
         .padding(22)
         .environment(\.layoutDirection, .rightToLeft)
-    }
-}
-
-/// One of the family in the strip under the house: picture ringed by today's progress, a check
-/// when today's reading is done. Tapping highlights their windows.
-struct FamilyMember: View {
-    let member: CircleMember
-    let index: Int
-    let isMe: Bool
-    let selected: Bool
-    var tap: () -> Void
-
-    var body: some View {
-        Button(action: tap) {
-            VStack(spacing: 5) {
-                ZStack {
-                    Circle().stroke(Palette.line, lineWidth: 4)
-                    Circle().trim(from: 0, to: member.progress)
-                        .stroke(member.isDoneToday ? Palette.palm : Palette.saffron, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    Avatar(name: member.name, colorIndex: index, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 42, ring: nil)
-                }
-                .frame(width: 54, height: 54)
-                .overlay(alignment: .bottomTrailing) {
-                    if member.isDoneToday { CheckDot(kind: .done, size: 20) }
-                }
-                Text(isMe ? Copy.Circle.you : member.name)
-                    .font(Typo.ui(12.5, .bold)).foregroundStyle(Palette.ink).lineLimit(1)
-                Text(member.isDoneToday ? Copy.Common.done : Copy.Home.progress(member.todayPages, member.todayTarget))
-                    .font(Typo.small).foregroundStyle(Palette.ink2)
-            }
-            .frame(width: 76)
-            .padding(.vertical, 10)
-            // Chosen as everywhere: the chosen face and a saffron outline (OptionBackground's look).
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(selected ? Palette.chosen : Palette.card))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(selected ? Palette.saffron.edgeShade : Palette.line, lineWidth: 2))
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

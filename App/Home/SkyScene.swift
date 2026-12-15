@@ -106,8 +106,9 @@ struct HouseScene: View {
     /// Today's reading is done: the main door stands open (the promise onboarding makes).
     var doorOpen = false
 
-    /// Height below the status bar: the square painting minus a little of its sky.
-    static func height(width: CGFloat) -> CGFloat { width * 0.86 }
+    /// Height below the status bar: the square painting minus a little of its sky (a touch taller
+    /// than before, so the house fills the band that sat empty above the tab bar).
+    static func height(width: CGFloat) -> CGFloat { width * 0.93 }
     /// How far the day card stands on the painting's ground.
     static let overlap: CGFloat = 44
 

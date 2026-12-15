@@ -265,8 +265,10 @@ def house_scene():
             imageset(name, sq, fmt="jpg", quality=90)
 
 def lastten_scene():
-    """v13: one calm painting at the top of the Last Ten page (`gpt/v13/lastten.png`, the chosen try)."""
-    path = os.path.join(GPT, "v13", "lastten.png")
+    """v15: the Last Ten as a trail (`gpt/v15/lastten-trail-a.png`): a night path through the dunes
+    to the Eid crescent. The app places the ten nights on the path (Hamza, 15 Dec 2026: a mushaf
+    on a wall "looks dumb"; he asked for a trail of progression)."""
+    path = os.path.join(GPT, "v15", "lastten-trail-a.png")
     if os.path.exists(path):
         imageset("scene-lastten", Image.open(path).convert("RGB"), fmt="jpg", quality=86)
 
@@ -276,10 +278,8 @@ def main():
               open(os.path.join(ASSETS, "Contents.json"), "w"), indent=2)
     for a in ["avatar-baba", "avatar-mama", "avatar-son", "avatar-daughter", "avatar-jadd", "avatar-jaddah"]:
         avatar(a)
-    window("window")
     square("door-closed", 1024)
     square("door-open", 1024)
-    square("house-roof", 1024)
     for s in ["scene-family", "scene-rehal", "scene-reminder", "scene-eid", "scene-town", "scene-night"]:
         square(s, 900)
     # The v2 hero paintings are retired: onboarding draws Home's house (SkyPainting).
@@ -287,31 +287,11 @@ def main():
              "sunset": (0x24, 0x1A, 0x2E), "night": (0x13, 0x15, 0x24)}
     house_scene()
     lastten_scene()
-    # v4: the family house front in each light (windows are placed on it by the app).
-    for phase in pages:
-        src = os.path.join(GPT, f"house-{phase}.png")
-        if os.path.exists(src):
-            imageset_variants(f"house-{phase}", [(Image.open(src), "jpg", None)])
+    # The family house front, its 30 window sprites, its door and its plaster are retired (Hamza,
+    # 15 Dec 2026): the family tab draws Home's own house (SkyPainting).
     for n in sorted(os.listdir(GPT)):
         if n.startswith("icon-") and n.endswith(".png"):
             cutout(n[:-4], max_side=300)
-    window_pair()
-    # The family house's front door: Home's own main door, cut from Home's frame of the same hour,
-    # closed (v10) and open (v14), so both houses have one door and it opens the same way.
-    frames = {"dawn": "fajr", "day": "dhuhr", "golden": "asr", "sunset": "maghrib", "night": "isha"}
-    for phase, frame in frames.items():
-        for state, src in (("closed", os.path.join(GPT, "v10", "aligned", f"house-{frame}.png")),
-                           ("open", os.path.join(GPT, "v14", f"house-{frame}-open.png"))):
-            if os.path.exists(src):
-                imageset(f"housedoor-{phase}-{state}", home_door(Image.open(src)))
-    # The plaster behind the record and onboarding windows: the house painting's own lower wall.
-    house_day = os.path.join(GPT, "house-day.png")
-    if os.path.exists(house_day):
-        img = Image.open(house_day).convert("RGB")
-        w, h = img.size
-        imageset("wall-plaster", img.crop((0, int(h * 0.56), w, h)), fmt="jpg")
-    else:
-        texture("wall-plaster")
     for c in ["cut-door-ajar", "cut-rehal", "cut-lantern-hanging", "cut-town", "cut-family", "cut-house", "cut-eid"]:
         cutout(c)
     app_icon()

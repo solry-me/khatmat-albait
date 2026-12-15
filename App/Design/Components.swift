@@ -772,17 +772,6 @@ extension String {
     var arabicDigits: String { ArabicNumerals.convert(self) }
 }
 
-/// The house's plaster wall (cut from the lower wall of the house painting, so the record and the
-/// onboarding windows sit on the same wall as the family house).
-struct PlasterWall: View {
-    var body: some View {
-        Color(hex: 0xFAB664)
-            .overlay { Image(Art.wallPlaster).resizable().scaledToFill() }
-            .clipped()
-            .accessibilityHidden(true)
-    }
-}
-
 // MARK: Icons
 
 

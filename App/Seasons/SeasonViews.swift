@@ -26,9 +26,10 @@ struct LastTenCard: View {
     }
 }
 
-/// The last ten nights page, always in the night theme. At the top, the painting, with tonight's
-/// number over its empty ground. Then the ten nights (a night lights when one of its deeds was
-/// done), tonight's deeds, and the du'a.
+/// The last ten nights page, always in the night theme: a trail. The painting is a night path
+/// through the dunes to the Eid crescent; the ten nights stand on it, lit as their deeds are done,
+/// tonight ringed. Tonight's title sits in the sky beside the sheet's ✕. Then tonight's deeds (a
+/// plain list) and the du'a.
 struct LastTenView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -37,16 +38,13 @@ struct LastTenView: View {
         let tonight: Int? = { if case let .ramadan(_, _, t?) = model.season { return t } else { return nil } }()
         ScrollView {
             VStack(spacing: 0) {
-                hero(tonight: tonight)
+                trail(tonight: tonight)
                 VStack(alignment: .leading, spacing: 0) {
-                    if let tonight {
-                        NightBeads(nights: 21...max(21, ramadanLength), tonight: tonight, lit: { isLit($0, tonight: tonight) })
-                            .frame(maxWidth: .infinity)
-                    }
-                    deeds.padding(.top, 28)
-                    dua.padding(.top, 34)
+                    deeds
+                    dua.padding(.top, 28)
                 }
                 .padding(.horizontal, Metrics.gutter)
+                .padding(.top, -12)
                 .padding(.bottom, 40)
             }
         }
@@ -56,30 +54,45 @@ struct LastTenView: View {
         .environment(\.layoutDirection, .rightToLeft)
     }
 
-    /// The painting, square, its floor melting into the page; tonight's number and, on odd nights,
-    /// the Laylat al-Qadr badge stand on the empty floor. The sheet's ✕ sits in the sky.
-    private func hero(tonight: Int?) -> some View {
-        ZStack(alignment: .bottom) {
-            LastTenPainting()
-            LinearGradient(stops: [.init(color: Palette.paper.opacity(0), location: 0.62), .init(color: Palette.paper, location: 1)],
-                           startPoint: .top, endPoint: .bottom)
-            VStack(spacing: 6) {
-                Text(tonight.map(Copy.Season.night) ?? Copy.LastTen.title)
-                    .font(Typo.display(42)).foregroundStyle(Palette.ink)
-                    .padding(.bottom, -12)      // Baloo leaves a tall gap under its line
-                if model.season.isOddLastTenNight {
-                    Badge(text: Copy.Season.maybeQadr, tone: .light, icon: "sparkles")
+    /// The painting, square, melting into the page at its foot, with the nights on its path and
+    /// tonight's title in its sky.
+    private func trail(tonight: Int?) -> some View {
+        GeometryReader { g in
+            let side = g.size.width
+            ZStack(alignment: .topLeading) {
+                LastTenPainting()
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0.86), .init(color: .clear, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
+                if let tonight {
+                    let nights = Array(21...max(21, ramadanLength))
+                    ForEach(Array(nights.prefix(TrailStops.all.count).enumerated()), id: \.element) { i, n in
+                        let stop = TrailStops.all[i]
+                        NightMarker(number: n, state: n == tonight ? .tonight : (isLit(n, tonight: tonight) ? .lit : .ahead),
+                                    size: n == tonight ? 38 : max(26, min(30, stop.width * side * 0.8)))
+                            .position(x: stop.x * side, y: stop.y * side)
+                        if n == tonight {
+                            // Say which one is tonight, beside it on the path's open side.
+                            Text(Copy.LastTen.tonight)
+                                .font(Typo.ui(12, .bold)).foregroundStyle(Color(hex: 0xF3EADB))
+                                .padding(.horizontal, 8).padding(.vertical, 2)
+                                .background(Color(hex: 0x141A22).opacity(0.72), in: Capsule())
+                                .fixedSize()
+                                .position(x: stop.x * side - 54, y: stop.y * side)
+                        }
+                    }
                 }
+                ScreenHeader(title: tonight.map(Copy.Season.night) ?? Copy.LastTen.title,
+                             subtitle: model.season.isOddLastTenNight ? Copy.LastTen.oddNight : nil,
+                             tile: .close({ dismiss() }))
+                    .padding(.horizontal, Metrics.gutter)
+                    .padding(.top, 12)
+                    .frame(width: side, alignment: .top)
+                    .environment(\.layoutDirection, .rightToLeft)   // the header reads right to left
             }
-            .padding(.bottom, 6)
+            .environment(\.layoutDirection, .leftToRight)      // positions are the painting's own
+            .frame(width: side, height: side)
         }
         .aspectRatio(1, contentMode: .fit)
-        // The sheet's ✕ at the far end, as in every sheet's header, over the painting's empty sky.
-        .overlay(alignment: .topTrailing) {
-            CloseTile { dismiss() }
-                .padding(.top, 12)
-                .padding(.trailing, Metrics.gutter)
-        }
     }
 
     private var ramadanLength: Int {
@@ -94,60 +107,104 @@ struct LastTenView: View {
         return model.state.days[model.nightDay.adding(days: night - tonight)]?.night.isEmpty == false
     }
 
-    /// Tonight's four deeds: flat toggles. Done, a deed gets the palm tick (as a prayed prayer does
-    /// on Home).
+    /// Tonight's four deeds as a plain list: a tick ring and the deed's name; done, the palm tick.
     private var deeds: some View {
         let done = model.state.days[model.nightDay]?.night ?? []
         let all = NightDeed.allCases.count
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 10) {
-                Text(Copy.LastTen.deedsTitle).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                Text(Copy.LastTen.deedsTitle).font(Typo.display(19)).foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
                 Badge(text: Copy.Home.progress(done.count, all), tone: done.count == all ? .done : .going)
             }
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                ForEach(NightDeed.allCases, id: \.self) { deed in
+            VStack(spacing: 0) {
+                ForEach(Array(NightDeed.allCases.enumerated()), id: \.element) { i, deed in
+                    if i > 0 { DashedDivider() }
                     let on = done.contains(deed)
-                    let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
                     Button { withAnimation(.spring(response: 0.35)) { model.toggleNightDeed(deed) } } label: {
-                        HStack(spacing: 10) {
-                            Text(Copy.LastTen.deed(deed)).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                            Spacer(minLength: 0)
+                        HStack(spacing: 12) {
                             CheckDot(kind: .done, on: on)
+                            Text(Copy.LastTen.deedLong(deed)).font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                            Spacer(minLength: 0)
                         }
-                        .padding(.horizontal, 16)
-                        .frame(height: 58)
-                        .background(on ? Palette.palmSoft : Palette.card, in: shape)
-                        .overlay(shape.strokeBorder(on ? Palette.palm.edgeShade : Palette.edge, lineWidth: 2))
-                        .contentShape(shape)
+                        .padding(.vertical, 13)
+                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(FlatPressStyle())
+                    .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
+            .padding(.horizontal, 16).padding(.vertical, 2)
+            .panel(padding: 0)
         }
         .sensoryFeedback(.selection, trigger: model.state.days[model.nightDay]?.night ?? [])
     }
 
-    /// The du'a: titled like the deeds above it, then a display panel.
+    /// The du'a: one display panel.
     private var dua: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(Copy.LastTen.duaTag).font(Typo.display(17)).foregroundStyle(Palette.ink)
-            VStack(spacing: 10) {
-                Text(Copy.LastTen.dua)
-                    .font(Typo.naskh(28))
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Palette.ink)
-                    .lineSpacing(6)
-                Text(Copy.LastTen.duaSource).font(Typo.caption).foregroundStyle(Palette.ink2)
-            }
-            .frame(maxWidth: .infinity)
-            .panel(padding: 20)
+        VStack(spacing: 8) {
+            Text(Copy.LastTen.dua)
+                .font(Typo.naskh(26))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Palette.ink)
+                .lineSpacing(6)
+            Text(Copy.LastTen.duaSource).font(Typo.small).foregroundStyle(Palette.ink3)
         }
+        .frame(maxWidth: .infinity)
+        .panel(padding: 18)
     }
 }
 
-/// The painting at the top of the Last Ten page: one calm picture, square, the same everywhere.
+/// Where the ten nights stand on the trail painting, in its own 0–1 coordinates (traced from the
+/// path's centre line, spaced closer as the path recedes). `width` is the path's width there.
+enum TrailStops {
+    struct Stop { let x: CGFloat; let y: CGFloat; let width: CGFloat }
+    static let all: [Stop] = [
+        Stop(x: 0.4917, y: 0.9287, width: 0.0921),
+        Stop(x: 0.4321, y: 0.8232, width: 0.0777),
+        Stop(x: 0.4619, y: 0.7178, width: 0.0633),
+        Stop(x: 0.5586, y: 0.6709, width: 0.0569),
+        Stop(x: 0.6040, y: 0.6006, width: 0.0474),
+        Stop(x: 0.5034, y: 0.5537, width: 0.0410),
+        Stop(x: 0.4180, y: 0.5303, width: 0.0378),
+        Stop(x: 0.4307, y: 0.4717, width: 0.0298),
+        Stop(x: 0.5361, y: 0.4365, width: 0.0250),
+        Stop(x: 0.4927, y: 0.3896, width: 0.0200),
+    ]
+}
+
+/// One night on the trail: lit (its deeds done, a warm glow), tonight (ringed in saffron), or
+/// still ahead (quiet). Always numbered.
+struct NightMarker: View {
+    enum Mark { case lit, tonight, ahead }
+    let number: Int
+    let state: Mark
+    let size: CGFloat
+
+    var body: some View {
+        let cream = Color(hex: 0xF3EADB)
+        Text(number.ar)
+            .font(Typo.display(state == .tonight ? 16 : 13))
+            .padding(.top, 2)
+            .foregroundStyle(state == .lit ? Palette.onAccent : (state == .tonight ? cream : Color(hex: 0xC4BCB0)))
+            .frame(width: size, height: size)
+            .background {
+                switch state {
+                case .lit: Circle().fill(Color(hex: 0xF2D9A2)).shadow(color: Color(hex: 0xF2C878).opacity(0.6), radius: 9)
+                case .tonight: Circle().fill(Color(hex: 0x141A22))
+                    .overlay(Circle().strokeBorder(Palette.saffron, lineWidth: 3))
+                    .background(Circle().fill(Palette.saffron.opacity(0.25)).padding(-5))
+                case .ahead: Circle().fill(Color(hex: 0x141A22).opacity(0.78))
+                    .overlay(Circle().strokeBorder(Color(hex: 0x8693A0), lineWidth: 1.5))
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Copy.Season.night(number))
+            .accessibilityValue(state == .lit ? Copy.Common.done : "")
+    }
+}
+
+/// The painting at the top of the Last Ten page: the trail, square, the same everywhere.
 struct LastTenPainting: View {
     var body: some View {
         GeometryReader { g in
@@ -156,32 +213,6 @@ struct LastTenPainting: View {
                 .clipped()
         }
         .accessibilityHidden(true)
-    }
-}
-
-/// The last ten nights in a row: a star for each odd night (when Laylat al-Qadr is sought), a dot
-/// for each even one. A night lights saffron when one of its deeds was done; tonight is larger,
-/// ringed until it lights.
-/// The last ten nights as numbered days (the shared `DayTile`): lit nights are saffron (light),
-/// tonight has the ring, nights to come are quiet. Numbers, so no one counts backwards.
-struct NightBeads: View {
-    let nights: ClosedRange<Int>
-    let tonight: Int
-    let lit: (Int) -> Bool
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(Array(nights), id: \.self) { n in
-                let on = lit(n)
-                // Not markable, so never dashed: lit or quiet (nights to come are just fainter).
-                DayTile(number: n, mark: on ? .done : .quiet,
-                        today: n == tonight, later: n > tonight, stretch: true, size: 34)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Copy.Season.night(n))
-                    .accessibilityValue(on ? Copy.Common.done : "")
-            }
-        }
-        .animation(.easeInOut(duration: 0.6), value: nights.map(lit))
     }
 }
 

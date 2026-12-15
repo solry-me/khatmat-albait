@@ -179,7 +179,6 @@ enum Metrics {
 enum Art {
     static let doorClosed = "door-closed"
     static let doorOpen = "door-open"
-    static let houseRoof = "house-roof"
     static let window = "window"
     static let family = "scene-family"
     static let rehal = "scene-rehal"
@@ -189,9 +188,6 @@ enum Art {
     static let town = "scene-town"
     static let night = "scene-night"
 
-    static let windowDark = "window-dark"
-    static let windowLit = "window-lit"
-    static let wallPlaster = "wall-plaster"
     // Cut-outs on transparent backgrounds that sit on the page or overlap a card edge.
     static let cutDoor = "cut-door-ajar"
     static let cutRehal = "cut-rehal"

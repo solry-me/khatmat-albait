@@ -38,7 +38,6 @@
 		77009894F137EECD509F26F7 /* LockText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2342FF68041FCF970B50C414 /* LockText.swift */; };
 		7D0D402450A4B20BE64F9537 /* ScreenshotMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79FB06D69AED1250331D64A7 /* ScreenshotMode.swift */; };
 		7DFCCB5C9114A7B515EA192C /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06B9E21F591CCB22F39B8F71 /* LocationService.swift */; };
-		7E2EFDAC2B83318784B955C1 /* House.swift in Sources */ = {isa = PBXBuildFile; fileRef = A072862265A33F3A59664E68 /* House.swift */; };
 		7E6FD14AFA81896D033010A4 /* TabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 225B0EE5429A90C8B5C8E35B /* TabBar.swift */; };
 		8674ED7841EB4B91952671A5 /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FADEE1B697D904C2E7D7E7A /* ReaderView.swift */; };
 		8D26F5368A1D1A8B1C469A07 /* LockAction.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D534D103E6E381CDC6283577 /* LockAction.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -151,7 +150,6 @@
 		8C12B61954C68F821D6A8881 /* BaadWirdak.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BaadWirdak.entitlements; sourceTree = "<group>"; };
 		904BDBF8FA7101FCDD789266 /* LockShield.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockShield.swift; sourceTree = "<group>"; };
 		987D677C66549503EAABF9C5 /* NotificationScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationScheduler.swift; sourceTree = "<group>"; };
-		A072862265A33F3A59664E68 /* House.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = House.swift; sourceTree = "<group>"; };
 		A194571E7D7098C76F6DE509 /* Amiri-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Amiri-Regular.ttf"; sourceTree = "<group>"; };
 		A2B03C92B2BDFA0351734B87 /* Arch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Arch.swift; sourceTree = "<group>"; };
 		A5342913CBDEB91D20D384CB /* IBMPlexSansArabic-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-Medium.ttf"; sourceTree = "<group>"; };
@@ -329,7 +327,6 @@
 			isa = PBXGroup;
 			children = (
 				533F12B3FC64220EEEEE10AA /* CircleView.swift */,
-				A072862265A33F3A59664E68 /* House.swift */,
 			);
 			path = Circle;
 			sourceTree = "<group>";
@@ -626,7 +623,6 @@
 				55B09701B7856D81258FC232 /* Components.swift in Sources */,
 				0D7195278B9C92500D461262 /* Copy.swift in Sources */,
 				1C9707B141486AC4B5672328 /* HomeView.swift in Sources */,
-				7E2EFDAC2B83318784B955C1 /* House.swift in Sources */,
 				7DFCCB5C9114A7B515EA192C /* LocationService.swift in Sources */,
 				768B607F08D8F75FBCCB6A64 /* LockController.swift in Sources */,
 				077496367FE494F8F40937E9 /* LockShield.swift in Sources */,

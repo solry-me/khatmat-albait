@@ -1048,21 +1048,6 @@ private struct ReadyStep: View {
         } else {
             VStack(spacing: 22) {
                 Spacer()
-                HStack(spacing: 10) {
-                    ForEach(0..<6, id: \.self) { i in
-                        ZStack {
-                            Image(Art.windowDark).resizable().scaledToFit()
-                            Image(Art.windowLit).resizable().scaledToFit()
-                                .opacity(i < ticked * 2 ? 1 : 0)
-                                .shadow(color: Color(hex: 0xFFD27A).opacity(i < ticked * 2 ? 0.9 : 0), radius: 8)
-                        }
-                        .frame(height: 46)
-                    }
-                }
-                .animation(.easeOut(duration: 0.45), value: ticked)
-                .padding(.vertical, 18).padding(.horizontal, 16)
-                .background(PlasterWall().clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous)))
-                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Palette.edge, lineWidth: 2))
                 Text(Copy.Onboarding.building(name)).font(Typo.display(24)).foregroundStyle(Palette.ink)
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(checklist.enumerated()), id: \.offset) { i, item in
@@ -1182,7 +1167,7 @@ private struct PlusStep: View {
             }
         }
         .task { await model.store.load() }
-        .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }).paperSheet(Palette.night) }
+        .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }).paperSheet() }
     }
 }
 
@@ -1190,46 +1175,32 @@ private struct PlusStep: View {
 struct TrialTimeline: View {
     var duration: String
     var showReminder = true
-    var onNight = false
 
-    /// Full-width rows: the Arabic captions get a whole line each instead of a third.
+    /// Three short steps in a row, joined by one dashed line: Plus opens (its lilac ＋), we remind
+    /// you, billing starts.
     var body: some View {
-        let ink = onNight ? Palette.onNight : Palette.ink
-        let ink2 = onNight ? Palette.onNight.opacity(0.7) : Palette.ink2
-        // Each picture says its line: Plus opens (its lilac ＋), we remind you, billing starts.
-        var steps: [(icon: IconTile, title: String, body: String)] = [
-            (IconTile(symbol: "plus", color: Palette.lilac, size: 36), Copy.Onboarding.trialToday, Copy.Onboarding.trialTodayBody)
-        ]
-        if showReminder {
-            steps.append((IconTile(symbol: "bell.fill", size: 36), Copy.Onboarding.trialDay2, Copy.Onboarding.trialDay2Body))
-        }
-        steps.append((IconTile(symbol: "creditcard.fill", size: 36), Copy.Onboarding.trialEnd(duration), Copy.Onboarding.trialDay3Body))
-        return VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(steps.enumerated()), id: \.offset) { i, step in
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(spacing: 0) {
-                        step.icon
-                        if i < steps.count - 1 {
-                            TimelineLink().stroke(ink2, style: StrokeStyle(lineWidth: 2, dash: [4, 4]))
-                                .frame(width: 2, height: 16)
-                        }
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(step.title).font(Typo.captionBold).foregroundStyle(ink)
-                        Text(step.body).font(Typo.small).foregroundStyle(ink2)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(.top, 2)
-                    Spacer(minLength: 0)
+        ZStack(alignment: .top) {
+            DashedDivider(color: Palette.ink3, lineWidth: 2)
+                .padding(.horizontal, 56)
+                .padding(.top, 20)
+            HStack(alignment: .top, spacing: 0) {
+                node(IconTile(symbol: "plus", color: Palette.lilac, size: 40), Copy.Onboarding.trialToday, Copy.Onboarding.trialTodayBody)
+                if showReminder {
+                    node(IconTile(symbol: "bell.fill", size: 40), Copy.Onboarding.trialDay2, Copy.Onboarding.trialDay2Body)
                 }
+                node(IconTile(symbol: "creditcard.fill", size: 40), Copy.Onboarding.trialEnd(duration), Copy.Onboarding.trialDay3Body)
             }
         }
         .accessibilityElement(children: .combine)
     }
 
-    private struct TimelineLink: Shape {
-        func path(in rect: CGRect) -> Path {
-            var p = Path(); p.move(to: CGPoint(x: rect.midX, y: rect.minY)); p.addLine(to: CGPoint(x: rect.midX, y: rect.maxY)); return p
+    private func node(_ icon: IconTile, _ title: String, _ body: String) -> some View {
+        VStack(spacing: 3) {
+            icon.background(Palette.paper)       // the dashed line passes behind the tiles
+            Text(title).font(Typo.captionBold).foregroundStyle(Palette.ink).padding(.top, 3)
+            Text(body).font(Typo.small).foregroundStyle(Palette.ink2)
         }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
     }
 }

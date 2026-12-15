@@ -279,7 +279,6 @@ enum Copy {
         static func pageRange(_ from: Int, _ to: Int) -> String { "من صفحة \(from.ar) إلى \(to.ar)" }
         static let legendRead = "مقروء"
         static let legendMine = "أجزاؤك"
-        static let legendOthers = "عند الأهل"
         static let legendFree = "متاح لمن يريده"
         static let allMineDone = "أتممت أجزاءك، ما شاء الله"
         static let helpBody = "بقيت أجزاء عند الأهل، والمساعدة بجزء تُقرّب الختمة."
@@ -312,6 +311,21 @@ enum Copy {
 
         // v3 house screen (new: proofread).
         static let familyTitle = "أهل البيت"
+        static func completedBefore(_ n: Int) -> String {
+            n == 1 ? "سبقتها ختمة واحدة" : (n == 2 ? "سبقتها ختمتان" : "سبقتها \(Common.counted(n, one: "", two: "", plural: "ختمات", singular: "ختمة"))")
+        }
+        static func nextJuzLine(_ juz: Int) -> String { "جزؤك التالي: \(Copy.Reader.juz(juz))" }
+        /// A member's parts: a range when they run on («الأجزاء ٧–١٢»), else a list; then how many are read.
+        static func memberParts(_ parts: [Int], read: Int) -> String {
+            guard let first = parts.first, let last = parts.last else { return "لا أجزاء بعد" }
+            let list: String
+            if parts.count == 1 { list = "الجزء \(first.ar)" }
+            else if last - first + 1 == parts.count { list = "الأجزاء \(first.ar)–\(last.ar)" }
+            else { list = "الأجزاء " + parts.map(\.ar).joined(separator: "، ") }
+            return "\(list)، المقروء \(read.ar) من \(parts.count.ar)"
+        }
+        static let doneToday = "تمّت اليوم"
+        static func todayProgress(_ pages: Int, _ target: Int) -> String { "اليوم \(pages.ar) من \(target.ar)" }
         /// nil name = me.
         static let showAll = "عرض الجميع"
         static func memberJuz(_ name: String?, _ done: Int, _ total: Int) -> String {
@@ -341,6 +355,16 @@ enum Copy {
         static let dua = "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي"
         static let duaSource = "رواه الترمذي — ٣٥١٣"
         static let deedsTitle = "أعمال الليلة"
+        static let oddNight = "ليلة وترية، لعلّها ليلة القدر"
+        static let tonight = "الليلة"
+        static func deedLong(_ d: NightDeed) -> String {
+            switch d {
+            case .qiyam: return "قيام الليل"
+            case .quran: return "قراءة القرآن"
+            case .dua: return "الدعاء"
+            case .sadaqah: return "الصدقة"
+            }
+        }
         static let duaTag = "دعاء الليلة"
         static func deed(_ d: NightDeed) -> String {
             switch d {
@@ -401,10 +425,14 @@ enum Copy {
 
     enum Paywall {
         static let title = "ختمة البيت بلس"
-        static let subtitle = "المصحف وخطة القراءة والتذكير وبيت العائلة مجانية دائمًا. وبلس أدواتٌ تعينك على الثبات."
+        static let subtitle = "المصحف وخطة القراءة والتذكير وبيت العائلة مجانية دائمًا."
+        static func headlineTrial(_ duration: String) -> String { "\(duration) من بلس مجانًا" }
+        static let headline = "أدوات تعينك على الثبات"
         static let benefitApps = "قفل عدد غير محدود من التطبيقات"
-        static let benefitCircles = "بيت أكبر — حتى ٣٠ شخصًا"
-        static let benefitStats = "سجلّ قراءتك كاملًا: أطول مواظبة، الصفحات، الختمات"
+        static let benefitCircles = "بيت يتّسع لثلاثين شخصًا"
+        static let benefitStats = "سجلّ القراءة الكامل"
+        static let perYearUnit = "/ سنة"
+        static let perMonthUnit = "/ شهر"
         static let plusShort = "بلس"
         static let yearly = "سنوي"
         static let monthly = "شهري"
@@ -428,15 +456,15 @@ enum Copy {
         static func ctaTrial(_ duration: String) -> String { "تجربة \(duration) مجانًا" }
         static let ctaBuy = "الاشتراك الآن"
         static func smallPrintTrial(_ price: String, duration: String) -> String {
-            "تجربة مجانية \(duration)، ثم \(price) سنويًا، ويتجدد الاشتراك تلقائيًا. يمكنك الإلغاء في أي وقت من إعدادات Apple، قبل انتهاء التجربة بـ ٢٤ ساعة على الأقل."
+            "\(duration) مجانًا، ثم \(price) سنويًا يتجدد تلقائيًا. يمكن الإلغاء في أي وقت من إعدادات Apple، قبل نهاية التجربة بيوم."
         }
         static func smallPrint(_ price: String, period: String) -> String {
-            "\(price) \(period)، ويتجدد الاشتراك تلقائيًا ما لم يُلغَ قبل نهاية المدة بـ ٢٤ ساعة على الأقل. يمكنك الإلغاء في أي وقت من إعدادات Apple."
+            "\(price) \(period) يتجدد تلقائيًا. يمكن الإلغاء في أي وقت من إعدادات Apple، قبل نهاية المدة بيوم."
         }
         static let restore = "استعادة المشتريات"
         static let terms = "الشروط"
         static let privacy = "الخصوصية"
-        static let cantAfford = "الاشتراك صعب عليك الآن؟ بلس مجانًا لك"
+        static let cantAfford = "لا أستطيع الدفع الآن"
         static let cantAffordTitle = "بلس مجانًا لك"
         static let cantAffordBody = "إن كان الاشتراك صعبًا عليك الآن، فهو لك مجانًا. لا نسأل عن السبب ولا نطلب إثباتًا."
         static let cantAffordButton = "تفعيل بلس مجانًا"
@@ -662,11 +690,11 @@ extension Copy.Onboarding {
     static let readyGo = "ممتاز"
 
     static let trialToday = "اليوم"
-    static let trialTodayBody = "كل أدوات بلس مفتوحة"
+    static let trialTodayBody = "يُفتح كل شيء"
     static let trialDay2 = "قبل النهاية بيومين"
-    static let trialDay2Body = "تذكير عند السماح بالإشعارات"
+    static let trialDay2Body = "نذكّرك بإشعار"
     static func trialEnd(_ duration: String) -> String { "بعد \(duration)" }
-    static let trialDay3Body = "يبدأ الدفع، ويمكن الإلغاء مجانًا حتى ٢٤ ساعة قبله."
+    static let trialDay3Body = "يبدأ الاشتراك"
 }
 
 extension Copy.Notify {

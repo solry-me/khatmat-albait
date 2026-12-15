@@ -153,7 +153,7 @@ struct SettingsView: View {
         .toggleStyle(SwitchStyle())
         .background(Palette.sheet.ignoresSafeArea())
         .sheet(isPresented: $record) { RecordView().paperSheet() }
-        .sheet(isPresented: $paywall) { PaywallView().paperSheet(Palette.night) }
+        .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
         .sheet(isPresented: $cityPicker) {
             CityPicker(current: model.settings.location?.cityName) { city in model.settings.location = city.location; cityPicker = false }
         }

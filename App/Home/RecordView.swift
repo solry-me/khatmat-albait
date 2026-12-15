@@ -31,7 +31,7 @@ struct RecordView: View {
         .scrollIndicators(.hidden)
         .background(Palette.sheet.ignoresSafeArea())
         .environment(\.layoutDirection, .rightToLeft)
-        .sheet(isPresented: $paywall) { PaywallView().paperSheet(Palette.night) }
+        .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
     }
 
     /// This Hijri month: a display panel. Only lit days draw the eye, so it needs no legend.

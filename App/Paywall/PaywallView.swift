@@ -19,102 +19,122 @@ struct PaywallView: View {
     private var selectedAvailable: Bool { demo || (plan == .yearly ? model.store.yearly != nil : model.store.monthly != nil) }
     private var trial: Bool { plan == .yearly && model.store.offersTrial }
 
+    /// The yearly price spread over twelve months, as App Store formats it.
+    private var yearlyPerMonth: String? {
+        if let y = model.store.yearly { return (y.price / 12).formatted(y.priceFormatStyle) }
+        return demo ? "٨٫٢٥ ر.س" : nil
+    }
+
+    /// After Sukoon's: everything on one screen, in one order. The Plus mark and ✕; one headline;
+    /// one line on what stays free; the trial's three steps; one card of what Plus adds; the two
+    /// plans; the button; one line of terms; the links. No painting, nothing said twice.
     var body: some View {
-        ZStack {
-            Palette.night.ignoresSafeArea()
+        ScrollView {
             VStack(spacing: 0) {
-                // Home's house at night: the same picture as Home after Isha, not a new motif.
-                Image("scene-house-isha").resizable().scaledToFill()
-                    .frame(height: 300).frame(maxWidth: .infinity).clipped()
-                    .overlay(LinearGradient(colors: [.clear, Palette.night], startPoint: .center, endPoint: .bottom))
-                Spacer()
-            }
-            .ignoresSafeArea()
-
-            ScrollView {
-                VStack(spacing: 0) {
-                    // The sheet's ✕ at the far end, as on every sheet.
-                    HStack {
-                        Spacer()
-                        CloseTile { finish() }
-                    }
-                    .padding(.top, 8)
-
-                    Spacer().frame(height: 70)      // the house's roofline shows; the plans come up sooner
-                    if trial { Badge(text: Copy.Paywall.trialBadge(model.store.trialLength), tone: .light) }
-                    Text(Copy.Paywall.title).font(Typo.display(34)).foregroundStyle(Palette.onNight).padding(.top, 10)
-                    Text(Copy.Paywall.subtitle)
-                        .font(Typo.body).foregroundStyle(Palette.onNight.opacity(0.75))
-                        .multilineTextAlignment(.center).lineSpacing(3)
-                        .padding(.horizontal, 20).padding(.top, 4)
-
-                    // Only tools that exist today. Worship stays free, said right beside the price.
-                    VStack(alignment: .leading, spacing: 13) {
-                        if FeatureFlags.lock { benefit(Copy.Paywall.benefitApps) }
-                        benefit(Copy.Paywall.benefitCircles)
-                        benefit(Copy.Paywall.benefitStats)
-                    }
-                    .padding(.top, 22)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 8)
-                    // What stays free is said once, in the subtitle.
-
-                    if trial {
-                        TrialTimeline(duration: model.store.trialLength, showReminder: model.store.showsTrialReminder, onNight: true).padding(.top, 20)
-                    }
-
-                    if !yearlyPrice.isEmpty || !monthlyPrice.isEmpty {
-                        VStack(spacing: 10) {
-                            if !yearlyPrice.isEmpty {
-                                planCard(.yearly, title: Copy.Paywall.yearly, badge: Copy.Paywall.best,
-                                         detail: Copy.Paywall.yearlyDetail(yearlyPrice, trial: model.store.offersTrial ? model.store.trialLength : nil),
-                                         price: yearlyPrice, priceNote: Copy.Paywall.yearlyPeriod)
-                            }
-                            if !monthlyPrice.isEmpty {
-                                planCard(.monthly, title: Copy.Paywall.monthly, badge: nil,
-                                         detail: Copy.Paywall.noTrial, price: monthlyPrice, priceNote: Copy.Paywall.monthlyPeriod)
-                            }
-                        }
-                        .padding(.top, 22)
-                    } else if model.store.isLoading {
-                        Text(Copy.Paywall.loading).font(Typo.body).foregroundStyle(Palette.onNight).padding(.top, 22)
-                    }
-                    if let error = model.store.lastError {
-                        Text(error).font(Typo.caption).foregroundStyle(Palette.onNight).padding(.top, 14)
-                    }
-                    if !selectedAvailable && !model.store.isLoading {
-                        Button(Copy.Paywall.retry) { Task { await model.store.load(force: true) } }
-                            .buttonStyle(SecondaryButtonStyle()).padding(.top, 10)
-                    }
-
-                    HStack(spacing: 18) {
-                        Button(Copy.Paywall.restore) { Task { await model.store.restore(); if model.store.hasPlus { finish() } } }
-                            .foregroundStyle(Palette.onNight.opacity(0.7))
-                        Link(Copy.Paywall.terms, destination: Config.termsURL)
-                        Link(Copy.Paywall.privacy, destination: Config.privacyURL)
-                    }
-                    .font(Typo.caption).foregroundStyle(Palette.onNight.opacity(0.7))
-                    .padding(.top, 10)
-
-                    Button(Copy.Paywall.cantAfford) { showCantAfford = true }
-                        .font(Typo.captionBold)
-                        .foregroundStyle(Palette.saffron)
-                        .padding(.top, 14)
+                HStack(spacing: 10) {
+                    IconTile(symbol: "plus", color: Palette.lilac, size: 38)
+                    Text(Copy.Paywall.title).font(Typo.display(19)).foregroundStyle(Palette.ink)
+                    Spacer(minLength: 8)
+                    CloseTile { finish() }
                 }
-                .padding(.horizontal, Metrics.gutter)
-                .padding(.bottom, 24)
+                .padding(.top, 14)
+
+                Text(model.store.offersTrial ? Copy.Paywall.headlineTrial(model.store.trialLength) : Copy.Paywall.headline)
+                    .font(Typo.display(30)).foregroundStyle(Palette.ink)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 16)
+                Text(Copy.Paywall.subtitle)
+                    .font(Typo.caption).foregroundStyle(Palette.ink2)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 4)
+
+                if model.store.offersTrial {
+                    TrialTimeline(duration: model.store.trialLength, showReminder: model.store.showsTrialReminder)
+                        .padding(.top, 20)
+                }
+
+                VStack(spacing: 0) {
+                    let features: [(String, String)] = (FeatureFlags.lock ? [("lock.fill", Copy.Paywall.benefitApps)] : [])
+                        + [("person.2.fill", Copy.Paywall.benefitCircles), ("calendar", Copy.Paywall.benefitStats)]
+                    ForEach(Array(features.enumerated()), id: \.offset) { i, f in
+                        if i > 0 { DashedDivider() }
+                        HStack(spacing: 12) {
+                            IconTile(symbol: f.0, size: 32)
+                            Text(f.1).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.vertical, 8)
+                    }
+                }
+                .padding(.horizontal, 16).padding(.vertical, 4)
+                .panel(padding: 0)
+                .padding(.top, 20)
+
+                if !yearlyPrice.isEmpty || !monthlyPrice.isEmpty {
+                    VStack(spacing: 10) {
+                        if !yearlyPrice.isEmpty {
+                            planCard(.yearly, title: Copy.Paywall.yearly,
+                                     badge: model.store.offersTrial ? Copy.Paywall.trialBadge(model.store.trialLength) : nil,
+                                     detail: yearlyPerMonth.map(Copy.Paywall.perMonth),
+                                     price: yearlyPrice, per: Copy.Paywall.perYearUnit)
+                        }
+                        if !monthlyPrice.isEmpty {
+                            planCard(.monthly, title: Copy.Paywall.monthly, badge: nil, detail: nil,
+                                     price: monthlyPrice, per: Copy.Paywall.perMonthUnit)
+                        }
+                    }
+                    .padding(.top, 20)
+                } else if model.store.isLoading {
+                    Text(Copy.Paywall.loading).font(Typo.body).foregroundStyle(Palette.ink2).padding(.top, 20)
+                }
+                if let error = model.store.lastError {
+                    Text(error).font(Typo.caption).foregroundStyle(Palette.ink2).padding(.top, 10)
+                }
+                if !selectedAvailable && !model.store.isLoading {
+                    Button(Copy.Paywall.retry) { Task { await model.store.load(force: true) } }
+                        .buttonStyle(SecondaryButtonStyle()).padding(.top, 10)
+                }
+
+                Button {
+                    Task { await buy() }
+                } label: {
+                    if purchasing { ProgressView().tint(Palette.onAccent) } else {
+                        Text(trial ? Copy.Paywall.ctaTrial(model.store.trialLength) : Copy.Paywall.ctaBuy)
+                    }
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(purchasing || !selectedAvailable)
+                .padding(.top, 20)
+
+                if selectedAvailable {
+                    Text(trial ? Copy.Paywall.smallPrintTrial(yearlyPrice, duration: model.store.trialLength)
+                         : Copy.Paywall.smallPrint(plan == .yearly ? yearlyPrice : monthlyPrice,
+                                                   period: plan == .yearly ? Copy.Paywall.yearlyPeriod : Copy.Paywall.monthlyPeriod))
+                        .font(Typo.caption).foregroundStyle(Palette.ink2)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 12)
+                }
+
+                HStack(spacing: 16) {
+                    Button(Copy.Paywall.restore) { Task { await model.store.restore(); if model.store.hasPlus { finish() } } }
+                    Link(Copy.Paywall.terms, destination: Config.termsURL)
+                    Link(Copy.Paywall.privacy, destination: Config.privacyURL)
+                }
+                .font(Typo.ui(12, .medium)).foregroundStyle(Palette.ink2)
+                .frame(minHeight: 36)
+                .padding(.top, 6)
+                Button(Copy.Paywall.cantAfford) { showCantAfford = true }
+                    .font(Typo.ui(12, .medium)).foregroundStyle(Palette.ink2)
             }
-            .scrollIndicators(.hidden)
-            // The button and what it bills stay in view; the plans scroll above them.
-            .safeAreaInset(edge: .bottom, spacing: 0) { buyBar }
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.bottom, 24)
         }
+        .scrollIndicators(.hidden)
+        .background(Palette.paper.ignoresSafeArea())
         .environment(\.layoutDirection, .rightToLeft)
-        // The paywall is always the night page: its tokens must be the night ones too.
-        .environment(\.colorScheme, .dark)
-        // Opened from the night paywall, so it is a night sheet too (sheets don't inherit the
-        // paywall's forced appearance by themselves).
         .sheet(isPresented: $showCantAfford) {
-            CantAffordSheet { finish() }.paperSheet().environment(\.colorScheme, .dark)
+            CantAffordSheet { finish() }.paperSheet()
         }
         .task {
             if ScreenshotMode.screen == "paywall-cantafford" { showCantAfford = true }
@@ -122,65 +142,24 @@ struct PaywallView: View {
         }
     }
 
-    private var buyBar: some View {
-        VStack(spacing: 0) {
-            Button {
-                Task { await buy() }
-            } label: {
-                if purchasing { ProgressView().tint(Palette.night) } else {
-                    Text(trial ? Copy.Paywall.ctaTrial(model.store.trialLength) : Copy.Paywall.ctaBuy)
-                }
-            }
-            .buttonStyle(PrimaryButtonStyle())
-            .disabled(purchasing || !selectedAvailable)
-
-            if selectedAvailable {
-                Text(trial ? Copy.Paywall.smallPrintTrial(yearlyPrice, duration: model.store.trialLength)
-                     : Copy.Paywall.smallPrint(plan == .yearly ? yearlyPrice : monthlyPrice,
-                                               period: plan == .yearly ? Copy.Paywall.yearlyPeriod : Copy.Paywall.monthlyPeriod))
-                    .font(Typo.caption).foregroundStyle(Palette.onNight)
-                    .multilineTextAlignment(.center).lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 10).padding(.horizontal, 6)
-            }
-        }
-        .padding(.horizontal, Metrics.gutter)
-        .padding(.top, 12)
-        .padding(.bottom, 6)
-        .background(alignment: .top) {
-            LinearGradient(colors: [Palette.night.opacity(0), Palette.night], startPoint: .top, endPoint: .bottom)
-                .frame(height: 28).offset(y: -28)
-        }
-        .background(Palette.night.ignoresSafeArea(edges: .bottom))
-    }
-
-    private func benefit(_ text: String) -> some View {
-        HStack(spacing: 12) {
-            CheckDot(kind: .chosen)
-            Text(text).font(Typo.body).foregroundStyle(Palette.onNight)
-        }
-    }
-
     /// A plan is a choice like any other: the shared option face and tick (OptionBackground).
-    private func planCard(_ p: Plan, title: String, badge: String?, detail: String, price: String, priceNote: String) -> some View {
+    private func planCard(_ p: Plan, title: String, badge: String?, detail: String?, price: String, per: String) -> some View {
         let selected = plan == p
         return Button { plan = p } label: {
             HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 8) {
-                        Text(title).font(Typo.ui(17, .bold)).foregroundStyle(Palette.ink)
-                        if let badge {
-                            Badge(text: badge, tone: .light)
-                        }
-                    }
-                    Text(detail).font(Typo.caption).foregroundStyle(Palette.ink2)
-                }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 1) {
-                    Text(price).font(Typo.ui(20, .bold)).foregroundStyle(Palette.ink)
-                    Text(priceNote).font(Typo.small).foregroundStyle(Palette.ink2)
-                }
                 CheckDot(kind: .chosen, on: selected)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 8) {
+                        Text(title).font(Typo.ui(16, .bold)).foregroundStyle(Palette.ink)
+                        if let badge { Badge(text: badge, tone: .plain) }
+                    }
+                    if let detail { Text(detail).font(Typo.caption).foregroundStyle(Palette.ink2) }
+                }
+                Spacer(minLength: 8)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(price).font(Typo.display(21)).foregroundStyle(Palette.ink)
+                    Text(per).font(Typo.small).foregroundStyle(Palette.ink2)
+                }
             }
             .modifier(OptionBackground(selected: selected))
         }
