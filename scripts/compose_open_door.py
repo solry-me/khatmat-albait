@@ -4,7 +4,8 @@ gpt-image painted the open door into each prayer frame (design/illustrations/gpt
 but the leaf came out a different shape in each, which would ghost as the frames crossfade. So one
 door is used everywhere: the Asr edit's leaf, recoloured into each frame's light with a fit on the
 closed door's planks (the same wood in every frame), and the doorway's painted shading mapped to
-that hour's palette: dark shade by day, the vents' amber at night. Only the doorway changes (plus
+that hour's palette: a lamp-lit room in that hour's warmth by day (not a dark hole: the
+open door is a welcome), the vents' amber at night. Only the doorway changes (plus
 the faint light it throws on the ground at Isha), so the open frames blend with the closed ones.
 
 Inputs: gpt/v10/aligned/house-*.png and gpt/v14/raw/house-{asr,isha}-open-aligned.png (the raw
@@ -37,10 +38,10 @@ t=np.clip((L-lo)/(hi-lo),0,1)
 # soften the painted swirl a little but keep texture
 t=0.75*t+0.25*feather(t,6)
 PAL={ # (shadow, glow, gamma)
- "fajr":   ((44,30,30),(178,116,70),1.35),
- "dhuhr":  ((50,35,28),(150,98,58),1.5),
- "asr":    ((50,35,28),(156,100,56),1.5),
- "maghrib":((54,34,24),(200,122,60),1.3),
+ "fajr":   ((60,36,30),(226,150,84),1.2),
+ "dhuhr":  ((62,38,24),(232,156,76),1.2),
+ "asr":    ((62,38,22),(234,152,70),1.2),
+ "maghrib":((60,34,20),(234,144,64),1.2),
  "isha":   ((58,34,18),(206,140,78),1.15),
 }
 # wood pixels of the closed door, same planks in every frame
