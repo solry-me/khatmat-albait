@@ -452,10 +452,12 @@ struct DashedDivider: View {
 /// when asked (`showsLabel`); otherwise it is the switch's spoken name.
 struct SwitchStyle: ToggleStyle {
     var showsLabel = false
+    /// The outline on a dark coloured card (the lock's teal), where a palm track would melt in.
+    var edgeOnColour: Color? = nil
 
     func makeBody(configuration: Configuration) -> some View {
         let on = configuration.isOn
-        let edge = on ? Palette.palm.edgeShade : Palette.controlEdge
+        let edge = edgeOnColour ?? (on ? Palette.palm.edgeShade : Palette.controlEdge)
         HStack(spacing: 12) {
             if showsLabel {
                 configuration.label

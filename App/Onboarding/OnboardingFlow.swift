@@ -375,17 +375,18 @@ private struct NameStep: View {
                      secondary: Copy.Common.skip,
                      onPrimary: save, onSecondary: next) {
             VStack(alignment: .leading, spacing: 18) {
-                TextField(Copy.Onboarding.namePlaceholder, text: $name)
+                // One box, as in the family forms (it used to sit inside a second outlined card).
+                TextField(text: $name, prompt: Text(Copy.Onboarding.namePlaceholder).foregroundStyle(Palette.placeholder)) {
+                    Text(Copy.Onboarding.nameTitle)
+                }
                     .font(Typo.display(22, bold: false))
                     .focused($focused)
                     .submitLabel(.next)
                     .onSubmit { if !name.isEmpty { save() } }
-                    .padding(16)
-                    .background(Palette.raised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Palette.edge, lineWidth: 2))
-                    .padding(14)
-                    .background(Palette.card, in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).stroke(Palette.edge, lineWidth: 2))
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: 60)
+                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Palette.edge, lineWidth: 2))
                 Text(Copy.Onboarding.avatarLabel).font(Typo.captionBold).foregroundStyle(Palette.ink2)
                 AvatarPicker(selection: $avatar)
                 Label(Copy.Onboarding.namePrivacy, systemImage: "lock.fill")
@@ -572,7 +573,7 @@ private struct GoalStep: View {
     var next: () -> Void
 
     var body: some View {
-        StepScaffold(art: "icon-mushaf", title: Copy.Onboarding.goalTitle,
+        StepScaffold(title: Copy.Onboarding.goalTitle,
                      subtitle: forFamily ? Copy.Onboarding.goalSubtitleFamily : Copy.Onboarding.goalSubtitle,
                      primary: Copy.Common.next, onPrimary: next) {
             VStack(spacing: 10) {
@@ -640,10 +641,12 @@ private struct PlanStep: View {
         let split = WirdPlanner.prayerSplit(pages, over: slots)
         StepScaffold(title: Copy.Onboarding.planWhenTitle, subtitle: Copy.Onboarding.planWhenSubtitle,
                      primary: Copy.Common.ok, onPrimary: next) {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(Copy.Onboarding.planLine(pages)).font(Typo.display(40)).foregroundStyle(Palette.ink)
-                HStack(spacing: 0) {
-                    ForEach(PrayerSlot.obligatory, id: \.self) { slot in
+            // One row of prayers, each with its own pages under it (a second list of the same five
+            // prayers repeated them; the ready step shows the full plan with times).
+            VStack(alignment: .leading, spacing: 20) {
+                Text(Copy.Onboarding.planLine(pages)).font(Typo.display(32)).foregroundStyle(Palette.ink)
+                HStack(alignment: .top, spacing: 0) {
+                    ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
                         let on = slots.contains(slot)
                         Button { toggle(slot) } label: {
                             VStack(spacing: 5) {
@@ -661,6 +664,10 @@ private struct PlanStep: View {
                                         if on { CheckDot(kind: .chosen, size: 22).offset(x: -7, y: -7) }
                                     }
                                 Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, .bold)).foregroundStyle(on ? Palette.ink : Palette.ink3)
+                                Text(on && split[i] > 0 ? Copy.Common.pages(split[i]) : " ")
+                                    .font(Typo.ui(12, .medium)).foregroundStyle(Palette.ink2)
+                                    .lineLimit(1).minimumScaleFactor(0.8)
+                                    .contentTransition(.numericText())
                             }
                         }
                         // The raised edge sits under the tile only. StepButtonStyle put it behind the whole
@@ -671,18 +678,6 @@ private struct PlanStep: View {
                     }
                 }
                 .sensoryFeedback(.selection, trigger: slots)
-                VStack(spacing: 10) {
-                    ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
-                        if split[i] > 0 {
-                            HStack {
-                                Text(Copy.Home.afterPrayer(Copy.Prayer.name(slot))).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                                Spacer()
-                                Text(Copy.Common.pages(split[i])).font(Typo.display(15)).foregroundStyle(Palette.ink)
-                            }
-                        }
-                    }
-                }
-                .panel(padding: 14)
                 .animation(.spring(response: 0.3), value: slots)
                 if case .khatmahs = choice, let w = model.ramadanWindow, model.today < w.start {
                     Label(Copy.Onboarding.planRamadanNote, systemImage: "moon.stars")
@@ -990,7 +985,7 @@ private struct NotifyStep: View {
     var next: () -> Void
 
     var body: some View {
-        StepScaffold(art: "icon-bell", title: Copy.Onboarding.notifyTitle, subtitle: Copy.Onboarding.notifyBody,
+        StepScaffold(title: Copy.Onboarding.notifyTitle, subtitle: Copy.Onboarding.notifyBody,
                      primary: Copy.Onboarding.notifyAllow, secondary: Copy.Common.later,
                      onPrimary: {
                          Task {

@@ -62,6 +62,8 @@ enum Palette {
     static let ink = Color(light: 0x141414, dark: 0xF3EADB)
     static let ink2 = Color(light: 0x5F5A54, dark: 0xC4BCB0)
     static let ink3 = Color(light: 0xA39C93, dark: 0xA7A196)
+    /// An example in an empty text box: readable (3.5:1 on a card), still lighter than typed text.
+    static let placeholder = Color(light: 0x8A847B, dark: 0xA39D92)
     static let line = Color(light: 0xE6DCC9, dark: 0x3A4553)
     /// Outlines of cards, tiles and neutral buttons: ink by day, a quiet plaster line at night.
     static let edge = Color(light: 0x141414, dark: 0x4B5664)

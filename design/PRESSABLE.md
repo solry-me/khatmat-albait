@@ -21,7 +21,7 @@ Sukoon's cards and labels look alike, so you can't always tell what's clickable 
 | **A row that opens something** | Flat row ending in ‹ (inside the app) or ↖ (outside) | The reading line, settings rows |
 | **A container** | A paper card with an outline, and by day a raised edge. **At night it has no step**: a step in the dark reads as "press me". It is never tappable as a whole. | The day card, settings groups |
 | **A display** | Outline and a plain fill. A big one can be raised like a sticker, with tape, since it's too big to read as a button. | The pause clock (teal, after Sukoon's) |
-| **A label, count or status** | Flat, tinted, **no outline**: always `Badge` | «٦ / ٢١», «لعلّها ليلة القدر», the pause's lock |
+| **A label, count or status** | Flat, tinted, **no outline**: always `Badge` | «٦ من ٢١», «لعلّها ليلة القدر», the pause's lock |
 | **Step pills** (after Sukoon's) | Outlined capsules with a coloured dot or icon at the start, **no raised edge**. Smaller than buttons, and never full width alone. | The pause steps «هدوء / وضوء / صلاة» |
 | **A note** | **Dashed** outline, flat | «يُقفل ٣ تطبيقات أثناء صلاتك» |
 | **Decoration** | Flat. Icon tiles have an outline, never the edge, and are **neutral** (plaster, ink glyph) unless their colour means something (lilac: Plus). | Icon tiles |

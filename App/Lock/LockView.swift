@@ -100,7 +100,7 @@ struct LockView: View {
                 }
                 Spacer(minLength: 8)
                 Toggle(Copy.Lock.title, isOn: Binding(get: { model.settings.lockEnabled }, set: { setOn($0) }))
-                    .toggleStyle(SwitchStyle())
+                    .toggleStyle(SwitchStyle(edgeOnColour: locked ? cream : nil))
             }
             if on && lock.progress.isPausedToday && !pause {
                 Button(Copy.Lock.resumeToday) { model.pauseToday() }

@@ -716,7 +716,7 @@ struct FieldBox: View {
     @Binding var text: String
 
     var body: some View {
-        TextField(placeholder, text: $text)
+        TextField(text: $text, prompt: Text(placeholder).foregroundStyle(Palette.placeholder)) { Text(placeholder) }
             .font(Typo.body)
             .padding(14)
             .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
@@ -738,10 +738,10 @@ struct JoinCircleSheet: View {
             VStack(alignment: .leading, spacing: 14) {
                 ScreenHeader(title: Copy.Circle.joinButton, tile: .close({ dismiss() })).padding(.bottom, 4)
                 FormField(label: Copy.Circle.codeLabel) {
-                    TextField(Copy.Circle.codePlaceholder, text: Binding(
+                    TextField(text: Binding(
                         get: { Copy.Circle.formattedCode(code) },
                         set: { code = String($0.uppercased().filter { !$0.isWhitespace && $0 != "-" }.prefix(8)) }
-                    ))
+                    ), prompt: Text(Copy.Circle.codePlaceholder).foregroundStyle(Palette.placeholder)) { Text(Copy.Circle.codeLabel) }
                         .font(.system(size: 22, weight: .bold, design: .monospaced))
                         .textInputAutocapitalization(.characters)
                         .autocorrectionDisabled()

@@ -286,15 +286,21 @@ private struct PauseClock: View {
                         .font(.system(size: 54, weight: .heavy))
                         .foregroundStyle(Color(hex: 0x8FB89A))
                         .frame(width: 120, height: 120)
+                } else if done {
+                    // Timed out: the words, not a zero clock (Arabic zeros read as a cluster of
+                    // dots, and an hourglass looked like more waiting).
+                    Text(Copy.Pause.timeUp)
+                        .font(Typo.display(26))
+                        .foregroundStyle(cream)
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 18)
                 } else {
                     VStack(spacing: 0) {
                         Text(time)
                             .font(Typo.display(58))
                             .monospacedDigit()
                             .foregroundStyle(cream)
-                        // Timed out, the clock simply reads zero (an hourglass looked like more
-                        // waiting), and its caption stops promising an end that has come.
-                        Text(done ? Copy.Pause.timeUp : Copy.Pause.untilEnd)
+                        Text(Copy.Pause.untilEnd)
                             .font(Typo.ui(13, .medium))
                             .foregroundStyle(cream.opacity(0.8))
                     }

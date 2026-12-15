@@ -127,7 +127,7 @@ struct DemoScenario {
             let j = khatmah[i].juz
             khatmah[i].done = [1, 2, 3, 7, 8, 9, 10, 13, 14, 19, 20, 25, 26, 27].contains(j)
         }
-        let circle = ReadingCircle(id: "demo", name: "عائلة أبي خالد", code: "K7Q2MX", members: members, khatmah: khatmah,
+        let circle = ReadingCircle(id: "demo", name: "عائلة أبي خالد", code: "K7Q2MXAF", members: members, khatmah: khatmah,
                                    khatmahsCompleted: 1, dedication: "ختمة لروح جدّي رحمه الله")
 
         return DemoScenario(now: now, state: state, settings: settings, circles: ["circle-empty", "circle-create", "circle-join"].contains(screen) ? [] : [circle])

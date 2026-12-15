@@ -113,7 +113,7 @@ struct DayCard: View {
         let none = model.targetToday == 0
         let paused = model.state.pausedDays.contains(model.today)
         let done = model.isWirdDone && !none
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             seasonBadge
             PrayerStrip()
             DashedDivider()
@@ -145,18 +145,18 @@ struct DayCard: View {
                             .font(Typo.caption).foregroundStyle(Palette.ink2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    // No «١٢ من ٢١» badge beside it: «باقي ٩ صفحات» already says it, and the badge
+                    // pushed the line onto two and the pray button into the tray's fade.
                     Spacer(minLength: 8)
-                    if !none && !paused {
-                        Badge(text: Copy.Home.progress(model.pagesReadToday, model.targetToday), tone: done ? .done : .going)
-                    }
                     Chevron()
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityValue(none || paused ? "" : Copy.Home.progress(model.pagesReadToday, model.targetToday))
             .accessibilityHint(Copy.Home.continueReading)
         }
-        .sticker(padding: 18, radius: Metrics.heroRadius, lift: 4)
+        .sticker(padding: 16, radius: Metrics.heroRadius, lift: 4)
     }
 
     /// Only on days that are different: before Ramadan, the odd last-ten nights, and Eid.
