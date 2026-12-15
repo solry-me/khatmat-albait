@@ -1,5 +1,6 @@
 import StoreKit
 import SwiftUI
+import WirdCore
 
 /// «ختمة البيت بلس». Tools only; worship is always free. Never forced: there's always «لاحقًا»
 /// and «لا تستطيع الدفع؟». Shows price, period, auto-renew and links as Apple requires.
