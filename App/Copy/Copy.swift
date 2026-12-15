@@ -18,7 +18,7 @@ enum Copy {
         static let next = "التالي"
         static let ok = "تمام"
         static let later = "لاحقًا"
-        static let skip = "تخطّي"
+        static let skip = "تجاوز"            // a verbal noun; «تخطّي» reads as a feminine imperative
         static let done = "تم"
         static let cancel = "إلغاء"
         static let close = "إغلاق"
@@ -313,7 +313,7 @@ enum Copy {
         // v3 house screen (new: proofread).
         static let familyTitle = "أهل البيت"
         static func completedBefore(_ n: Int) -> String {
-            n == 1 ? "سبقتها ختمة واحدة" : (n == 2 ? "سبقتها ختمتان" : "سبقتها \(Common.counted(n, one: "", two: "", plural: "ختمات", singular: "ختمة"))")
+            "أتمّ البيت " + Common.counted(n, one: "ختمة", two: "ختمتين", plural: "ختمات", singular: "ختمة") + " من قبل"
         }
         static func nextJuzLine(_ juz: Int) -> String { "جزؤك التالي: \(Copy.Reader.juz(juz))" }
         /// A member's parts: a range when they run on («الأجزاء ٧–١٢»), else a list; then how many are read.
@@ -323,10 +323,13 @@ enum Copy {
             if parts.count == 1 { list = "الجزء \(first.ar)" }
             else if last - first + 1 == parts.count { list = "الأجزاء \(first.ar)–\(last.ar)" }
             else { list = "الأجزاء " + parts.map(\.ar).joined(separator: "، ") }
-            return "\(list)، قُرئ \(read.ar)"
+            if parts.count == 1 { return read > 0 ? "\(list)، قُرئ" : list }
+            return "\(list)، قُرئ منها \(read.ar)"
         }
-        static let doneToday = "تمّت اليوم"
-        static func todayProgress(_ pages: Int, _ target: Int) -> String { "اليوم \(pages.ar) من \(target.ar)" }
+        static let doneToday = "تمّت قراءة اليوم"
+        static func todayProgress(_ pages: Int, _ target: Int) -> String {
+            "اليوم \(pages.ar) من \(Common.pages(target, afterPreposition: true))"
+        }
         /// nil name = me.
         // The family tab (Hamza, 15 Dec 2026: better layout and picture).
         static func juzReadSummary(_ done: Int) -> String { "قُرئ \(juzDone(done))" }
@@ -562,7 +565,7 @@ enum Copy {
         // Onboarding step.
         static let stepTitle = "تطبيقاتك تنتظر قراءتك"
         static let stepSubtitle = "التطبيقات المُلهية المختارة تبقى مقفلة كل يوم حتى تتمّ قراءة اليوم."
-        static let stepPoints = ["التطبيقات المختارة فقط", "المكالمات لا تُقفل أبدًا", "فتح مؤقت ٥ دقائق عند الحاجة", "كل شيء يبقى على جوالك"]
+        static let stepPoints = ["التطبيقات المختارة فقط", "المكالمات لا تُقفل أبدًا", "فتح مؤقت ٥ دقائق عند الحاجة", "اختيار التطبيقات يبقى على جوالك"]
         static let stepNote = "تطلب Apple الإذن مرتين، ثم يأتي اختيار التطبيقات."
         static let stepPrimary = "تفعيل القفل"
     }
@@ -659,7 +662,7 @@ extension Copy.Onboarding {
     static func costShareText(_ h: Int, _ days: Int) -> String {
         "جوالي \(Copy.Common.hours(h)) يوميًا، وبنفس الوقت أختم القرآن في \(inDays(days)). أجرّب «ختمة البيت» هذا رمضان."
     }
-    static let showMeHow = "أرِني كيف"
+    static let showMeHow = "لنرَ كيف"
 
     static func changesTitle(_ name: String) -> String { name.isEmpty ? "هذا ما سيتغيّر معنا" : "\(name)، هذا ما سيتغيّر معنا" }
     static let changesSubtitle = "كل ما اخترته له حلّ هنا."

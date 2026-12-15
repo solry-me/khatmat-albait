@@ -731,7 +731,7 @@ private struct TryItStep: View {
                 ForEach(1...count, id: \.self) { aya in
                     if !read.contains(aya) {
                         DemoVerseCard(number: aya, text: quran.displayParts(VerseRef(sura, aya)).body,
-                                      current: focus == aya, tap: { focus = aya }) {
+                                      current: focus == aya, hint: read.isEmpty, tap: { focus = aya }) {
                             withAnimation(.spring(response: 0.35)) {
                                 _ = read.insert(aya)
                                 focus = (1...count).first { !read.contains($0) } ?? count
@@ -769,10 +769,15 @@ private struct DemoVerseCard: View {
     let number: Int
     let text: String
     let current: Bool
+    /// Show the gesture (until the first verse is marked read).
+    let hint: Bool
     let tap: () -> Void
     let markRead: () -> Void
     @State private var drag: CGFloat = 0
+    /// Once someone has dragged a card, the cards stop showing the gesture.
+    @State private var touched = false
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VerseCard(number: number, text: text, current: current, night: scheme == .dark,
@@ -781,6 +786,7 @@ private struct DemoVerseCard: View {
             .simultaneousGesture(DragGesture(minimumDistance: 20)
                 .onChanged { value in
                     guard current, abs(value.translation.width) > abs(value.translation.height) else { return }
+                    touched = true
                     drag = value.translation.width
                 }
                 .onEnded { value in
@@ -791,6 +797,19 @@ private struct DemoVerseCard: View {
                     withAnimation(.easeOut(duration: 0.2)) { drag = 0 }
                 })
             .accessibilityAction(named: Text(Copy.Reader.markVerse)) { if current { markRead() } }
+            // The verse to read shows the gesture: it slides a little and springs back, now and
+            // then, until it is dragged (the subtitle says it in words too).
+            .task(id: current && hint) {
+                guard current, hint, !reduceMotion, ScreenshotMode.screen == nil else { return }
+                try? await Task.sleep(for: .seconds(1.2))
+                while !Task.isCancelled && !touched {
+                    withAnimation(.easeInOut(duration: 0.35)) { drag = -36 }
+                    try? await Task.sleep(for: .seconds(0.4))
+                    if touched { break }
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { drag = 0 }
+                    try? await Task.sleep(for: .seconds(3.5))
+                }
+            }
     }
 }
 
