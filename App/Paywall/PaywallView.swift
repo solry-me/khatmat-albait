@@ -87,7 +87,7 @@ struct PaywallView: View {
                 } else if model.store.isLoading {
                     Text(Copy.Paywall.loading).font(Typo.body).foregroundStyle(Palette.ink2).padding(.top, 20)
                 }
-                if let error = model.store.lastError {
+                if let error = model.store.lastError, !demo {
                     Text(error).font(Typo.caption).foregroundStyle(Palette.ink2).padding(.top, 10)
                 }
                 if !selectedAvailable && !model.store.isLoading {
@@ -150,11 +150,12 @@ struct PaywallView: View {
                 CheckDot(kind: .chosen, on: selected)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 8) {
-                        Text(title).font(Typo.ui(16, .bold)).foregroundStyle(Palette.ink)
+                        Text(title).font(Typo.ui(16, .bold)).foregroundStyle(Palette.ink).fixedSize()
                         if let badge { Badge(text: badge, tone: .plain) }
                     }
-                    if let detail { Text(detail).font(Typo.caption).foregroundStyle(Palette.ink2) }
+                    if let detail { Text(detail).font(Typo.caption).foregroundStyle(Palette.ink2).fixedSize() }
                 }
+                .layoutPriority(1)
                 Spacer(minLength: 8)
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(price).font(Typo.display(21)).foregroundStyle(Palette.ink)

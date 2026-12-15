@@ -110,8 +110,9 @@ struct CircleDetail: View {
             ScrollView {
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
+                        // Tall enough that the moon and sun sit clear of the name and the gear.
                         HouseScene(moment: moment, doorOpen: model.isWirdDone)
-                            .frame(height: geo.safeAreaInsets.top + geo.size.width * 0.66)
+                            .frame(height: geo.safeAreaInsets.top + geo.size.width * 0.8)
                         header(dark: moment.dominant.isDark)
                             .padding(.top, geo.safeAreaInsets.top + 6)
                             .padding(.horizontal, Metrics.gutter)

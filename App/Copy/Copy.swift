@@ -322,7 +322,7 @@ enum Copy {
             if parts.count == 1 { list = "الجزء \(first.ar)" }
             else if last - first + 1 == parts.count { list = "الأجزاء \(first.ar)–\(last.ar)" }
             else { list = "الأجزاء " + parts.map(\.ar).joined(separator: "، ") }
-            return "\(list)، المقروء \(read.ar) من \(parts.count.ar)"
+            return "\(list)، قُرئ \(read.ar)"
         }
         static let doneToday = "تمّت اليوم"
         static func todayProgress(_ pages: Int, _ target: Int) -> String { "اليوم \(pages.ar) من \(target.ar)" }
