@@ -140,13 +140,14 @@ struct VerseReader: View {
         let cream = Color(hex: 0xFFF6E3)
         return VStack(spacing: 10) {
             // One card holds the sura: index, name and place, settings, and progress.
-            VStack(spacing: 12) {
+            // Compact (about 84 pt), so the verses lead.
+            VStack(spacing: 9) {
                 HStack(spacing: 12) {
                     SuraCardTile(symbol: "list.bullet", label: Copy.Reader.suraIndex) { showIndex = true }
                     Spacer(minLength: 0)
                     VStack(spacing: 2) {
                         Text(Copy.Reader.sura(info.name))
-                            .font(Typo.display(24)).foregroundStyle(cream)
+                            .font(Typo.display(22)).foregroundStyle(cream)
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Text(place).font(Typo.captionBold).foregroundStyle(cream.opacity(0.7))
                     }
@@ -156,7 +157,7 @@ struct VerseReader: View {
                 }
                 SlimProgress(value: Double(read) / Double(info.ayas))
             }
-            .padding(14)
+            .padding(.horizontal, 12).padding(.vertical, 10)
             .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Palette.teal))
             .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
             // A container, so no step under it: only its two tiles are pressable and raised.
@@ -285,14 +286,16 @@ private struct SuraCardTile: View {
 
     var body: some View {
         Button(action: action) {
+            // Tools, not the screen's main action: a neutral plaster face with an ink glyph
+            // (saffron is for the main action and what's chosen).
             Image(systemName: symbol)
-                .font(.system(size: 19, weight: .bold))
-                .foregroundStyle(Palette.onAccent)
-                .frame(width: 46, height: 46)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.saffron))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.saffron.edgeShade, lineWidth: 2))
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(Palette.ink)
+                .frame(width: 44, height: 44)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.plaster))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
         }
-        .buttonStyle(StepButtonStyle(radius: 14, lift: 3, edge: Palette.saffron.stepShade))
+        .buttonStyle(StepButtonStyle(radius: 14, lift: 3))
         .accessibilityLabel(label)
     }
 }
@@ -359,11 +362,9 @@ struct VerseCard: View {
         .padding(.trailing, 12)
         .padding(.vertical, 12)
         .background(shape.fill(fill))
-        .overlay(shape.strokeBorder(edge, lineWidth: current ? 2 : 1.5))
-        .background {
-            if current { shape.fill(night ? Color.black.opacity(0.6) : Palette.edge).offset(y: 3) }
-        }
-        .padding(.bottom, current ? 3 : 0)
+        // Flat, current or not: the verse is read, not pressed. Its outline and saffron number
+        // say which one is current.
+        .overlay(shape.strokeBorder(edge, lineWidth: current ? 2.5 : 1))
         .contentShape(Rectangle())
         .onTapGesture(perform: tap)
         .animation(.easeOut(duration: 0.3), value: current)

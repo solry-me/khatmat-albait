@@ -138,7 +138,10 @@ struct DayCard: View {
                              : none ? Copy.Home.noWirdToday
                              : done ? Copy.Home.pagesToday(model.pagesReadToday)
                                   : Copy.Home.pagesLeft(model.pagesLeftToday)
-                                    + (FeatureFlags.lock && model.lock.shieldsUp ? Copy.Home.andAppsOpen : ""))
+                                    // Behind: say the count includes catching up (the note under the
+                                    // button has the details), before the apps line.
+                                    + (model.catchUp != nil ? Copy.Home.withCatchUp
+                                       : (FeatureFlags.lock && model.lock.shieldsUp ? Copy.Home.andAppsOpen : "")))
                             .font(Typo.caption).foregroundStyle(Palette.ink2)
                             .fixedSize(horizontal: false, vertical: true)
                     }

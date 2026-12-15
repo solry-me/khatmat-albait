@@ -179,20 +179,21 @@ private struct PauseRunning: View {
     /// (elapsed = infinity) ticks all three.
     private func steps(elapsed: TimeInterval) -> some View {
         let current = elapsed.isInfinite ? 3 : (elapsed < 60 ? 0 : (elapsed < 5 * 60 ? 1 : 2))
-        let dots = [Palette.sky, Palette.palm, Palette.saffron]
         return HStack(spacing: 8) {
             ForEach(0..<3, id: \.self) { i in
                 HStack(spacing: 7) {
                     if elapsed.isInfinite {
                         CheckDot(kind: .done, size: 26)
                     } else {
+                        // Neutral numbers at full contrast; only the stage of now is saffron. (Sky
+                        // and palm dots read as "close" and "done".)
+                        let now = i == current
                         ZStack {
-                            Circle().fill(dots[i])
-                            Circle().strokeBorder(dots[i].edgeShade, lineWidth: 1.5)
-                            Text((i + 1).ar).font(Typo.ui(13, .bold)).foregroundStyle(Palette.onAccent)
+                            Circle().fill(now ? Palette.saffron : Palette.plaster)
+                            Circle().strokeBorder(now ? Palette.saffron.edgeShade : Palette.controlEdge, lineWidth: 1.5)
+                            Text((i + 1).ar).font(Typo.ui(13, .bold)).foregroundStyle(now ? Palette.onAccent : Palette.ink)
                         }
                         .frame(width: 26, height: 26)
-                        .opacity(i < current ? 0.45 : 1)
                     }
                     Text(Copy.Pause.steps[i])
                         .font(Typo.ui(15, .bold))
@@ -278,12 +279,12 @@ private struct PauseClock: View {
             // The label with the time, stuck to the painting.
             let plate = RoundedRectangle(cornerRadius: 22, style: .continuous)
             Group {
-                if done {
+                if prayed {
                     // Prayed: the palm tick (done), in night palm since the plate is always deep
-                    // (day palm is 2.8:1 on Asr's brown). Timed out: the hourglass in cream.
-                    Image(systemName: prayed ? "checkmark" : "hourglass")
+                    // (day palm is 2.8:1 on Asr's brown).
+                    Image(systemName: "checkmark")
                         .font(.system(size: 54, weight: .heavy))
-                        .foregroundStyle(prayed ? Color(hex: 0x8FB89A) : cream)
+                        .foregroundStyle(Color(hex: 0x8FB89A))
                         .frame(width: 120, height: 120)
                 } else {
                     VStack(spacing: 0) {
@@ -291,6 +292,8 @@ private struct PauseClock: View {
                             .font(Typo.display(58))
                             .monospacedDigit()
                             .foregroundStyle(cream)
+                        // Timed out, the clock simply reads zero (an hourglass looked like more
+                        // waiting); the header already says the pause ended.
                         Text(Copy.Pause.untilEnd)
                             .font(Typo.ui(13, .medium))
                             .foregroundStyle(cream.opacity(0.8))

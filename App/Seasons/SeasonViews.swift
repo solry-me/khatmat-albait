@@ -173,7 +173,8 @@ struct NightBeads: View {
         HStack(spacing: 4) {
             ForEach(Array(nights), id: \.self) { n in
                 let on = lit(n)
-                DayTile(number: n, mark: on ? .done : (n < tonight ? .quiet : .open),
+                // Not markable, so never dashed: lit or quiet (nights to come are just fainter).
+                DayTile(number: n, mark: on ? .done : .quiet,
                         today: n == tonight, later: n > tonight, stretch: true, size: 34)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Copy.Season.night(n))

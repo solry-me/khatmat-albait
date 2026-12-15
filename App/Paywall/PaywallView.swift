@@ -40,7 +40,7 @@ struct PaywallView: View {
                     }
                     .padding(.top, 8)
 
-                    Spacer().frame(height: 120)
+                    Spacer().frame(height: 70)      // the house's roofline shows; the plans come up sooner
                     if trial { Badge(text: Copy.Paywall.trialBadge(model.store.trialLength), tone: .light) }
                     Text(Copy.Paywall.title).font(Typo.display(34)).foregroundStyle(Palette.onNight).padding(.top, 10)
                     Text(Copy.Paywall.subtitle)

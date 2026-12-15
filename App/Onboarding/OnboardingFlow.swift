@@ -356,9 +356,9 @@ private struct WhoStep: View {
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .sticker(padding: 18, radius: Metrics.cardRadius, lift: 5)
+            .panel(padding: 18)       // a route to choose: flat (only the main button is raised)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlatPressStyle())
     }
 }
 
@@ -682,10 +682,10 @@ private struct PlanStep: View {
                         }
                     }
                 }
-                .sticker(padding: 14)
+                .panel(padding: 14)
                 .animation(.spring(response: 0.3), value: slots)
                 if case .khatmahs = choice, let w = model.ramadanWindow, model.today < w.start {
-                    Label("حتى رمضان: ٥ صفحات يوميًا للتهيئة، ثم تبدأ الخطة في أول يوم من رمضان.", systemImage: "moon.stars")
+                    Label(Copy.Onboarding.planRamadanNote, systemImage: "moon.stars")
                         .font(Typo.caption).foregroundStyle(Palette.ink2)
                 }
                 Text(Copy.Onboarding.planReassure).font(Typo.caption).foregroundStyle(Palette.ink2)
@@ -712,6 +712,7 @@ private struct TryItStep: View {
     var next: () -> Void
     @State private var read: Set<Int> = []
     @State private var focus = 1
+    @State private var doorOpen = false
     @Environment(\.colorScheme) private var scheme
 
     private let sura = 103
@@ -723,22 +724,6 @@ private struct TryItStep: View {
         StepScaffold(title: Copy.Onboarding.tryTitle, subtitle: done ? Copy.Onboarding.tryDone : Copy.Onboarding.trySubtitle,
                      primary: done ? Copy.Common.next : Copy.Onboarding.tryWait, primaryDisabled: !done, onPrimary: next) {
             VStack(spacing: 12) {
-                // Home's house (Asr, for Surat al-Asr; Isha at night): its door opens once the
-                // sura is read, the same door Home opens when the day's reading is done.
-                GeometryReader { g in
-                    SkyPainting(moment: .still(scheme == .dark ? .isha : .asr), size: g.size, doorOpen: done)
-                        .frame(width: g.size.width, height: g.size.height)
-                }
-                // A banner, so the first screenful is the reading itself: the doors and their
-                // threshold, the sky mostly cropped.
-                .aspectRatio(1 / 0.5, contentMode: .fit)
-                .clipped()
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
-                                     startPoint: .top, endPoint: .bottom))
-                .padding(.horizontal, -22)
-                .animation(.easeInOut(duration: 1.1), value: done)
-                .accessibilityHidden(true)
-
                 if let basmala = quran.displayParts(VerseRef(sura, 1)).basmala {
                     Text(basmala).font(Typo.quran(24)).foregroundStyle(Palette.ink)
                         .frame(maxWidth: .infinity)
@@ -755,6 +740,20 @@ private struct TryItStep: View {
                     }
                 }
                 if done {
+                    // The reward, after the reading: Home's house (Asr, for Surat al-Asr; Isha at
+                    // night), and its door swings open, as Home's will when a day's reading is done.
+                    GeometryReader { g in
+                        SkyPainting(moment: .still(scheme == .dark ? .isha : .asr), size: g.size, doorOpen: doorOpen)
+                            .frame(width: g.size.width, height: g.size.height)
+                    }
+                    .aspectRatio(1 / 0.62, contentMode: .fit)
+                    .clipped()
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .padding(.horizontal, -22)
+                    .transition(.opacity)
+                    .accessibilityHidden(true)
+                    .onAppear { withAnimation(.easeInOut(duration: 1.2).delay(0.5)) { doorOpen = true } }
                     Label(Copy.Reader.suraDone, systemImage: "checkmark.seal.fill")
                         .font(Typo.bodyBold).foregroundStyle(Palette.palm)
                 }
@@ -861,19 +860,34 @@ struct CityPicker: View {
                 .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.edge, lineWidth: 2))
                 .padding(.horizontal, Metrics.gutter)
-            List(Cities.all.filter { query.isEmpty || $0.name.contains(query) }) { city in
-                Button { pick(city) } label: {
-                    HStack {
-                        Text(city.name).font(city.name == current ? Typo.bodyBold : Typo.body).foregroundStyle(Palette.ink)
-                        Spacer()
-                        if city.name == current { CheckDot(kind: .chosen, size: 24) }
+            // The app's own group card and rows (dashed between), not the system list.
+            ScrollViewReader { proxy in
+                ScrollView {
+                    let list = Cities.all.filter { query.isEmpty || $0.name.contains(query) }
+                    GroupCard {
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            ForEach(Array(list.enumerated()), id: \.element.id) { i, city in
+                                if i > 0 { DashedDivider() }
+                                Button { pick(city) } label: {
+                                    ListRow(title: city.name, icon: { EmptyView() }) {
+                                        if city.name == current { CheckDot(kind: .chosen, size: 24) }
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(city.name == current ? .isSelected : [])
+                                .id(city.id)
+                            }
+                        }
                     }
-                    .contentShape(Rectangle())
+                    .padding(.horizontal, Metrics.gutter)
+                    .padding(.bottom, 24)
                 }
-                .accessibilityAddTraits(city.name == current ? .isSelected : [])
-                .listRowBackground(Palette.card)
+                .scrollIndicators(.hidden)
+                // Opens at the city already chosen.
+                .onAppear {
+                    if let city = Cities.all.first(where: { $0.name == current }) { proxy.scrollTo(city.id, anchor: .center) }
+                }
             }
-            .scrollContentBackground(.hidden)
         }
         .background(Palette.sheet)
         .environment(\.layoutDirection, .rightToLeft)
@@ -904,7 +918,7 @@ private struct LockStep: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .sticker(padding: 16, radius: Metrics.cardRadius, lift: 4)
+                .panel(padding: 16)
                 if let issue = selectionIssue ?? model.lock.lastError {
                     Text(issue).font(Typo.caption).foregroundStyle(Palette.red)
                 }
@@ -996,7 +1010,7 @@ private struct NotifyStep: View {
                 Text(body).font(Typo.caption).foregroundStyle(Palette.ink2)
             }
         }
-        .sticker(padding: 14, fill: Palette.raised, radius: 20, lift: 2)
+        .panel(padding: 14)
     }
 }
 
@@ -1111,7 +1125,7 @@ private struct ReadyStep: View {
                         }
                     }
                 }
-                .sticker(padding: 16, radius: Metrics.heroRadius, lift: 4)
+                .panel(padding: 16)
                 if intent == .family {
                     Label(Copy.Onboarding.readyFamily, systemImage: "house.fill").font(Typo.captionBold).foregroundStyle(Palette.red)
                 } else if intent == .join {
@@ -1135,8 +1149,10 @@ private struct PlusStep: View {
                 // Free, said in one sentence; the choice here is between the two, not a feature table.
                 VStack(alignment: .leading, spacing: 9) {
                     Badge(text: Copy.Onboarding.plusFreeHeader, tone: .plain)
-                    Text(FeatureFlags.lock ? Copy.Onboarding.plusFreeLineWithLock : Copy.Onboarding.plusFreeLine).font(Typo.body).foregroundStyle(Palette.ink)
-                        .lineSpacing(3)
+                    Text(Copy.Onboarding.plusFreeLead).font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(FeatureFlags.lock ? Copy.Onboarding.plusFreeLimitsWithLock : Copy.Onboarding.plusFreeLimits)
+                        .font(Typo.caption).foregroundStyle(Palette.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .panel(padding: 14)

@@ -52,7 +52,7 @@ enum Copy {
         /// Until the lock ships, the welcome promises only what the app does.
         static let welcomeTitleNoLock = "قرآنك كل يوم،\nبعد كل صلاة"
         static let welcomeBody = "صفحات قليلة بعد كل صلاة، وتذكير لطيف، وختمة تجمع أهل البيت."
-        static let welcomeBodyWithLock = "تطبيقاتك المُلهية تنتظر حتى تُنهي وِردك اليومي. بعدها يعود جوالك كما كان."
+        static let welcomeBodyWithLock = "تطبيقاتك المُلهية تنتظر حتى تتمّ قراءة اليوم. بعدها يعود جوالك كما كان."
         static let welcomeFree = "المصحف والتذكير وبيت العائلة مجانية. وبلس اشتراك اختياري للأدوات."
 
         static let goalTitle = "ما هدفك؟"
@@ -71,7 +71,7 @@ enum Copy {
         static func planLine(_ pages: Int) -> String { "\(Common.pages(pages)) يوميًا" }
         static func planLineRamadan(_ pages: Int) -> String { "في رمضان: \(Copy.Common.pages(pages)) يوميًا" }
         /// Before Ramadan the plan's first lines are about now: the light warm-up, then when the khatmah starts.
-        static func readyRamadan(_ days: Int) -> String { "حتى رمضان: ٥ صفحات يوميًا للتهيئة. ويبدأ رمضان بعد \(Copy.Common.days(days))، فتبدأ الختمة فيه تلقائيًا." }
+        static func readyRamadan(_ days: Int) -> String { "حتى رمضان: ٥ صفحات يوميًا للتهيئة. ويبدأ رمضان بعد \(inDays(days))، فتبدأ الختمة فيه تلقائيًا." }
         static func planSplit(_ perPrayer: Int) -> String { "أي \(Common.pages(perPrayer)) بعد كل صلاة" }
         static func planSplitUneven(_ min: Int, _ max: Int) -> String { "أي \(min.ar)–\(max.ar) صفحات بعد كل صلاة" }
         static let planReassure = "إن فاتك يوم، نوزّع الباقي على الأيام القادمة بهدوء."
@@ -88,10 +88,10 @@ enum Copy {
         static let notifyBody = "نذكّرك بالصلاة وبقراءتك، بلطف وبلا إزعاج."
         static let plusTitle = "مجاني، ومعه بلس إن أردت"
         static let plusFreeHeader = "مجاني دائمًا"
-        /// What stays free, as one sentence for the onboarding choice.
-        static let plusFreeLine = "المصحف كاملًا، وخطة القراءة، وأوقات الصلاة والتذكير، وبيت العائلة حتى ٥ أشخاص، والعشر الأواخر وشوال."
-        /// With the lock shipped, its free allowance is said too (so it never seems paid-only).
-        static let plusFreeLineWithLock = "المصحف كاملًا، وخطة القراءة، وأوقات الصلاة والتذكير، وقفل حتى ٣ تطبيقات، وبيت العائلة حتى ٥ أشخاص، والعشر الأواخر وشوال."
+        /// What stays free: one short sentence, then its limits in a quieter line.
+        static let plusFreeLead = "المصحف وخطة القراءة والتذكير وبيت العائلة مجانية دائمًا."
+        static let plusFreeLimits = "بيت حتى ٥ أشخاص، والعشر الأواخر وشوال."
+        static let plusFreeLimitsWithLock = "قفل حتى ٣ تطبيقات، وبيت حتى ٥ أشخاص، والعشر الأواخر وشوال."
         static let plusPaidHeader = "بلس"
         static let startFree = "البدء بالمجاني"
         static let notifyAllow = "تفعيل التذكير"
@@ -133,6 +133,8 @@ enum Copy {
         static let unlockedNote = "تطبيقاتك مفتوحة الآن"
         static let lockedNote = "تطبيقاتك تنتظر قراءتك"
         static let andAppsOpen = " وتُفتح تطبيقاتك"
+        /// Behind on the khatmah: today's count already includes catching up.
+        static let withCatchUp = "، وفيها تعويض لما فات"
     }
 
     /// «وقفة للصلاة»: the pray button, the pause's length, the pause itself, and its end.
@@ -183,7 +185,7 @@ enum Copy {
         static let lastTen = "العشر الأواخر"
         static let maybeQadr = "لعلّها ليلة القدر"
         static func night(_ n: Int) -> String { "ليلة \(n.ar)" }
-        static func preRamadan(_ days: Int) -> String { days == 1 ? "رمضان غدًا" : "رمضان بعد \(Common.days(days))" }
+        static func preRamadan(_ days: Int) -> String { days == 1 ? "رمضان غدًا" : "رمضان بعد \(Copy.Onboarding.inDays(days))" }   // genitive: بعد يومين
         static let preRamadanBody = "عادة صغيرة من الآن، ليأتي رمضان والقلب مستعد."
         static func eid(_ day: Int) -> String { "عيدكم مبارك" }
         static let eidBody = "تقبّل الله منا ومنكم"
@@ -203,7 +205,7 @@ enum Copy {
         static let toHome = "العودة إلى الرئيسية"
         static let backHome = "العودة"
         static let khatmahDone = "تمّت الختمة — تقبّل الله"
-        static let khatmahBody = "ما أجمل أن تبدأ ختمة جديدة."
+        static let khatmahBody = "ما أجمل البدء بختمة جديدة."
         static let fontSize = "حجم الخط"
         static let theme = "المظهر"
         static let themeAuto = "تلقائي"
@@ -237,7 +239,7 @@ enum Copy {
         static let tab = "العائلة"
         static let invite = "دعوة الأهل والأصحاب"
         static func inviteMessage(code: String, link: String) -> String {
-            "انضمّ لبيتنا في «ختمة البيت»، نختم القرآن معًا هذا رمضان 🤍 الرمز: \(code) — \(link)"
+            "دعوة للانضمام إلى بيتنا في «ختمة البيت»، لنختم القرآن معًا في رمضان 🤍 الرمز: \(code) — \(link)"
         }
         static let khatmahTitle = "الختمة المشتركة"
         static func juzDone(_ done: Int) -> String { "\(done.ar) من ٣٠ جزءًا" }
@@ -255,14 +257,14 @@ enum Copy {
         static let dedicationLabel = "إهداء الختمة (اختياري)"
         static let dedicationPlaceholder = "مثلًا: لروح الوالد رحمه الله"
         static let shareCard = "مشاركة بطاقة البيت"
-        static let cardFooter = "حمّل «ختمة البيت» وانضمّ بالرمز"
+        static let cardFooter = "للانضمام: «ختمة البيت» من App Store، ثم الرمز"
         static let codeLabel = "رمز البيت"
         static let you = "أنت"
         static let redistribute = "إعادة توزيع الأجزاء"
         static let joinSoon = "الانضمام بالرمز يحتاج اتصالًا بالخادم، وسيعمل قريبًا."
-        static let joinFailed = "لم نجد بيتًا بهذا الرمز، أو اكتمل عدد أفراده. تأكد من الرمز وحاول مرة أخرى."
+        static let joinFailed = "لم نجد بيتًا بهذا الرمز، أو اكتمل عدد أفراده. يُرجى التحقّق من الرمز والمحاولة مرة أخرى."
         static let offline = "تعذّر الاتصال الآن. تغييرات الأجزاء محفوظة للمحاولة القادمة."
-        static let rejected = "تعذّر حفظ أحد التغييرات فأُلغي. حاول مرة أخرى."
+        static let rejected = "تعذّر حفظ أحد التغييرات فأُلغي. يُرجى المحاولة مرة أخرى."
         static func members(_ n: Int, _ limit: Int) -> String { "\(n.ar) من \(limit.ar)" }
         static let nextJuz = "جزؤك التالي"
         static let readJuz = "قراءة الجزء"
@@ -280,7 +282,7 @@ enum Copy {
         static let legendOthers = "عند الأهل"
         static let legendFree = "متاح لمن يريده"
         static let allMineDone = "أتممت أجزاءك، ما شاء الله"
-        static let helpBody = "بقيت أجزاء عند الأهل. تساعد بجزء؟"
+        static let helpBody = "بقيت أجزاء عند الأهل، والمساعدة بجزء تُقرّب الختمة."
         static let helpButton = "أساعد"
         static let khatmahAlmost = "الختمة تكتمل بكم."
         static let privacy = "يرى أهل البيت الأجزاء وإنجاز قراءة اليوم فقط. صلاتك وأيام الإيقاف تبقى لك."
@@ -301,7 +303,7 @@ enum Copy {
         static let rotateCode = "تغيير رمز البيت"
         static let rotateBody = "يتوقف الرمز السابق عن العمل."
         static let connectionFailed = "تعذّر الاتصال الآن. المحاولة لاحقًا."
-        static let takenElsewhere = "صار الجزء عند أحد أهل البيت. تحدّثت النوافذ."
+        static let takenElsewhere = "أصبح الجزء عند أحد أهل البيت، وحُدّثت النوافذ."
         static let completed = "تمّت الختمة، الحمد لله."
         static func completedCount(_ n: Int) -> String {
             Common.counted(n, one: "ختمة واحدة مكتملة", two: "ختمتان مكتملتان",
@@ -394,7 +396,7 @@ enum Copy {
             "حان وقت صلاة \(Prayer.name(slot)) · بعدها \(Common.pages(pages)) للقراءة"
         }
         static let wirdTitle = "صفحاتك تنتظرك"
-        static let wirdBody = "بضع صفحات قبل النوم، وتختم يومك بالقرآن."
+        static let wirdBody = "بضع صفحات قبل النوم، ليكون ختام يومك بالقرآن."
     }
 
     enum Paywall {
@@ -429,7 +431,7 @@ enum Copy {
             "تجربة مجانية \(duration)، ثم \(price) سنويًا، ويتجدد الاشتراك تلقائيًا. يمكنك الإلغاء في أي وقت من إعدادات Apple، قبل انتهاء التجربة بـ ٢٤ ساعة على الأقل."
         }
         static func smallPrint(_ price: String, period: String) -> String {
-            "\(price) \(period)، ويتجدد الاشتراك تلقائيًا ما لم تُلغِه قبل نهاية المدة بـ ٢٤ ساعة على الأقل. يمكنك الإلغاء في أي وقت من إعدادات Apple."
+            "\(price) \(period)، ويتجدد الاشتراك تلقائيًا ما لم يُلغَ قبل نهاية المدة بـ ٢٤ ساعة على الأقل. يمكنك الإلغاء في أي وقت من إعدادات Apple."
         }
         static let restore = "استعادة المشتريات"
         static let terms = "الشروط"
@@ -451,7 +453,6 @@ enum Copy {
         static let splitHint = "صفحات اليوم موزّعة بعد الصلوات"
         static let noAdjustment = "بلا تعديل"
         static let manageSubscription = "إدارة الاشتراك"
-        static let plusRow = "ما يضيفه الاشتراك"
         static let version = "الإصدار"
         static let prayer = "الصلاة"
         static let method = "طريقة الحساب"
@@ -487,7 +488,7 @@ enum Copy {
         // The «القفل» tab (new: proofread).
         static let tab = "القفل"
         static let title = "تطبيقاتك بعد قراءة اليوم"
-        static let subtitle = "تختار التطبيقات، وتبقى مقفلة كل يوم حتى تتمّ قراءة اليوم."
+        static let subtitle = "التطبيقات المختارة تبقى مقفلة كل يوم حتى تتمّ قراءة اليوم."
         static let accessTitle = "يحتاج القفل إذنًا من Apple"
         static let accessBody = "يعمل القفل عبر «مدة استخدام الجهاز». ستسأل Apple مرتين، ولا نرى ما تفعله في تطبيقاتك."
         static let accessFailed = "لم يكتمل الإذن. يمكنك المحاولة مرة أخرى من هنا."
@@ -524,9 +525,9 @@ enum Copy {
         static let privacy = "قائمة التطبيقات تبقى على جوالك ولا تصلنا."
         // Onboarding step.
         static let stepTitle = "تطبيقاتك تنتظر قراءتك"
-        static let stepSubtitle = "تختار التطبيقات المُلهية، وتبقى مقفلة كل يوم حتى تتمّ قراءة اليوم."
-        static let stepPoints = ["التطبيقات التي تختارها فقط", "المكالمات لا تُقفل أبدًا", "فتح مؤقت ٥ دقائق عند الحاجة", "كل شيء يبقى على جوالك"]
-        static let stepNote = "ستسأل Apple مرتين، ثم تختار التطبيقات."
+        static let stepSubtitle = "التطبيقات المُلهية المختارة تبقى مقفلة كل يوم حتى تتمّ قراءة اليوم."
+        static let stepPoints = ["التطبيقات المختارة فقط", "المكالمات لا تُقفل أبدًا", "فتح مؤقت ٥ دقائق عند الحاجة", "كل شيء يبقى على جوالك"]
+        static let stepNote = "تطلب Apple الإذن مرتين، ثم يأتي اختيار التطبيقات."
         static let stepPrimary = "تفعيل القفل"
     }
 }
@@ -631,20 +632,21 @@ extension Copy.Onboarding {
         "behind": ("arrow.triangle.2.circlepath", "إن فاتك يوم، فلا لوم", "نوزّع ما فاتك على الأيام الباقية بهدوء، أو نؤجّل الختمة أسبوعًا."),
         "forget": ("bell.badge.fill", "تذكير في وقته", "بعد الأذان بدقائق، ومعه عدد الصفحات المطلوبة."),
         "phone": ("book.fill", "وقت للقرآن وسط اليوم", "صفحات قليلة بعد الصلوات، وتذكير يعيدك للقرآن وسط انشغال الجوال."),
-        "unsure": ("list.number", "خطة واضحة كل يوم", "كم تقرأ اليوم، وكم بقي لختمتك."),
+        "unsure": ("list.number", "خطة واضحة كل يوم", "صفحات اليوم، وما بقي لختمتك."),
         "family": ("house.fill", "بيت العائلة", "لكل جزء نافذة تضيء حين يُقرأ، والختمة تكتمل بكم."),
     ]
     /// This promise is shown only while the Screen Time lock is available.
-    static let phoneBenefitWithLock = (icon: "lock.fill", title: "القرآن أولًا", body: "تبقى تطبيقاتك المُلهية مقفلة حتى تتمّ قراءتك، فتبدأ يومك بالأهم.")
+    static let phoneBenefitWithLock = (icon: "lock.fill", title: "القرآن أولًا", body: "تبقى تطبيقاتك المُلهية مقفلة حتى تتمّ قراءتك، لتكون بداية يومك بالأهم.")
 
-    static let planWhenTitle = "ما الأوقات المناسبة للقراءة؟"
+    static let planWhenTitle = "أوقات القراءة"
+    static let planRamadanNote = "حتى رمضان: ٥ صفحات يوميًا للتهيئة، ثم تبدأ الخطة في أول يوم من رمضان."
     static let planWhenSubtitle = "يمكن اختيار الصلوات التي تُقرأ بعدها، وسنوزّع الصفحات عليها."
     static let planPickOne = "اختيار صلاة واحدة على الأقل."
 
     static let tryTitle = "تجربة سريعة"
     static let trySubtitle = "سورة العصر آيةً آية، ثم سحب كل آية إلى أي جانب بعد قراءتها."
     static let tryWait = "بعد قراءة السورة"
-    static let tryDone = "هكذا كل يوم: تقرأ، فيُفتح الباب."
+    static let tryDone = "هكذا كل يوم: تتمّ القراءة، فيُفتح الباب."
 
     static let notifyNoAds = "ولا نرسل عروضًا ولا إعلانات، ولا نستخدم بياناتك لتتبّعك."
 
@@ -654,7 +656,7 @@ extension Copy.Onboarding {
     static let buildingReminders = "تذكير بعد كل صلاة"
     static let buildingHouse = "بيت العائلة جاهز للدعوة"
     static func readyTitle(_ name: String) -> String { name.isEmpty ? "خطتك جاهزة" : "خطة \(name) جاهزة" }
-    static let readySubtitle = "بداية هادئة، وتغيّرها متى شئت."
+    static let readySubtitle = "بداية هادئة، والخطة قابلة للتغيير متى شئت."
     static let readyFamily = "بعد هذه الخطوات: إنشاء بيت العائلة ودعوة الأهل إليه."
     static let readyJoin = "بعد هذه الخطوات: إدخال رمز الدعوة والانضمام لبيت الأهل."
     static let readyGo = "ممتاز"

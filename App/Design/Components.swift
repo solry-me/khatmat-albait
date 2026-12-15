@@ -347,7 +347,8 @@ struct DayTile: View {
             }
             .overlay {
                 if today {
-                    shape.strokeBorder(mark == .done ? Palette.saffron.edgeShade : Palette.saffron, lineWidth: 3)
+                    // Today stands apart even when it's done: a control-edge ring on the saffron face.
+                    shape.strokeBorder(mark == .done ? Palette.controlEdge : Palette.saffron, lineWidth: 3)
                 } else if mark == .done {
                     shape.strokeBorder(Palette.saffron.edgeShade, lineWidth: 2)
                 } else if mark == .open {

@@ -18,9 +18,11 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 20) {
                 header
 
+                // Plus is one row (its name, the trial as the hint), so the settings come first.
                 if !model.isPremium {
-                    GroupCard(title: Copy.Paywall.title, subtitle: model.store.offersTrial ? Copy.Paywall.trialBadge(model.store.trialLength) : Copy.Paywall.noTrial) {
-                        PlusRow(title: Copy.Settings.plusRow) { paywall = true }
+                    GroupCard {
+                        PlusRow(title: Copy.Paywall.title,
+                                subtitle: model.store.offersTrial ? Copy.Paywall.trialBadge(model.store.trialLength) : Copy.Paywall.noTrial) { paywall = true }
                     }
                 }
 
