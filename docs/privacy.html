@@ -1,0 +1,134 @@
+<!doctype html>
+<!--
+  DRAFT for review (15 Dec 2026). Before publishing:
+  - fill in CONTACT_EMAIL (twice) and the effective date;
+  - confirm the hosting region once the new Supabase project exists;
+  - revisit the analytics section if TelemetryDeck (or anything else) is added.
+  Every statement here was checked against the code on the `gauntlet` branch: App/Model/LocationService.swift,
+  App/Model/Analytics.swift, App/Model/CircleService.swift, supabase/schema.sql, the lock extensions.
+-->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سياسة الخصوصية · ختمة البيت</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#FBF4E6; --card:#FFFCF5; --ink:#141414; --ink2:#5F5A54; --line:#E6DCC9; --accent:#B8862B; }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper:#141A22; --card:#202A36; --ink:#F3EADB; --ink2:#C4BCB0; --line:#3A4553; --accent:#E3B65A; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+         font: 17px/1.75 "IBM Plex Sans Arabic", system-ui, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; }
+  h1, h2 { font-family: Alexandria, "IBM Plex Sans Arabic", sans-serif; line-height: 1.3; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 36px 0 8px; }
+  .meta { color: var(--ink2); font-size: 15px; margin: 0 0 28px; }
+  .summary { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 16px 20px; }
+  .summary ul { margin: 0; padding-inline-start: 20px; }
+  li { margin: 4px 0; }
+  p { margin: 8px 0; }
+  a { color: var(--accent); }
+  hr { border: 0; border-top: 2px dashed var(--line); margin: 56px 0; }
+  [lang="en"] { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.6; }
+  [lang="en"] h1, [lang="en"] h2 { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>سياسة الخصوصية</h1>
+<p class="meta">تطبيق «ختمة البيت» · آخر تحديث: EFFECTIVE_DATE</p>
+
+<div class="summary">
+  <ul>
+    <li>لا يطلب التطبيق بريدًا إلكترونيًا ولا رقم جوال ولا كلمة مرور.</li>
+    <li>خطة القراءة والتقدّم والإعدادات وقائمة التطبيقات المقفلة تبقى على الجوال.</li>
+    <li>عند الانضمام إلى بيت (مجموعة عائلية) يرى أفراده فقط: الاسم المكتوب، والصورة الرمزية المختارة، وصفحات اليوم وهدفه، والأجزاء المسندة وما قُرئ منها.</li>
+    <li>لا إعلانات، ولا بيع للبيانات، ولا تتبّع عبر التطبيقات أو المواقع.</li>
+  </ul>
+</div>
+
+<h2>ما يبقى على الجوال</h2>
+<p>خطة القراءة، والصفحات المقروءة، والهدف، وأيام المواظبة وأيام الإيقاف، والصلوات المسجّلة، وجميع الإعدادات تُحفظ على الجوال ولا تصلنا.</p>
+<p><strong>الموقع:</strong> عند اختيار «تحديد موقعي» يُقرأ موقع تقريبي (بدقة نحو كيلومتر) مرة واحدة لحساب أوقات الصلاة. ويُرسَل إلى خدمة Apple لمعرفة اسم المدينة، ثم يُحفظ على الجوال وحده ولا يصلنا. ويمكن اختيار المدينة من القائمة بدل ذلك.</p>
+<p><strong>قفل التطبيقات:</strong> يُختار ما يُقفل عبر نظام «مدة استخدام الجهاز» من Apple. لا يعرف التطبيق أسماء التطبيقات المختارة ولا يرسلها، ويبقى الاختيار على الجوال.</p>
+<p><strong>التذكيرات:</strong> إشعارات محلية يجدولها الجوال نفسه، دون خادم.</p>
+
+<h2>البيت (المجموعة العائلية)</h2>
+<p>هذا الجزء وحده يتصل بخادم، ولا يحدث إلا عند إنشاء بيت أو الانضمام إليه. يُستخدم لذلك مزوّد الاستضافة Supabase مع تسجيل دخول مجهول: معرّف عشوائي يُنشأ تلقائيًا، دون بريد أو رقم.</p>
+<p>يُحفظ على الخادم:</p>
+<ul>
+  <li>اسم البيت، والإهداء إن كُتب، ورمز الدعوة، وعدد الختمات المكتملة.</li>
+  <li>لكل فرد: الاسم كما كُتب، والصورة الرمزية المختارة (من صور التطبيق، لا صور حقيقية)، وعدد صفحات اليوم وهدفه، وأيام المواظبة.</li>
+  <li>توزيع الأجزاء الثلاثين وما قُرئ منها.</li>
+  <li>أوقات محاولات الانضمام بالرمز، للحدّ من تخمين الرموز، وتُحذف تلقائيًا بعد مرور ساعة.</li>
+</ul>
+<p>لا يرى هذه البيانات إلا أفراد البيت نفسه، ويفرض الخادم ذلك. أوقات الصلاة والموقع وأيام الإيقاف لا تُرسَل إلى البيت.</p>
+<p><strong>المغادرة والحذف:</strong> مغادرة البيت من إعداداته تحذف بيانات الفرد منه، وتعود أجزاؤه إلى البيت. وإذا غادر آخر فرد حُذف البيت كله.</p>
+
+<h2>الاشتراك</h2>
+<p>تتم المدفوعات عبر Apple. لا تصلنا بيانات البطاقة ولا معلومات الدفع؛ يعرف التطبيق فقط إن كان الاشتراك فعّالًا. ويُدار الاشتراك ويُلغى من إعدادات Apple.</p>
+
+<h2>الإحصاءات</h2>
+<p>لا يجمع التطبيق حاليًا أي إحصاءات استخدام ولا يرسلها. إذا أُضيفت لاحقًا فستكون مجهولة الهوية، وستُحدَّث هذه الصفحة قبل ذلك.</p>
+
+<h2>الصغار</h2>
+<p>صُمّم التطبيق للعائلات، وقد يستخدمه الصغار بعلم أهلهم. لا يُطلب منهم أكثر مما ورد هنا.</p>
+
+<h2>التواصل والتغييرات</h2>
+<p>لأي سؤال أو طلب حذف: <a href="mailto:CONTACT_EMAIL">CONTACT_EMAIL</a>. وعند تغيير هذه السياسة يُحدَّث تاريخها أعلى الصفحة.</p>
+
+<hr>
+
+<section lang="en" dir="ltr">
+<h1>Privacy Policy</h1>
+<p class="meta">Khatmat al-Bait · Last updated: EFFECTIVE_DATE</p>
+
+<div class="summary">
+  <ul>
+    <li>No email, phone number or password is ever asked for.</li>
+    <li>Your reading plan, progress, settings and the list of locked apps stay on your phone.</li>
+    <li>If you join a house (a family group), its members see only: the name you typed, the avatar you picked, today's pages and target, and the parts assigned to you and how many are read.</li>
+    <li>No ads, no selling of data, no tracking across apps or websites.</li>
+  </ul>
+</div>
+
+<h2>What stays on your phone</h2>
+<p>Your reading plan, pages read, goal, streak and paused days, prayers you log, and all settings are stored on your phone and never reach us.</p>
+<p><strong>Location:</strong> if you choose "use my location", an approximate position (about 1 km) is read once to work out prayer times. It is sent to Apple's service to find the city's name, then kept only on your phone; it never reaches us. You can pick your city from a list instead.</p>
+<p><strong>App lock:</strong> the apps to lock are chosen through Apple's Screen Time. The app cannot see their names and does not send them anywhere; your selection stays on your phone.</p>
+<p><strong>Reminders:</strong> local notifications scheduled by your phone itself, with no server.</p>
+
+<h2>Houses (family groups)</h2>
+<p>This is the only part that uses a server, and only once you create or join a house. It runs on Supabase (a hosting provider) with anonymous sign-in: a random identifier created automatically, with no email or phone number.</p>
+<p>Stored on the server:</p>
+<ul>
+  <li>The house's name, its dedication if one was written, its invite code, and how many khatmahs it has completed.</li>
+  <li>For each member: the name they typed, their chosen avatar (one of the app's drawings, never a photo), today's pages and target, and their streak.</li>
+  <li>How the 30 parts are assigned and which are read.</li>
+  <li>The times of attempts to join with a code, to limit code guessing; these are deleted automatically after an hour.</li>
+</ul>
+<p>Only members of the same house can see this data, and the server enforces it. Prayer times, location and paused days are never sent to the house.</p>
+<p><strong>Leaving and deletion:</strong> leaving a house (in its settings) deletes your data from it and returns your parts to the house. When the last member leaves, the whole house is deleted.</p>
+
+<h2>Subscriptions</h2>
+<p>Payments go through Apple. We never receive card or payment details; the app only learns whether a subscription is active. You manage or cancel it in your Apple settings.</p>
+
+<h2>Analytics</h2>
+<p>The app does not currently collect or send any usage analytics. If that changes, it will be anonymous, and this page will be updated first.</p>
+
+<h2>Children</h2>
+<p>The app is made for families, and children may use it with their parents' knowledge. Nothing more is asked of them than described here.</p>
+
+<h2>Contact and changes</h2>
+<p>For any question or deletion request: <a href="mailto:CONTACT_EMAIL">CONTACT_EMAIL</a>. When this policy changes, the date at the top is updated.</p>
+</section>
+
+</main>
+</body>
+</html>

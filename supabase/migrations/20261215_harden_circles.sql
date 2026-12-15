@@ -87,7 +87,8 @@ begin
   perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 2));
   select count(*) into cnt from circle_join_attempts where user_id = auth.uid() and attempted_at > now() - interval '1 hour';
   if cnt >= 10 then return null; end if;
-  delete from circle_join_attempts where user_id = auth.uid() and attempted_at <= now() - interval '1 hour';
+  -- Nobody's attempts outlive the hour they count for (the privacy policy says so).
+  delete from circle_join_attempts where attempted_at <= now() - interval '1 hour';
   insert into circle_join_attempts(user_id) values(auth.uid());
   select id, max_members into c, cap from circles where code = upper(regexp_replace(invite_code, '[[:space:]-]', '', 'g')) for update;
   if c is null then return null; end if;
