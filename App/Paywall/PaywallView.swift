@@ -43,7 +43,8 @@ struct PaywallView: View {
     /// adds as three columns; the two plans; the button and the terms pinned at the foot.
     var body: some View {
         let night = scheme == .dark
-        let moment: SkyMoment = .still(night ? .isha : .asr)
+        // At night without the moon sprite: in this short crop it would sit behind Plus's name.
+        let moment: SkyMoment = night ? SkyMoment(from: .isha, to: .isha, mix: 0, sun: nil, sunWarmth: 1, moon: 0) : .still(.asr)
         GeometryReader { geo in
             ScrollView {
                 VStack(spacing: 0) {
@@ -57,7 +58,7 @@ struct PaywallView: View {
                             .padding(.top, 16)
                             .padding(.horizontal, Metrics.gutter)
                     }
-                    content.padding(.top, -34).padding(.horizontal, Metrics.gutter)
+                    content.padding(.top, -30).padding(.horizontal, Metrics.gutter)
                 }
                 .padding(.bottom, 20)
             }
@@ -83,7 +84,7 @@ struct PaywallView: View {
         }
     }
 
-    static let heroHeight: CGFloat = 292
+    static let heroHeight: CGFloat = 262
 
     /// Plus's mark and name over the sky (a label: flat), and the sky ✕ at the far end.
     private func header(dark: Bool) -> some View {
@@ -120,7 +121,7 @@ struct PaywallView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            .padding(.top, 22)
+            .padding(.top, 18)
 
             if !yearlyPrice.isEmpty || !monthlyPrice.isEmpty {
                 VStack(spacing: 12) {
@@ -136,7 +137,7 @@ struct PaywallView: View {
                                  price: monthlyPrice, per: Copy.Paywall.perMonthUnit)
                     }
                 }
-                .padding(.top, 30)
+                .padding(.top, 26)
             } else if model.store.isLoading {
                 Text(Copy.Paywall.loading).font(Typo.body).foregroundStyle(Palette.ink2).padding(.top, 24)
             }
@@ -150,18 +151,16 @@ struct PaywallView: View {
         }
     }
 
-    /// «٣ أيام من بلس مجانًا», with «بلس» in Plus's own colour.
+    /// «٣ أيام من بلس مجانًا», with «بلس» in Plus's own colour. One attributed string, so the
+    /// sentence keeps its right-to-left order (separate Text runs lost it).
     private var headline: some View {
-        Group {
-            if model.store.offersTrial {
-                let parts = Copy.Paywall.headlineTrialParts(model.store.trialLength)
-                Text("\(parts.before)\(Text(Copy.Paywall.plusShort).foregroundStyle(Palette.lilacInk))\(parts.after)")
-            } else {
-                Text(Copy.Paywall.headline)
-            }
+        var line = AttributedString(model.store.offersTrial ? Copy.Paywall.headlineTrial(model.store.trialLength) : Copy.Paywall.headline)
+        if model.store.offersTrial, let plus = line.range(of: Copy.Paywall.plusShort) {
+            line[plus].swiftUI.foregroundColor = Palette.lilacInk
         }
-        .font(Typo.display(31)).foregroundStyle(Palette.ink)
-        .multilineTextAlignment(.center)
+        return Text(line)
+            .font(Typo.display(29)).foregroundStyle(Palette.ink)
+            .multilineTextAlignment(.center)
     }
 
     /// Pinned at the foot: the button, the terms in full (price, period, renewal, how to cancel),

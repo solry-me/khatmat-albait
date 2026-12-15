@@ -428,8 +428,6 @@ enum Copy {
         static let title = "ختمة البيت بلس"
         static let subtitle = "المصحف وخطة القراءة والتذكير وبيت العائلة مجانية دائمًا."
         static func headlineTrial(_ duration: String) -> String { "\(duration) من بلس مجانًا" }
-        /// The trial headline around the word «بلس», which is drawn in Plus's colour.
-        static func headlineTrialParts(_ duration: String) -> (before: String, after: String) { ("\(duration) من ", " مجانًا") }
         /// What Plus adds, as three short columns (two lines each).
         static let featureApps = "قفل التطبيقات\nبلا حدود"
         static let featureHouse = "بيت يتّسع\nلثلاثين فردًا"

@@ -267,26 +267,36 @@ struct FamilyToday: View {
                 .buttonStyle(.plain)
             }
             Text(Copy.Circle.ringNote).font(Typo.small).foregroundStyle(Palette.ink2)
-            ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: 10) {
-                    ForEach(Array(circle.members.enumerated()), id: \.element.id) { i, m in
-                        Button(action: openDetails) {
-                            FaceRing(member: m, index: i, label: m.id == myID ? Copy.Circle.you : m.name)
-                        }
-                        .buttonStyle(FlatPressStyle())
+            // Up to six (five faces and the invite) share the card's width; more scroll sideways.
+            Group {
+                if circle.members.count + (inviteText == nil ? 0 : 1) <= 6 {
+                    HStack(alignment: .top, spacing: 0) { faces(fill: true) }
+                } else {
+                    ScrollView(.horizontal) {
+                        HStack(alignment: .top, spacing: 8) { faces(fill: false) }.padding(.vertical, 2)
                     }
-                    if let inviteText {
-                        ShareLink(item: inviteText) { InviteFace() }
-                            .buttonStyle(FlatPressStyle())
-                            .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared) })
-                    }
+                    .scrollIndicators(.hidden)
                 }
-                .padding(.vertical, 2)
             }
-            .scrollIndicators(.hidden)
             .padding(.top, 12)
         }
         .panel(padding: 16)
+    }
+
+    @ViewBuilder private func faces(fill: Bool) -> some View {
+        ForEach(Array(circle.members.enumerated()), id: \.element.id) { i, m in
+            Button(action: openDetails) {
+                FaceRing(member: m, index: i, label: m.id == myID ? Copy.Circle.you : m.name)
+            }
+            .buttonStyle(FlatPressStyle())
+            .frame(maxWidth: fill ? .infinity : nil)
+        }
+        if let inviteText {
+            ShareLink(item: inviteText) { InviteFace() }
+                .buttonStyle(FlatPressStyle())
+                .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared) })
+                .frame(maxWidth: fill ? .infinity : nil)
+        }
     }
 }
 
@@ -305,14 +315,14 @@ struct FaceRing: View {
                         .stroke(member.isDoneToday ? Palette.palm : Palette.saffron, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                 }
-                Avatar(name: member.name, colorIndex: index, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 46, ring: nil)
+                Avatar(name: member.name, colorIndex: index, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 42, ring: nil)
             }
-            .frame(width: 56, height: 56)
+            .frame(width: 52, height: 52)
             .overlay(alignment: .bottomLeading) {
                 if member.isDoneToday { CheckDot(kind: .done, size: 20).offset(x: -2, y: 2) }
             }
             Text(label).font(Typo.ui(12, .bold)).foregroundStyle(Palette.ink)
-                .lineLimit(1).frame(width: 62)
+                .lineLimit(1).frame(width: 56)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -328,11 +338,11 @@ private struct InviteFace: View {
             Image(systemName: "person.badge.plus")
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(Palette.ink2)
-                .frame(width: 46, height: 46)
+                .frame(width: 42, height: 42)
                 .overlay(Circle().strokeBorder(Palette.controlEdge, style: StrokeStyle(lineWidth: 2, dash: [4, 4])))
-                .frame(width: 56, height: 56)
+                .frame(width: 52, height: 52)
             Text(Copy.Circle.inviteShort).font(Typo.ui(12, .bold)).foregroundStyle(Palette.ink2)
-                .lineLimit(1).frame(width: 62)
+                .lineLimit(1).frame(width: 56)
         }
         .accessibilityLabel(Copy.Circle.invite)
     }
