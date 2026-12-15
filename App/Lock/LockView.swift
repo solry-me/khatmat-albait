@@ -208,7 +208,7 @@ struct LockView: View {
             Toggle(isOn: Binding(get: { model.state.pausedDays.contains(model.today) }, set: { _ in model.pauseToday() })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Copy.Settings.pauseToday).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                    Text(Copy.Settings.pauseHint).font(Typo.small).foregroundStyle(Palette.ink2)
+                    Text(Copy.Settings.pauseHint(khatmah: model.state.goal.isKhatmah, lock: model.settings.lockEnabled)).font(Typo.small).foregroundStyle(Palette.ink2)
                 }
             }
             .toggleStyle(SwitchStyle(showsLabel: true))

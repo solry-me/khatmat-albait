@@ -27,7 +27,7 @@ struct DemoScenario {
         var readToday = 12
 
         switch screen {
-        case "lastten":
+        case "lastten", "home-lastten":                          // home-lastten: Home with its Last Ten card
             day = start.adding(days: 21)                           // 22 Ramadan evening -> tonight is night 23
             hour = 21; minute = 40
         case "home-done", "reader-done":

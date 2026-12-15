@@ -518,7 +518,14 @@ enum Copy {
         static let resetMidnight = "منتصف الليل"
         static let pauseDays = "أيام إيقاف مؤقت"
         static let pauseToday = "إيقاف اليوم"
-        static let pauseHint = "لن يؤثّر هذا اليوم في أيام مواظبتك المتتالية."
+        /// What pausing today really does: no reading due (a khatmah spreads today's pages over the
+        /// days left), the lock opens if it is on, and the streak carries on.
+        static func pauseHint(khatmah: Bool, lock: Bool) -> String {
+            var parts = [khatmah ? "تتوزّع صفحات اليوم على الأيام الباقية" : "لا قراءة مطلوبة اليوم"]
+            if lock { parts.append("ويُفتح القفل") }
+            parts.append("ولا تنقطع مواظبتك")
+            return parts.joined(separator: "، ") + "."
+        }
         static let lock = "القفل"
         static let subscription = "الاشتراك"
         static let about = "عن التطبيق"

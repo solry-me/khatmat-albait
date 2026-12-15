@@ -50,7 +50,8 @@ struct SettingsView: View {
                     }
                     DashedDivider()
                     ListRow(symbol: "pause.fill", title: Copy.Settings.pauseToday,
-                                subtitle: Copy.Settings.pauseHint) {
+                                subtitle: Copy.Settings.pauseHint(khatmah: model.state.goal.isKhatmah,
+                                                                  lock: FeatureFlags.lock && model.settings.lockEnabled)) {
                         Toggle(Copy.Settings.pauseToday, isOn: Binding(get: { model.state.pausedDays.contains(model.today) },
                                                                        set: { _ in model.pauseToday() }))
                             .labelsHidden()
