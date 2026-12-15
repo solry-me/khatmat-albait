@@ -293,8 +293,8 @@ private struct PauseClock: View {
                             .monospacedDigit()
                             .foregroundStyle(cream)
                         // Timed out, the clock simply reads zero (an hourglass looked like more
-                        // waiting); the header already says the pause ended.
-                        Text(Copy.Pause.untilEnd)
+                        // waiting), and its caption stops promising an end that has come.
+                        Text(done ? Copy.Pause.timeUp : Copy.Pause.untilEnd)
                             .font(Typo.ui(13, .medium))
                             .foregroundStyle(cream.opacity(0.8))
                     }
