@@ -175,6 +175,8 @@ struct SettingsView: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
+        // "-screenshot settings-data" opens at the end, on «بياناتك».
+        .defaultScrollAnchor(ScreenshotMode.screen == "settings-data" ? .bottom : nil)
         .tint(Palette.palm)
         .toggleStyle(SwitchStyle())
         .background(Palette.sheet.ignoresSafeArea())
