@@ -7,7 +7,7 @@ Sukoon's cards and labels look alike, so you can't always tell what's clickable 
 **The raised look (an ink edge underneath) is for the few things that act:**
 - the main button on a screen;
 - the back tile;
-- the prayer tiles;
+- the prayer tiles and the deed tiles of the last ten nights (the same tile);
 - the header tiles (Home's streak and settings: solid colour, after Sukoon's settings button).
 
 **Everything else that you press is flat. Everything you can't press is flat too, but has no outline, or a dashed one.**
@@ -27,7 +27,7 @@ Sukoon's cards and labels look alike, so you can't always tell what's clickable 
 | **Decoration** | Flat. Icon tiles have an outline, never the edge, and are **neutral** (plaster, ink glyph) unless their colour means something (lilac: Plus). | Icon tiles |
 | **No lone glyphs** | A bare icon standing on its own in a header reads as a button. Put an icon in a tile, on a button, or beside its words, or leave it out. | The pause header had a clap icon; removed |
 
-Illustrations stay in their own places: the house on Home, the prayer minis, and the pause card, where the time sits on its own dark label. They are not used as backgrounds behind other numbers or controls. All of these draw the same picture (`SkyPainting`), so at a prayer's time they match exactly.
+Illustrations stay in their own places: the house on Home, the prayer minis, the pause card and the paywall's hero (all `SkyPainting`, so at a prayer's time they match exactly), the family's courtyard, the Last Ten trail and its deed tiles. They are not used as backgrounds behind other numbers or controls; the one exception is the Last Ten trail, whose numbered nights are its subject.
 
 ## Dark theme
 

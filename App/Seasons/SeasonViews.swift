@@ -107,34 +107,21 @@ struct LastTenView: View {
         return model.state.days[model.nightDay.adding(days: night - tonight)]?.night.isEmpty == false
     }
 
-    /// Tonight's four deeds as a plain list: a tick ring and the deed's name; done, the palm tick.
+    /// Tonight's four deeds as small paintings, the same tile Home gives each prayer: the picture,
+    /// the deed's name under it, and the palm tick once done. No count: the ticks are the count.
     private var deeds: some View {
         let done = model.state.days[model.nightDay]?.night ?? []
-        let all = NightDeed.allCases.count
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 10) {
-                Text(Copy.LastTen.deedsTitle).font(Typo.display(19)).foregroundStyle(Palette.ink)
-                Spacer(minLength: 0)
-                Badge(text: Copy.Home.progress(done.count, all), tone: done.count == all ? .done : .going)
-            }
-            VStack(spacing: 0) {
-                ForEach(Array(NightDeed.allCases.enumerated()), id: \.element) { i, deed in
-                    if i > 0 { DashedDivider() }
-                    let on = done.contains(deed)
-                    Button { withAnimation(.spring(response: 0.35)) { model.toggleNightDeed(deed) } } label: {
-                        HStack(spacing: 12) {
-                            CheckDot(kind: .done, on: on)
-                            Text(Copy.LastTen.deedLong(deed)).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.vertical, 13)
-                        .contentShape(Rectangle())
+            Text(Copy.LastTen.deedsTitle).font(Typo.display(19)).foregroundStyle(Palette.ink)
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(NightDeed.allCases, id: \.self) { deed in
+                    DeedTile(deed: deed, done: done.contains(deed)) {
+                        withAnimation(.spring(response: 0.35)) { model.toggleNightDeed(deed) }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(on ? .isSelected : [])
+                    .frame(maxWidth: .infinity)
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 2)
+            .padding(.top, 16).padding(.bottom, 12)
             .panel(padding: 0)
         }
         .sensoryFeedback(.selection, trigger: model.state.days[model.nightDay]?.night ?? [])
@@ -152,6 +139,42 @@ struct LastTenView: View {
         }
         .frame(maxWidth: .infinity)
         .panel(padding: 18)
+    }
+}
+
+/// One of tonight's deeds: its painting (a prayer rug, a mushaf on its stand, hands raised in du'a,
+/// a hand giving coins) as a raised tile with its tick box in the corner (empty, then the palm
+/// tick), and its name under it. Home's prayer tile (PrayerStep) with a deed's picture; the whole
+/// tile and its name are one button.
+struct DeedTile: View {
+    let deed: NightDeed
+    let done: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                let tile = RoundedRectangle(cornerRadius: 18, style: .continuous)
+                Image(Art.deed(deed)).resizable().scaledToFill()
+                    .frame(width: 74, height: 74)
+                    .clipShape(tile)
+                    .overlay(tile.strokeBorder(Palette.edge, lineWidth: 2))
+                    .background(tile.fill(Palette.lift).offset(y: 3))
+                    .overlay(alignment: .topLeading) {
+                        CheckDot(kind: .done, on: done, size: 22).offset(x: -6, y: -6)
+                    }
+                    .padding(.bottom, 3)
+                Text(Copy.LastTen.deedLong(deed))
+                    .font(Typo.ui(13, .bold)).foregroundStyle(Palette.ink)
+                    .lineLimit(1).fixedSize()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(FlatPressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Copy.LastTen.deedLong(deed))
+        .accessibilityAddTraits(done ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { action() }
     }
 }
 

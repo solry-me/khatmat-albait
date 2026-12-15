@@ -272,6 +272,30 @@ def lastten_scene():
     if os.path.exists(path):
         imageset("scene-lastten", Image.open(path).convert("RGB"), fmt="jpg", quality=86)
 
+def courtyard_scene():
+    """v17: the family tab's painting, the house's courtyard where the family's cushions wait in a
+    circle around the mushaf. Five frames, one per prayer, like Home's house (edited from the Asr
+    frame, so only the light and sky change)."""
+    for f in ["fajr", "dhuhr", "asr", "maghrib", "isha"]:
+        path = os.path.join(GPT, "v17", f"family-courtyard-{f}.png")
+        if os.path.exists(path):
+            imageset(f"scene-courtyard-{f}", Image.open(path).convert("RGB").resize((1024, 1024), Image.LANCZOS),
+                     fmt="jpg", quality=86)
+
+def deed_tiles(size=216):
+    """v16: the four deeds of the last ten nights as small night paintings (Hamza, 15 Dec 2026:
+    the deed list needed pictures). Shown at 68 pt, so 216 px covers 3x."""
+    # Cropped in on each subject (the paintings leave a lot of sky): (left, top) of an 0.78 square.
+    for deed, src, (x, y) in [("qiyam", "deed-qiyam", (0.11, 0.15)), ("quran", "deed-quran", (0.11, 0.17)),
+                              ("dua", "deed-dua", (0.11, 0.2)), ("sadaqah", "deed-sadaqah-a", (0.13, 0.18))]:
+        path = os.path.join(GPT, "v16", f"{src}.png")
+        if os.path.exists(path):
+            img = Image.open(path).convert("RGB")
+            w, h = img.size
+            side = 0.78 * w
+            img = img.crop((round(x * w), round(y * h), round(x * w + side), round(y * h + side)))
+            imageset(f"deed-{deed}", img.resize((size, size), Image.LANCZOS), fmt="jpg", quality=88)
+
 def main():
     os.makedirs(ASSETS, exist_ok=True)
     json.dump({"info": {"author": "xcode", "version": 1}, "properties": {"provides-namespace": False}},
@@ -287,6 +311,8 @@ def main():
              "sunset": (0x24, 0x1A, 0x2E), "night": (0x13, 0x15, 0x24)}
     house_scene()
     lastten_scene()
+    courtyard_scene()
+    deed_tiles()
     # The family house front, its 30 window sprites, its door and its plaster are retired (Hamza,
     # 15 Dec 2026): the family tab draws Home's own house (SkyPainting).
     for n in sorted(os.listdir(GPT)):

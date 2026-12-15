@@ -90,6 +90,8 @@ enum Palette {
     static let palm = Color(light: 0x5B9A72, dark: 0x8FB89A)
     static let palmSoft = Color(light: 0xDDEBDD, dark: 0x25362C)
     static let lilac = Color(light: 0x8E7BB8, dark: 0xB3A3D0)
+    /// Plus's colour as text (the word «بلس» in the paywall's headline): deep enough to read on paper.
+    static let lilacInk = Color(light: 0x6F5A9E, dark: 0xB3A3D0)
     static let sky = Color(light: 0x9CC3D2, dark: 0x93B5C3)
     /// Text drawn on saturated fills (always dark, in both themes).
     static let onAccent = Color(hex: 0x141414)
@@ -207,6 +209,12 @@ enum Art {
     static let houseSky = "scene-house-sky"
     static let sun = "sprite-sun"
     static let moon = "sprite-moon"
+
+    /// The family tab's courtyard (gpt v17) in one prayer's light, framed like Home's house.
+    static func courtyard(_ frame: SkyFrame) -> String { "scene-courtyard-\(frame.rawValue)" }
+
+    /// A deed of the last ten nights, painted small (gpt v16).
+    static func deed(_ deed: NightDeed) -> String { "deed-\(deed.rawValue)" }
 }
 
 enum AvatarKind: String, CaseIterable, Identifiable {

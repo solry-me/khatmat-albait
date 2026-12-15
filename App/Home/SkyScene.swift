@@ -128,6 +128,39 @@ struct HouseScene: View {
     }
 }
 
+/// The family tab's painting: inside the same house, the courtyard where the family's cushions wait
+/// in a circle around the mushaf on its stand (their Qur'an circle). It keeps Home's hour: the same
+/// five frames blended at the same moment. The walls hide the sun and moon, so none are drawn; the
+/// sky is painted. The ground melts into the page and stretches when the page is pulled down.
+struct CourtyardScene: View {
+    let moment: SkyMoment
+
+    var body: some View {
+        GeometryReader { g in
+            let pull = max(0, g.frame(in: .scrollView).minY)
+            let size = CGSize(width: g.size.width, height: g.size.height + pull)
+            ZStack {
+                painting(Art.courtyard(moment.from), size: size)
+                painting(Art.courtyard(moment.to), size: size).opacity(moment.mix)
+            }
+            .compositingGroup()
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.86),
+                                         .init(color: .clear, location: 1)],
+                                 startPoint: .top, endPoint: .bottom))
+            .offset(y: -pull)
+            .animation(.easeInOut(duration: 1.5), value: moment)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func painting(_ name: String, size: CGSize) -> some View {
+        Image(name).resizable().scaledToFill()
+            .frame(width: size.width, height: size.height, alignment: .bottom)
+            .clipped()
+    }
+}
+
 /// A prayer's own picture, small (the prayer minis): Home's house at the moment the prayer's time
 /// begins, the same picture Home shows then and the pause card shows.
 struct PrayerSky: View {

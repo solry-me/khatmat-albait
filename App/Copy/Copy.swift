@@ -302,7 +302,7 @@ enum Copy {
         static let rotateCode = "تغيير رمز البيت"
         static let rotateBody = "يتوقف الرمز السابق عن العمل."
         static let connectionFailed = "تعذّر الاتصال الآن. المحاولة لاحقًا."
-        static let takenElsewhere = "أصبح الجزء عند أحد أهل البيت، وحُدّثت النوافذ."
+        static let takenElsewhere = "أصبح الجزء عند أحد أهل البيت، وحُدّثت الأجزاء."
         static let completed = "تمّت الختمة، الحمد لله."
         static func completedCount(_ n: Int) -> String {
             Common.counted(n, one: "ختمة واحدة مكتملة", two: "ختمتان مكتملتان",
@@ -327,12 +327,13 @@ enum Copy {
         static let doneToday = "تمّت اليوم"
         static func todayProgress(_ pages: Int, _ target: Int) -> String { "اليوم \(pages.ar) من \(target.ar)" }
         /// nil name = me.
-        static let showAll = "عرض الجميع"
-        static func memberJuz(_ name: String?, _ done: Int, _ total: Int) -> String {
-            guard let name else { return "أجزاؤك: \(done.ar) من \(total.ar) مقروءة" }
-            return "أجزاء \(name): \(done.ar) من \(total.ar) مقروءة"
-        }
-        static let tapMemberHint = "تظهر نوافذ كل فرد بلمس صورته."
+        // The family tab (Hamza, 15 Dec 2026: better layout and picture).
+        static func juzReadSummary(_ done: Int) -> String { "قُرئ \(juzDone(done))" }
+        static func readJuzN(_ juz: Int) -> String { "\(readJuz) \(juz.ar)" }
+        static let familyToday = "أهل البيت اليوم"
+        static let ringNote = "تكتمل الدائرة حين تتمّ قراءة اليوم"
+        static let details = "التفاصيل"
+        static let inviteShort = "دعوة"
         static let codeCopied = "نُسخ الرمز"
         static let copyHint = "نسخ الرمز"
     }
@@ -427,6 +428,14 @@ enum Copy {
         static let title = "ختمة البيت بلس"
         static let subtitle = "المصحف وخطة القراءة والتذكير وبيت العائلة مجانية دائمًا."
         static func headlineTrial(_ duration: String) -> String { "\(duration) من بلس مجانًا" }
+        /// The trial headline around the word «بلس», which is drawn in Plus's colour.
+        static func headlineTrialParts(_ duration: String) -> (before: String, after: String) { ("\(duration) من ", " مجانًا") }
+        /// What Plus adds, as three short columns (two lines each).
+        static let featureApps = "قفل التطبيقات\nبلا حدود"
+        static let featureHouse = "بيت يتّسع\nلثلاثين فردًا"
+        static let featureRecord = "سجلّ القراءة\nالكامل"
+        /// The yearly plan against twelve months, rounded down.
+        static func saving(_ percent: Int) -> String { "توفير \(percent.ar)٪" }
         static let headline = "أدوات تعينك على الثبات"
         static let benefitApps = "قفل عدد غير محدود من التطبيقات"
         static let benefitCircles = "بيت يتّسع لثلاثين شخصًا"
@@ -688,13 +697,6 @@ extension Copy.Onboarding {
     static let readyFamily = "بعد هذه الخطوات: إنشاء بيت العائلة ودعوة الأهل إليه."
     static let readyJoin = "بعد هذه الخطوات: إدخال رمز الدعوة والانضمام لبيت الأهل."
     static let readyGo = "ممتاز"
-
-    static let trialToday = "اليوم"
-    static let trialTodayBody = "يُفتح كل شيء"
-    static let trialDay2 = "قبل النهاية بيومين"
-    static let trialDay2Body = "نذكّرك بإشعار"
-    static func trialEnd(_ duration: String) -> String { "بعد \(duration)" }
-    static let trialDay3Body = "يبدأ الاشتراك"
 }
 
 extension Copy.Notify {

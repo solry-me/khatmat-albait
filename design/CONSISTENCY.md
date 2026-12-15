@@ -15,7 +15,9 @@ Consistency is kept by structure, not by eye. Each job below has **one** shared 
 | A choice on a page | `OptionCard` | Flat on the page; a raised soft-saffron sticker once chosen; the tick at the end. Onboarding and the goal editor use the same card. |
 | Plus, wherever it's offered | `PlusRow` | The lilac ＋ tile and a chevron. |
 | The streak | `NajdiStar` in `StreakTile` (Home's header, a button) or in a `Badge(.light, star: true)` (the record, the completion) | Always the Najdi star on saffron, and **always with its number**: a star alone means nothing. Never a flame or an SF star. The record's row in settings is the record (a calendar), not the streak. |
-| A toggle that lies flat | `FlatPressStyle` | The deeds of the night and the fasts give a little when pressed. Raised is only for what PRESSABLE.md lists. |
+| A toggle that lies flat | `FlatPressStyle` | The fasts and the family's faces give a little when pressed. Raised is only for what PRESSABLE.md lists. |
+| Something you tick off with its picture | `PrayerStep` (Home's prayers), `DeedTile` (Last Ten's deeds) | One tile: a small painting, raised, its name under it, the tick in its corner. The deeds show an empty tick box until done; no count beside them (the ticks are the count). |
+| A family member today | `FaceRing` | Their face in a ring that fills with today's reading: saffron while under way, palm with a tick once done; «أنت» under your own. Inviting is the row's last face, a dashed seat with a person-plus (never the ＋ of Plus). |
 
 **Colour meanings.** These hold everywhere:
 - **Saffron** is light and the streak: lit days, lit nights, lit windows and lanterns, the streak, the main action.
@@ -24,8 +26,9 @@ Consistency is kept by structure, not by eye. Each job below has **one** shared 
 - **Lilac** is Plus.
 
 **Art follows the same rule.** One scene has one source, and art carries state instead of decorating (see PRESSABLE.md):
-- Home's house, the prayer minis and the pause card all draw `SkyPainting`.
-- The Last Ten painting is one calm picture in the same style as Home's house: a closed mushaf on its stand on the roof's parapet, under the night sky (the night it was sent down). One subject, no props.
+- Home's house, the prayer minis, the pause card and the paywall all draw `SkyPainting` (the paywall's door opens as it comes up: the trial opens everything).
+- The family tab draws the same house from inside: its courtyard, the cushions in a circle around the mushaf on its stand (`CourtyardScene`), in Home's hour through the same five frames.
+- The Last Ten painting is a night trail through the dunes to the Eid crescent (Hamza, 15 Dec 2026: "a trail for progression"). The ten nights stand on the path as numbered markers placed by the app, lit as their deeds are done, tonight ringed; tonight's title sits in its sky. The four deeds are small paintings in the same night style (a prayer rug, a mushaf on its stand, hands raised in du'a, a hand giving coins); the crescent is only in the prayer rug's.
 
 **Every picture means what its words say** (Hamza, 11 Dec 2026: "It's like vibe-based designing, no mind whatsoever"):
 - Every icon or illustration has one named job, and it says the same as the text beside it. If it doesn't, or if it only repeats the title, remove it. A step whose content is already the picture (the prayer minis) needs no hero.

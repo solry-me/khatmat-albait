@@ -1170,37 +1170,3 @@ private struct PlusStep: View {
         .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }).paperSheet() }
     }
 }
-
-/// The offer's actual duration; the reminder depends on notification permission.
-struct TrialTimeline: View {
-    var duration: String
-    var showReminder = true
-
-    /// Three short steps in a row, joined by one dashed line: Plus opens (its lilac ＋), we remind
-    /// you, billing starts.
-    var body: some View {
-        ZStack(alignment: .top) {
-            DashedDivider(color: Palette.ink3, lineWidth: 2)
-                .padding(.horizontal, 56)
-                .padding(.top, 20)
-            HStack(alignment: .top, spacing: 0) {
-                node(IconTile(symbol: "plus", color: Palette.lilac, size: 40), Copy.Onboarding.trialToday, Copy.Onboarding.trialTodayBody)
-                if showReminder {
-                    node(IconTile(symbol: "bell.fill", size: 40), Copy.Onboarding.trialDay2, Copy.Onboarding.trialDay2Body)
-                }
-                node(IconTile(symbol: "creditcard.fill", size: 40), Copy.Onboarding.trialEnd(duration), Copy.Onboarding.trialDay3Body)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func node(_ icon: IconTile, _ title: String, _ body: String) -> some View {
-        VStack(spacing: 3) {
-            icon.background(Palette.paper)       // the dashed line passes behind the tiles
-            Text(title).font(Typo.captionBold).foregroundStyle(Palette.ink).padding(.top, 3)
-            Text(body).font(Typo.small).foregroundStyle(Palette.ink2)
-        }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-    }
-}
