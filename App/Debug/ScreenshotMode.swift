@@ -114,6 +114,7 @@ struct DemoScenario {
         settings.onboardingDone = !screen.hasPrefix("onboarding")
         settings.displayName = "حمزة"
         settings.lockEnabled = screen != "lock-off"
+        if screen == "reader-dark" { settings.readerTheme = .night }      // the mushaf's own night page
         settings.cantAffordGranted = screen.contains("-plus")      // "record-plus": the Plus record
         // "pause": six minutes into a 20-minute Asr pause; "pause-done": timeout without prayer confirmation;
         // "pause-night": the same at Isha, in the night theme; "pause-day" at Dhuhr; "pause-fajr" and
