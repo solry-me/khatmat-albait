@@ -258,7 +258,7 @@ private struct StepScaffold<Content: View>: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 10)
-        .background(SkyBackdrop())
+        .background(SkyBackdrop(dayFrame: .asr))
     }
 }
 
@@ -318,7 +318,7 @@ private struct WelcomeStep: View {
             .opacity(appear ? 1 : 0)
             .offset(y: appear ? 0 : 16)
         }
-        .background(SkyBackdrop(moment: .still(scheme == .dark ? .isha : .asr)))
+        .background(SkyBackdrop(dayFrame: .asr))
         .onAppear { withAnimation(.easeOut(duration: 0.9).delay(0.1)) { appear = true } }
     }
 }
@@ -903,7 +903,7 @@ struct CityPicker: View {
                 }
             }
         }
-        .background(SkyBackdrop())
+        .background(SkyBackdrop(dayFrame: .asr))
         .environment(\.layoutDirection, .rightToLeft)
     }
 }
@@ -1074,7 +1074,7 @@ private struct ReadyStep: View {
             }
             .padding(.horizontal, 22)
             .frame(maxWidth: .infinity)
-            .background(SkyBackdrop())
+            .background(SkyBackdrop(dayFrame: .asr))
             .task {
                 for i in 1...checklist.count {
                     try? await Task.sleep(for: .milliseconds(650))

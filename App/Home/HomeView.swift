@@ -48,7 +48,7 @@ struct HomeView: View {
                 }
                 .ignoresSafeArea(edges: .top)
                 .scrollIndicators(.hidden)
-                .floatingAction { mainAction.padding(.horizontal, Metrics.gutter).padding(.bottom, 10) }
+                .floatingAction { mainAction.padding(.horizontal, Metrics.gutter).padding(.bottom, 14) }
             }
             .background(SkyBackdrop())
             .toolbar(.hidden, for: .navigationBar)
@@ -122,12 +122,12 @@ struct HomeView: View {
         let seasonLine = DayCard.hasSeasonLine(model.season)
         let base = HouseScene.height(width: geo.size.width) - (seasonLine ? HouseScene.seasonLineRoom : 0)
         let card: CGFloat = 255 + (seasonLine ? 46 : 0)       // the day card as drawn (r16)
-        let bar: CGFloat = 56 + 24                              // the floating action and its spacing
+        let bar: CGFloat = 56 + 28                              // the floating action and its spacing
         // What else stands under the card: the catch-up note, or Shawwal's fasts. The house gives
         // up room for them (down to a shorter band) so they don't start under the floating button.
         let behind = !model.isWirdDone && model.catchUp != nil
         let shawwal: Bool = { if case .eid = model.season { return true }; if case .shawwal = model.season { return true }; return false }()
-        let extra: CGFloat = (behind ? 76 : 0) + (shawwal ? 190 : 0)
+        let extra: CGFloat = (behind ? 118 : 0) + (shawwal ? 190 : 0)
         let fill = geo.size.height - bar - card - extra + HouseScene.overlap
         // The square painting fills the band by its height, so a taller band crops its sides; at
         // 1.06 × width all five vent clusters (x 8%–94% of the painting) stay in view to light.
@@ -257,26 +257,31 @@ private struct OptionalZoomSource: ViewModifier {
     }
 }
 
-/// Shown under the pause button when a khatmah has fallen behind: the new numbers, said kindly,
-/// and one way to make it lighter. A dashed note (it informs; only its link presses). Never red.
+/// Shown under the day card when a khatmah has fallen behind: the new numbers, said kindly, and
+/// one way to make it lighter. A frosted card with readable text and a real button (it was a
+/// dashed see-through note with small text and a small blue link; Hamza, 17 Dec 2026, on Home's
+/// bottom: "needs work in terms of accessibility"). Never red.
 struct CatchUpNote: View {
     @Environment(AppModel.self) private var model
     let info: CatchUp
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             Text(Copy.Home.catchUpTitle(info.perDay, info.daysLeft))
-                .font(Typo.captionBold).foregroundStyle(Palette.ink)
+                .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(Copy.Home.catchUpLighter(info.perDayIfExtended)) {
+            Button {
                 withAnimation(.spring(response: 0.4)) { model.moveFinishAWeekLater() }
+            } label: {
+                Text(Copy.Home.catchUpLighter(info.perDayIfExtended))
+                    .font(Typo.ui(14, .bold))
+                    .lineLimit(1).minimumScaleFactor(0.8)
             }
-            .font(Typo.smallBold)
-            .foregroundStyle(Palette.blue)
-            .buttonStyle(.plain)
+            .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .dashed(padding: 14, radius: 18)
+        .padding(16)
+        .frosted(radius: Metrics.cardRadius)
     }
 }
 

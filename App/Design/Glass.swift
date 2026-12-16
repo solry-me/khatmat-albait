@@ -143,9 +143,11 @@ struct GlassPressStyle: ButtonStyle {
 
 /// The app's backdrop (Hamza, 16 Dec 2026: "make everything take the glassy look, something like
 /// Revolut, while keeping the core identity"). Revolut floats frosted cards on a rich wallpaper;
-/// ours is the house's sky at this very hour, blurred into a wash of its light (orange at Asr,
+/// ours is the house's sky at this very hour, as a clean gradient of its light (orange at Asr,
 /// lilac at dawn, deep blue at night) behind every screen. The cards are frosted glass over it, so
-/// the whole app carries the light of the prayer instead of a colour that means nothing.
+/// the whole app carries the light of the prayer instead of a colour that means nothing. Its foot
+/// softens into the page, so the floating action and the tab bar stand on calm ground and keep
+/// their contrast (Hamza, 17 Dec 2026: the bottom section "needs work in terms of accessibility").
 struct SkyBackdrop: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
@@ -156,16 +158,21 @@ struct SkyBackdrop: View {
     /// A fixed light, when the screen shows a painting at a fixed hour (onboarding's welcome is
     /// at Asr), so the wash continues it.
     var moment: SkyMoment? = nil
+    /// A fixed light by day (night stays Isha), for a flow that keeps one light throughout
+    /// (onboarding stays in its welcome's Asr instead of jumping to the noon blue).
+    var dayFrame: SkyFrame? = nil
 
     var body: some View {
         let night = dark ?? (scheme == .dark)
         let real = model.skyMoment(system: scheme)
         // The real hour when its light agrees with the screen's theme; otherwise a still frame in
         // the theme (light text must never sit on a pale sky, or dark text on the night).
-        let moment = self.moment ?? (real.dominant.isDark == night ? real : .still(night ? .isha : .dhuhr))
-        // Pre-blurred washes of each prayer's painting (scripts/build_backdrops.py), stretched to
-        // the screen and blended between neighbouring prayers as the house is: no blur on the
-        // phone, so it costs nothing as the sky moves.
+        let fixed: SkyMoment? = self.moment ?? dayFrame.map { .still(night ? .isha : $0) }
+        let moment = fixed ?? (real.dominant.isDark == night ? real : .still(night ? .isha : .dhuhr))
+        let page = night ? Color(hex: 0x141A22) : Color(hex: 0xFBF4E6)
+        // Each prayer's light as a clean vertical gradient (scripts/build_backdrops.py: the
+        // painting's row colours, smoothed; no blurred shapes), stretched to the screen and blended
+        // between neighbouring prayers as the house is. Nothing is blurred on the phone.
         Color.clear
             .overlay {
                 ZStack {
@@ -175,6 +182,12 @@ struct SkyBackdrop: View {
             }
             .clipped()
             .overlay((night ? Color(hex: 0x0E131A) : Color(hex: 0xFBF4E6)).opacity(calm ? 0.62 : (night ? 0.28 : 0.22)))
+            // The foot of the screen settles into the page: calm under the tab bar and the main
+            // action, whatever the hour's colour.
+            .overlay(LinearGradient(stops: [.init(color: page.opacity(0), location: 0.5),
+                                            .init(color: page.opacity(night ? 0.7 : 0.82), location: 0.9),
+                                            .init(color: page.opacity(night ? 0.8 : 0.9), location: 1)],
+                                    startPoint: .top, endPoint: .bottom))
             .animation(.easeInOut(duration: 1.5), value: moment)
         .ignoresSafeArea()
         .allowsHitTesting(false)

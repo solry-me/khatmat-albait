@@ -1,40 +1,50 @@
-"""Builds the sky backdrops (design/GLASS.md): each prayer's house painting, cropped the way a tall
-screen sees it, blurred into a soft wash of its light and saved small. The app stretches them to
-the full screen and cross-fades between neighbouring prayers. Blurring here means none happens on
-the phone.
+"""Builds the sky backdrops (design/GLASS.md): one clean vertical gradient per prayer, taken from that
+prayer's house painting. Each row's colour is the painting's median colour across that row, so
+the doors, vents and the sun drop out. The rows are then smoothed. The result runs from the sky
+at the top through the horizon's glow to the light on the walls. The app stretches it over the
+screen and cross-fades between neighbouring prayers.
 
-Run: ~/.venvs/cv/bin/python -I scripts/build_backdrops.py
+v1 blurred the painting itself, and the doors and walls left blotchy smudges in the middle of the
+screen; Hamza, 17 Dec 2026: "the blur effect looks so bad like that".
+
+Run: ~/.venvs/cv/bin/python -I scripts/build_backdrops.py [preview.png]
 """
 import json
 import os
 import sys
 
-from PIL import Image, ImageFilter, ImageEnhance
+import numpy as np
+from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "App", "Resources", "Assets.xcassets", "Illustrations")
 FRAMES = ["fajr", "dhuhr", "asr", "maghrib", "isha"]
-# The screen's shape (iPhone 6.1-6.3"), and the backdrop's size in pixels: small, since it is all
-# blur; the phone scales it up smoothly.
-ASPECT = 402 / 874
-OUT_W, OUT_H = 60, 130
+OUT_W, OUT_H = 4, 256          # one column is enough: the gradient is vertical
+
+
+def gaussian(sigma):
+    r = int(sigma * 3)
+    x = np.arange(-r, r + 1)
+    k = np.exp(-(x * x) / (2 * sigma * sigma))
+    return k / k.sum()
 
 
 def build(frame):
     src = os.path.join(ASSETS, f"scene-house-{frame}.imageset", f"scene-house-{frame}.jpg")
-    img = Image.open(src).convert("RGB")
-    w, h = img.size
-    # SkyPainting fills a tall frame with the square painting by its height, bottom-aligned and
-    # centred: the screen sees the middle strip. Take a narrower strip, a little right of centre,
-    # so the doors either side don't smear into dark patches.
-    cw = int(h * ASPECT * 0.55)
-    x0 = (w - cw) // 2 + int(w * 0.04)
-    strip = img.crop((x0, 0, x0 + cw, h))
-    # Blur at a working size, then shrink: a wash of the sky over the wall's colour.
-    work = strip.resize((cw // 6, h // 6), Image.LANCZOS)
-    work = work.filter(ImageFilter.GaussianBlur(radius=work.width * 0.16))
-    work = ImageEnhance.Color(work).enhance(1.08)
-    out = work.resize((OUT_W, OUT_H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(radius=1.2))
+    a = np.asarray(Image.open(src).convert("RGB")).astype(np.float32)
+    h, w, _ = a.shape
+    rows = np.median(a, axis=1)                       # (h, 3): each row's typical colour
+    # The bottom of the painting is the ground the house stands on; past the wall's foot the
+    # gradient holds the wall's light rather than going to dark earth.
+    foot = int(h * 0.80)
+    rows[foot:] = rows[foot - 1]
+    # Smooth down the screen: soft bands, no edges.
+    k = gaussian(h * 0.08)
+    pad = len(k) // 2
+    padded = np.pad(rows, ((pad, pad), (0, 0)), mode="edge")
+    smooth = np.stack([np.convolve(padded[:, c], k, mode="valid") for c in range(3)], axis=1)
+    col = Image.fromarray(np.clip(smooth, 0, 255).astype(np.uint8)[:, None, :].repeat(OUT_W, axis=1))
+    out = col.resize((OUT_W, OUT_H), Image.LANCZOS)
     folder = os.path.join(ASSETS, f"backdrop-{frame}.imageset")
     os.makedirs(folder, exist_ok=True)
     out.save(os.path.join(folder, f"backdrop-{frame}.png"), optimize=True)
@@ -45,11 +55,11 @@ def build(frame):
 
 
 def main():
-    sheet = Image.new("RGB", (OUT_W * len(FRAMES) * 3, OUT_H * 3))
-    for i, frame in enumerate(FRAMES):
-        out = build(frame)
-        sheet.paste(out.resize((OUT_W * 3, OUT_H * 3), Image.BILINEAR), (i * OUT_W * 3, 0))
+    tiles = [build(f) for f in FRAMES]
     if len(sys.argv) > 1:
+        sheet = Image.new("RGB", (180 * len(FRAMES), 390))
+        for i, t in enumerate(tiles):
+            sheet.paste(t.resize((180, 390), Image.BILINEAR), (i * 180, 0))
         sheet.save(sys.argv[1])
     print("built", ", ".join(f"backdrop-{f}" for f in FRAMES))
 
