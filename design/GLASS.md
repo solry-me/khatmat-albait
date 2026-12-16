@@ -69,8 +69,10 @@ Apple now builds every screen from two layers. We follow it exactly:
 - **Older iPhones.** On iOS 17 and 18 the same controls sit on a frosted material (`glassSurface` handles it). The deployment target stays iOS 17.
 - **Accessibility comes free.** Reduce Transparency frosts the glass, Increase Contrast outlines it, Reduce Motion stills it. Don't fight these with custom fills on glass.
 
-## Doing more with the paintings (next)
+## Doing more with the paintings
 
-- **One sky in motion:** tapping a prayer zooms into its pause screen in the same light (a zoom transition from the tile), so "one picture everywhere" becomes one continuous picture.
+- **The house lights up as you read (built).** At Isha the house has five clusters of lit vents, one above each part of the house. At night they light in turn as today's reading goes on, a fifth of the pages each, right to left as Arabic reads. When the reading is done the fifth lights and the door opens. Home and the pause card show the same house. The overlays are built offline by `scripts/build_vents.py` (`vents-dark-1…5`: each cluster unlit, its glow taken off the plaster) and drawn by `SkyPainting(lights:)`.
+- **Sheets grow out of the control that opens them (built).** The pause from the main button, the record from the streak, Last Ten from its line (`zoomSource` / `zooms`).
+
 - **The sky runs under the glass:** on Home the sky extends behind the status bar and the header's glass, and the tab bar floats over the ground.
 - **The trail under glass:** Last Ten's nights glow through the sheet's glass edge as you scroll.

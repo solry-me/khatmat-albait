@@ -105,6 +105,8 @@ struct HouseScene: View {
     let moment: SkyMoment
     /// Today's reading is done: the main door stands open (the promise onboarding makes).
     var doorOpen = false
+    /// At night, how many vent clusters are lit (today's reading in fifths); nil: as painted.
+    var lights: Int? = nil
 
     /// Height below the status bar: the square painting minus a little of its sky (a touch taller
     /// than before, so the house fills the band that sat empty above the tab bar).
@@ -118,7 +120,7 @@ struct HouseScene: View {
     var body: some View {
         GeometryReader { g in
             let pull = max(0, g.frame(in: .scrollView).minY)
-            SkyPainting(moment: moment, size: CGSize(width: g.size.width, height: g.size.height + pull), doorOpen: doorOpen)
+            SkyPainting(moment: moment, size: CGSize(width: g.size.width, height: g.size.height + pull), doorOpen: doorOpen, lights: lights)
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.84),
                                              .init(color: .clear, location: 1)],
                                      startPoint: .top, endPoint: .bottom))
@@ -185,6 +187,10 @@ struct SkyPainting: View {
     /// The main door open (Home and the pause card once today's reading is done; the prayer minis
     /// stay closed). The open frames differ only in the doorway, so this fades just the door.
     var doorOpen = false
+    /// At Isha the house's five vent clusters glow. With `lights`, only that many are lit, right to
+    /// left: Home lights them as today's reading goes on (a fifth each), so the house fills with
+    /// light as you read, and the door opens when it's done. nil keeps the painting as painted.
+    var lights: Int? = nil
 
     var body: some View {
         let side = max(size.width, size.height)
@@ -193,6 +199,14 @@ struct SkyPainting: View {
         ZStack(alignment: .topLeading) {
             frames(open: false)
             frames(open: true).opacity(doorOpen ? 1 : 0)
+            // Unlit vents over the Isha frame, for the clusters not lit yet (scripts/build_vents.py).
+            if let lights, lights < 5, ishaWeight > 0 {
+                ZStack {
+                    ForEach(lights..<5, id: \.self) { i in painting("vents-dark-\(i + 1)") }
+                }
+                .opacity(ishaWeight)
+                .animation(.easeInOut(duration: 0.8), value: lights)
+            }
             if moment.moon > 0 {
                 Image(Art.moon).resizable()
                     .frame(width: side * 0.11, height: side * 0.11)
@@ -218,6 +232,11 @@ struct SkyPainting: View {
         // (right-to-left) layout must not mirror its path.
         .environment(\.layoutDirection, .leftToRight)
         .accessibilityHidden(true)
+    }
+
+    /// How much of the Isha frame shows (it blends with Maghrib before and Fajr after).
+    private var ishaWeight: Double {
+        (moment.from == .isha ? 1 - moment.mix : 0) + (moment.to == .isha ? moment.mix : 0)
     }
 
     /// Pale at midday, deep orange on the horizon.

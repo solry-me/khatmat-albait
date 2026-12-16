@@ -23,7 +23,7 @@ struct HomeView: View {
                         // The house in the light of the real hour, edge to edge behind the status bar
                         // and the date. It blends through the five prayer frames as the day goes on.
                         ZStack(alignment: .top) {
-                            HouseScene(moment: moment, doorOpen: model.isWirdDone)
+                            HouseScene(moment: moment, doorOpen: model.isWirdDone, lights: model.litVents)
                                 .frame(height: geo.safeAreaInsets.top + heroHeight(geo))
                             header(dark: moment.dominant.isDark)
                                 .padding(.top, geo.safeAreaInsets.top + 6)

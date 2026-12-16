@@ -166,7 +166,7 @@ private struct PauseRunning: View {
     /// The countdown (display only): a square as wide as the page allows, smaller on short phones.
     private func timer(left: TimeInterval, total: TimeInterval, done: Bool) -> some View {
         PauseClock(slot: pause.slot, fraction: left / total, time: clock(left), done: done, prayed: prayed,
-                   doorOpen: model.isWirdDone)
+                   doorOpen: model.isWirdDone, lights: model.litVents)
             .aspectRatio(1, contentMode: .fit)
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
@@ -240,6 +240,8 @@ private struct PauseClock: View {
     let prayed: Bool
     /// Today's reading is done, so the house's door is open, as on Home.
     var doorOpen = false
+    /// The vents lit so far today, as on Home (at Isha, the same house as Home's).
+    var lights: Int? = nil
 
     private var frame: SkyFrame { slot.flatMap { SkyFrame(rawValue: $0.rawValue) } ?? .dhuhr }
 
@@ -260,7 +262,7 @@ private struct PauseClock: View {
         let f = done ? 0 : max(0, min(1, fraction))
         GeometryReader { g in
             ZStack(alignment: .bottom) {
-                SkyPainting(moment: .still(frame), size: g.size, doorOpen: doorOpen)
+                SkyPainting(moment: .still(frame), size: g.size, doorOpen: doorOpen, lights: lights)
                 // The veil: what's left of the pause. Its top edge is soft, like dusk falling, so
                 // it never reads as a hard overlay line across the sky.
                 VStack(spacing: 0) {

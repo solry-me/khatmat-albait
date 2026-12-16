@@ -201,6 +201,14 @@ final class AppModel {
     var targetToday: Int { todayRecord.target }
     var pagesLeftToday: Int { max(0, targetToday - pagesReadToday) }
     var isWirdDone: Bool { todayRecord.isComplete }
+    /// How many of the house's five vent clusters are lit at night: today's reading in fifths,
+    /// lit right to left as Arabic reads (GLASS.md). All five once it's done; none on a day with
+    /// nothing set (the house stays as painted then).
+    var litVents: Int? {
+        guard targetToday > 0 else { return nil }
+        if isWirdDone { return 5 }
+        return min(5, pagesReadToday * 5 / targetToday)
+    }
     var streak: Int { state.streak(asOf: today) }
     /// Nights stay on their evening's record through midnight, until Fajr.
     var nightDay: DayKey {
