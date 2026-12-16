@@ -89,10 +89,27 @@ jobs:
             xcrun simctl ui "$UDID" appearance "$mode"
             xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot "$name" > /dev/null
             sleep 4
-            xcrun simctl io "$UDID" screenshot "shots/${s/@/-}.png" > /dev/null
+            out="shots/${s/@/-}.png"
+            xcrun simctl io "$UDID" screenshot "$out" > /dev/null
+            # Still on the plain launch screen (a tiny PNG)? Give it longer, then relaunch once.
+            for try in 1 2 3; do
+              [ "$(stat -f%z "$out")" -gt 200000 ] && break
+              if [ $try -eq 3 ]; then
+                echo "::warning::$s still blank; relaunching"
+                xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
+                xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot "$name" > /dev/null
+              fi
+              sleep 4
+              xcrun simctl io "$UDID" screenshot "$out" > /dev/null
+            done
+            [ "$(stat -f%z "$out")" -gt 200000 ] || echo "::warning::$s blank after retries"
             xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
           done
           ls -la shots
+          # Crash reports from this run, if any, go up with the shots.
+          mkdir -p shots/crashes
+          find ~/Library/Logs/DiagnosticReports -name 'BaadWirdak*' -newer build.log -exec cp {} shots/crashes/ \; 2>/dev/null || true
+          ls shots/crashes
 
       - uses: actions/upload-artifact@v4
         if: always()
