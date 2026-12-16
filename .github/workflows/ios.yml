@@ -100,7 +100,7 @@ jobs:
               t0=$(python3 -c 'import time; print(int(time.time()*1000))')
               while :; do
                 t=$(( $(python3 -c 'import time; print(int(time.time()*1000))') - t0 ))
-                [ $t -gt 22000 ] && break
+                [ $t -gt 34000 ] && break
                 xcrun simctl io "$UDID" screenshot --type=jpeg "shots/motion/$(printf %06d $t).jpg" > /dev/null 2>&1 || true
               done
               ls shots/motion | wc -l

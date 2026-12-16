@@ -244,6 +244,9 @@ final class AppModel {
     // MARK: Actions
 
     func markRead(page: Int) {
+        // A page outside the mushaf would trap in `Quran.verses(onPage:)`; nothing calls it that
+        // way, but a bad bookmark or demo must not crash the app.
+        guard (1...Quran.pageCount).contains(page) else { return }
         let wasDone = isWirdDone
         readVerses.formUnion(quran.verses(onPage: page))
         circles.creditRead(quran.verses(onPage: page), quran: quran)

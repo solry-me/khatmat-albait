@@ -97,20 +97,21 @@ struct HomeView: View {
     /// shrinks back into it; then the day is read in fifths, so the house's vents light right to
     /// left, and with the last fifth the door opens.
     private func playMotionDemo() async {
+        // Slow enough that CI's frame burst (a frame every ~2 s) catches every state.
         func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
-        await wait(1.6)
+        await wait(2.0)
         showPause = true
-        await wait(2.6)
+        await wait(3.5)
         showPause = false
-        await wait(1.6)
-        var page = 600
+        await wait(2.5)
+        var page = 400                                      // unread in the demo (it has read ~260)
         let target = model.targetToday
         for k in 1...5 {
             let goal = Int((Double(target) * Double(k) / 5).rounded(.up))
             withAnimation(.easeInOut(duration: 0.8)) {
                 while model.pagesReadToday < goal { model.markRead(page: page); page += 1 }
             }
-            await wait(1.3)
+            await wait(2.6)
         }
     }
 
