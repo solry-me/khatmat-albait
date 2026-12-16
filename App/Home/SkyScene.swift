@@ -161,7 +161,9 @@ struct CourtyardScene: View {
 
     private func painting(_ name: String, size: CGSize) -> some View {
         Image(name).resizable().scaledToFill()
-            .frame(width: size.width, height: size.height, alignment: .bottom)
+            // Anchored at the top: the majlis is painted with calm plaster there for the family's
+            // name; the band crops the rug's near edge instead, which the cards cover anyway.
+            .frame(width: size.width, height: size.height, alignment: .top)
             .clipped()
     }
 }
