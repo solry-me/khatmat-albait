@@ -30,8 +30,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Xcode version
-        run: xcodebuild -version
+      # Liquid Glass needs the iOS 26 SDK: build with the newest Xcode 26.x on the runner (the
+      # image's default is still 16.4, which draws the old look).
+      - name: Select Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+          xcodebuild -version
 
       - name: Pick a simulator
         id: sim
