@@ -118,9 +118,9 @@ struct ChoiceChipStyle: ButtonStyle {
     }
 }
 
-/// Back or close at the top of a screen, after Sukoon's: a raised sky tile, the same everywhere.
-/// Sky is the colour of getting out: a chevron goes back in a flow (onboarding, the pause), ✕
-/// closes a sheet. Never another colour, size or shape.
+/// Back at the top of a screen, after Sukoon's: a raised sky tile, the same everywhere. Sky is the
+/// colour of getting out: a chevron goes back in a flow (onboarding, the pause). Sheets have no ✕;
+/// they close with their handle (`paperSheet`). Never another colour, size or shape.
 struct BackTile: View {
     var symbol = "chevron.right"      // points right: "back" in Arabic
     var label: String = Copy.Common.back
@@ -179,13 +179,12 @@ struct FlatPressStyle: ButtonStyle {
 // MARK: One look for each job (design/CONSISTENCY.md). Screens build from these; they don't restyle them.
 
 /// The top of a screen: its title (always `Typo.screenTitle`) and an optional line under it, laid
-/// out like Home's header and Sukoon's: the title at the start, a tile at the far end. On a sheet the
-/// tile is the close tile (the sky ✕) at the far end; in a flow it's the back tile (the sky chevron),
-/// which points back, so it comes first, before the title. Nothing ever stacks under a tile.
+/// out like Home's header and Sukoon's: the title at the start. On a sheet there's no tile (the
+/// sheet's handle closes it); in a flow there's the back tile (the sky chevron), which points back,
+/// so it comes first, before the title. Nothing ever stacks under a tile.
 struct ScreenHeader: View {
     enum Tile {
         case none
-        case close(() -> Void)
         case back(() -> Void)
     }
 
@@ -206,18 +205,7 @@ struct ScreenHeader: View {
                 }
             }
             Spacer(minLength: 0)
-            if case let .close(action) = tile {
-                CloseTile(action: action)
-            }
         }
-    }
-}
-
-/// Closes a sheet, on every sheet: the sky ✕ tile, at the far end of the header.
-struct CloseTile: View {
-    var action: () -> Void
-    var body: some View {
-        BackTile(symbol: "xmark", label: Copy.Common.close, action: action)
     }
 }
 

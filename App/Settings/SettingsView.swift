@@ -185,6 +185,7 @@ struct SettingsView: View {
         .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
         .sheet(isPresented: $cityPicker) {
             CityPicker(current: model.settings.location?.cityName) { city in model.settings.location = city.location; cityPicker = false }
+                .paperSheet()
         }
         .sheet(isPresented: $goalSheet) { GoalEditor().paperSheet() }
         .task {
@@ -195,7 +196,7 @@ struct SettingsView: View {
     }
 
     private var header: some View {
-        ScreenHeader(title: Copy.Settings.title, subtitle: Copy.Settings.subtitle, tile: .close({ dismiss() }))
+        ScreenHeader(title: Copy.Settings.title, subtitle: Copy.Settings.subtitle)
             .padding(.top, 22)
     }
 
@@ -236,7 +237,7 @@ struct GoalEditor: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                ScreenHeader(title: Copy.Settings.goal, tile: .close({ dismiss() }))
+                ScreenHeader(title: Copy.Settings.goal)
                     .padding(.top, 22)
                     .padding(.bottom, 8)
                 if let w = model.ramadanWindow {

@@ -426,7 +426,7 @@ struct ReadVersesSheet: View {
         let quran = model.quran
         let refs = (1...quran.sura(sura).ayas).map { VerseRef(sura, $0) }.filter { model.readVerses.contains($0) }
         VStack(alignment: .leading, spacing: 0) {
-            ScreenHeader(title: Copy.Reader.readTitle, subtitle: Copy.Reader.readHint, tile: .close({ dismiss() }))
+            ScreenHeader(title: Copy.Reader.readTitle, subtitle: Copy.Reader.readHint)
                 .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 8)
             List(refs, id: \.self) { ref in
                 HStack(spacing: 12) {
@@ -469,7 +469,7 @@ struct SuraIndexSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ScreenHeader(title: Copy.Reader.suraIndex, tile: .close({ dismiss() }))
+            ScreenHeader(title: Copy.Reader.suraIndex)
                 .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 8)
             ScrollViewReader { proxy in
             List(1...114, id: \.self) { s in

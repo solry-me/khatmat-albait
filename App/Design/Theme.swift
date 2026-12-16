@@ -215,8 +215,11 @@ enum Art {
     /// The family tab's courtyard (gpt v17) in one prayer's light, framed like Home's house.
     static func courtyard(_ frame: SkyFrame) -> String { "scene-courtyard-\(frame.rawValue)" }
 
-    /// A deed of the last ten nights, painted small (gpt v16).
-    static func deed(_ deed: NightDeed) -> String { "deed-\(deed.rawValue)" }
+    /// A deed of the last ten nights as an icon from the app's sticker set (gpt v19): the prayer
+    /// rug, the mushaf (the same icon as everywhere), raised palms, a hand offering coins.
+    static func deedIcon(_ deed: NightDeed) -> String {
+        deed == .quran ? "icon-mushaf" : "icon-deed-\(deed.rawValue)"
+    }
 }
 
 enum AvatarKind: String, CaseIterable, Identifiable {

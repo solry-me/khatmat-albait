@@ -14,7 +14,7 @@ struct RecordView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                ScreenHeader(title: Copy.Record.title, tile: .close({ dismiss() }))
+                ScreenHeader(title: Copy.Record.title)
                     .padding(.top, 22)
                 month
                 if model.isPremium {

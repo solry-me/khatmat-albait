@@ -39,7 +39,7 @@ struct PaywallView: View {
     }
 
     /// Home's house in this sheet's light, its main door opening as the sheet comes up: the trial
-    /// opens everything. Plus's mark and the ✕ in its sky; the headline on its ground; what Plus
+    /// opens everything. Plus's mark in its sky, under the sheet's handle; the headline on its ground; what Plus
     /// adds as three columns; the two plans; the button and the terms pinned at the foot.
     var body: some View {
         let night = scheme == .dark
@@ -86,14 +86,13 @@ struct PaywallView: View {
 
     static let heroHeight: CGFloat = 262
 
-    /// Plus's mark and name over the sky (a label: flat), and the sky ✕ at the far end.
+    /// Plus's mark and name over the sky (a label: flat). The sheet closes with its handle.
     private func header(dark: Bool) -> some View {
         HStack(spacing: 10) {
             IconTile(symbol: "plus", color: Palette.lilac, size: 32)
             Text(Copy.Paywall.title).font(Typo.display(18)).foregroundStyle(Palette.ink)
                 .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
             Spacer(minLength: 8)
-            CloseTile { finish() }
         }
         .environment(\.colorScheme, dark ? .dark : .light)
     }
@@ -283,9 +282,8 @@ struct CantAffordSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            // The same header as every other sheet: title, and the sky ✕ at the far end.
-            ScreenHeader(title: granted ? Copy.Paywall.cantAffordThanks : Copy.Paywall.cantAffordTitle,
-                         tile: .close({ dismiss() }))
+            // The same header as every other sheet: the title (the handle closes it).
+            ScreenHeader(title: granted ? Copy.Paywall.cantAffordThanks : Copy.Paywall.cantAffordTitle)
             if !granted {
                 Text(Copy.Paywall.cantAffordBody).font(Typo.body).foregroundStyle(Palette.ink2)
                     .lineSpacing(3).fixedSize(horizontal: false, vertical: true)

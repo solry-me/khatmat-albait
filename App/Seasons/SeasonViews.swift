@@ -26,11 +26,11 @@ struct LastTenButton: View {
 
 /// The last ten nights page, always in the night theme: a trail. The painting is a night path
 /// through the dunes to the Eid crescent; the ten nights stand on it, lit as their deeds are done,
-/// tonight ringed. Tonight's title sits in the sky beside the sheet's ✕. Then tonight's deeds (a
-/// plain list) and the du'a.
+/// tonight ringed, and the path itself glows between finished nights, so the walk so far reads as
+/// one line (Hamza, 16 Dec 2026). Tonight's title sits in the sky under the sheet's handle. Then
+/// tonight's deeds and the du'a.
 struct LastTenView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let tonight: Int? = { if case let .ramadan(_, _, t?) = model.season { return t } else { return nil } }()
@@ -63,6 +63,20 @@ struct LastTenView: View {
                                          startPoint: .top, endPoint: .bottom))
                 if let tonight {
                     let nights = Array(21...max(21, ramadanLength))
+                    // The walked path: a warm line along the painted path from each finished night
+                    // to the next finished one, or on to tonight. A missed night leaves the path
+                    // dark there, without any mark against it.
+                    ForEach(Array(nights.prefix(TrailStops.all.count).dropLast().enumerated()), id: \.offset) { i, n in
+                        if isLit(n, tonight: tonight) && (n + 1 == tonight || isLit(n + 1, tonight: tonight)) {
+                            let width = (TrailStops.all[i].width + TrailStops.all[i + 1].width) / 2 * side
+                            let leg = TrailStops.leg(i, side: side)
+                            leg.stroke(Color(hex: 0xFFC46E).opacity(0.75),
+                                       style: StrokeStyle(lineWidth: max(4, width * 0.55), lineCap: .round, lineJoin: .round))
+                                .blur(radius: 5)
+                            leg.stroke(Color(hex: 0xFFF0D2),
+                                       style: StrokeStyle(lineWidth: max(1.5, width * 0.16), lineCap: .round, lineJoin: .round))
+                        }
+                    }
                     ForEach(Array(nights.prefix(TrailStops.all.count).enumerated()), id: \.element) { i, n in
                         let stop = TrailStops.all[i]
                         NightMarker(number: n, state: n == tonight ? .tonight : (isLit(n, tonight: tonight) ? .lit : .ahead),
@@ -80,10 +94,9 @@ struct LastTenView: View {
                     }
                 }
                 ScreenHeader(title: tonight.map(Copy.Season.night) ?? Copy.LastTen.title,
-                             subtitle: model.season.isOddLastTenNight ? Copy.LastTen.oddNight : nil,
-                             tile: .close({ dismiss() }))
+                             subtitle: model.season.isOddLastTenNight ? Copy.LastTen.oddNight : nil)
                     .padding(.horizontal, Metrics.gutter)
-                    .padding(.top, 12)
+                    .padding(.top, 24)      // clear of the sheet's handle
                     .frame(width: side, alignment: .top)
                     .environment(\.layoutDirection, .rightToLeft)   // the header reads right to left
             }
@@ -105,8 +118,8 @@ struct LastTenView: View {
         return model.state.days[model.nightDay.adding(days: night - tonight)]?.night.isEmpty == false
     }
 
-    /// Tonight's four deeds as small paintings, the same tile Home gives each prayer: the picture,
-    /// the deed's name under it, and the palm tick once done. No count: the ticks are the count.
+    /// Tonight's four deeds, the same tile Home gives each prayer with the deed's icon on it: the
+    /// tile, the deed's name under it, and the palm tick once done. No count: the ticks are the count.
     private var deeds: some View {
         let done = model.state.days[model.nightDay]?.night ?? []
         return VStack(alignment: .leading, spacing: 12) {
@@ -119,7 +132,8 @@ struct LastTenView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            .padding(.top, 16).padding(.bottom, 12)
+            // Room for the ticks, which sit on the tiles' corners, to stay well inside the card.
+            .padding(.top, 20).padding(.bottom, 14).padding(.horizontal, 10)
             .panel(padding: 0)
         }
         .sensoryFeedback(.selection, trigger: model.state.days[model.nightDay]?.night ?? [])
@@ -140,10 +154,10 @@ struct LastTenView: View {
     }
 }
 
-/// One of tonight's deeds: its painting (a prayer rug, a mushaf on its stand, hands raised in du'a,
-/// a hand giving coins) as a raised tile with its tick box in the corner (empty, then the palm
-/// tick), and its name under it. Home's prayer tile (PrayerStep) with a deed's picture; the whole
-/// tile and its name are one button.
+/// One of tonight's deeds: its icon (a prayer rug, the mushaf, raised palms, a hand giving coins)
+/// on a raised tile with its tick box in the corner (empty, then the palm tick), and its name under
+/// it. Home's prayer tile (PrayerStep) with the deed's icon; the whole tile and its name are one
+/// button. Icons, not paintings: the paintings stood apart from every other screen (Hamza).
 struct DeedTile: View {
     let deed: NightDeed
     let done: Bool
@@ -153,9 +167,10 @@ struct DeedTile: View {
         Button(action: action) {
             VStack(spacing: 8) {
                 let tile = RoundedRectangle(cornerRadius: 18, style: .continuous)
-                Image(Art.deed(deed)).resizable().scaledToFill()
-                    .frame(width: 74, height: 74)
-                    .clipShape(tile)
+                Image(Art.deedIcon(deed)).resizable().scaledToFit()
+                    .frame(width: 44, height: 44)
+                    .frame(width: 70, height: 70)
+                    .background(tile.fill(Palette.raised))
                     .overlay(tile.strokeBorder(Palette.edge, lineWidth: 2))
                     .background(tile.fill(Palette.lift).offset(y: 3))
                     .overlay(alignment: .topLeading) {
@@ -192,6 +207,40 @@ enum TrailStops {
         Stop(x: 0.5361, y: 0.4365, width: 0.0250),
         Stop(x: 0.4927, y: 0.3896, width: 0.0200),
     ]
+
+    /// Points on the painted path's centre line where it bends further than a smooth curve through
+    /// the stops would go, keyed by the stop they follow (after the seventh it swings out left).
+    static let bends: [Int: [CGPoint]] = [6: [CGPoint(x: 0.392, y: 0.503)]]
+
+    /// The centre line through every stop and bend, and where each stop is in it.
+    private static let line: (points: [CGPoint], stops: [Int]) = {
+        var points: [CGPoint] = [], stops: [Int] = []
+        for (i, s) in all.enumerated() {
+            stops.append(points.count)
+            points.append(CGPoint(x: s.x, y: s.y))
+            points += bends[i] ?? []
+        }
+        return (points, stops)
+    }()
+
+    /// The path from stop `i` to stop `i + 1`, smooth (Catmull-Rom through the centre line, as
+    /// Béziers), in a square of `side` points.
+    static func leg(_ i: Int, side: CGFloat) -> Path {
+        let (points, stops) = line
+        func at(_ k: Int) -> CGPoint {
+            let p = points[min(max(k, 0), points.count - 1)]
+            return CGPoint(x: p.x * side, y: p.y * side)
+        }
+        var path = Path()
+        path.move(to: at(stops[i]))
+        for k in stops[i]..<stops[i + 1] {
+            let p0 = at(k - 1), p1 = at(k), p2 = at(k + 1), p3 = at(k + 2)
+            path.addCurve(to: p2,
+                          control1: CGPoint(x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6),
+                          control2: CGPoint(x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6))
+        }
+        return path
+    }
 }
 
 /// One night on the trail: lit (its deeds done, a warm glow), tonight (ringed in saffron), or

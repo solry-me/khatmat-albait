@@ -875,7 +875,7 @@ struct CityPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ScreenHeader(title: Copy.Onboarding.pickCity, tile: .close({ dismiss() }))
+            ScreenHeader(title: Copy.Onboarding.pickCity)
                 .padding(.horizontal, Metrics.gutter).padding(.top, 22)
             TextField(Copy.Common.search, text: $query)
                 .font(Typo.body)

@@ -30,6 +30,9 @@ struct DemoScenario {
         case "lastten", "home-lastten":                          // home-lastten: Home with its way into the Last Ten
             day = start.adding(days: 21)                           // 22 Ramadan evening -> tonight is night 23
             hour = 21; minute = 40
+        case "lastten-late":                                       // later in the ten, one night missed
+            day = start.adding(days: 25)                           // 26 Ramadan evening -> tonight is night 27
+            hour = 21; minute = 40
         case "home-lastten-even":
             day = start.adding(days: 22)                           // 23 Ramadan evening -> tonight is night 24
             hour = 21; minute = 40
@@ -91,9 +94,12 @@ struct DemoScenario {
             for (slot, at) in [(PrayerSlot.fajr, 5 * 60 + 6), (.dhuhr, 12 * 60 + 7), (.asr, 15 * 60 + 24), (.maghrib, 17 * 60 + 50)]
             where mins >= at { state.togglePrayer(slot, day: day) }
         }
-        if screen == "lastten" {
-            // Nights 21 and 22 kept, and two of tonight's deeds done.
-            let kept: [(Int, [NightDeed])] = [(-2, [.qiyam, .dua]), (-1, [.quran]), (0, [.quran, .dua])]
+        if screen.hasPrefix("lastten") {
+            // "lastten": nights 21 and 22 kept, and two of tonight's deeds done. "lastten-late":
+            // tonight is 27; 21–23, 25 and 26 kept, 24 missed, one of tonight's deeds done.
+            let kept: [(Int, [NightDeed])] = screen == "lastten-late"
+                ? [(-6, [.qiyam]), (-5, [.quran, .dua]), (-4, [.quran]), (-2, [.sadaqah, .dua]), (-1, [.qiyam, .quran]), (0, [.quran])]
+                : [(-2, [.qiyam, .dua]), (-1, [.quran]), (0, [.quran, .dua])]
             for (offset, deeds) in kept {
                 for deed in deeds { state.toggleNightDeed(deed, day: day.adding(days: offset)) }
             }

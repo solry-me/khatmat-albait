@@ -174,8 +174,11 @@ extension View {
 
 extension View {
     /// Sheets sit on matte paper (not the system's translucent glass) with the card corner radius.
+    /// Every sheet: its paper, rounded corners, and the handle at the top. It closes by swiping
+    /// down; there's no ✕ (Hamza, 16 Dec 2026).
     func paperSheet(_ color: Color = Palette.sheet) -> some View {
         presentationBackground(color)
             .presentationCornerRadius(30)
+            .presentationDragIndicator(.visible)
     }
 }

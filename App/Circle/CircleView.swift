@@ -362,8 +362,7 @@ struct FamilyDetailsSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 ScreenHeader(title: Copy.Circle.familyTitle,
-                             subtitle: live.khatmahsCompleted > 0 ? Copy.Circle.completedBefore(live.khatmahsCompleted) : nil,
-                             tile: .close({ dismiss() }))
+                             subtitle: live.khatmahsCompleted > 0 ? Copy.Circle.completedBefore(live.khatmahsCompleted) : nil)
                 MembersCard(circle: live, myID: model.circles.myID)
                 if !live.code.isEmpty { invite(live) }
             }
@@ -547,14 +546,7 @@ struct JuzSheet: View {
         let owner = live.members.firstIndex { $0.id == slot.memberID }
         let pages = model.quran.pages(inJuz: juz)
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(Copy.Reader.juz(juz)).font(Typo.display(24)).foregroundStyle(Palette.ink)
-                    Text(Copy.Circle.pageRange(pages.lowerBound, pages.upperBound)).font(Typo.caption).foregroundStyle(Palette.ink2)
-                }
-                Spacer()
-                CloseTile { dismiss() }
-            }
+            ScreenHeader(title: Copy.Reader.juz(juz), subtitle: Copy.Circle.pageRange(pages.lowerBound, pages.upperBound))
             HStack(spacing: 8) {
                 if let owner {
                     let m = live.members[owner]
@@ -667,7 +659,7 @@ struct CreateCircleSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                ScreenHeader(title: Copy.Circle.createTitle, tile: .close({ dismiss() })).padding(.bottom, 4)
+                ScreenHeader(title: Copy.Circle.createTitle).padding(.bottom, 4)
                 FormField(label: Copy.Circle.nameLabel) { FieldBox(placeholder: Copy.Circle.namePlaceholder, text: $name) }
                 FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName) }
                 FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
@@ -739,7 +731,7 @@ struct JoinCircleSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                ScreenHeader(title: Copy.Circle.joinButton, tile: .close({ dismiss() })).padding(.bottom, 4)
+                ScreenHeader(title: Copy.Circle.joinButton).padding(.bottom, 4)
                 FormField(label: Copy.Circle.codeLabel) {
                     TextField(text: Binding(
                         get: { Copy.Circle.formattedCode(code) },
@@ -807,7 +799,7 @@ struct HouseSettingsSheet: View {
         let circle = model.circles.circles.first { $0.id == circleID }
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ScreenHeader(title: Copy.Circle.settings, tile: .close { dismiss() })
+                ScreenHeader(title: Copy.Circle.settings)
                 if let circle {
                     Text(circle.name).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                     if circle.ownerID == model.circles.myID {

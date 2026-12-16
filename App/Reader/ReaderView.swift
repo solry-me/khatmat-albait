@@ -267,7 +267,7 @@ struct ReaderSettingsSheet: View {
     var body: some View {
         @Bindable var model = model
         VStack(alignment: .leading, spacing: 22) {
-            ScreenHeader(title: Copy.Reader.settings, tile: .close({ dismiss() }))
+            ScreenHeader(title: Copy.Reader.settings)
             VStack(alignment: .leading, spacing: 10) {
                 Text(Copy.Reader.fontSize).font(Typo.bodyBold)
                 HStack(spacing: 14) {
