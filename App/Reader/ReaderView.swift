@@ -87,7 +87,7 @@ struct PageReader: View {
                 }
                 Spacer()
                 // (Not textformat.size: in Arabic it draws «عع», which reads like "٤٤".)
-                RoundStepButton(symbol: "textformat.size", label: Copy.Reader.fontSize, action: openSettings)
+                RoundStepButton(symbol: "slider.horizontal.3", label: Copy.Reader.fontSize, action: openSettings)
             }
             // Today's reading, at a glance while turning pages.
             HStack(spacing: 10) {

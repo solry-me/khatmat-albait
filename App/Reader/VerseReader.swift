@@ -153,7 +153,7 @@ struct VerseReader: View {
                     }
                     Spacer(minLength: 0)
                     // Text size and layout: the reading's own settings, not the app's (Home's gear).
-                    SuraCardTile(symbol: "textformat.size", label: Copy.Reader.settings, action: openSettings)
+                    SuraCardTile(symbol: "slider.horizontal.3", label: Copy.Reader.settings, action: openSettings)
                 }
                 SlimProgress(value: Double(read) / Double(info.ayas))
             }
@@ -331,9 +331,9 @@ struct VerseCard: View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         let ink = night ? Color(Palette.pageNightInk) : Color(Palette.pageInk)
         let fill = night ? Color(hex: 0x232D38) : Color(hex: 0xFFFCF5)
-        let edge = night ? Color.white.opacity(current ? 0.3 : 0.14) : Color(hex: 0x141414).opacity(current ? 1 : 0.6)
         // Waiting verses: the words dim only a little (they're the Quran, not disabled text); the
-        // current verse is marked by its outline and saffron number.
+        // current verse wears the saffron ring of "now" (as the prayer of now does on Home) and
+        // its saffron number.
         let badgeFill = current ? Palette.saffron : (night ? Color(hex: 0x34404F) : Color(hex: 0xF3E9D6))
         let badgeInk = current ? Palette.onAccent : (night ? Color(hex: 0xF3EADB) : Color(hex: 0x141414))
         HStack(alignment: .center, spacing: 12) {
@@ -359,9 +359,9 @@ struct VerseCard: View {
         .padding(.trailing, 12)
         .padding(.vertical, 12)
         .background(shape.fill(fill))
-        // Flat, current or not: the verse is read, not pressed. Its outline and saffron number
-        // say which one is current.
-        .overlay(shape.strokeBorder(edge, lineWidth: current ? 2.5 : 1))
+        // Content: a card face with a soft shadow, no outline (GLASS.md). Read, not pressed.
+        .overlay(shape.strokeBorder(current ? Palette.saffron : Color.clear, lineWidth: 2.5))
+        .shadow(color: .black.opacity(night ? 0.3 : 0.07), radius: 10, y: 3)
         .contentShape(Rectangle())
         .onTapGesture(perform: tap)
         .animation(.easeOut(duration: 0.3), value: current)

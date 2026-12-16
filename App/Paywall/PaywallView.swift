@@ -258,7 +258,7 @@ struct PaywallView: View {
     }
 }
 
-/// A small tag on a plan's top edge: the trial (ink, the strongest) and the saving (Plus's lilac).
+/// A small tag on a plan's top edge: the trial (saffron: an offer, light) and the saving (Plus's lilac).
 private struct PlanTag: View {
     let text: String
     var strong = false
@@ -266,10 +266,10 @@ private struct PlanTag: View {
     var body: some View {
         Text(text)
             .font(Typo.display(13)).padding(.top, 2)
-            .foregroundStyle(strong ? Palette.paper : Palette.onAccent)
+            .foregroundStyle(Palette.onAccent)
             .padding(.horizontal, 10)
             .frame(height: 24)
-            .background(strong ? Palette.ink : Palette.lilac, in: Capsule())
+            .background(strong ? Palette.saffron : Palette.lilac, in: Capsule())
             .fixedSize()
     }
 }
