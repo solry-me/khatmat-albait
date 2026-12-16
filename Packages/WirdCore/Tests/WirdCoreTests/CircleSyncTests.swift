@@ -18,8 +18,23 @@ private final class CircleHTTP: URLProtocol {
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
+        // On Apple platforms the body arrives as a stream, not `httpBody` (Linux keeps it), so
+        // read it back into the captured request.
+        var captured = request
+        if captured.httpBody == nil, let stream = captured.httpBodyStream {
+            stream.open()
+            var data = Data()
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while stream.hasBytesAvailable {
+                let n = stream.read(&buffer, maxLength: buffer.count)
+                if n <= 0 { break }
+                data.append(buffer, count: n)
+            }
+            stream.close()
+            captured.httpBody = data
+        }
         Self.lock.lock()
-        Self.requests.append(request)
+        Self.requests.append(captured)
         let response = Self.response
         Self.lock.unlock()
         // Keep overlapping userID calls in flight together, without real network access.
