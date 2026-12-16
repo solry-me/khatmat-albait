@@ -20,6 +20,15 @@ This keeps Apple's rule in spirit. Content uses *standard materials*, which Appl
 
 Small wells inside a card (a neutral icon tile, an empty tick, a quiet day, a track) are see-through (`Palette.well`), not plaster. Faint text (`ink3`) is darker by day, because it sits on frosted glass over colour.
 
+## Text and marks on the wash (Codex review r20)
+
+- **On the sky wash or a frosted card, secondary text is softened ink, not grey.** Grey `ink2` sank to 2.2–2.7:1 into the orange wash, so screen subtitles are `ink` at 78%. `ink3` is darker by day. Small text needs 4.5:1, and meaningful marks (a tracker's empty slot, a chevron) need 3:1.
+- **Sentences are ink.** Palm means done and red means an error, so an encouraging or next-step line in palm or red reads wrong. Colour stays on badges, ticks and the main action.
+- **"Now" wears `nowRing`**: saffron, deeper by day so it stands off a sunlit thumbnail and the frost. It marks the prayer of now and the current verse.
+- **A glyph on glass over a coloured card takes the card's deep colour** (the reader's teal card: deep-teal glyphs). The glass reads pale there, so cream glyphs failed.
+- **A state drawn on content must match the truth**: an app shows its padlock only while the shield holds.
+- **A painting at a fixed hour gets the wash of that hour** (`SkyBackdrop(moment:)`), so the picture dissolves into its own light (the welcome's Asr).
+
 ## The idea: two layers
 
 Apple now builds every screen from two layers. We follow it exactly:
