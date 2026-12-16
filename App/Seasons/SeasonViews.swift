@@ -171,8 +171,7 @@ struct DeedTile: View {
                 Image(Art.deedIcon(deed)).resizable().scaledToFit()
                     .frame(width: 52, height: 46)
                     .frame(width: 70, height: 70)
-                    .background(tile.fill(Palette.raised))
-                    .overlay(tile.strokeBorder(done ? Palette.palm : Color.clear, lineWidth: 2.5))
+                    .frosted(radius: 18)
                     .overlay(alignment: .topLeading) {
                         CheckDot(kind: .done, on: done, size: 22).offset(x: -6, y: -6)
                     }

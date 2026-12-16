@@ -50,7 +50,7 @@ struct HomeView: View {
                 .scrollIndicators(.hidden)
                 .floatingAction { mainAction.padding(.horizontal, Metrics.gutter).padding(.bottom, 10) }
             }
-            .background(phase.page.ignoresSafeArea())
+            .background(SkyBackdrop())
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showLastTen) { LastTenView().paperSheet(Palette.night).zooms(from: "lastten", in: zoom) }
             .sheet(isPresented: $showRecord) { RecordView().presentationDetents([.large]).paperSheet().zooms(from: "record", in: zoom) }
@@ -165,7 +165,7 @@ struct DayCard: View {
                             .font(.system(size: 16, weight: .bold))
                             .foregroundStyle(Palette.ink)
                             .frame(width: 42, height: 42)
-                            .background(Palette.plaster, in: Circle())
+                            .background(Palette.well, in: Circle())
                     }
                     VStack(alignment: .leading, spacing: 3) {
                         Text(done ? Copy.Home.wirdDone : Copy.Home.wirdLabel)
@@ -257,7 +257,7 @@ struct ChunkyProgress: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Palette.plaster)
+                Capsule().fill(Palette.well)
                 Capsule().fill(fill)
                     .frame(width: max(value > 0 ? 14 : 0, geo.size.width * min(1, value)))
             }
@@ -270,7 +270,7 @@ struct ChunkyProgress: View {
     }
 }
 
-/// «بعد كل صلاة»: the five prayer minis joined by a dashed path. Tapping one logs the prayer.
+/// «بعد كل صلاة»: the five prayer minis in a row. Tapping one logs the prayer.
 /// The prayer whose time it is now wears the saffron ring (the same prayer the pause button
 /// names) and says how many pages follow it; the header counts down to the next one.
 struct PrayerStrip: View {
@@ -282,11 +282,7 @@ struct PrayerStrip: View {
             SectionHeader(title: model.settings.splitAfterPrayers ? Copy.Home.afterEachPrayer : Copy.Home.prayersTitle,
                           trailing: next.map { "\(Copy.Prayer.name($0.slot)) بعد \(ArabicDate.countdown(from: model.now, to: $0.time))" })
             ZStack(alignment: .top) {
-                Line()
-                    .stroke(Palette.ink3, style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
-                    .frame(height: 1)
-                    .padding(.horizontal, 30)
-                    .padding(.top, 28)
+                // (No dashed path between them: dashes are for notes still to do.)
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
                         // Only a prayer whose time has come today: before Fajr, last night's Isha

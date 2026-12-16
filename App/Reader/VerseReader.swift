@@ -158,8 +158,7 @@ struct VerseReader: View {
                 SlimProgress(value: Double(read) / Double(info.ayas))
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Palette.teal))
-            .modifier(CardShadow())
+            .frosted(radius: 26, tint: Palette.teal.opacity(0.8))
 
             // Read verses on the right (they went that way), today's pages on the left.
             HStack(spacing: 8) {
@@ -358,10 +357,10 @@ struct VerseCard: View {
         .padding(.leading, 16)
         .padding(.trailing, 12)
         .padding(.vertical, 12)
-        .background(shape.fill(fill))
-        // Content: a card face with a soft shadow, no outline (GLASS.md). Read, not pressed.
+        .frosted(radius: 22, tint: fill.opacity(night ? 0.55 : 0.66))
+        // Frosted glass over the calm sky (GLASS.md), more milk than other cards: it holds the
+        // Quran. Read, not pressed.
         .overlay(shape.strokeBorder(current ? Palette.saffron : Color.clear, lineWidth: 2.5))
-        .shadow(color: .black.opacity(night ? 0.3 : 0.07), radius: 10, y: 3)
         .contentShape(Rectangle())
         .onTapGesture(perform: tap)
         .animation(.easeOut(duration: 0.3), value: current)
@@ -480,7 +479,7 @@ struct SuraIndexSheet: View {
                             .foregroundStyle(s == current ? Palette.onAccent : Palette.ink)
                             .frame(width: 34, height: 34)
                             // Only the sura you're in is saffron (chosen); the rest are plain.
-                            .background(Circle().fill(s == current ? Palette.saffron : Palette.plaster))
+                            .background(Circle().fill(s == current ? Palette.saffron : Palette.well))
                         VStack(alignment: .leading, spacing: 1) {
                             Text(Copy.Reader.sura(info.name)).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                             Text(Copy.Reader.ayas(info.ayas)).font(Typo.small).foregroundStyle(Palette.ink2)

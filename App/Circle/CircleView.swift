@@ -20,7 +20,7 @@ struct CircleView: View {
                     emptyState(moment: moment)
                 }
             }
-            .background(Palette.paper.ignoresSafeArea())
+            .background(SkyBackdrop())
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $creating) { CreateCircleSheet().paperSheet() }
             .sheet(isPresented: $joining) { JoinCircleSheet(code: pendingJoinCode ?? "").paperSheet() }
@@ -678,7 +678,7 @@ struct CreateCircleSheet: View {
             }
             .padding(24)
         }
-        .background(Palette.sheet.ignoresSafeArea())
+        .background(SkyBackdrop())
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.large])
         .onAppear {
@@ -711,8 +711,7 @@ struct FieldBox: View {
         TextField(text: $text, prompt: Text(placeholder).foregroundStyle(Palette.placeholder)) { Text(placeholder) }
             .font(Typo.body)
             .padding(14)
-            .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .modifier(CardShadow())
+            .frosted(radius: 18)
     }
 }
 
@@ -739,8 +738,7 @@ struct JoinCircleSheet: View {
                         .autocorrectionDisabled()
                         .multilineTextAlignment(.center)
                         .padding(14)
-                        .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .modifier(CardShadow())
+                        .frosted(radius: 18)
                         .environment(\.layoutDirection, .leftToRight)
                 }
                 FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName) }
@@ -773,7 +771,7 @@ struct JoinCircleSheet: View {
             }
             .padding(24)
         }
-        .background(Palette.sheet.ignoresSafeArea())
+        .background(SkyBackdrop())
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.large])
         .onAppear {
@@ -821,7 +819,7 @@ struct HouseSettingsSheet: View {
             .padding(24)
             .disabled(busy)
         }
-        .background(Palette.sheet.ignoresSafeArea())
+        .background(SkyBackdrop())
         .environment(\.layoutDirection, .rightToLeft)
         .confirmationDialog(Copy.Circle.leaveConfirm, isPresented: $leaving, titleVisibility: .visible) {
             Button(Copy.Circle.leave, role: .destructive) { model.circles.leave(circleID); dismiss() }

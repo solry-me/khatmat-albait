@@ -140,6 +140,64 @@ struct GlassPressStyle: ButtonStyle {
     }
 }
 
+/// The app's backdrop (Hamza, 16 Dec 2026: "make everything take the glassy look, something like
+/// Revolut, while keeping the core identity"). Revolut floats frosted cards on a rich wallpaper;
+/// ours is the house's sky at this very hour, blurred into a wash of its light (orange at Asr,
+/// lilac at dawn, deep blue at night) behind every screen. The cards are frosted glass over it, so
+/// the whole app carries the light of the prayer instead of a colour that means nothing.
+struct SkyBackdrop: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.colorScheme) private var scheme
+    /// More of the page over the sky, for long reading (the mushaf, forms).
+    var calm = false
+    /// Forces night or day (the mushaf follows its own page theme, not the app's).
+    var dark: Bool? = nil
+
+    var body: some View {
+        let night = dark ?? (scheme == .dark)
+        let real = model.skyMoment(system: scheme)
+        // The real hour when its light agrees with the screen's theme; otherwise a still frame in
+        // the theme (light text must never sit on a pale sky, or dark text on the night).
+        let moment = real.dominant.isDark == night ? real : .still(night ? .isha : .dhuhr)
+        GeometryReader { g in
+            SkyPainting(moment: moment, size: g.size)
+                .blur(radius: 46, opaque: true)
+                .overlay((night ? Color(hex: 0x0E131A) : Color(hex: 0xFBF4E6)).opacity(calm ? 0.62 : (night ? 0.28 : 0.22)))
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A frosted glass card over the sky backdrop: a standard material, a little milk, and a bright rim
+/// that catches the light along its top. Content, so it's a material, not Liquid Glass (glass
+/// controls can sit on it without glass on glass). `tint` colours the milk (the reader's teal
+/// card, a chosen option's saffron).
+struct FrostedCard: ViewModifier {
+    var radius: CGFloat = Metrics.cardRadius
+    var tint: Color? = nil
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        content
+            .background {
+                ZStack {
+                    shape.fill(.ultraThinMaterial)
+                    shape.fill(tint ?? Palette.frost)
+                }
+            }
+            .overlay(shape.strokeBorder(LinearGradient(colors: [Palette.rimTop, Palette.rimBottom],
+                                                       startPoint: .top, endPoint: .bottom), lineWidth: 1))
+    }
+}
+
+extension View {
+    func frosted(radius: CGFloat = Metrics.cardRadius, tint: Color? = nil) -> some View {
+        modifier(FrostedCard(radius: radius, tint: tint))
+    }
+}
+
 /// Soft depth for content cards by day (they lie on the page; nothing about them says "press").
 /// At night a card stands out by its lighter face, so there's no shadow.
 struct CardShadow: ViewModifier {

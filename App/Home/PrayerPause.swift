@@ -24,7 +24,7 @@ struct PrayerPauseFlow: View {
         }
         .padding(.horizontal, Metrics.gutter)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Palette.paper.ignoresSafeArea())
+        .background(SkyBackdrop())
         .onAppear {
             minutes = model.settings.pauseMinutes
             shown = model.settings.activePause
@@ -189,7 +189,7 @@ private struct PauseRunning: View {
                         // and palm dots read as "close" and "done".)
                         let now = i == current
                         ZStack {
-                            Circle().fill(now ? Palette.saffron : Palette.plaster)
+                            Circle().fill(now ? Palette.saffron : Palette.well)
                             Text((i + 1).ar).font(Typo.ui(13, .bold)).foregroundStyle(now ? Palette.onAccent : Palette.ink)
                         }
                         .frame(width: 26, height: 26)
@@ -202,7 +202,9 @@ private struct PauseRunning: View {
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 46)
-                .background(Capsule().fill(i == current ? Palette.saffronSoft : Palette.card))
+                .background {
+                    if i == current { Capsule().fill(Palette.saffronSoft.opacity(0.85)) } else { Capsule().fill(.ultraThinMaterial) }
+                }
             }
         }
         .accessibilityElement(children: .combine)
@@ -262,10 +264,10 @@ private struct PauseClock: View {
                 // The veil: what's left of the pause. Its top edge is soft, like dusk falling, so
                 // it never reads as a hard overlay line across the sky.
                 VStack(spacing: 0) {
-                    LinearGradient(colors: [deep.opacity(0), deep.opacity(0.78)], startPoint: .top, endPoint: .bottom)
+                    LinearGradient(colors: [deep.opacity(0), deep.opacity(0.45)], startPoint: .top, endPoint: .bottom)
                         .frame(height: f > 0 ? 36 : 0)
                     Rectangle()
-                        .fill(deep.opacity(0.78))
+                        .fill(deep.opacity(0.45))
                         .frame(height: g.size.height * f)
                 }
                 .animation(.linear(duration: 1), value: f)

@@ -65,7 +65,7 @@ struct PaywallView: View {
             .scrollIndicators(.hidden)
             .safeAreaInset(edge: .bottom, spacing: 0) { dock }
         }
-        .background(Palette.sheet.ignoresSafeArea())
+        .background(SkyBackdrop())
         .environment(\.layoutDirection, .rightToLeft)
         .sheet(isPresented: $showCantAfford) {
             CantAffordSheet { finish() }.paperSheet()
@@ -299,7 +299,7 @@ struct CantAffordSheet: View {
             .buttonStyle(PrimaryButtonStyle())
         }
         .padding(24)
-        .background(Palette.sheet.ignoresSafeArea())
+        .background(SkyBackdrop())
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.height(340)])
     }

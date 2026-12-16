@@ -35,7 +35,7 @@ struct LockView: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
-        .background(Palette.paper.ignoresSafeArea())
+        .background(SkyBackdrop())
         .familyActivityPicker(isPresented: $picking, selection: $draft)
         .onChange(of: picking) { _, open in
             if open { draft = lock.selection; return }
@@ -120,9 +120,7 @@ struct LockView: View {
             }
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
-            .fill(locked ? Palette.teal : (on && done ? Palette.palmSoft : Palette.card)))
-        .modifier(CardShadow())
+        .frosted(tint: locked ? Palette.teal.opacity(0.82) : (on && done ? Palette.palmSoft.opacity(0.6) : nil))
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: locked)
     }
 

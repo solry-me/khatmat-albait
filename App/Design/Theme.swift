@@ -23,6 +23,13 @@ extension Color {
         self = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
     }
 
+    /// A see-through colour that adapts to light and dark mode.
+    init(light: UInt32, _ lightAlpha: CGFloat, dark: UInt32, _ darkAlpha: CGFloat) {
+        self = Color(UIColor {
+            $0.userInterfaceStyle == .dark ? UIColor(hex: dark, alpha: darkAlpha) : UIColor(hex: light, alpha: lightAlpha)
+        })
+    }
+
     /// The outline of a control filled with this colour: ink by day; at night a slightly deeper shade
     /// of the colour itself (a grey line around a saffron button looks pasted on).
     var edgeShade: Color { shade(0.78) }
@@ -95,6 +102,13 @@ enum Palette {
     /// Plus's colour as text (the word «بلس» in the paywall's headline): deep enough to read on paper.
     static let lilacInk = Color(light: 0x6F5A9E, dark: 0xB3A3D0)
     static let sky = Color(light: 0x9CC3D2, dark: 0x93B5C3)
+    /// Glass (GLASS.md, after Revolut's look): the milk in a frosted card over the sky backdrop.
+    static let frost = Color(light: 0xFFFCF5, 0.42, dark: 0x1C2633, 0.38)
+    /// The bright rim along a frosted card's top edge, fading down its sides.
+    static let rimTop = Color(light: 0xFFFFFF, 0.9, dark: 0xFFFFFF, 0.22)
+    static let rimBottom = Color(light: 0xFFFFFF, 0.25, dark: 0xFFFFFF, 0.05)
+    /// A small well inside a frosted card (a neutral icon tile, an empty tick, a quiet day, a track).
+    static let well = Color(light: 0x5A4220, 0.08, dark: 0xFFFFFF, 0.10)
     /// The selected tab on the glass tab bar: a deep amber that reads on light glass (saffron
     /// itself is too pale there), lamplight at night.
     static let tabTint = Color(light: 0xA86A12, dark: 0xF2C36B)

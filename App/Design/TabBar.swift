@@ -44,18 +44,29 @@ struct RoundStepButton: View {
 
 extension View {
     /// Every sheet: the handle at the top, and it closes by swiping down; there's no ✕ (Hamza,
-    /// 16 Dec 2026). Our sheets open full height, where iOS 26 makes a sheet opaque anyway, so the
-    /// face is the app's page (the cards on it are drawn for it). On iOS 26 the corners are the
-    /// system's, concentric with the screen.
+    /// 16 Dec 2026). Its face is the sky backdrop (the hour's light, blurred), so a sheet is one
+    /// more pane of the same glass; a sheet that's always at night passes its colour (Last Ten).
+    /// On iOS 26 the corners are the system's, concentric with the screen.
     @ViewBuilder
-    func paperSheet(_ color: Color = Palette.sheet) -> some View {
+    func paperSheet(_ color: Color? = nil) -> some View {
+        let sheet = Group {
+            if let color { self.presentationBackground(color) } else { self.presentationBackground { SkyBackdrop() } }
+        }
         if #available(iOS 26.0, *) {
-            presentationBackground(color)
-                .presentationDragIndicator(.visible)
+            sheet.presentationDragIndicator(.visible)
         } else {
-            presentationBackground(color)
-                .presentationCornerRadius(30)
-                .presentationDragIndicator(.visible)
+            sheet.presentationCornerRadius(30).presentationDragIndicator(.visible)
+        }
+    }
+
+    /// A short sheet over the screen (the reader's settings): Apple's Liquid Glass sheet on iOS 26,
+    /// inset from the edges with the page showing around it; a card face before it.
+    @ViewBuilder
+    func glassSheet() -> some View {
+        if #available(iOS 26.0, *) {
+            self.presentationDragIndicator(.visible)
+        } else {
+            self.presentationBackground(Palette.card).presentationCornerRadius(30).presentationDragIndicator(.visible)
         }
     }
 }

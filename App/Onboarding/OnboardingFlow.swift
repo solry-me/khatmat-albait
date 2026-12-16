@@ -179,7 +179,7 @@ private struct OnboardingHeader: View {
             GeometryReader { g in
                 let f = CGFloat(nav.index) / CGFloat(max(1, nav.total))
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Palette.plaster)
+                    Capsule().fill(Palette.well)
                     Capsule().fill(Palette.saffron)
                         .frame(width: max(8, g.size.width * f))
                 }
@@ -258,7 +258,7 @@ private struct StepScaffold<Content: View>: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 10)
-        .background(Palette.paper.ignoresSafeArea())
+        .background(SkyBackdrop())
     }
 }
 
@@ -306,7 +306,7 @@ private struct WelcomeStep: View {
                     .buttonStyle(PrimaryButtonStyle())
                 Button(Copy.Onboarding.haveCode, action: join)
                     .buttonStyle(SecondaryButtonStyle())
-                    .padding(.top, 6)
+                    .padding(.top, 12)
                 Text(Copy.Onboarding.welcomeFree)
                     .font(Typo.small)
                     .foregroundStyle(Palette.ink2)
@@ -318,7 +318,7 @@ private struct WelcomeStep: View {
             .opacity(appear ? 1 : 0)
             .offset(y: appear ? 0 : 16)
         }
-        .background(Palette.paper.ignoresSafeArea())
+        .background(SkyBackdrop())
         .onAppear { withAnimation(.easeOut(duration: 0.9).delay(0.1)) { appear = true } }
     }
 }
@@ -393,8 +393,7 @@ private struct NameStep: View {
                     .onSubmit { if !name.isEmpty { save() } }
                     .padding(.horizontal, 18)
                     .frame(minHeight: 60)
-                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .modifier(CardShadow())
+                    .frosted(radius: 18)
                 Text(Copy.Onboarding.avatarLabel).font(Typo.captionBold).foregroundStyle(Palette.ink2)
                 AvatarPicker(selection: $avatar)
                 Label(Copy.Onboarding.namePrivacy, systemImage: "lock.fill")
@@ -873,8 +872,7 @@ struct CityPicker: View {
             TextField(Copy.Common.search, text: $query)
                 .font(Typo.body)
                 .padding(14)
-                .background(Palette.card, in: Capsule())
-                .modifier(CardShadow())
+                .frosted(radius: 24)
                 .padding(.horizontal, Metrics.gutter)
             // The app's own group card and rows (dashed between), not the system list.
             ScrollViewReader { proxy in
@@ -905,7 +903,7 @@ struct CityPicker: View {
                 }
             }
         }
-        .background(Palette.sheet)
+        .background(SkyBackdrop())
         .environment(\.layoutDirection, .rightToLeft)
     }
 }
@@ -1076,7 +1074,7 @@ private struct ReadyStep: View {
             }
             .padding(.horizontal, 22)
             .frame(maxWidth: .infinity)
-            .background(Palette.paper.ignoresSafeArea())
+            .background(SkyBackdrop())
             .task {
                 for i in 1...checklist.count {
                     try? await Task.sleep(for: .milliseconds(650))

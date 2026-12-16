@@ -180,7 +180,7 @@ struct SettingsView: View {
         .defaultScrollAnchor(ScreenshotMode.screen == "settings-data" ? .bottom : nil)
         .tint(Palette.palm)
         .toggleStyle(SwitchStyle())
-        .background(Palette.sheet.ignoresSafeArea())
+        .background(SkyBackdrop())
         .sheet(isPresented: $record) { RecordView().paperSheet() }
         .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
         .sheet(isPresented: $cityPicker) {
@@ -263,7 +263,7 @@ struct GoalEditor: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
-        .background(Palette.sheet.ignoresSafeArea())
+        .background(SkyBackdrop())
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.medium, .large])
     }

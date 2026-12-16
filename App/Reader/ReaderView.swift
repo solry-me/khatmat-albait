@@ -17,8 +17,8 @@ struct ReaderView: View {
             case .pages: PageReader(night: night) { showSettings = true }
             }
         }
-        .background((night ? Color(Palette.pageNight) : Palette.paper).ignoresSafeArea())
-        .sheet(isPresented: $showSettings) { ReaderSettingsSheet().presentationDetents([.height(470)]).paperSheet(Palette.card) }
+        .background(SkyBackdrop(calm: true, dark: night))
+        .sheet(isPresented: $showSettings) { ReaderSettingsSheet().presentationDetents([.height(470)]).glassSheet() }
         .task { if ScreenshotMode.screen == "reader-settings" { showSettings = true } }
     }
 }

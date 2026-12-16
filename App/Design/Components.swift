@@ -4,10 +4,10 @@ import WirdCore
 
 // MARK: Cards
 
-/// A card in the content layer: the card face, rounded concentric with the screen, a soft shadow by
-/// day and a lighter face at night. No outline and no step: those said "sticker" and "press me".
-/// Content lies on the page; only controls float on glass (design/GLASS.md). A `stroke` other
-/// than the default is a meaningful ring (a chosen option's saffron), drawn 2 pt.
+/// A card: frosted glass over the sky backdrop (GLASS.md), rounded concentric with the screen, a
+/// bright rim along its top. No ink outline and no step: those said "sticker" and "press me".
+/// A `fill` other than the card face tints the frost; a `stroke` other than the default is a
+/// meaningful ring (a chosen option's saffron), drawn 2 pt.
 struct StickerCard: ViewModifier {
     var padding: CGFloat = 16
     var fill: Color = Palette.card
@@ -19,11 +19,10 @@ struct StickerCard: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
             .padding(padding)
-            .background(shape.fill(fill))
+            .frosted(radius: radius, tint: fill == Palette.card ? nil : fill.opacity(0.55))
             .overlay {
                 if stroke != Palette.edge { shape.strokeBorder(stroke, lineWidth: 2) }
             }
-            .modifier(CardShadow())
     }
 }
 
@@ -209,16 +208,14 @@ struct ScreenHeader: View {
     }
 }
 
-/// A display (a month, totals, the du'a): a content card. Never pressed.
+/// A display (a month, totals, the du'a): a frosted card. Never pressed.
 struct Panel: ViewModifier {
     var padding: CGFloat = 16
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous)
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.card, in: shape)
-            .modifier(CardShadow())
+            .frosted(radius: Metrics.heroRadius)
     }
 }
 
@@ -261,7 +258,7 @@ struct Badge: View {
         case .done: return Palette.palmSoft
         case .light: return Palette.saffron
         case .plus: return Palette.lilac
-        case .plain: return Palette.plaster
+        case .plain: return Palette.well
         }
     }
 
@@ -295,7 +292,7 @@ struct CheckDot: View {
                     .font(.system(size: size * 0.46, weight: .heavy))
                     .foregroundStyle(Palette.onAccent)
             } else {
-                shape.fill(Palette.paper.opacity(0.6))
+                shape.fill(Palette.well)
                 shape.stroke(Palette.controlEdge, lineWidth: 1.75)
             }
         }
@@ -332,8 +329,8 @@ struct DayTile: View {
             .background {
                 switch mark {
                 case .done: shape.fill(Palette.saffron)
-                case .paused: shape.fill(Palette.plaster)
-                case .quiet: shape.fill(Palette.paper.opacity(0.6))     // every quiet day alike; the number says past or to come
+                case .paused: shape.fill(Color(light: 0x5A4220, 0.18, dark: 0xFFFFFF, 0.22))
+                case .quiet: shape.fill(Palette.well)     // every quiet day alike; the number says past or to come
                 case .open: shape.fill(Palette.paper.opacity(0.001))
                 }
             }
@@ -418,16 +415,15 @@ struct PlusRow: View {
     }
 }
 
-/// Dashed line between rows.
+/// The line between rows: a hairline, as in Apple's lists (dashes are kept for notes still to do).
 struct DashedDivider: View {
     var color: Color = Palette.line
     var lineWidth: CGFloat = 1.5
 
     var body: some View {
         Rectangle()
-            .fill(.clear)
+            .fill(Palette.well)
             .frame(height: 1)
-            .overlay(Line().stroke(color, style: StrokeStyle(lineWidth: lineWidth, dash: [5, 5])))
     }
 
     private struct Line: Shape {
@@ -520,16 +516,15 @@ extension OptionCard where Icon == EmptyView {
     }
 }
 
-/// A chosen option is soft saffron with a saffron ring; the rest are plain cards on the page.
+/// Options are frosted cards; the chosen one's frost turns saffron, with a saffron ring.
 struct OptionBackground: ViewModifier {
     let selected: Bool
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
         content
             .padding(14)
-            .background(selected ? Palette.chosen : Palette.card, in: shape)
+            .frosted(radius: 20, tint: selected ? Palette.saffronSoft.opacity(0.7) : nil)
             .overlay(shape.strokeBorder(selected ? Palette.saffron : Color.clear, lineWidth: 2))
-            .modifier(CardShadow())
             .animation(.easeOut(duration: 0.15), value: selected)
     }
 }
@@ -746,7 +741,7 @@ struct IconTile: View {
             .font(.system(size: size * 0.4, weight: .semibold))
             .foregroundStyle(color == nil ? Palette.ink : Palette.onAccent)
             .frame(width: size, height: size)
-            .background(shape.fill(color ?? Palette.plaster))
+            .background(shape.fill(color ?? Palette.well))
             .accessibilityHidden(true)
     }
 }
