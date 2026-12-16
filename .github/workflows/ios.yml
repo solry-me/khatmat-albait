@@ -69,7 +69,11 @@ jobs:
 
       - name: Core tests
         if: ${{ inputs.core_tests }}
-        run: cd Packages/WirdCore && swift test 2>&1 | tail -5
+        # The step fails when a test does (pipefail), and shows which ones.
+        run: |
+          set -o pipefail
+          cd Packages/WirdCore
+          swift test 2>&1 | tee test.log | tail -5 || { grep -E "error:|failed|XCTAssert" test.log | head -60; exit 1; }
 
       - name: Screenshots
         run: |
