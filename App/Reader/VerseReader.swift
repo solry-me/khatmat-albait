@@ -143,7 +143,7 @@ struct VerseReader: View {
             // Compact (about 84 pt), so the verses lead.
             VStack(spacing: 9) {
                 HStack(spacing: 12) {
-                    SuraCardTile(symbol: "list.bullet", label: Copy.Reader.suraIndex) { showIndex = true }
+                    SuraCardTile(symbol: "list.bullet", label: Copy.Reader.suraIndex, night: night) { showIndex = true }
                     Spacer(minLength: 0)
                     VStack(spacing: 2) {
                         Text(Copy.Reader.sura(info.name))
@@ -153,7 +153,7 @@ struct VerseReader: View {
                     }
                     Spacer(minLength: 0)
                     // Text size and layout: the reading's own settings, not the app's (Home's gear).
-                    SuraCardTile(symbol: "slider.horizontal.3", label: Copy.Reader.settings, action: openSettings)
+                    SuraCardTile(symbol: "slider.horizontal.3", label: Copy.Reader.settings, night: night, action: openSettings)
                 }
                 SlimProgress(value: Double(read) / Double(info.ayas))
             }
@@ -280,15 +280,18 @@ struct VerseReader: View {
 private struct SuraCardTile: View {
     let symbol: String
     let label: String
+    /// The mushaf's night page: the glass turns dark over the teal, so the glyph turns cream.
+    var night = false
     var action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            // Tools, not the screen's main action: clear glass on the teal card. The glass reads
-            // pale there, so the glyph is deep teal (cream was 1.8:1).
+            // Tools, not the screen's main action: clear glass on the teal card. By day the glass
+            // reads pale there, so the glyph is deep teal (cream was 1.8:1); at night it reads
+            // dark, so cream.
             Image(systemName: symbol)
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Color(hex: 0x163430))
+                .foregroundStyle(night ? Palette.onNight : Color(hex: 0x163430))
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
                 .glassSurface(in: Circle())
