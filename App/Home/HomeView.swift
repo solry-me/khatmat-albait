@@ -30,19 +30,27 @@ struct HomeView: View {
                         }
                         VStack(spacing: 16) {
                             DayCard(openReader: openReader, openLastTen: { showLastTen = true })
-                            // After Sukoon's pray button: a pause for the prayer whose time it is.
-                            // Words only: the old hands glyph read as clapping. The hourglass stays
-                            // while a pause runs, since it says just that.
-                            Button { showPause = true } label: {
-                                if model.settings.activePause != nil {
+                            // The one big button follows the day, as the plan does (pray, then read
+                            // that prayer's pages): at a prayer's time, a pause for it (after
+                            // Sukoon's pray button); once it's ticked, or between sunrise and Dhuhr,
+                            // back to the reading while pages are left. Words only: the old hands
+                            // glyph read as clapping. The hourglass stays while a pause runs.
+                            let pausing = model.settings.activePause != nil
+                            let slot = model.currentPrayer.flatMap { model.prayersPrayed.contains($0) ? nil : $0 }
+                            let readNext = !pausing && slot == nil && model.targetToday > 0 && !model.isWirdDone
+                                && !model.state.pausedDays.contains(model.today)
+                            Button { if readNext { openReader() } else { showPause = true } } label: {
+                                if pausing {
                                     Label(Copy.Pause.running, systemImage: "hourglass")
+                                } else if readNext {
+                                    Text(Copy.Reader.keepReading)
                                 } else {
                                     // Named for the prayer whose time it is, until it's ticked.
-                                    let slot = model.currentPrayer.flatMap { model.prayersPrayed.contains($0) ? nil : $0 }
                                     Text(Copy.Pause.button(slot))
                                 }
                             }
                             .buttonStyle(PrimaryButtonStyle())
+                            .accessibilityHint(readNext ? Copy.Home.pagesLeft(model.pagesLeftToday) : "")
                             // Behind on the khatmah: a dashed note under the button, so the button
                             // stays where it is every day and above the tab bar.
                             if !model.isWirdDone, let catchUp = model.catchUp {

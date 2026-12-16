@@ -44,6 +44,18 @@ struct OnboardingFlow: View {
         return FeatureFlags.lock ? steps : steps.filter { $0 != .lock }
     }
 
+    /// «نبني خطتك عليه»: the hope chooses the goal the next screens start from (still changeable).
+    /// Finishing in Ramadan or as a house: one khatmah by its end. A steady wird: ten pages a day.
+    /// Coming back after a break: a gentle five. Outside the weeks before Ramadan there are no
+    /// khatmah options, so the first two start from five pages a day.
+    static func goal(for hope: String?, ramadan: Bool) -> GoalChoice {
+        switch hope {
+        case "steady": return .daily(10)
+        case "return": return .daily(5)
+        default: return ramadan ? .khatmahs(1) : .daily(5)
+        }
+    }
+
     var body: some View {
         let index = path.firstIndex(of: step) ?? 0
         let back: (() -> Void)? = index > 0 ? { go(path[index - 1]) } : nil
@@ -58,7 +70,7 @@ struct OnboardingFlow: View {
                     advance()
                 }
             case .name: NameStep(next: advance)
-            case .hope: HopeStep(hope: $answers.hope, next: advance)
+            case .hope: HopeStep(hope: $answers.hope) { choice = Self.goal(for: answers.hope, ramadan: model.ramadanWindow != nil); advance() }
             case .obstacles: ObstaclesStep(selected: $answers.obstacles, next: advance)
             case .phone: PhoneStep(hours: $answers.phoneHours, next: advance)
             case .cost: CostStep(hours: answers.phoneHours, next: advance)
@@ -600,14 +612,9 @@ private struct GoalStep: View {
                 HStack(spacing: 8) {
                     ForEach([2, 5, 10, 20], id: \.self) { p in
                         Button { choice = .daily(p) } label: {
-                            Text(Copy.Common.pages(p))
-                                .font(Typo.captionBold)
-                                .foregroundStyle(selectedPages == p ? Palette.onAccent : Palette.ink)
-                                .frame(maxWidth: .infinity).frame(height: 40)
-                                .background(selectedPages == p ? Palette.saffron : Palette.card, in: Capsule())
-                                .overlay(Capsule().stroke(selectedPages == p ? Palette.saffron.edgeShade : Palette.edge, lineWidth: 2))
+                            Text(Copy.Common.pages(p)).font(Typo.captionBold)
                         }
-                        .buttonStyle(StepButtonStyle(radius: 20, lift: 2, edge: selectedPages == p ? Palette.saffron.stepShade : Palette.lift))
+                        .buttonStyle(ChoiceChipStyle(on: selectedPages == p, height: 40))
                     }
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))

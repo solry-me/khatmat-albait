@@ -39,6 +39,7 @@ enum AppTab: Hashable, CaseIterable, Identifiable {
 struct NajdTabBar: View {
     @Binding var selection: AppTab
     @Namespace private var ns
+    @Environment(\.colorScheme) private var scheme
 
     /// Room the tray needs above the bottom safe area, used to inset each tab's content.
     static let reserved: CGFloat = 88
@@ -55,7 +56,9 @@ struct NajdTabBar: View {
             .padding(6)
             .background(tray.fill(Palette.card))
             .overlay(tray.strokeBorder(Palette.edge, lineWidth: 2))
-            .background(tray.fill(Palette.lift).offset(y: 3))
+            // The tray holds buttons but isn't one: at night it has no step (DARK.md), like the
+            // cards; the round mushaf button beside it keeps its own.
+            .background(tray.fill(Palette.lift).offset(y: scheme == .dark ? 0 : 3))
             mushafButton
         }
         .padding(.horizontal, 20)

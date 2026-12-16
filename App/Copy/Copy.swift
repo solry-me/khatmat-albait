@@ -682,7 +682,7 @@ extension Copy.Onboarding {
     static let showMeHow = "لنرَ كيف"
 
     static func changesTitle(_ name: String) -> String { name.isEmpty ? "هذا ما سيتغيّر معنا" : "\(name)، هذا ما سيتغيّر معنا" }
-    static let changesSubtitle = "كل ما اخترته له حلّ هنا."
+    static let changesSubtitle = "وهذا ما يعين على كل ما اخترته."
     static let benefits: [String: (icon: String, title: String, body: String)] = [
         "fade": ("square.stack.3d.up.fill", "قليل يتكرر", "صفحات قليلة بعد كل صلاة، لا جلسة طويلة تُثقلك."),
         "behind": ("arrow.triangle.2.circlepath", "إن فاتك يوم، فلا لوم", "نوزّع ما فاتك على الأيام الباقية بهدوء، أو نؤجّل الختمة أسبوعًا."),
