@@ -237,10 +237,16 @@ enum Art {
     /// a small gathering of cushions around the mushaf on its ground.
     static func courtyard(_ frame: SkyFrame) -> String { "scene-courtyard-\(frame.rawValue)" }
 
-    /// A deed of the last ten nights as an icon from the app's sticker set (gpt v19): the prayer
-    /// rug, the mushaf (the same icon as everywhere), raised palms, a hand offering coins.
+    /// A deed of the last ten nights in the app's one icon style: SF Symbols, or the app's own
+    /// glyphs drawn in their weight where SF Symbols has nothing that means it (gpt v22, template
+    /// images): the prayer rug, the mushaf (SF's book), raised palms, a hand offering coins.
     static func deedIcon(_ deed: NightDeed) -> String {
-        deed == .quran ? "icon-mushaf" : "icon-deed-\(deed.rawValue)"
+        switch deed {
+        case .qiyam: return "glyph-qiyam"
+        case .quran: return "book.closed.fill"
+        case .dua: return "glyph-dua"
+        case .sadaqah: return "glyph-sadaqah"
+        }
     }
 }
 

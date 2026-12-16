@@ -747,7 +747,11 @@ struct IconTile: View {
     }
 }
 
-/// One of the generated sticker icons (flat, thick outline), or a symbol tile if it's missing.
+/// An icon beside a choice or a fact: the app's one icon style (the consistency audit, 17 Dec 2026:
+/// paint places, use SF Symbols for icons). An SF Symbol, semibold, in ink on a quiet well, or one
+/// of the app's own glyphs drawn in SF Symbols' weight (`glyph-*`, template images) where SF
+/// Symbols has nothing that means it. The old thick-outlined cartoon stickers are retired; `name`
+/// is kept for call sites.
 struct StickerIcon: View {
     let name: String
     var fallback: String = "circle.fill"
@@ -755,13 +759,21 @@ struct StickerIcon: View {
     var size: CGFloat = 46
 
     var body: some View {
-        if !name.isEmpty, UIImage(named: name) != nil {
-            Image(name).resizable().scaledToFit()
-                .frame(width: size, height: size)
-                .accessibilityHidden(true)
-        } else {
-            IconTile(symbol: fallback, color: color, size: size * 0.9)
+        let shape = RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
+        Group {
+            if fallback.hasPrefix("glyph-") {
+                Image(fallback).renderingMode(.template).resizable().scaledToFit()
+                    .frame(width: size * 0.5, height: size * 0.5)
+            } else {
+                Image(systemName: fallback)
+                    .font(.system(size: size * 0.42, weight: .semibold))
+                    .symbolRenderingMode(.hierarchical)
+            }
         }
+        .foregroundStyle(Palette.ink)
+        .frame(width: size, height: size)
+        .background(Palette.well, in: shape)
+        .accessibilityHidden(true)
     }
 }
 

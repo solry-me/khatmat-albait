@@ -499,7 +499,7 @@ private struct CostStep: View {
         StepScaffold(title: Copy.Onboarding.costTitle, subtitle: Copy.Onboarding.costSubtitle,
                      primary: Copy.Onboarding.showMeHow, onPrimary: next) {
             VStack(alignment: .leading, spacing: 12) {
-                stat("icon-phone", "clock.fill", Copy.Common.hours(hours * 7), Copy.Onboarding.costWeek)
+                stat("icon-phone", "iphone", Copy.Common.hours(hours * 7), Copy.Onboarding.costWeek)
                 stat("icon-calendar-gap", "calendar", Copy.Common.days(Int((Double(hours) * 365 / 24).rounded())), Copy.Onboarding.costYear)
                 stat("icon-mushaf", "book.closed.fill", nil, Copy.Onboarding.costKhatm(khatmDays))
                 Text(Copy.Onboarding.costRamadan(minutes, percent))

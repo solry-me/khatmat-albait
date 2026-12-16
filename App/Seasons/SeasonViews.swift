@@ -166,12 +166,19 @@ struct DeedTile: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 8) {
-                let tile = RoundedRectangle(cornerRadius: 18, style: .continuous)
-                // Wider than tall, so the wide icons (palms, coins) weigh as much as the tall mushaf.
-                Image(Art.deedIcon(deed)).resizable().scaledToFit()
-                    .frame(width: 52, height: 46)
-                    .frame(width: 70, height: 70)
-                    .frosted(radius: 18)
+                // The app's one icon style (SF Symbols weight), ink; palm once the deed is done.
+                let symbol = Art.deedIcon(deed)
+                Group {
+                    if symbol.hasPrefix("glyph-") {
+                        Image(symbol).renderingMode(.template).resizable().scaledToFit()
+                            .frame(width: 34, height: 34)
+                    } else {
+                        Image(systemName: symbol).font(.system(size: 28, weight: .semibold))
+                    }
+                }
+                .foregroundStyle(done ? Palette.palm : Palette.ink)
+                .frame(width: 70, height: 70)
+                .frosted(radius: 18)
                     .overlay(alignment: .topLeading) {
                         CheckDot(kind: .done, on: done, size: 22).padding(5)
                     }
