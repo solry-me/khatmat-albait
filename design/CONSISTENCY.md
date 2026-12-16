@@ -22,7 +22,7 @@ Consistency is kept by structure, not by eye. Each job below has **one** shared 
 **Colour meanings.** These hold everywhere:
 - **Saffron** is light and the streak: lit days, lit nights, lit windows and lanterns, the streak, the main action.
 - **Palm** is done.
-- **Sky** is getting out: the back tile (`BackTile`), the same tile everywhere. Sheets close with their handle.
+- **Back** is a round glass chevron (`BackTile`), like every system app's (it was a raised sky tile, after Sukoon's). Sheets close with their handle.
 - **Lilac** is Plus.
 
 **Art follows the same rule.** One scene has one source, and art carries state instead of decorating (see PRESSABLE.md):
@@ -37,4 +37,4 @@ Consistency is kept by structure, not by eye. Each job below has **one** shared 
 - One motif is not repeated across the app. Lanterns were on Last Ten, its Home card and the paywall at once; now there are none.
 - A painting must agree with itself: one light source logic (every vent lit at Isha, or none), and the ground in the same light as the sky.
 
-See also `PRESSABLE.md` for what is raised, what is flat and what is dashed, and `DARK.md` for the night theme.
+See also `GLASS.md` for how controls and content look (Liquid Glass, Dec 2026; it replaces the raised/flat rules in `PRESSABLE.md`), and `DARK.md` for the night theme.

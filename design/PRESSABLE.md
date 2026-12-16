@@ -1,5 +1,7 @@
 # What you can press, and what you can't
 
+> **Superseded for looks by `GLASS.md` (16 Dec 2026).** The raised "step", the ink outlines and the sky back tile below were the sticker language taken from Sukoon; they're gone. What you can press now floats on Liquid Glass, and what you can't is content (card faces, no outline). The principle on this page still holds: a thing that presses must look different from a thing that doesn't. The table is kept for history.
+
 Which shared piece does each job (headers, panels, counts, ticks, days, options) is in `CONSISTENCY.md`.
 
 Sukoon's cards and labels look alike, so you can't always tell what's clickable (Hamza, 8 Dec 2026). Then the same raised look got overused here: "these should just be flat buttons". So:
