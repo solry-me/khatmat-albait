@@ -75,9 +75,18 @@ def main():
             if abs(x - mx) < 45 and abs(y - my) < 45:
                 mine[y, x] = 255
         # A soft glow around those vents: the overlay shows only there.
-        spread = Image.fromarray(mine).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(16))
+        # Wide enough to take the painted lamplight streaks on the plaster beside a cluster too,
+        # but cut off just below its vents, so the door lintels under two clusters keep their
+        # warm wood.
+        spread = Image.fromarray(mine).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(30))
         glow = np.asarray(spread).astype(np.float32)
-        glow = np.clip(glow / max(1.0, glow.max()) * 2.2, 0, 1)
+        glow = np.clip(glow / max(1.0, glow.max()) * 3.0, 0, 1)
+        ymax = max(y for x, y in zip(grp["xs"], grp["ys"]) if abs(x - mx) < 45 and abs(y - my) < 45)
+        ymin = min(y for x, y in zip(grp["xs"], grp["ys"]) if abs(x - mx) < 45 and abs(y - my) < 45)
+        rows = np.arange(h)
+        below = np.clip((ymax + 22 - rows) / 10, 0, 1)      # keeps the door lintels' wood
+        above = np.clip((rows - (ymin - 32)) / 10, 0, 1)    # keeps the roof beams' pegs
+        glow *= (below * above)[:, None]
         rgba = np.dstack([unlit, (glow * 255).astype(np.uint8)])
         rgba[glow <= 0.002] = 0          # empty where it doesn't show, so the PNG stays small
         out = Image.fromarray(rgba, "RGBA")
