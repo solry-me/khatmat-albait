@@ -91,6 +91,17 @@ jobs:
             name=${s%@*}; mode=light
             [[ "$s" == *@dark ]] && mode=dark
             xcrun simctl ui "$UDID" appearance "$mode"
+            if [ "$name" = "motion" ]; then
+              # The motion demo, as video (App/Home/HomeView.swift playMotionDemo).
+              xcrun simctl io "$UDID" recordVideo --codec=h264 --force shots/motion.mp4 &
+              REC=$!
+              sleep 2
+              xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot motion > /dev/null
+              sleep 17
+              kill -INT $REC; wait $REC || true
+              xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
+              continue
+            fi
             xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot "$name" > /dev/null
             sleep 4
             out="shots/${s/@/-}.png"

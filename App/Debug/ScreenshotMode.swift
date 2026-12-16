@@ -36,6 +36,8 @@ struct DemoScenario {
         case "home-lastten-even":
             day = start.adding(days: 22)                           // 23 Ramadan evening -> tonight is night 24
             hour = 21; minute = 40
+        case "motion":                                             // the motion demo (HomeView): night, two pages in
+            hour = 21; minute = 30; readToday = 2
         case "home-done", "reader-done":
             readToday = 21
         // The Today screen through the day (Riyadh, 12 Ramadan).

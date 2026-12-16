@@ -55,6 +55,7 @@ struct HomeView: View {
             .sheet(isPresented: $showLastTen) { LastTenView().paperSheet(Palette.night).zooms(from: "lastten", in: zoom) }
             .sheet(isPresented: $showRecord) { RecordView().presentationDetents([.large]).paperSheet().zooms(from: "record", in: zoom) }
             .fullScreenCover(isPresented: $showPause) { PrayerPauseFlow().zooms(from: "pause", in: zoom) }
+            .task { if ScreenshotMode.screen == "motion" { await playMotionDemo() } }
             .onAppear {
                 if ScreenshotMode.screen?.hasPrefix("lastten") == true { showLastTen = true }
                 if ScreenshotMode.screen?.hasPrefix("record") == true { showRecord = true }
@@ -90,6 +91,27 @@ struct HomeView: View {
         .buttonStyle(PrimaryButtonStyle())
         .zoomSource("pause", in: zoom)
         .accessibilityHint(readNext ? Copy.Home.pagesLeft(model.pagesLeftToday) : "")
+    }
+
+    /// "-screenshot motion" (CI records it as video): the pause grows out of the main button and
+    /// shrinks back into it; then the day is read in fifths, so the house's vents light right to
+    /// left, and with the last fifth the door opens.
+    private func playMotionDemo() async {
+        func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        await wait(1.6)
+        showPause = true
+        await wait(2.6)
+        showPause = false
+        await wait(1.6)
+        var page = 600
+        let target = model.targetToday
+        for k in 1...5 {
+            let goal = Int((Double(target) * Double(k) / 5).rounded(.up))
+            withAnimation(.easeInOut(duration: 0.8)) {
+                while model.pagesReadToday < goal { model.markRead(page: page); page += 1 }
+            }
+            await wait(1.3)
+        }
     }
 
     /// The house fills the room the day card and the floating action leave, a little more than
