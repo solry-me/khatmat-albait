@@ -43,3 +43,14 @@ Generate **three different takes** of this Asr frame, so we can choose:
   - it looks flat or one-hued;
   - the style looks vector, 3D or photographic instead of hand-painted like the references.
 - Print each file's pixel size and list anything that doesn't fully meet the brief. Don't modify any other files.
+
+## Chosen: variant B. Follow-up: the other four prayer times
+
+The family tab follows Home's hour through five frames, as the house does. Use the built-in image tool to **edit** `design/illustrations/gpt/v20/majlis-asr-b.png` four times, changing **only the light, the shadows and the sky seen through the window**. Match each to the light of Home's frame of the same name in `design/illustrations/gpt/v10/aligned/`:
+
+- `majlis-fajr.png`: first light before sunrise, as in `house-fajr.png`. A deep blue-violet sky brightening to a pale band low in the window. Cool, dim, soft light in the room, no sun shaft.
+- `majlis-dhuhr.png`: midday, as in `house-dhuhr.png`. A clear pale-blue sky in the window. Bright, neutral, high light, and a short steep patch of sun on the floor under the window.
+- `majlis-maghrib.png`: sunset, as in `house-maghrib.png`. An orange-to-violet sky in the window. A low, deep orange shaft across the room, the plaster glowing warm, long shadows.
+- `majlis-isha.png`: night, as in `house-isha.png`. A deep slate-indigo sky with a few fine stars in the window. Cool moonlight from the window over the cushions and rug, the room otherwise in soft blue shadow, still legible. No lamps, candles or glow inside.
+
+Everything else stays exactly where it is in variant B (walls, window, niches, dallah, basket, vents, pegs, seating, rug, cushions, rehal, mushaf). No sun or moon disc, no people, no text. Save each at 1024×1024 in `design/illustrations/gpt/v20/`. Regenerate a frame (up to 2 times) if anything moved, appeared or disappeared, or if the night is too dark to make out the cushion circle. Print the sizes. Don't modify any other files.

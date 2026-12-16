@@ -133,10 +133,10 @@ struct HouseScene: View {
     }
 }
 
-/// The family tab's painting: inside the same house, the courtyard where the family's cushions wait
-/// in a circle around the mushaf on its stand (their Qur'an circle). It keeps Home's hour: the same
-/// five frames blended at the same moment. The walls hide the sun and moon, so none are drawn; the
-/// sky is painted. The ground melts into the page and stretches when the page is pulled down.
+/// The family tab's painting: inside the same house, the majlis where the family's cushions wait in
+/// a circle around the mushaf on its stand (their Qur'an circle), the hour's light through its
+/// window. It keeps Home's hour: the same five frames blended at the same moment. The floor melts
+/// into the page and stretches when the page is pulled down.
 struct CourtyardScene: View {
     let moment: SkyMoment
 
