@@ -68,7 +68,9 @@ enum Palette {
     static let plaster = Color(light: 0xEDE2CC, dark: 0x303A48)
     static let ink = Color(light: 0x141414, dark: 0xF3EADB)
     static let ink2 = Color(light: 0x5F5A54, dark: 0xC4BCB0)
-    static let ink3 = Color(light: 0xA39C93, dark: 0xA7A196)
+    /// Faint (days still to come, hints): darker by day than on paper, since it sits on frosted glass
+    /// over a coloured sky now (GLASS.md); still lighter than ink2.
+    static let ink3 = Color(light: 0x857C71, dark: 0xA7A196)
     /// An example in an empty text box: readable (3.5:1 on a card), still lighter than typed text.
     static let placeholder = Color(light: 0x8A847B, dark: 0xA39D92)
     static let line = Color(light: 0xE6DCC9, dark: 0x3A4553)

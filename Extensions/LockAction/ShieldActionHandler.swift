@@ -36,7 +36,9 @@ final class ShieldActionHandler: ShieldActionDelegate {
         case .secondaryButtonPressed:
             // `.defer` lets iOS re-check the (now lifted) shield instead of closing the app.
             done(LockShield.startEmergency() ? .defer : .none)
-        @unknown default:
+        default:
+            // iOS 27 adds submenu items to the shield; we show none, so anything else just closes.
+            // (`default`, not `@unknown default`: the new cases don't exist in the iOS 26 SDK.)
             done(.close)
         }
     }
