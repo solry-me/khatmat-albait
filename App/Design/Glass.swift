@@ -51,6 +51,31 @@ extension View {
     }
 }
 
+extension View {
+    /// The control a sheet or full-screen page grows out of (iOS 18+): with `zooms(from:in:)` on
+    /// the page, it opens by zooming out of this control and shrinks back into it when closed, so
+    /// you see where it came from (Apple: "sheets can morph directly out of the buttons that
+    /// present them").
+    @ViewBuilder
+    func zoomSource(_ id: String, in namespace: Namespace.ID) -> some View {
+        if #available(iOS 18.0, *) {
+            self.matchedTransitionSource(id: id, in: namespace)
+        } else {
+            self
+        }
+    }
+
+    /// A sheet or full-screen page that grows out of the control marked `zoomSource(id, in:)`.
+    @ViewBuilder
+    func zooms(from id: String, in namespace: Namespace.ID) -> some View {
+        if #available(iOS 18.0, *) {
+            self.navigationTransition(.zoom(sourceID: id, in: namespace))
+        } else {
+            self
+        }
+    }
+}
+
 /// Glass controls that sit together (the header's streak and settings, a row of choices) render
 /// as one: they share their light, and blend or morph into each other when they move.
 struct GlassGroup<Content: View>: View {

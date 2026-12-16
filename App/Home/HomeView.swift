@@ -8,6 +8,8 @@ struct HomeView: View {
     @State private var showLastTen = false
     @State private var showRecord = false
     @State private var showPause = false
+    /// Sheets grow out of the control that opens them (GLASS.md).
+    @Namespace private var zoom
 
     @Environment(\.colorScheme) private var systemScheme
 
@@ -29,7 +31,7 @@ struct HomeView: View {
                                 .padding(.horizontal, Metrics.gutter)
                         }
                         VStack(spacing: 16) {
-                            DayCard(openReader: openReader, openLastTen: { showLastTen = true })
+                            DayCard(openReader: openReader, openLastTen: { showLastTen = true }, zoom: zoom)
                             // The one big button follows the day, as the plan does (pray, then read
                             // that prayer's pages): at a prayer's time, a pause for it (after
                             // Sukoon's pray button); once it's ticked, or between sunrise and Dhuhr,
@@ -50,6 +52,7 @@ struct HomeView: View {
                                 }
                             }
                             .buttonStyle(PrimaryButtonStyle())
+                            .zoomSource("pause", in: zoom)
                             .accessibilityHint(readNext ? Copy.Home.pagesLeft(model.pagesLeftToday) : "")
                             // Behind on the khatmah: a dashed note under the button, so the button
                             // stays where it is every day and above the tab bar.
@@ -71,9 +74,9 @@ struct HomeView: View {
             }
             .background(phase.page.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $showLastTen) { LastTenView().paperSheet(Palette.night) }
-            .sheet(isPresented: $showRecord) { RecordView().presentationDetents([.large]).paperSheet() }
-            .fullScreenCover(isPresented: $showPause) { PrayerPauseFlow() }
+            .sheet(isPresented: $showLastTen) { LastTenView().paperSheet(Palette.night).zooms(from: "lastten", in: zoom) }
+            .sheet(isPresented: $showRecord) { RecordView().presentationDetents([.large]).paperSheet().zooms(from: "record", in: zoom) }
+            .fullScreenCover(isPresented: $showPause) { PrayerPauseFlow().zooms(from: "pause", in: zoom) }
             .onAppear {
                 if ScreenshotMode.screen?.hasPrefix("lastten") == true { showLastTen = true }
                 if ScreenshotMode.screen?.hasPrefix("record") == true { showRecord = true }
@@ -99,6 +102,7 @@ struct HomeView: View {
             GlassGroup(spacing: 10) {
                 HStack(spacing: 10) {
                     StreakTile(days: model.streak) { showRecord = true }
+                        .zoomSource("record", in: zoom)
                     GlassIconButton(symbol: "gearshape.fill", label: Copy.Settings.title, action: openSettings)
                 }
             }
@@ -113,6 +117,8 @@ struct DayCard: View {
     @Environment(AppModel.self) private var model
     var openReader: () -> Void
     var openLastTen: () -> Void = {}
+    /// Where the Last Ten sheet grows from (the line at the top of the card).
+    var zoom: Namespace.ID? = nil
 
     /// Days that are different get a line at the top of the card (see `seasonLine`); the house
     /// above gives up `HouseScene.seasonLineRoom` for it, so the pray button stays above the tray.
@@ -183,6 +189,7 @@ struct DayCard: View {
                           ? "\(Copy.Season.night(tonight))، \(Copy.Season.maybeQadr)"
                           : Copy.Season.lastTenNight(tonight),
                           action: openLastTen)
+            .modifier(OptionalZoomSource(id: "lastten", namespace: zoom))
         case let .preRamadan(daysLeft):
             Badge(text: Copy.Season.preRamadan(daysLeft), tone: .light, icon: "moon.stars.fill")
         case .eid:
@@ -190,6 +197,15 @@ struct DayCard: View {
         default:
             EmptyView()
         }
+    }
+}
+
+/// `zoomSource` when there is a namespace to zoom in.
+private struct OptionalZoomSource: ViewModifier {
+    let id: String
+    let namespace: Namespace.ID?
+    func body(content: Content) -> some View {
+        if let namespace { content.zoomSource(id, in: namespace) } else { content }
     }
 }
 

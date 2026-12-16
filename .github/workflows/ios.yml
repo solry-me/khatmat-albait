@@ -49,7 +49,12 @@ jobs:
               if "iOS" not in rt: continue
               for x in devs:
                   if not x["name"].startswith("iPhone"): continue
-                  score=(rt, "Pro Max" not in x["name"] and "Pro" in x["name"], x["name"])
+                  # A numbered iPhone Pro (not Max) first, so every run shoots the same 6.3" screen
+                  # (1206x2622); among those the newest runtime. Odd models (Duo, Air, e) only if
+                  # nothing else is installed.
+                  import re
+                  pro=bool(re.fullmatch(r"iPhone \d+ Pro", x["name"]))
+                  score=(pro, rt, x["name"])
                   if best is None or score>best[0]: best=(score,x["udid"],x["name"],rt)
           print(best[1]); print(best[2]+" / "+best[3], file=sys.stderr)')
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
