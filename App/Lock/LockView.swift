@@ -122,7 +122,7 @@ struct LockView: View {
         .padding(16)
         .background(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
             .fill(locked ? Palette.teal : (on && done ? Palette.palmSoft : Palette.card)))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
+        .modifier(CardShadow())
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: locked)
     }
 
@@ -255,7 +255,7 @@ private struct LockedApp<Icon: View, Name: View>: View {
                         .foregroundStyle(Palette.ink)
                         .frame(width: 22, height: 22)
                         .background(Palette.card, in: Circle())
-                        .overlay(Circle().strokeBorder(Palette.edge, lineWidth: 2))
+                        .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
                         .offset(x: -7, y: -7)
                 }
             name

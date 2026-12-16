@@ -159,8 +159,7 @@ struct VerseReader: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
             .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Palette.teal))
-            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
-            // A container, so no step under it: only its two tiles are pressable and raised.
+            .modifier(CardShadow())
 
             // Read verses on the right (they went that way), today's pages on the left.
             HStack(spacing: 8) {
@@ -286,16 +285,15 @@ private struct SuraCardTile: View {
 
     var body: some View {
         Button(action: action) {
-            // Tools, not the screen's main action: a neutral plaster face with an ink glyph
-            // (saffron is for the main action and what's chosen).
+            // Tools, not the screen's main action: clear glass on the teal card, a cream glyph.
             Image(systemName: symbol)
-                .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(Palette.ink)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Palette.onNight)
                 .frame(width: 44, height: 44)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.plaster))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.edge, lineWidth: 2))
+                .contentShape(Circle())
+                .glassSurface(in: Circle())
         }
-        .buttonStyle(StepButtonStyle(radius: 14, lift: 3))
+        .buttonStyle(GlassPressStyle())
         .accessibilityLabel(label)
     }
 }
@@ -350,7 +348,6 @@ struct VerseCard: View {
             if let number {
                 ZStack {
                     Circle().fill(badgeFill)
-                    Circle().strokeBorder(badgeFill.edgeShade, lineWidth: 1.5)
                     Text(number.ar)
                         .font(Typo.display(number > 99 ? 11 : 13))
                         .foregroundStyle(badgeInk)
@@ -409,7 +406,6 @@ struct NextSuraRow: View {
             }
             .padding(16)
             .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(night ? Color(hex: 0x1F2235) : Palette.saffronSoft))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(night ? Color.white.opacity(0.2) : Palette.edge, lineWidth: 2))
         }
         .buttonStyle(.borderless)
         .padding(.vertical, 10)
@@ -440,7 +436,6 @@ struct ReadVersesSheet: View {
                         .foregroundStyle(Palette.ink)       // soft fills carry ink (cream at night)
                         .frame(width: 30, height: 30)
                         .background(Circle().fill(Palette.palmSoft))
-                        .overlay(Circle().strokeBorder(Palette.edge, lineWidth: 1.5))
                 }
                 .listRowBackground(Color.clear)
                 .swipeActions(edge: .leading, allowsFullSwipe: true) { undo(ref) }
@@ -485,8 +480,7 @@ struct SuraIndexSheet: View {
                             .foregroundStyle(s == current ? Palette.onAccent : Palette.ink)
                             .frame(width: 34, height: 34)
                             // Only the sura you're in is saffron (chosen); the rest are plain.
-                            .background(Circle().fill(s == current ? Palette.saffron : Color.clear))
-                            .overlay(Circle().strokeBorder(Palette.edge, lineWidth: 1.5))
+                            .background(Circle().fill(s == current ? Palette.saffron : Palette.plaster))
                         VStack(alignment: .leading, spacing: 1) {
                             Text(Copy.Reader.sura(info.name)).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                             Text(Copy.Reader.ayas(info.ayas)).font(Typo.small).foregroundStyle(Palette.ink2)

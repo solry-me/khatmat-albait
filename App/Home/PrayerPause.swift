@@ -190,7 +190,6 @@ private struct PauseRunning: View {
                         let now = i == current
                         ZStack {
                             Circle().fill(now ? Palette.saffron : Palette.plaster)
-                            Circle().strokeBorder(now ? Palette.saffron.edgeShade : Palette.controlEdge, lineWidth: 1.5)
                             Text((i + 1).ar).font(Typo.ui(13, .bold)).foregroundStyle(now ? Palette.onAccent : Palette.ink)
                         }
                         .frame(width: 26, height: 26)
@@ -204,7 +203,6 @@ private struct PauseRunning: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 46)
                 .background(Capsule().fill(i == current ? Palette.saffronSoft : Palette.card))
-                .overlay(Capsule().strokeBorder(i == current ? Palette.saffron.edgeShade : Palette.edge, lineWidth: 2))
             }
         }
         .accessibilityElement(children: .combine)
@@ -308,10 +306,13 @@ private struct PauseClock: View {
                     .padding(.vertical, 12)
                 }
             }
-            .background(plate.fill(deep.opacity(0.92)))
-            .overlay(plate.strokeBorder(Palette.edge, lineWidth: 2))
+            // A frosted plate over the painting (a standard material: the countdown is content,
+            // so it isn't glass), dark so the cream numbers read in every light.
+            .background(plate.fill(deep.opacity(0.35)))
+            .background(.ultraThinMaterial, in: plate)
+            .environment(\.colorScheme, .dark)
         }
-        .overlay(shape.strokeBorder(Palette.edge, lineWidth: 2))
+        .modifier(CardShadow())
         .environment(\.layoutDirection, .leftToRight)
     }
 }

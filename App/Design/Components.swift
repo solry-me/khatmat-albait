@@ -4,26 +4,26 @@ import WirdCore
 
 // MARK: Cards
 
-/// A tactile card: crisp 2pt ink outline and a hard offset edge, like a sticker on paper. At night
-/// a card stands out by its lighter face and a quiet outline, with no step: a step in the dark reads
-/// as "press me", and only pressable things have one (their button styles draw it).
+/// A card in the content layer: the card face, rounded concentric with the screen, a soft shadow by
+/// day and a lighter face at night. No outline and no step: those said "sticker" and "press me".
+/// Content lies on the page; only controls float on glass (design/GLASS.md). A `stroke` other
+/// than the default is a meaningful ring (a chosen option's saffron), drawn 2 pt.
 struct StickerCard: ViewModifier {
     var padding: CGFloat = 16
     var fill: Color = Palette.card
     var radius: CGFloat = Metrics.cardRadius
     var lift: CGFloat = 4
     var stroke: Color = Palette.edge
-    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        let step = scheme == .dark ? 0 : lift
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
             .padding(padding)
             .background(shape.fill(fill))
-            .overlay(shape.stroke(stroke, lineWidth: Palette.outline(scheme)))
-            .background(shape.fill(Palette.lift).offset(y: step))
-            .padding(.bottom, step)
+            .overlay {
+                if stroke != Palette.edge { shape.strokeBorder(stroke, lineWidth: 2) }
+            }
+            .modifier(CardShadow())
     }
 }
 
@@ -55,53 +55,67 @@ extension View {
 
 // MARK: Buttons
 
-/// Raised "step" button: a coloured face with an ink outline sitting on a hard edge.
-/// Pressing pushes the face down onto the edge.
+/// The screen's one main action: a capsule of saffron-stained Liquid Glass (Apple's prominent glass),
+/// dark words on it. The glass flexes and lights up under the finger.
 struct PrimaryButtonStyle: ButtonStyle {
     var fill: Color = Palette.saffron
     var text: Color = Palette.onAccent
-    var height: CGFloat = 58
-    var radius: CGFloat = 20
+    var height: CGFloat = 56
+    /// Kept for call sites; every main action is a capsule now (concentric with the screen).
+    var radius: CGFloat = 28
 
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
         configuration.label
             .font(Typo.display(18))
             .foregroundStyle(text)
+            .padding(.top, 2)       // Baloo sits high in its line box
             .frame(maxWidth: .infinity)
             .frame(height: height)
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(fill.edgeShade, lineWidth: 2))
-            .offset(y: pressed ? 5 : 0)
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill.stepShade).offset(y: 5))
-            .padding(.bottom, 5)
-            .animation(.spring(response: 0.18, dampingFraction: 0.7), value: pressed)
+            .contentShape(Capsule())
+            .glassSurface(in: Capsule(), tint: fill)
+            .modifier(PressGive(pressed: pressed))
             .sensoryFeedback(.impact(weight: .light), trigger: pressed) { _, new in new }
     }
 }
 
-/// Secondary button: flat, paper face and ink outline. Only the main action on a screen is raised,
-/// so the raised look doesn't repeat everywhere.
+/// Before iOS 26 the glass can't answer the finger, so the control gives a little instead.
+struct PressGive: ViewModifier {
+    let pressed: Bool
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+        } else {
+            content
+                .scaleEffect(pressed ? 0.97 : 1)
+                .animation(.spring(response: 0.18, dampingFraction: 0.7), value: pressed)
+        }
+    }
+}
+
+/// A second action beside the main one: clear Liquid Glass, ink words.
 struct SecondaryButtonStyle: ButtonStyle {
     var height: CGFloat = 54
-    var radius: CGFloat = 20
+    var radius: CGFloat = 27
     /// False for a small pill that hugs its words (Home's way into the last ten nights).
     var fullWidth = true
 
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         configuration.label
             .font(Typo.display(17))
             .foregroundStyle(Palette.ink)
+            .padding(.top, 2)
+            .padding(.horizontal, fullWidth ? 0 : 16)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .frame(height: height)
-            .background(shape.fill(configuration.isPressed ? Palette.plaster : Palette.card))
-            .overlay(shape.strokeBorder(Palette.edge, lineWidth: 2))
-            .contentShape(shape)
+            .contentShape(Capsule())
+            .glassSurface(in: Capsule())
+            .modifier(PressGive(pressed: configuration.isPressed))
     }
 }
 
-/// A choice among a few (pause length, which prayers): a flat outlined capsule, filled when chosen.
+/// A choice among a few (pause length, which prayers): clear glass capsules, the chosen one stained
+/// saffron. Put a row of them in a `GlassGroup` so the stain slides between them.
 struct ChoiceChipStyle: ButtonStyle {
     var on: Bool
     var height: CGFloat = 44
@@ -111,33 +125,22 @@ struct ChoiceChipStyle: ButtonStyle {
             .foregroundStyle(on ? Palette.onAccent : Palette.ink)
             .frame(maxWidth: .infinity)
             .frame(height: height)
-            .background(Capsule().fill(on ? Palette.saffron : (configuration.isPressed ? Palette.plaster : Palette.card)))
-            .overlay(Capsule().strokeBorder(on ? Palette.saffron.edgeShade : Palette.edge, lineWidth: 2))
             .contentShape(Capsule())
+            .glassSurface(in: Capsule(), tint: on ? Palette.saffron : nil)
+            .modifier(PressGive(pressed: configuration.isPressed))
             .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
-/// Back at the top of a screen, after Sukoon's: a raised sky tile, the same everywhere. Sky is the
-/// colour of getting out: a chevron goes back in a flow (onboarding, the pause). Sheets have no ✕;
-/// they close with their handle (`paperSheet`). Never another colour, size or shape.
+/// Back, at the top of a flow (onboarding, the pause): a round glass button with the chevron, the
+/// same everywhere. Sheets have none; they close with their handle (`paperSheet`).
 struct BackTile: View {
     var symbol = "chevron.right"      // points right: "back" in Arabic
     var label: String = Copy.Common.back
     var action: () -> Void
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 20, weight: .heavy))
-                .foregroundStyle(Palette.onAccent)
-                .frame(width: 50, height: 50)
-                .background(shape.fill(Palette.sky))
-                .overlay(shape.strokeBorder(Palette.sky.edgeShade, lineWidth: 2))
-        }
-        .buttonStyle(StepButtonStyle(radius: 15, lift: 3, edge: Palette.sky.stepShade))
-        .accessibilityLabel(label)
+        GlassIconButton(symbol: symbol, label: label, size: 46, action: action)
     }
 }
 
@@ -151,19 +154,16 @@ struct QuietButtonStyle: ButtonStyle {
     }
 }
 
-/// Small raised square button (prayer steps, juz windows, chips).
+/// A tile you tap in the content (a prayer, a juz): it gives a little under the finger. (It used to
+/// stand on a hard step; the step is gone with the sticker look.)
 struct StepButtonStyle: ButtonStyle {
     var radius: CGFloat = 16
     var lift: CGFloat = 3
-    /// The colour of the edge underneath: the shadow for neutral faces, `fill.edgeShade` for coloured ones.
     var edge: Color = Palette.lift
     func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed
         configuration.label
-            .offset(y: pressed ? lift : 0)
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(edge).offset(y: lift))
-            .padding(.bottom, lift)
-            .animation(.spring(response: 0.16, dampingFraction: 0.7), value: pressed)
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .animation(.spring(response: 0.18, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }
 
@@ -209,17 +209,16 @@ struct ScreenHeader: View {
     }
 }
 
-/// A display (a month, totals, the du'a): the card face with an outline. Never raised, never pressed.
+/// A display (a month, totals, the du'a): a content card. Never pressed.
 struct Panel: ViewModifier {
     var padding: CGFloat = 16
-    @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous)
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Palette.card, in: shape)
-            .overlay(shape.strokeBorder(Palette.edge, lineWidth: Palette.outline(scheme)))
+            .modifier(CardShadow())
     }
 }
 
@@ -289,12 +288,15 @@ struct CheckDot: View {
         let fill = kind == .done ? Palette.palm : Palette.saffron
         let shape = square ? AnyShape(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)) : AnyShape(Circle())
         ZStack {
-            shape.fill(on ? fill : Palette.paper)
-            shape.stroke(on ? fill.edgeShade : Palette.controlEdge, lineWidth: 2)
             if on {
+                shape.fill(fill)
+                    .overlay(shape.stroke(Palette.card, lineWidth: 2))   // a clean halo where it sits on a picture
                 Image(systemName: "checkmark")
                     .font(.system(size: size * 0.46, weight: .heavy))
                     .foregroundStyle(Palette.onAccent)
+            } else {
+                shape.fill(Palette.paper.opacity(0.6))
+                shape.stroke(Palette.controlEdge, lineWidth: 1.75)
             }
         }
         .frame(width: size, height: size)
@@ -339,8 +341,6 @@ struct DayTile: View {
                 if today {
                     // Today stands apart even when it's done: a control-edge ring on the saffron face.
                     shape.strokeBorder(mark == .done ? Palette.controlEdge : Palette.saffron, lineWidth: 3)
-                } else if mark == .done {
-                    shape.strokeBorder(Palette.saffron.edgeShade, lineWidth: 2)
                 } else if mark == .open {
                     shape.strokeBorder(Palette.controlEdge, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                 }
@@ -437,40 +437,25 @@ struct DashedDivider: View {
     }
 }
 
-/// Every switch in the app: palm when on. Off is a plaster track inside the control edge, so it
-/// still shows on a night card (the system's off track was 1.4:1 there). The label is drawn only
-/// when asked (`showsLabel`); otherwise it is the switch's spoken name.
+/// Every switch in the app: Apple's own (it turns to glass while you drag it), palm when on.
+/// The label is drawn only when asked (`showsLabel`); otherwise it is the switch's spoken name.
 struct SwitchStyle: ToggleStyle {
     var showsLabel = false
-    /// The outline on a dark coloured card (the lock's teal), where a palm track would melt in.
+    /// Kept for call sites (the lock's teal card); the system switch reads on any card.
     var edgeOnColour: Color? = nil
 
     func makeBody(configuration: Configuration) -> some View {
-        let on = configuration.isOn
-        let edge = edgeOnColour ?? (on ? Palette.palm.edgeShade : Palette.controlEdge)
         HStack(spacing: 12) {
             if showsLabel {
                 configuration.label
                 Spacer(minLength: 8)
             }
-            Capsule()
-                .fill(on ? Palette.palm : Palette.plaster)
-                .overlay(Capsule().strokeBorder(edge, lineWidth: 1.5))
-                .frame(width: 52, height: 32)
-                .overlay(alignment: on ? .trailing : .leading) {
-                    Circle().fill(Color.white)
-                        .overlay(Circle().strokeBorder(edge, lineWidth: 1.5))
-                        .frame(width: 26, height: 26)
-                        .padding(3)
-                }
-                .animation(.spring(response: 0.3, dampingFraction: 0.8), value: on)
-        }
-        .contentShape(Rectangle())
-        .onTapGesture { configuration.isOn.toggle() }
-        .sensoryFeedback(.selection, trigger: on)
-        .accessibilityRepresentation {
             Toggle(isOn: configuration.$isOn) { configuration.label }
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .tint(Palette.palm)
         }
+        .sensoryFeedback(.selection, trigger: configuration.isOn)
     }
 }
 
@@ -535,49 +520,34 @@ extension OptionCard where Icon == EmptyView {
     }
 }
 
-/// Chosen options are raised soft-saffron stickers; the rest lie flat on the page with a thin line.
-/// (Dashes are kept for things still to do.)
+/// A chosen option is soft saffron with a saffron ring; the rest are plain cards on the page.
 struct OptionBackground: ViewModifier {
     let selected: Bool
-    @ViewBuilder func body(content: Content) -> some View {
-        if selected {
-            // Chosen: soft saffron with a saffron outline (at night the outline, not a step, says it).
-            content.sticker(padding: 14, fill: Palette.chosen, radius: 18, stroke: Palette.saffron.edgeShade)
-        } else {
-            content
-                .padding(14)
-                .background(Palette.card.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Palette.line, lineWidth: 1.5))
-                .padding(.bottom, 3)
-        }
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        content
+            .padding(14)
+            .background(selected ? Palette.chosen : Palette.card, in: shape)
+            .overlay(shape.strokeBorder(selected ? Palette.saffron : Color.clear, lineWidth: 2))
+            .modifier(CardShadow())
+            .animation(.easeOut(duration: 0.15), value: selected)
     }
 }
 
-/// A choice between two or three short options, in the app's own chosen look rather than the
-/// stock grey segmented control: the chosen one in soft saffron with a saffron edge, as option cards.
+/// A choice between two or three short options: Apple's segmented control (its thumb turns to
+/// glass while you slide it).
 struct Segments<Value: Hashable>: View {
     let options: [(value: Value, title: String)]
     @Binding var selection: Value
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        HStack(spacing: 8) {
+        Picker("", selection: $selection) {
             ForEach(options.indices, id: \.self) { i in
-                let option = options[i]
-                let on = option.value == selection
-                Button { selection = option.value } label: {
-                    Text(option.title)
-                        .font(on ? Typo.captionBold : Typo.caption)
-                        .foregroundStyle(Palette.ink)
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(on ? Palette.chosen : Palette.card.opacity(0.6), in: shape)
-                        .overlay(shape.strokeBorder(on ? Palette.saffron.edgeShade : Palette.line, lineWidth: on ? 2 : 1.5))
-                        .contentShape(shape)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
+                Text(options[i].title).tag(options[i].value)
             }
         }
+        .pickerStyle(.segmented)
+        .labelsHidden()
         .sensoryFeedback(.selection, trigger: selection)
     }
 }
@@ -596,20 +566,18 @@ struct SectionHeader: View {
     }
 }
 
-/// A small tilted label stuck on a card corner: marigold with a crisp outline and hard edge.
+/// A small label on a card corner: a saffron capsule.
 struct TapeLabel: View {
     let text: String
     var color: Color = Palette.saffron
-    var angle: Double = -4
+    var angle: Double = 0
 
     var body: some View {
         Text(text)
             .font(Typo.smallBold)
             .foregroundStyle(Palette.onAccent)
             .padding(.horizontal, 11).padding(.vertical, 5)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(color))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(color.edgeShade, lineWidth: 2))
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(color.stepShade).offset(y: 2))
+            .background(Capsule().fill(color))
             .rotationEffect(.degrees(angle))
     }
 }
@@ -654,43 +622,40 @@ struct Avatar: View {
             .scaledToFill()
             .frame(width: size, height: size)
             .clipShape(Circle())
-            .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
-            .padding(ring == nil ? 0 : 2)
+            .padding(ring == nil ? 0 : 2.5)
             .background { if let ring { Circle().fill(ring) } }
             .accessibilityLabel(name)
     }
 }
 
-/// A coloured raised tile in a screen's header, after Sukoon's settings button: a solid colour,
-/// an outline and a hard edge in a deeper shade of that colour, and a bold glyph or count in ink.
+/// A control in a screen's top corner: clear Liquid Glass floating over the picture, its glyph or
+/// count in ink. `color` is the glyph's colour when it means something (the streak's light).
 struct HeaderTile<Content: View>: View {
     var color: Color
     var action: () -> Void
     @ViewBuilder var label: () -> Content
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         Button(action: action) {
             label()
-                .foregroundStyle(Palette.onAccent)
+                .foregroundStyle(Palette.ink)
                 .frame(minWidth: 46)
                 .frame(height: 46)
-                .background(shape.fill(color))
-                .overlay(shape.strokeBorder(color.edgeShade, lineWidth: 2))
-                .contentShape(shape)
+                .contentShape(Capsule())
+                .glassSurface(in: Capsule())
         }
-        .buttonStyle(StepButtonStyle(radius: 14, lift: 3, edge: color.stepShade))
+        .buttonStyle(GlassPressStyle())
     }
 }
 
-/// The streak in the Home header: the Najdi star and the days, on saffron. Opens the record.
-/// Always with its number: before the first day it's an unlit star and «٠» on a plain tile.
+/// The streak in the Home header: the Najdi star and the days, on glass. Opens the record.
+/// Always with its number: before the first day it's an unlit star and «٠».
 struct StreakTile: View {
     let days: Int
     var action: () -> Void
 
     var body: some View {
-        HeaderTile(color: days == 0 ? Palette.card : Palette.saffron, action: action) {
+        HeaderTile(color: Palette.saffron, action: action) {
             HStack(spacing: 7) {
                 if days == 0 {
                     StarShape().stroke(Palette.ink3, lineWidth: 2).frame(width: 19, height: 19)
@@ -699,10 +664,10 @@ struct StreakTile: View {
                 }
                 Text(days == 0 ? 0.ar : Copy.Common.days(days))
                     .font(Typo.display(17))
-                    .foregroundStyle(days == 0 ? Palette.ink : Palette.onAccent)
+                    .foregroundStyle(Palette.ink)
                     .padding(.top, 3)       // Baloo sits high in its line box
             }
-            .padding(.horizontal, 13)
+            .padding(.horizontal, 14)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Copy.Home.streak(days))
@@ -769,7 +734,7 @@ extension String {
 
 /// A flat tile holding an SF Symbol, beside a row's name. Neutral (plaster, ink glyph) unless its
 /// colour means something by the app's colour meanings (lilac: Plus): a colour that means nothing
-/// is noise. Decoration, so flat: only pressable things are raised (design/PRESSABLE.md).
+/// is noise. Content, so flat and unoutlined.
 struct IconTile: View {
     let symbol: String
     var color: Color? = nil
@@ -782,7 +747,6 @@ struct IconTile: View {
             .foregroundStyle(color == nil ? Palette.ink : Palette.onAccent)
             .frame(width: size, height: size)
             .background(shape.fill(color ?? Palette.plaster))
-            .overlay(shape.stroke(color?.edgeShade ?? Palette.edge, lineWidth: 2))
             .accessibilityHidden(true)
     }
 }

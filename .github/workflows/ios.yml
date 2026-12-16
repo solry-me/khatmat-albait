@@ -14,9 +14,9 @@ on:
         type: boolean
         default: false
       runner:
-        description: "macOS runner (macos-26 queues for hours when GitHub is short of capacity)"
+        description: "macOS runner (macos-26 queues for hours when GitHub is short of capacity; xcode-27 has Xcode 27 and iOS 27 simulators)"
         type: choice
-        options: [macos-15, macos-26]
+        options: [macos-15, macos-26, xcode-27]
         default: macos-15
 
 concurrency:
@@ -30,11 +30,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Liquid Glass needs the iOS 26 SDK: build with the newest Xcode 26.x on the runner (the
-      # image's default is still 16.4, which draws the old look).
+      # Liquid Glass needs the iOS 26 SDK or later: build with the newest Xcode 26/27 on the runner
+      # (macos-15's default is still 16.4, which draws the old look).
       - name: Select Xcode
         run: |
-          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
           [ -n "$XC" ] && sudo xcode-select -s "$XC"
           xcodebuild -version
 

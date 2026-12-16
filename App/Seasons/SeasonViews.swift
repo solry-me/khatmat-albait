@@ -172,12 +172,10 @@ struct DeedTile: View {
                     .frame(width: 52, height: 46)
                     .frame(width: 70, height: 70)
                     .background(tile.fill(Palette.raised))
-                    .overlay(tile.strokeBorder(Palette.edge, lineWidth: 2))
-                    .background(tile.fill(Palette.lift).offset(y: 3))
+                    .overlay(tile.strokeBorder(done ? Palette.palm : Color.clear, lineWidth: 2.5))
                     .overlay(alignment: .topLeading) {
                         CheckDot(kind: .done, on: done, size: 22).offset(x: -6, y: -6)
                     }
-                    .padding(.bottom, 3)
                 Text(Copy.LastTen.deedLong(deed))
                     .font(Typo.ui(13, .bold)).foregroundStyle(Palette.ink)
                     .lineLimit(1).fixedSize()

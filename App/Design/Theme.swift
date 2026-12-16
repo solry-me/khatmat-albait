@@ -95,6 +95,9 @@ enum Palette {
     /// Plus's colour as text (the word «بلس» in the paywall's headline): deep enough to read on paper.
     static let lilacInk = Color(light: 0x6F5A9E, dark: 0xB3A3D0)
     static let sky = Color(light: 0x9CC3D2, dark: 0x93B5C3)
+    /// The selected tab on the glass tab bar: a deep amber that reads on light glass (saffron
+    /// itself is too pale there), lamplight at night.
+    static let tabTint = Color(light: 0xA86A12, dark: 0xF2C36B)
     /// Text drawn on saturated fills (always dark, in both themes).
     static let onAccent = Color(hex: 0x141414)
     /// Counts on a saffron-soft fill: ink by day, saffron at night (it glows on the dark amber).
@@ -160,16 +163,14 @@ enum Typo {
     static let small = ui(11, .medium, relativeTo: .caption2)
     static let smallBold = ui(11, .bold, relativeTo: .caption2)
 
-    /// Navigation bars and tab bars use the same faces.
+    /// Navigation bars use the same faces.
     static func applyUIKitAppearance() {
         let title = UIFont(name: "BalooBhaijaan2-ExtraBold", size: 17) ?? .boldSystemFont(ofSize: 17)
         let large = UIFont(name: "BalooBhaijaan2-ExtraBold", size: 32) ?? .boldSystemFont(ofSize: 32)
         let nav = UINavigationBar.appearance()
         nav.titleTextAttributes = [.font: title]
         nav.largeTitleTextAttributes = [.font: large]
-        let tab = UIFont(name: "IBMPlexSansArabic-Bold", size: 10.5) ?? .boldSystemFont(ofSize: 10.5)
-        UITabBarItem.appearance().setTitleTextAttributes([.font: tab], for: .normal)
-        UITabBarItem.appearance().setTitleTextAttributes([.font: tab], for: .selected)
+        // The tab bar keeps the system face: it is Apple's glass bar, and its labels are drawn for it.
     }
 }
 

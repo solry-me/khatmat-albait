@@ -170,9 +170,8 @@ struct MushafPage: View {
                             .padding(10))
                         .allowsHitTesting(false)
                 }
-                .overlay(shape.stroke(night ? Color.white.opacity(0.14) : Palette.edge, lineWidth: night ? 1.5 : 2))
-                .background(shape.fill(night ? Color.black.opacity(0.55) : Palette.edge).offset(y: 4))
-                .padding(.bottom, 4)
+                // A page lifted off the desk by a soft shadow, as a sheet of paper is.
+                .shadow(color: .black.opacity(night ? 0.45 : 0.12), radius: 12, y: 4)
 
                 if isRead {
                     Label(Copy.Reader.marked, systemImage: "checkmark.circle.fill")
@@ -180,7 +179,6 @@ struct MushafPage: View {
                         .foregroundStyle(night ? Palette.onNight : Palette.onAccent)
                         .padding(.horizontal, 18).frame(height: 44)
                         .background(Capsule().fill(night ? Color(hex: 0x1E3A2B) : Color(hex: 0xD5F0E1)))
-                        .overlay(Capsule().stroke(night ? Color.white.opacity(0.2) : Palette.edge, lineWidth: 2))
                         .transition(.scale(scale: 0.85).combined(with: .opacity))
                 } else {
                     Button(action: markRead) {

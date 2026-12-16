@@ -110,39 +110,30 @@ struct RootView: View {
     }
 
     private var tabs: some View {
+        // Apple's tab bar, floating on glass (GLASS.md). Owner's order: home, lock, family, then
+        // the mushaf at the far end.
         TabView(selection: $tab) {
             HomeView(openReader: { model.openReaderAtBookmark(); tab = .mushaf },
                      openSettings: { showSettings = true })
-                .tabBarInset()
-                .toolbar(.hidden, for: .tabBar)
+                .tabItem { Label(AppTab.today.title, systemImage: AppTab.today.symbol) }
                 .tag(AppTab.today)
-            ReaderView()
-                .tabBarInset()
-                .toolbar(.hidden, for: .tabBar)
-                .tag(AppTab.mushaf)
-            CircleView(pendingJoinCode: $joinCode, openReaderAt: { page in model.openReader(at: page); tab = .mushaf })
-                .tabBarInset()
-                .toolbar(.hidden, for: .tabBar)
-                .tag(AppTab.circle)
             if FeatureFlags.lock {
                 LockView(openReader: { model.openReaderAtBookmark(); tab = .mushaf })
-                    .tabBarInset()
-                    .toolbar(.hidden, for: .tabBar)
+                    .tabItem { Label(AppTab.lock.title, systemImage: AppTab.lock.symbol) }
                     .tag(AppTab.lock)
             }
+            CircleView(pendingJoinCode: $joinCode, openReaderAt: { page in model.openReader(at: page); tab = .mushaf })
+                .tabItem { Label(AppTab.circle.title, systemImage: AppTab.circle.symbol) }
+                .tag(AppTab.circle)
+            ReaderView()
+                // While reading, the bar steps aside so nothing sits on the mushaf; a tap brings it back.
+                .toolbar(model.readerFocus ? .hidden : .visible, for: .tabBar)
+                .tabItem { Label(AppTab.mushaf.title, systemImage: AppTab.mushaf.symbol) }
+                .tag(AppTab.mushaf)
         }
-        .overlay(alignment: .bottom) {
-            // While reading, the tray steps aside so nothing sits on the mushaf; a tap brings it back.
-            let away = tab == .mushaf && model.readerFocus
-            ZStack(alignment: .bottom) {
-                TabBarFade(color: barBackdrop)
-                NajdTabBar(selection: $tab)
-            }
-            .offset(y: away ? 160 : 0)
-            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: away)
-            // The tray takes the light of the screen under it: the hour on Today, the page in the mushaf.
-            .environment(\.colorScheme, barScheme)
-        }
+        .tint(Palette.tabTint)
+        .tabBarShrinksOnScroll()
+        .sensoryFeedback(.selection, trigger: tab)
         .sheet(isPresented: $showSettings) { SettingsView().paperSheet() }
         .onChange(of: tab) { _, _ in model.readerFocus = false }
         .onChange(of: windowStyle, initial: true) { _, style in
@@ -172,21 +163,6 @@ struct RootView: View {
             case .auto: return .unspecified
             }
         case .lock: return .unspecified
-        }
-    }
-
-    /// The colour the content fades into under the tray.
-    private var barBackdrop: Color {
-        if tab == .today { return model.skyPhase(system: colorScheme).page }
-        if tab == .mushaf && model.settings.readerIsNight(system: colorScheme) { return Color(Palette.pageNight) }
-        return Palette.paper
-    }
-
-    private var barScheme: ColorScheme {
-        switch tab {
-        case .today, .circle: return model.skyPhase(system: colorScheme).isDark ? .dark : .light
-        case .mushaf: return model.settings.readerIsNight(system: colorScheme) ? .dark : colorScheme
-        case .lock: return colorScheme
         }
     }
 

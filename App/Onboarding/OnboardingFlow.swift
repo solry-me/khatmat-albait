@@ -179,14 +179,10 @@ private struct OnboardingHeader: View {
             GeometryReader { g in
                 let f = CGFloat(nav.index) / CGFloat(max(1, nav.total))
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Palette.card)
+                    Capsule().fill(Palette.plaster)
                     Capsule().fill(Palette.saffron)
-                        .frame(width: max(14, g.size.width * f))
-                        .overlay(alignment: .trailing) {
-                            Circle().fill(Palette.raised).frame(width: 6, height: 6).padding(.trailing, 4)
-                        }
+                        .frame(width: max(8, g.size.width * f))
                 }
-                .overlay(Capsule().stroke(Palette.edge, lineWidth: 2))
                 .environment(\.layoutDirection, .rightToLeft)
             }
             .frame(height: 14)
@@ -398,7 +394,7 @@ private struct NameStep: View {
                     .padding(.horizontal, 18)
                     .frame(minHeight: 60)
                     .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Palette.edge, lineWidth: 2))
+                    .modifier(CardShadow())
                 Text(Copy.Onboarding.avatarLabel).font(Typo.captionBold).foregroundStyle(Palette.ink2)
                 AvatarPicker(selection: $avatar)
                 Label(Copy.Onboarding.namePrivacy, systemImage: "lock.fill")
@@ -662,11 +658,8 @@ private struct PlanStep: View {
                                     .saturation(on ? 1 : 0.1)
                                     .opacity(on ? 1 : 0.55)
                                     .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous)
-                                        .strokeBorder(on ? Palette.edge : Palette.ink3,
-                                                      style: StrokeStyle(lineWidth: 2, dash: on ? [] : [4, 3])))
-                                    .background(RoundedRectangle(cornerRadius: 15, style: .continuous)
-                                        .fill(Palette.lift).offset(y: on ? 3 : 0).opacity(on ? 1 : 0))
-                                    .padding(.bottom, 3)
+                                        .strokeBorder(on ? Color.clear : Palette.ink3,
+                                                      style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
                                     .overlay(alignment: .topLeading) {
                                         if on { CheckDot(kind: .chosen, size: 22).offset(x: -7, y: -7) }
                                     }
@@ -880,8 +873,8 @@ struct CityPicker: View {
             TextField(Copy.Common.search, text: $query)
                 .font(Typo.body)
                 .padding(14)
-                .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.edge, lineWidth: 2))
+                .background(Palette.card, in: Capsule())
+                .modifier(CardShadow())
                 .padding(.horizontal, Metrics.gutter)
             // The app's own group card and rows (dashed between), not the system list.
             ScrollViewReader { proxy in
@@ -1121,7 +1114,6 @@ private struct ReadyStep: View {
                             HStack(spacing: 12) {
                                 PrayerSky(slot: slot, side: 34)
                                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Palette.edge, lineWidth: 2))
                                 VStack(alignment: .leading, spacing: 0) {
                                     Text(Copy.Home.afterPrayer(Copy.Prayer.name(slot))).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                                     Text(model.prayerTimes?.time(slot)?.clock(model.timeZone).arabicDigits ?? "")

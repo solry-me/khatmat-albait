@@ -95,13 +95,12 @@ struct HomeView: View {
                 .minimumScaleFactor(0.8)
                 .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
             Spacer()
-            // Two coloured tiles, after Sukoon's settings button: solid colour, hard edge, bold glyph.
-            HStack(spacing: 10) {
-                StreakTile(days: model.streak) { showRecord = true }
-                HeaderTile(color: Palette.brick, action: openSettings) {
-                    Image(systemName: "gearshape.fill").font(.system(size: 20, weight: .bold))
+            // The streak and settings float on glass over the sky, as one group (GLASS.md).
+            GlassGroup(spacing: 10) {
+                HStack(spacing: 10) {
+                    StreakTile(days: model.streak) { showRecord = true }
+                    GlassIconButton(symbol: "gearshape.fill", label: Copy.Settings.title, action: openSettings)
                 }
-                .accessibilityLabel(Copy.Settings.title)
             }
         }
         .environment(\.colorScheme, dark ? .dark : .light)
@@ -143,8 +142,7 @@ struct DayCard: View {
                             .font(.system(size: 16, weight: .bold))
                             .foregroundStyle(Palette.ink)
                             .frame(width: 42, height: 42)
-                            .background(Palette.paper, in: Circle())
-                            .overlay(Circle().stroke(Palette.edge, lineWidth: 2))
+                            .background(Palette.plaster, in: Circle())
                     }
                     VStack(alignment: .leading, spacing: 3) {
                         Text(done ? Copy.Home.wirdDone : Copy.Home.wirdLabel)
@@ -218,7 +216,7 @@ struct CatchUpNote: View {
     }
 }
 
-/// Outlined progress bar with a saffron fill.
+/// Progress bar: a plaster track with a saffron fill.
 struct ChunkyProgress: View {
     var value: Double
     var fill: Color = Palette.saffron
@@ -226,11 +224,10 @@ struct ChunkyProgress: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Palette.paper)
+                Capsule().fill(Palette.plaster)
                 Capsule().fill(fill)
                     .frame(width: max(value > 0 ? 14 : 0, geo.size.width * min(1, value)))
             }
-            .overlay(Capsule().stroke(Palette.edge, lineWidth: 2))
         }
         .frame(height: 14)
         .animation(.spring(response: 0.5, dampingFraction: 0.8), value: value)
@@ -304,17 +301,15 @@ struct PrayerStep: View {
     var body: some View {
         VStack(spacing: 6) {
             Button(action: action) {
-                // Same edge as every card and button in the app: a 2 pt ink outline on a hard ink
-                // edge (StepButtonStyle). The prayer of now gets the saffron ring.
+                // The prayer's own sky, a small painting in the card (content, so no outline). The
+                // prayer of now wears the saffron ring, set off from the painting by a hairline of card.
                 let tile = RoundedRectangle(cornerRadius: 16, style: .continuous)
                 PrayerSky(slot: slot, side: 54)
                     .clipShape(tile)
-                    .overlay(tile.strokeBorder(Palette.edge, lineWidth: 2))
                     .background {
                         if isNow {
-                            let ring = RoundedRectangle(cornerRadius: 21, style: .continuous)
-                            ring.strokeBorder(Palette.edge, lineWidth: 6)
-                                .overlay(ring.inset(by: 1.5).strokeBorder(Palette.saffron, lineWidth: 3))
+                            RoundedRectangle(cornerRadius: 21, style: .continuous)
+                                .strokeBorder(Palette.saffron, lineWidth: 3)
                                 .padding(-5)
                         }
                     }

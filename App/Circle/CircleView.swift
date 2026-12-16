@@ -180,10 +180,7 @@ struct CircleDetail: View {
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
             Spacer()
-            HeaderTile(color: Palette.brick, action: { settingsOpen = true }) {
-                Image(systemName: "gearshape.fill").font(.system(size: 20, weight: .bold))
-            }
-            .accessibilityLabel(Copy.Circle.settings)
+            GlassIconButton(symbol: "gearshape.fill", label: Copy.Circle.settings) { settingsOpen = true }
         }
         .environment(\.colorScheme, dark ? .dark : .light)
     }
@@ -522,7 +519,7 @@ struct HouseView: View {
             SkyPainting(moment: .still(.isha), size: CGSize(width: width, height: width * 0.62))
                 .frame(width: width, height: width * 0.62)
                 .clipShape(shape)
-                .overlay(shape.strokeBorder(Palette.edge, lineWidth: 2))
+                .modifier(CardShadow())
             JuzBar(circle: circle, myID: "")
                 .frame(width: width)
         }
@@ -714,8 +711,8 @@ struct FieldBox: View {
         TextField(text: $text, prompt: Text(placeholder).foregroundStyle(Palette.placeholder)) { Text(placeholder) }
             .font(Typo.body)
             .padding(14)
-            .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.edge, lineWidth: 2))
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .modifier(CardShadow())
     }
 }
 
@@ -742,8 +739,8 @@ struct JoinCircleSheet: View {
                         .autocorrectionDisabled()
                         .multilineTextAlignment(.center)
                         .padding(14)
-                        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
-                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.edge, lineWidth: 2))
+                        .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .modifier(CardShadow())
                         .environment(\.layoutDirection, .leftToRight)
                 }
                 FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName) }
