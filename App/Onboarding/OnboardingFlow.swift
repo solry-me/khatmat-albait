@@ -724,7 +724,9 @@ private struct TryItStep: View {
         let count = quran.sura(sura).ayas
         let done = read.count == count
         StepScaffold(title: Copy.Onboarding.tryTitle, subtitle: done ? Copy.Onboarding.tryDone : Copy.Onboarding.trySubtitle,
-                     primary: done ? Copy.Common.next : Copy.Onboarding.tryWait, primaryDisabled: !done, onPrimary: next) {
+                     primary: done ? Copy.Common.next : Copy.Onboarding.tryWait, primaryDisabled: !done,
+                     // Never a compulsory puzzle: the tutorial can be passed over.
+                     secondary: done ? nil : Copy.Common.skip, onPrimary: next, onSecondary: done ? nil : next) {
             VStack(spacing: 12) {
                 if let basmala = quran.displayParts(VerseRef(sura, 1)).basmala {
                     Text(basmala).font(Typo.quran(24)).foregroundStyle(Palette.ink)
