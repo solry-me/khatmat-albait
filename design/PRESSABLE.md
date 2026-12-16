@@ -16,12 +16,12 @@ Sukoon's cards and labels look alike, so you can't always tell what's clickable 
 |---|---|---|
 | **Main action** | Raised: a coloured face, a 2 pt ink outline and a hard ink edge underneath. It presses down. | «بدء الوقفة», «متابعة القراءة», the pray button on Home |
 | **Back / close** | One raised **sky** tile (after Sukoon's), the same everywhere (`BackTile`): a chevron before the title in a flow, ✕ at the header's far end on every sheet (`CloseTile`) | The top of the pause screens; Settings, the record, the goal, Last Ten, the family sheets |
-| **Secondary action** | **Flat**: a paper face and an ink outline. It darkens when pressed. | «أنهيتُ صلاتي», «تعديل الاختيار» |
+| **Secondary action** | **Flat**: a paper face and an ink outline. It darkens when pressed. | «أنهيتُ صلاتي», «تعديل الاختيار»; small and ending in ‹, the way into the last ten nights at the top of Home's day card |
 | **A choice among a few** | **Flat** outlined capsules; the chosen one is filled saffron | Pause length, which prayers to read after |
 | **A row that opens something** | Flat row ending in ‹ (inside the app) or ↖ (outside) | The reading line, settings rows |
 | **A container** | A paper card with an outline, and by day a raised edge. **At night it has no step**: a step in the dark reads as "press me". It is never tappable as a whole. | The day card, settings groups |
 | **A display** | Outline and a plain fill. A big one can be raised like a sticker, with tape, since it's too big to read as a button. | The pause clock (teal, after Sukoon's) |
-| **A label, count or status** | Flat, tinted, **no outline**: always `Badge` | «٦ من ٢١», «لعلّها ليلة القدر», the pause's lock |
+| **A label, count or status** | Flat, tinted, **no outline**: always `Badge` | «٦ من ٢١», «رمضان بعد ٩ أيام», the pause's lock |
 | **Step pills** (after Sukoon's) | Outlined capsules with a coloured dot or icon at the start, **no raised edge**. Smaller than buttons, and never full width alone. | The pause steps «هدوء / وضوء / صلاة» |
 | **A note** | **Dashed** outline, flat | «يُقفل ٣ تطبيقات أثناء صلاتك» |
 | **Decoration** | Flat. Icon tiles have an outline, never the edge, and are **neutral** (plaster, ink glyph) unless their colour means something (lilac: Plus). | Icon tiles |

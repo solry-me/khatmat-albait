@@ -185,6 +185,8 @@ enum Copy {
         }
         static let lastTen = "العشر الأواخر"
         static let maybeQadr = "لعلّها ليلة القدر"
+        /// Even nights of the last ten, on Home's way into the nights' page.
+        static func lastTenNight(_ n: Int) -> String { "\(night(n)) من العشر الأواخر" }
         static func night(_ n: Int) -> String { "ليلة \(n.ar)" }
         static func preRamadan(_ days: Int) -> String { days == 1 ? "رمضان غدًا" : "رمضان بعد \(Copy.Onboarding.inDays(days))" }   // genitive: بعد يومين
         static let preRamadanBody = "عادة صغيرة من الآن، ليأتي رمضان والقلب مستعد."

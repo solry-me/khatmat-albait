@@ -85,13 +85,15 @@ struct PrimaryButtonStyle: ButtonStyle {
 struct SecondaryButtonStyle: ButtonStyle {
     var height: CGFloat = 54
     var radius: CGFloat = 20
+    /// False for a small pill that hugs its words (Home's way into the last ten nights).
+    var fullWidth = true
 
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         configuration.label
             .font(Typo.display(17))
             .foregroundStyle(Palette.ink)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: fullWidth ? .infinity : nil)
             .frame(height: height)
             .background(shape.fill(configuration.isPressed ? Palette.plaster : Palette.card))
             .overlay(shape.strokeBorder(Palette.edge, lineWidth: 2))

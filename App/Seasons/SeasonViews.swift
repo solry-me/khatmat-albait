@@ -1,28 +1,26 @@
 import SwiftUI
 import WirdCore
 
-/// Home card during the last ten nights: a row that opens the page (so it ends with ‹), with
-/// tonight's deeds as a count.
-struct LastTenCard: View {
-    @Environment(AppModel.self) private var model
-    var open: () -> Void
+/// Home's way into the last ten nights' page, at the top of the day card on each of the ten
+/// nights. It opens a page, so it is a secondary action (PRESSABLE): flat, outlined, ending in ‹;
+/// the saffron moon says the night is special.
+struct LastTenButton: View {
+    let text: String
+    var action: () -> Void
 
     var body: some View {
-        Button(action: open) {
-            HStack(spacing: 14) {
-                IconTile(symbol: "moon.stars.fill")
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(Copy.LastTen.title).font(Typo.display(17)).foregroundStyle(Palette.ink)
-                    Text(Copy.LastTen.dua).font(Typo.naskh(15)).foregroundStyle(Palette.ink2).lineLimit(1)
-                }
-                Spacer(minLength: 0)
-                let done = model.state.days[model.nightDay]?.night.count ?? 0
-                Badge(text: Copy.Home.progress(done, NightDeed.allCases.count), tone: done == NightDeed.allCases.count ? .done : .going)
+        Button(action: action) {
+            HStack(spacing: 7) {
+                Image(systemName: "moon.stars.fill").font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Palette.saffron)
+                Text(text).font(Typo.display(15)).padding(.top, 2)     // Baloo sits high in its line box
                 Chevron()
             }
-            .sticker(padding: 12, fill: Palette.card)
+            .padding(.horizontal, 14)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SecondaryButtonStyle(height: 36, radius: 18, fullWidth: false))
+        .fixedSize()
+        .accessibilityHint(Copy.LastTen.title)
     }
 }
 

@@ -111,6 +111,9 @@ struct HouseScene: View {
     static func height(width: CGFloat) -> CGFloat { width * 0.93 }
     /// How far the day card stands on the painting's ground.
     static let overlap: CGFloat = 44
+    /// What the house gives up on days whose card has a season line (DayCard.hasSeasonLine). The
+    /// square painting is bottom-aligned, so this scales it a few percent; nothing is cut off.
+    static let seasonLineRoom: CGFloat = 28
 
     var body: some View {
         GeometryReader { g in

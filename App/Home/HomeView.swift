@@ -22,13 +22,14 @@ struct HomeView: View {
                         // and the date. It blends through the five prayer frames as the day goes on.
                         ZStack(alignment: .top) {
                             HouseScene(moment: moment, doorOpen: model.isWirdDone)
-                                .frame(height: geo.safeAreaInsets.top + HouseScene.height(width: geo.size.width))
+                                .frame(height: geo.safeAreaInsets.top + HouseScene.height(width: geo.size.width)
+                                       - (DayCard.hasSeasonLine(model.season) ? HouseScene.seasonLineRoom : 0))
                             header(dark: moment.dominant.isDark)
                                 .padding(.top, geo.safeAreaInsets.top + 6)
                                 .padding(.horizontal, Metrics.gutter)
                         }
                         VStack(spacing: 16) {
-                            DayCard(openReader: openReader)
+                            DayCard(openReader: openReader, openLastTen: { showLastTen = true })
                             // After Sukoon's pray button: a pause for the prayer whose time it is.
                             // Words only: the old hands glyph read as clapping. The hourglass stays
                             // while a pause runs, since it says just that.
@@ -46,9 +47,6 @@ struct HomeView: View {
                             // stays where it is every day and above the tab bar.
                             if !model.isWirdDone, let catchUp = model.catchUp {
                                 CatchUpNote(info: catchUp)
-                            }
-                            if model.season.isLastTenNights {
-                                LastTenCard { showLastTen = true }.padding(.top, 12)
                             }
                             switch model.season {
                             case .eid, .shawwal: ShawwalCard().padding(.top, 12)
@@ -107,6 +105,16 @@ struct HomeView: View {
 struct DayCard: View {
     @Environment(AppModel.self) private var model
     var openReader: () -> Void
+    var openLastTen: () -> Void = {}
+
+    /// Days that are different get a line at the top of the card (see `seasonLine`); the house
+    /// above gives up `HouseScene.seasonLineRoom` for it, so the pray button stays above the tray.
+    static func hasSeasonLine(_ season: Season) -> Bool {
+        switch season {
+        case .preRamadan, .eid: return true
+        default: return season.isLastTenNights
+        }
+    }
 
     var body: some View {
         // A day with no pages set is neither unfinished nor done: it says so, with no count.
@@ -114,7 +122,7 @@ struct DayCard: View {
         let paused = model.state.pausedDays.contains(model.today)
         let done = model.isWirdDone && !none
         VStack(alignment: .leading, spacing: 14) {
-            seasonBadge
+            seasonLine
             PrayerStrip()
             DashedDivider()
             Button(action: openReader) {
@@ -159,11 +167,16 @@ struct DayCard: View {
         .sticker(padding: 16, radius: Metrics.heroRadius, lift: 4)
     }
 
-    /// Only on days that are different: before Ramadan, the odd last-ten nights, and Eid.
-    @ViewBuilder private var seasonBadge: some View {
+    /// Only on days that are different: before Ramadan, the last ten nights, and Eid. In the last
+    /// ten it is the way into the nights' page, so it is raised with a chevron (PRESSABLE); the
+    /// others only say what day it is, so they lie flat.
+    @ViewBuilder private var seasonLine: some View {
         switch model.season {
-        case let .ramadan(_, _, tonight?) where model.season.isOddLastTenNight:
-            Badge(text: "\(Copy.Season.night(tonight))، \(Copy.Season.maybeQadr)", tone: .light, icon: "moon.stars.fill")
+        case let .ramadan(_, _, tonight?) where model.season.isLastTenNights:
+            LastTenButton(text: model.season.isOddLastTenNight
+                          ? "\(Copy.Season.night(tonight))، \(Copy.Season.maybeQadr)"
+                          : Copy.Season.lastTenNight(tonight),
+                          action: openLastTen)
         case let .preRamadan(daysLeft):
             Badge(text: Copy.Season.preRamadan(daysLeft), tone: .light, icon: "moon.stars.fill")
         case .eid:
