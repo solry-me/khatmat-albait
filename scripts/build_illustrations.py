@@ -5,6 +5,7 @@ Prefers design/illustrations/gpt/<name>.png (gpt-image via Codex, see gpt-brief.
 to design/illustrations/raw/ (FLUX.1 schnell). Run: python3 -I scripts/build_illustrations.py
 """
 import json, os
+import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -262,7 +263,20 @@ def house_scene():
             cx, cy = (bb[0] + bb[2]) // 2, (bb[1] + bb[3]) // 2
             r = max(bb[2] - bb[0], bb[3] - bb[1]) // 2 + 12
             sq = half.crop((cx - r, cy - r, cx + r, cy + r)).resize((240, 240), Image.LANCZOS)
-            imageset(name, sq, fmt="jpg", quality=90)
+            # The sun's glow reaches the square's edge; the moon's crescent tips do too, but its
+            # background is already black, so only the sun is feathered.
+            imageset(name, feather_to_black(sq) if name == "sprite-sun" else sq, fmt="jpg", quality=90)
+
+def feather_to_black(img, inner=0.62):
+    """Fades a sprite to pure black towards its edge. The sprites are drawn with a screen blend, so
+    any grey left at the square's edge lightens a square of sky around the sun or moon (Codex,
+    r20); black adds nothing."""
+    w, h = img.size
+    yy, xx = np.mgrid[0:h, 0:w]
+    d = np.hypot((xx - w / 2) / (w / 2), (yy - h / 2) / (h / 2))
+    k = np.clip((1.0 - d) / (1.0 - inner), 0, 1) ** 1.5
+    a = np.asarray(img.convert("RGB")).astype(np.float32) * k[..., None]
+    return Image.fromarray(a.astype(np.uint8))
 
 def lastten_scene():
     """v15: the Last Ten as a trail (`gpt/v15/lastten-trail-a.png`): a night path through the dunes
