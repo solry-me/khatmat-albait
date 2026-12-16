@@ -24,38 +24,15 @@ struct HomeView: View {
                         // and the date. It blends through the five prayer frames as the day goes on.
                         ZStack(alignment: .top) {
                             HouseScene(moment: moment, doorOpen: model.isWirdDone)
-                                .frame(height: geo.safeAreaInsets.top + HouseScene.height(width: geo.size.width)
-                                       - (DayCard.hasSeasonLine(model.season) ? HouseScene.seasonLineRoom : 0))
+                                .frame(height: geo.safeAreaInsets.top + heroHeight(geo))
                             header(dark: moment.dominant.isDark)
                                 .padding(.top, geo.safeAreaInsets.top + 6)
                                 .padding(.horizontal, Metrics.gutter)
                         }
                         VStack(spacing: 16) {
                             DayCard(openReader: openReader, openLastTen: { showLastTen = true }, zoom: zoom)
-                            // The one big button follows the day, as the plan does (pray, then read
-                            // that prayer's pages): at a prayer's time, a pause for it (after
-                            // Sukoon's pray button); once it's ticked, or between sunrise and Dhuhr,
-                            // back to the reading while pages are left. Words only: the old hands
-                            // glyph read as clapping. The hourglass stays while a pause runs.
-                            let pausing = model.settings.activePause != nil
-                            let slot = model.currentPrayer.flatMap { model.prayersPrayed.contains($0) ? nil : $0 }
-                            let readNext = !pausing && slot == nil && model.targetToday > 0 && !model.isWirdDone
-                                && !model.state.pausedDays.contains(model.today)
-                            Button { if readNext { openReader() } else { showPause = true } } label: {
-                                if pausing {
-                                    Label(Copy.Pause.running, systemImage: "hourglass")
-                                } else if readNext {
-                                    Text(Copy.Reader.keepReading)
-                                } else {
-                                    // Named for the prayer whose time it is, until it's ticked.
-                                    Text(Copy.Pause.button(slot))
-                                }
-                            }
-                            .buttonStyle(PrimaryButtonStyle())
-                            .zoomSource("pause", in: zoom)
-                            .accessibilityHint(readNext ? Copy.Home.pagesLeft(model.pagesLeftToday) : "")
-                            // Behind on the khatmah: a dashed note under the button, so the button
-                            // stays where it is every day and above the tab bar.
+                            // Behind on the khatmah: a dashed note under the day card (the button
+                            // floats above the tab bar, the same place every day).
                             if !model.isWirdDone, let catchUp = model.catchUp {
                                 CatchUpNote(info: catchUp)
                             }
@@ -71,6 +48,7 @@ struct HomeView: View {
                 }
                 .ignoresSafeArea(edges: .top)
                 .scrollIndicators(.hidden)
+                .floatingAction { mainAction.padding(.horizontal, Metrics.gutter).padding(.bottom, 10) }
             }
             .background(phase.page.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
@@ -86,6 +64,45 @@ struct HomeView: View {
         // After Maghrib (and at dawn) the whole Today screen turns to its night theme.
         .environment(\.colorScheme, phase.isDark ? .dark : .light)
         .animation(.easeInOut(duration: 1.2), value: phase)
+    }
+
+    /// The day's main action, floating above the tab bar (GLASS.md).
+    @ViewBuilder private var mainAction: some View {
+        // The one big button follows the day, as the plan does (pray, then read
+        // that prayer's pages): at a prayer's time, a pause for it (after
+        // Sukoon's pray button); once it's ticked, or between sunrise and Dhuhr,
+        // back to the reading while pages are left. Words only: the old hands
+        // glyph read as clapping. The hourglass stays while a pause runs.
+        let pausing = model.settings.activePause != nil
+        let slot = model.currentPrayer.flatMap { model.prayersPrayed.contains($0) ? nil : $0 }
+        let readNext = !pausing && slot == nil && model.targetToday > 0 && !model.isWirdDone
+            && !model.state.pausedDays.contains(model.today)
+        Button { if readNext { openReader() } else { showPause = true } } label: {
+            if pausing {
+                Label(Copy.Pause.running, systemImage: "hourglass")
+            } else if readNext {
+                Text(Copy.Reader.keepReading)
+            } else {
+                // Named for the prayer whose time it is, until it's ticked.
+                Text(Copy.Pause.button(slot))
+            }
+        }
+        .buttonStyle(PrimaryButtonStyle())
+        .zoomSource("pause", in: zoom)
+        .accessibilityHint(readNext ? Copy.Home.pagesLeft(model.pagesLeftToday) : "")
+    }
+
+    /// The house fills the room the day card and the floating action leave, a little more than
+    /// before (the button left the page). Capped so the square painting never loses much of its
+    /// sides (it fills by its longer side), and never shorter than it used to be.
+    private func heroHeight(_ geo: GeometryProxy) -> CGFloat {
+        let seasonLine = DayCard.hasSeasonLine(model.season)
+        let base = HouseScene.height(width: geo.size.width) - (seasonLine ? HouseScene.seasonLineRoom : 0)
+        let card: CGFloat = 255 + (seasonLine ? 46 : 0)       // the day card as drawn (r16)
+        let bar: CGFloat = 56 + 24                              // the floating action and its spacing
+        let fill = geo.size.height - bar - card + HouseScene.overlap
+        let cap = geo.size.width * 1.15 - geo.safeAreaInsets.top
+        return max(base, min(fill, cap))
     }
 
     /// The date over the sky, with the streak and settings. Its ink follows the sky behind it.

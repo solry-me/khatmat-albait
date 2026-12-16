@@ -76,6 +76,20 @@ extension View {
     }
 }
 
+extension View {
+    /// The screen's main action floating at the bottom, above the tab bar, in the control layer
+    /// (Apple's floating actions, as in Maps and Fitness): content scrolls under it, softened by the
+    /// scroll edge effect on iOS 26.
+    @ViewBuilder
+    func floatingAction<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        if #available(iOS 26.0, *) {
+            self.safeAreaBar(edge: .bottom) { content() }
+        } else {
+            self.safeAreaInset(edge: .bottom) { content() }
+        }
+    }
+}
+
 /// Glass controls that sit together (the header's streak and settings, a row of choices) render
 /// as one: they share their light, and blend or morph into each other when they move.
 struct GlassGroup<Content: View>: View {
