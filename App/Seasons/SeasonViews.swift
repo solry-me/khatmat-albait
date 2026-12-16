@@ -167,8 +167,9 @@ struct DeedTile: View {
         Button(action: action) {
             VStack(spacing: 8) {
                 let tile = RoundedRectangle(cornerRadius: 18, style: .continuous)
+                // Wider than tall, so the wide icons (palms, coins) weigh as much as the tall mushaf.
                 Image(Art.deedIcon(deed)).resizable().scaledToFit()
-                    .frame(width: 44, height: 44)
+                    .frame(width: 52, height: 46)
                     .frame(width: 70, height: 70)
                     .background(tile.fill(Palette.raised))
                     .overlay(tile.strokeBorder(Palette.edge, lineWidth: 2))
