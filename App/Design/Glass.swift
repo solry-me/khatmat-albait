@@ -1,4 +1,5 @@
 import SwiftUI
+import WirdCore
 
 // Liquid Glass (design/GLASS.md, Dec 2026). The app has two layers, after Apple's design system:
 // - the content layer: the paintings, the cards, the words and the progress. This is where the
@@ -159,14 +160,26 @@ struct SkyBackdrop: View {
         // The real hour when its light agrees with the screen's theme; otherwise a still frame in
         // the theme (light text must never sit on a pale sky, or dark text on the night).
         let moment = real.dominant.isDark == night ? real : .still(night ? .isha : .dhuhr)
-        GeometryReader { g in
-            SkyPainting(moment: moment, size: g.size)
-                .blur(radius: 46, opaque: true)
-                .overlay((night ? Color(hex: 0x0E131A) : Color(hex: 0xFBF4E6)).opacity(calm ? 0.62 : (night ? 0.28 : 0.22)))
-        }
+        // Pre-blurred washes of each prayer's painting (scripts/build_backdrops.py), stretched to
+        // the screen and blended between neighbouring prayers as the house is: no blur on the
+        // phone, so it costs nothing as the sky moves.
+        Color.clear
+            .overlay {
+                ZStack {
+                    wash(moment.from)
+                    wash(moment.to).opacity(moment.mix)
+                }
+            }
+            .clipped()
+            .overlay((night ? Color(hex: 0x0E131A) : Color(hex: 0xFBF4E6)).opacity(calm ? 0.62 : (night ? 0.28 : 0.22)))
+            .animation(.easeInOut(duration: 1.5), value: moment)
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private func wash(_ frame: SkyFrame) -> some View {
+        Image("backdrop-\(frame.rawValue)").resizable().interpolation(.high).scaledToFill()
     }
 }
 

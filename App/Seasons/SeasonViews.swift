@@ -200,8 +200,10 @@ enum TrailStops {
         Stop(x: 0.5586, y: 0.6709, width: 0.0569),
         Stop(x: 0.6040, y: 0.6006, width: 0.0474),
         Stop(x: 0.5034, y: 0.5537, width: 0.0410),
-        Stop(x: 0.4180, y: 0.5303, width: 0.0378),
-        Stop(x: 0.4307, y: 0.4717, width: 0.0298),
+        // 27 and 28 slid apart along the path (a quarter back towards 26, an eighth on towards 29):
+        // where the path bends they stood 24 pt apart, closer than their discs are wide.
+        Stop(x: 0.4394, y: 0.5362, width: 0.0378),
+        Stop(x: 0.4450, y: 0.4670, width: 0.0298),
         Stop(x: 0.5361, y: 0.4365, width: 0.0250),
         Stop(x: 0.4927, y: 0.3896, width: 0.0200),
     ]

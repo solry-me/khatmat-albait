@@ -213,7 +213,6 @@ struct PaywallView: View {
         let selected = plan == p
         return Button { plan = p } label: {
             HStack(spacing: 12) {
-                CheckDot(kind: .chosen, on: selected)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(Typo.ui(16, .bold)).foregroundStyle(Palette.ink).fixedSize()
                     if let detail { Text(detail).font(Typo.caption).foregroundStyle(Palette.ink2).fixedSize() }
@@ -224,6 +223,8 @@ struct PaywallView: View {
                     Text(price).font(Typo.display(23)).foregroundStyle(Palette.ink)
                     Text(per).font(Typo.small).foregroundStyle(Palette.ink2)
                 }
+                // The tick at the end, as on every option (OptionCard): one place for "chosen".
+                CheckDot(kind: .chosen, on: selected)
             }
             .frame(minHeight: 40)
             .modifier(OptionBackground(selected: selected))

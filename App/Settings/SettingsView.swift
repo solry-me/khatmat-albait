@@ -178,7 +178,8 @@ struct SettingsView: View {
         .scrollIndicators(.hidden)
         // "-screenshot settings-data" opens at the end, on «بياناتك».
         .defaultScrollAnchor(ScreenshotMode.screen == "settings-data" ? .bottom : nil)
-        .tint(Palette.palm)
+        // Menus read in ink (palm means done; the switches carry their own palm).
+        .tint(Palette.ink)
         .toggleStyle(SwitchStyle())
         .background(SkyBackdrop())
         .sheet(isPresented: $record) { RecordView().paperSheet() }
