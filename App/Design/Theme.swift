@@ -232,9 +232,9 @@ enum Art {
     static let sun = "sprite-sun"
     static let moon = "sprite-moon"
 
-    /// The family tab's painting in one prayer's light, framed like Home's house: inside the house's
-    /// majlis, the family's cushions in a circle around the mushaf, the hour in its window (gpt v20;
-    /// it replaced v17's flat orange courtyard, Hamza 17 Dec 2026). Still named `courtyard`.
+    /// The family tab's painting in one prayer's light, framed like Home's house: the inside of the
+    /// house's courtyard, painted from Home's own painting (gpt v21: the same sky, light and scale),
+    /// a small gathering of cushions around the mushaf on its ground.
     static func courtyard(_ frame: SkyFrame) -> String { "scene-courtyard-\(frame.rawValue)" }
 
     /// A deed of the last ten nights as an icon from the app's sticker set (gpt v19): the prayer

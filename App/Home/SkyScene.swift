@@ -133,12 +133,15 @@ struct HouseScene: View {
     }
 }
 
-/// The family tab's painting: inside the same house, the majlis where the family's cushions wait in
-/// a circle around the mushaf on its stand (their Qur'an circle), the hour's light through its
-/// window. It keeps Home's hour: the same five frames blended at the same moment. The floor melts
-/// into the page and stretches when the page is pulled down.
+/// The family tab's painting: inside the same house, its courtyard, where the family's cushions wait
+/// around the mushaf on its stand (their Qur'an circle). Painted from Home's own painting, so it
+/// is the same world at the same scale; it keeps Home's hour through the same five frames. The
+/// ground melts into the page and stretches when the page is pulled down.
 struct CourtyardScene: View {
     let moment: SkyMoment
+    /// How far the cards below stand on the picture: the painting ends this far above the band's
+    /// foot, so the gathering on the courtyard floor sits just above the cards, not under them.
+    var lift: CGFloat = HouseScene.overlap
 
     var body: some View {
         GeometryReader { g in
@@ -149,7 +152,7 @@ struct CourtyardScene: View {
                 painting(Art.courtyard(moment.to), size: size).opacity(moment.mix)
             }
             .compositingGroup()
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.86),
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.9),
                                          .init(color: .clear, location: 1)],
                                  startPoint: .top, endPoint: .bottom))
             .offset(y: -pull)
@@ -159,12 +162,17 @@ struct CourtyardScene: View {
         .accessibilityHidden(true)
     }
 
+    /// Bottom-aligned like Home's house (the sky gives way at the top, the ground never does),
+    /// lifted by `lift`.
     private func painting(_ name: String, size: CGSize) -> some View {
         Image(name).resizable().scaledToFill()
-            // Anchored at the top: the majlis is painted with calm plaster there for the family's
-            // name; the band crops the rug's near edge instead, which the cards cover anyway.
-            .frame(width: size.width, height: size.height, alignment: .top)
+            .frame(width: size.width, height: max(0, size.height - lift), alignment: .bottom)
             .clipped()
+            // Its own foot melts away, so no edge shows beside the card's rounded corners.
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.95),
+                                         .init(color: .clear, location: 1)],
+                                 startPoint: .top, endPoint: .bottom))
+            .frame(width: size.width, height: size.height, alignment: .top)
     }
 }
 

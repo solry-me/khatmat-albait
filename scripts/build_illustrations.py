@@ -287,14 +287,16 @@ def lastten_scene():
         imageset("scene-lastten", Image.open(path).convert("RGB"), fmt="jpg", quality=86)
 
 def courtyard_scene():
-    """v20: the family tab's painting, inside the majlis where the family's cushions wait in a
-    circle around the mushaf (Hamza, 17 Dec 2026, on the v17 courtyard: "that illustration is
-    horrible": one flat orange). Five frames, one per prayer, like Home's house: variant B at Asr,
-    edited for the others so only the light and the sky in its window change. Built under the
-    old `scene-courtyard-*` names, which the app already reads."""
+    """v21: the family tab's painting, the inside of the house's courtyard, made by editing Home's
+    own Asr painting (so the sky, light, horizon, scale and brushwork match by construction): one
+    plain wall with Home's parapet, pegs and vents, one door, a simple palm, and on the ground a
+    small gathering, six cushions around the mushaf on its stand. Five frames, one per prayer.
+    v17 (a flat orange courtyard) and v20 (a rich 3/4 majlis) were rejected by Hamza, the second
+    for its different geometry and detail from Home's. Built under the `scene-courtyard-*`
+    names the app reads."""
     for f in ["fajr", "dhuhr", "asr", "maghrib", "isha"]:
-        name = "majlis-asr-b.png" if f == "asr" else f"majlis-{f}.png"
-        path = os.path.join(GPT, "v20", name)
+        name = "courtyard-asr-b.png" if f == "asr" else f"courtyard-{f}.png"
+        path = os.path.join(GPT, "v21", name)
         if os.path.exists(path):
             imageset(f"scene-courtyard-{f}", Image.open(path).convert("RGB").resize((1024, 1024), Image.LANCZOS),
                      fmt="jpg", quality=86)
