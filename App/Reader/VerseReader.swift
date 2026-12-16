@@ -118,7 +118,7 @@ struct VerseReader: View {
         .sheet(isPresented: $showIndex) {
             SuraIndexSheet(current: sura) { goToSura($0) }
                 .presentationDetents([.large])
-                .paperSheet()
+                .paperSheet(calm: true)
         }
         .sheet(isPresented: $showRead) {
             ReadVersesSheet(sura: sura)
@@ -149,7 +149,7 @@ struct VerseReader: View {
                         Text(Copy.Reader.sura(info.name))
                             .font(Typo.display(22)).foregroundStyle(cream)
                             .lineLimit(1).minimumScaleFactor(0.7)
-                        Text(place).font(Typo.captionBold).foregroundStyle(cream.opacity(0.7))
+                        Text(place).font(Typo.captionBold).foregroundStyle(cream.opacity(0.88))
                     }
                     Spacer(minLength: 0)
                     // Text size and layout: the reading's own settings, not the app's (Home's gear).
@@ -158,7 +158,7 @@ struct VerseReader: View {
                 SlimProgress(value: Double(read) / Double(info.ayas))
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
-            .frosted(radius: 26, tint: Palette.teal.opacity(0.8))
+            .frosted(radius: 26, tint: Palette.teal.opacity(0.94))
 
             // Read verses on the right (they went that way), today's pages on the left.
             HStack(spacing: 8) {
@@ -284,10 +284,11 @@ private struct SuraCardTile: View {
 
     var body: some View {
         Button(action: action) {
-            // Tools, not the screen's main action: clear glass on the teal card, a cream glyph.
+            // Tools, not the screen's main action: clear glass on the teal card. The glass reads
+            // pale there, so the glyph is deep teal (cream was 1.8:1).
             Image(systemName: symbol)
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Palette.onNight)
+                .foregroundStyle(Color(hex: 0x163430))
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
                 .glassSurface(in: Circle())
@@ -360,7 +361,7 @@ struct VerseCard: View {
         .frosted(radius: 22, tint: fill.opacity(night ? 0.55 : 0.66))
         // Frosted glass over the calm sky (GLASS.md), more milk than other cards: it holds the
         // Quran. Read, not pressed.
-        .overlay(shape.strokeBorder(current ? Palette.saffron : Color.clear, lineWidth: 2.5))
+        .overlay(shape.strokeBorder(current ? Palette.nowRing : Color.clear, lineWidth: 2.5))
         .contentShape(Rectangle())
         .onTapGesture(perform: tap)
         .animation(.easeOut(duration: 0.3), value: current)

@@ -153,13 +153,16 @@ struct SkyBackdrop: View {
     var calm = false
     /// Forces night or day (the mushaf follows its own page theme, not the app's).
     var dark: Bool? = nil
+    /// A fixed light, when the screen shows a painting at a fixed hour (onboarding's welcome is
+    /// at Asr), so the wash continues it.
+    var moment: SkyMoment? = nil
 
     var body: some View {
         let night = dark ?? (scheme == .dark)
         let real = model.skyMoment(system: scheme)
         // The real hour when its light agrees with the screen's theme; otherwise a still frame in
         // the theme (light text must never sit on a pale sky, or dark text on the night).
-        let moment = real.dominant.isDark == night ? real : .still(night ? .isha : .dhuhr)
+        let moment = self.moment ?? (real.dominant.isDark == night ? real : .still(night ? .isha : .dhuhr))
         // Pre-blurred washes of each prayer's painting (scripts/build_backdrops.py), stretched to
         // the screen and blended between neighbouring prayers as the house is: no blur on the
         // phone, so it costs nothing as the sky moves.

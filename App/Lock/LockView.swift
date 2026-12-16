@@ -143,16 +143,16 @@ struct LockView: View {
                 HStack(alignment: .top, spacing: 14) {
                     if lock.live {
                         ForEach(Array(lock.selection.applicationTokens.prefix(4)), id: \.self) { token in
-                            LockedApp { Label(token).labelStyle(.iconOnly).scaleEffect(1.9) } name: { Label(token).labelStyle(.titleOnly) }
+                            LockedApp(locked: lock.shieldsUp) { Label(token).labelStyle(.iconOnly).scaleEffect(1.9) } name: { Label(token).labelStyle(.titleOnly) }
                         }
                         ForEach(Array(lock.selection.categoryTokens.prefix(max(0, 4 - lock.selection.applicationTokens.count))), id: \.self) { token in
-                            LockedApp { Label(token).labelStyle(.iconOnly).scaleEffect(1.9) } name: { Label(token).labelStyle(.titleOnly) }
+                            LockedApp(locked: lock.shieldsUp) { Label(token).labelStyle(.iconOnly).scaleEffect(1.9) } name: { Label(token).labelStyle(.titleOnly) }
                         }
                     } else {
                         let demo = [("demo-app-youtube", "YouTube"), ("demo-app-instagram", "Instagram"),
                                     ("demo-app-tiktok", "TikTok"), ("demo-app-snapchat", "Snapchat")]
                         ForEach(Array(demo.prefix(min(4, count)).enumerated()), id: \.offset) { _, app in
-                            LockedApp { Image(app.0).resizable() } name: { Text(verbatim: app.1) }
+                            LockedApp(locked: lock.shieldsUp) { Image(app.0).resizable() } name: { Text(verbatim: app.1) }
                         }
                     }
                     Spacer(minLength: 0)
@@ -237,6 +237,9 @@ struct LockView: View {
 
 /// A chosen app: its icon with a small lock on the corner, and its name under it.
 private struct LockedApp<Icon: View, Name: View>: View {
+    /// The small padlock shows only while the shield holds (not when the lock is off or today's
+    /// reading has opened the apps).
+    var locked = true
     @ViewBuilder var icon: Icon
     @ViewBuilder var name: Name
 
@@ -248,6 +251,7 @@ private struct LockedApp<Icon: View, Name: View>: View {
                 .clipShape(face)
                 .overlay(face.strokeBorder(Color.black.opacity(0.08), lineWidth: 1))
                 .overlay(alignment: .topLeading) {
+                    if locked {
                     Image(systemName: "lock.fill")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(Palette.ink)
@@ -255,6 +259,7 @@ private struct LockedApp<Icon: View, Name: View>: View {
                         .background(Palette.card, in: Circle())
                         .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
                         .offset(x: -7, y: -7)
+                    }
                 }
             name
                 .font(Typo.small).foregroundStyle(Palette.ink2)

@@ -318,7 +318,7 @@ private struct WelcomeStep: View {
             .opacity(appear ? 1 : 0)
             .offset(y: appear ? 0 : 16)
         }
-        .background(SkyBackdrop())
+        .background(SkyBackdrop(moment: .still(scheme == .dark ? .isha : .asr)))
         .onAppear { withAnimation(.easeOut(duration: 0.9).delay(0.1)) { appear = true } }
     }
 }
@@ -470,7 +470,7 @@ private struct PhoneStep: View {
                 Slider(value: Binding(get: { Double(hours) }, set: { hours = Int($0.rounded()) }), in: 1...10, step: 1)
                     .tint(Palette.saffron)
                 Text(Copy.Onboarding.phoneReaction(hours))
-                    .font(Typo.bodyBold).foregroundStyle(Palette.palm)
+                    .font(Typo.bodyBold).foregroundStyle(Palette.ink)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
             }
@@ -509,7 +509,7 @@ private struct CostStep: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Palette.saffronSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .padding(.top, 4)
-                Text(Copy.Onboarding.costHope).font(Typo.bodyBold).foregroundStyle(Palette.palm)
+                Text(Copy.Onboarding.costHope).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                 HStack {
                     Text(Copy.Onboarding.costNote).font(Typo.small).foregroundStyle(Palette.ink3)
                     Spacer()
@@ -751,7 +751,7 @@ private struct TryItStep: View {
                     .accessibilityHidden(true)
                     .onAppear { withAnimation(.easeInOut(duration: 1.2).delay(0.5)) { doorOpen = true } }
                     Label(Copy.Reader.suraDone, systemImage: "checkmark.seal.fill")
-                        .font(Typo.bodyBold).foregroundStyle(Palette.palm)
+                        .font(Typo.bodyBold).foregroundStyle(Palette.ink)
                 }
             }
             .sensoryFeedback(.success, trigger: done)
@@ -1003,7 +1003,7 @@ private struct NotifyStep: View {
                     .opacity(0.7)
                     .scaleEffect(0.96)
                 Label(Copy.Onboarding.notifyNoAds, systemImage: "hand.raised.fill")
-                    .font(Typo.captionBold).foregroundStyle(Palette.palm)
+                    .font(Typo.captionBold).foregroundStyle(Palette.ink)
                     .padding(.top, 6)
             }
         }
@@ -1125,9 +1125,9 @@ private struct ReadyStep: View {
                 }
                 .panel(padding: 16)
                 if intent == .family {
-                    Label(Copy.Onboarding.readyFamily, systemImage: "house.fill").font(Typo.captionBold).foregroundStyle(Palette.red)
+                    Label(Copy.Onboarding.readyFamily, systemImage: "house.fill").font(Typo.captionBold).foregroundStyle(Palette.ink)
                 } else if intent == .join {
-                    Label(Copy.Onboarding.readyJoin, systemImage: "house.fill").font(Typo.captionBold).foregroundStyle(Palette.red)
+                    Label(Copy.Onboarding.readyJoin, systemImage: "house.fill").font(Typo.captionBold).foregroundStyle(Palette.ink)
                 }
             }
         }

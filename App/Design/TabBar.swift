@@ -48,9 +48,9 @@ extension View {
     /// more pane of the same glass; a sheet that's always at night passes its colour (Last Ten).
     /// On iOS 26 the corners are the system's, concentric with the screen.
     @ViewBuilder
-    func paperSheet(_ color: Color? = nil) -> some View {
+    func paperSheet(_ color: Color? = nil, calm: Bool = false) -> some View {
         let sheet = Group {
-            if let color { self.presentationBackground(color) } else { self.presentationBackground { SkyBackdrop() } }
+            if let color { self.presentationBackground(color) } else { self.presentationBackground { SkyBackdrop(calm: calm) } }
         }
         if #available(iOS 26.0, *) {
             sheet.presentationDragIndicator(.visible)

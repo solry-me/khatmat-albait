@@ -344,7 +344,7 @@ struct PrayerStep: View {
                     .background {
                         if isNow {
                             RoundedRectangle(cornerRadius: 21, style: .continuous)
-                                .strokeBorder(Palette.saffron, lineWidth: 3)
+                                .strokeBorder(Palette.nowRing, lineWidth: 3)
                                 .padding(-5)
                         }
                     }

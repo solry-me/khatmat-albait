@@ -386,7 +386,7 @@ struct FamilyDetailsSheet: View {
                     ShareLink(item: card, preview: SharePreview(circle.name, image: card)) {
                         Label(Copy.Circle.shareCard, systemImage: "photo")
                     }
-                    .font(Typo.captionBold).foregroundStyle(Palette.blue)
+                    .font(Typo.captionBold).foregroundStyle(Palette.ink)
                     .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared, ["kind": "card"]) })
                 }
             }
@@ -424,7 +424,7 @@ struct JuzBar: View {
     let circle: ReadingCircle
     let myID: String
     /// An unread part: dark enough to count on the card face, by day and at night.
-    static let empty = Color(light: 0xDACDB5, dark: 0x506073)
+    static let empty = Color(light: 0xB9A888, dark: 0x5E6F84)     // 3:1 on frosted cards
 
     var body: some View {
         HStack(spacing: 3) {

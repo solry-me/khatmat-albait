@@ -105,13 +105,14 @@ struct PaywallView: View {
                 .multilineTextAlignment(.center)
                 .padding(.top, 6)
 
-            // What Plus adds: three columns on the page, each on Plus's lilac tile.
+            // What Plus adds: three columns on the page, each on a neutral tile (lilac stays for
+            // the word «بلس» and its ＋, so the plan and the button lead).
             HStack(alignment: .top, spacing: 8) {
                 let features: [(String, String)] = (FeatureFlags.lock ? [("lock.fill", Copy.Paywall.featureApps)] : [])
                     + [("person.2.fill", Copy.Paywall.featureHouse), ("calendar", Copy.Paywall.featureRecord)]
                 ForEach(Array(features.enumerated()), id: \.offset) { _, f in
                     VStack(spacing: 8) {
-                        IconTile(symbol: f.0, color: Palette.lilac, size: 40)
+                        IconTile(symbol: f.0, size: 40)
                         Text(f.1).font(Typo.ui(13, .bold)).foregroundStyle(Palette.ink)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)

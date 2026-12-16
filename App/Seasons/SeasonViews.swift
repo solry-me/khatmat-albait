@@ -173,7 +173,7 @@ struct DeedTile: View {
                     .frame(width: 70, height: 70)
                     .frosted(radius: 18)
                     .overlay(alignment: .topLeading) {
-                        CheckDot(kind: .done, on: done, size: 22).offset(x: -6, y: -6)
+                        CheckDot(kind: .done, on: done, size: 22).padding(5)
                     }
                 Text(Copy.LastTen.deedLong(deed))
                     .font(Typo.ui(13, .bold)).foregroundStyle(Palette.ink)

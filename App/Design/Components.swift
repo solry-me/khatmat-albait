@@ -199,7 +199,8 @@ struct ScreenHeader: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(Typo.screenTitle).foregroundStyle(Palette.ink)
                 if let subtitle {
-                    Text(subtitle).font(Typo.ui(14, .medium)).foregroundStyle(Palette.ink2)
+                    // Ink, a little softened: grey ink2 sinks into a coloured sky.
+                    Text(subtitle).font(Typo.ui(14, .medium)).foregroundStyle(Palette.ink.opacity(0.78))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
