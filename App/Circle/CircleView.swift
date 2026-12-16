@@ -264,15 +264,20 @@ struct FamilyToday: View {
                 .buttonStyle(.plain)
             }
             Text(Copy.Circle.ringNote).font(Typo.small).foregroundStyle(Palette.ink2)
-            // Up to six (five faces and the invite) share the card's width; more scroll sideways.
+            // Up to six (five faces and the invite) share the card's width when they fit; more, or a
+            // narrow phone, scroll sideways (six needed 336 pt where the card has 330).
             Group {
+                let scroller = ScrollView(.horizontal) {
+                    HStack(alignment: .top, spacing: 8) { faces(fill: false) }.padding(.vertical, 2)
+                }
+                .scrollIndicators(.hidden)
                 if circle.members.count + (inviteText == nil ? 0 : 1) <= 6 {
-                    HStack(alignment: .top, spacing: 0) { faces(fill: true) }
-                } else {
-                    ScrollView(.horizontal) {
-                        HStack(alignment: .top, spacing: 8) { faces(fill: false) }.padding(.vertical, 2)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .top, spacing: 2) { faces(fill: true) }
+                        scroller
                     }
-                    .scrollIndicators(.hidden)
+                } else {
+                    scroller
                 }
             }
             .padding(.top, 12)
@@ -319,7 +324,7 @@ struct FaceRing: View {
                 if member.isDoneToday { CheckDot(kind: .done, size: 20).offset(x: -2, y: 2) }
             }
             Text(label).font(Typo.ui(12, .bold)).foregroundStyle(Palette.ink)
-                .lineLimit(1).frame(width: 56)
+                .lineLimit(1).minimumScaleFactor(0.85).frame(maxWidth: 56)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -339,7 +344,7 @@ private struct InviteFace: View {
                 .overlay(Circle().strokeBorder(Palette.controlEdge, style: StrokeStyle(lineWidth: 2, dash: [4, 4])))
                 .frame(width: 52, height: 52)
             Text(Copy.Circle.inviteShort).font(Typo.ui(12, .bold)).foregroundStyle(Palette.ink2)
-                .lineLimit(1).frame(width: 56)
+                .lineLimit(1).minimumScaleFactor(0.85).frame(maxWidth: 56)
         }
         .accessibilityLabel(Copy.Circle.invite)
     }
