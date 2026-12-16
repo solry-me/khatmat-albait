@@ -106,7 +106,9 @@ struct HomeView: View {
         let shawwal: Bool = { if case .eid = model.season { return true }; if case .shawwal = model.season { return true }; return false }()
         let extra: CGFloat = (behind ? 76 : 0) + (shawwal ? 190 : 0)
         let fill = geo.size.height - bar - card - extra + HouseScene.overlap
-        let cap = geo.size.width * 1.15 - geo.safeAreaInsets.top
+        // The square painting fills the band by its height, so a taller band crops its sides; at
+        // 1.06 × width all five vent clusters (x 8%–94% of the painting) stay in view to light.
+        let cap = geo.size.width * 1.06 - geo.safeAreaInsets.top
         let floor = extra > 0 ? geo.size.width * 0.62 : base
         return max(floor, min(fill, cap))
     }
