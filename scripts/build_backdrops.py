@@ -32,7 +32,7 @@ def build(frame):
     strip = img.crop((x0, 0, x0 + cw, h))
     # Blur at a working size, then shrink: a wash of the sky over the wall's colour.
     work = strip.resize((cw // 6, h // 6), Image.LANCZOS)
-    work = work.filter(ImageFilter.GaussianBlur(radius=work.width * 0.09))
+    work = work.filter(ImageFilter.GaussianBlur(radius=work.width * 0.16))
     work = ImageEnhance.Color(work).enhance(1.08)
     out = work.resize((OUT_W, OUT_H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(radius=1.2))
     folder = os.path.join(ASSETS, f"backdrop-{frame}.imageset")

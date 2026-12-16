@@ -100,9 +100,15 @@ struct HomeView: View {
         let base = HouseScene.height(width: geo.size.width) - (seasonLine ? HouseScene.seasonLineRoom : 0)
         let card: CGFloat = 255 + (seasonLine ? 46 : 0)       // the day card as drawn (r16)
         let bar: CGFloat = 56 + 24                              // the floating action and its spacing
-        let fill = geo.size.height - bar - card + HouseScene.overlap
+        // What else stands under the card: the catch-up note, or Shawwal's fasts. The house gives
+        // up room for them (down to a shorter band) so they don't start under the floating button.
+        let behind = !model.isWirdDone && model.catchUp != nil
+        let shawwal: Bool = { if case .eid = model.season { return true }; if case .shawwal = model.season { return true }; return false }()
+        let extra: CGFloat = (behind ? 76 : 0) + (shawwal ? 190 : 0)
+        let fill = geo.size.height - bar - card - extra + HouseScene.overlap
         let cap = geo.size.width * 1.15 - geo.safeAreaInsets.top
-        return max(base, min(fill, cap))
+        let floor = extra > 0 ? geo.size.width * 0.62 : base
+        return max(floor, min(fill, cap))
     }
 
     /// The date over the sky, with the streak and settings. Its ink follows the sky behind it.
