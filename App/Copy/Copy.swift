@@ -629,7 +629,8 @@ extension Copy.Onboarding {
     static let whoMeBody = "خطة تناسب وقتك، وتذكير لطيف بعد كل صلاة."
     static let whoFamily = "لي ولأهلي"
     static let whoFamilyLine = "ختمة البيت"
-    static let whoFamilyBody = "نوزّع الأجزاء الثلاثين بينكم، وتضيء نافذة في البيت مع كل جزء."
+    // Not "a window lights up with each part": the window wall was retired (the courtyard shows the circle).
+    static let whoFamilyBody = "نوزّع الأجزاء الثلاثين بينكم، وتكتمل الختمة بقراءة الجميع."
 
     static let nameTitle = "بماذا نناديك؟"
     static let nameSubtitle = "الاسم الأول يكفي."
@@ -700,7 +701,7 @@ extension Copy.Onboarding {
         "forget": ("bell.badge.fill", "تذكير في وقته", "بعد الأذان بدقائق، ومعه عدد الصفحات المطلوبة."),
         "phone": ("book.fill", "وقت للقرآن وسط اليوم", "صفحات قليلة بعد الصلوات، وتذكير يعيدك للقرآن وسط انشغال الجوال."),
         "unsure": ("list.number", "خطة واضحة كل يوم", "صفحات اليوم، وما بقي لختمتك."),
-        "family": ("house.fill", "بيت العائلة", "لكل جزء نافذة تضيء حين يُقرأ، والختمة تكتمل بكم."),
+        "family": ("house.fill", "بيت العائلة", "لكلٍّ منكم أجزاؤه، والختمة تكتمل بكم."),
     ]
     /// This promise is shown only while the Screen Time lock is available.
     static let phoneBenefitWithLock = (icon: "lock.fill", title: "القرآن أولًا", body: "تبقى تطبيقاتك المُلهية مقفلة حتى تتمّ قراءتك، لتكون بداية يومك بالأهم.")
