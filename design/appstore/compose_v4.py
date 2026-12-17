@@ -10,7 +10,10 @@ nights across the six frames.
 
     ~/.venvs/cv/bin/python -I design/appstore/compose_v4.py <shots-dir> <out-dir>
 
-<shots-dir> holds CI captures (1206x2622) named as in FRAMES. Text is shaped with Raqm (PIL) in
+<shots-dir> holds CI captures (1206x2622) named as in FRAMES. Before submission, capture them
+from a build whose lock state matches the one that ships: screenshot builds always show the lock
+(its tab, «وتُفتح تطبيقاتك» on Home) for design review, and until Family Controls is granted
+(FeatureFlags.lockEntitled) the store must not show it. Text is shaped with Raqm (PIL) in
 the app's fonts. Headlines reuse the app's own wording where possible; Hamza proofreads them like
 the app text.
 """
@@ -27,20 +30,23 @@ FONTS = os.path.join(ROOT, "App", "Resources", "Fonts")
 
 CREAM, INK = (245, 237, 223), (30, 27, 46)
 
-# (capture, painting, dark sky?, headline, subline)
+# (capture, painting, dark sky?, headline, subline). Order and copy after a Codex conversion
+# review (17 Dec 2026): the family house leads (what no other Qur'an app has), dawn and night Home
+# side by side show the scene following the day, «وِردك» over «قرآنك». No frame advertises the
+# lock or the prayer pause's locked apps until Family Controls is granted (FeatureFlags.lockEntitled).
 FRAMES = [
-    ("home-dawn", "scene-house-fajr", True,
-     "قرآنك بعد كل صلاة", "خطة على قدرك، تتوزّع صفحاتها على صلواتك الخمس"),
     ("circle", "scene-courtyard-asr", False,
-     "ختمة يتقاسمها البيت", "نوزّع الأجزاء الثلاثين بينكم، والكل يرى تقدّم الجميع"),
-    ("reader", "scene-house-dhuhr", False,
-     "مصحف واضح بلا إعلانات", "الرسم العثماني، ويحفظ لك أين وقفت"),
-    ("completion", "scene-house-maghrib-open", True,
-     "وانفتح باب البيت", "مع آخر صفحة من قراءة اليوم، عادة تبقى بعد رمضان"),
+     "ختمة تجمع العائلة", "نوزّع أجزاء القرآن الثلاثين بينكم تلقائيًا"),
+    ("home-dawn", "scene-house-fajr", True,
+     "وِردك بعد كل صلاة", "خطة رمضان توزّع صفحاتك على صلواتك الخمس"),
     ("home-night", "scene-house-isha", True,
-     "يومك على مواقيت الصلاة", "البيت يتبع وقتك، من الفجر إلى العشاء"),
+     "بيتك يتبع يومك", "من الفجر إلى العشاء، على مواقيت مدينتك"),
+    ("reader", "scene-house-dhuhr", False,
+     "مصحف بلا إعلانات", "بالرسم العثماني، ويحفظ موضع قراءتك"),
+    ("completion", "scene-house-maghrib-open", True,
+     "ينفتح باب البيت", "مع آخر صفحة من وِرد اليوم"),
     ("lastten", "scene-lastten", True,
-     "العشر الأواخر", "أعمال كل ليلة على درب واحد، لعلّها ليلة القدر"),
+     "درب العشر الأواخر", "تضيء كل ليلة على الدرب حين تُسجَّل أعمالها"),
 ]
 
 PHONE_W = 960                  # the capture's width on the frame
@@ -61,7 +67,13 @@ def background(name):
     s = H / art.height
     big = art.resize((round(art.width * s), H), Image.LANCZOS)
     x = (big.width - W) // 2
-    return big.crop((x, 0, x + W, H))
+    img = big.crop((x, 0, x + W, H))
+    # The house's doors and vents, ~2.7x life size at the margins, competed with the same house
+    # inside the phone: soften them, fading in below the sky so the headline's sky stays crisp.
+    soft = img.filter(ImageFilter.GaussianBlur(9))
+    ramp = np.clip((np.arange(H, dtype=np.float32) - 900) / 500, 0, 1)
+    mask = Image.fromarray((np.repeat(ramp[:, None], W, axis=1) * 255).astype(np.uint8))
+    return Image.composite(soft, img, mask)
 
 
 def rounded_mask(size, radius, scale=4):
@@ -71,8 +83,9 @@ def rounded_mask(size, radius, scale=4):
     return m.resize((w, h), Image.LANCZOS)
 
 
-def phone(capture):
-    """The capture in a slim dark bezel with a faint light rim, corners concentric."""
+def phone(capture, dark=False):
+    """The capture in a slim dark bezel with a faint light rim (brighter on a night sky, where the
+    bezel would sink into it), corners concentric."""
     shot = Image.open(capture).convert("RGB")
     sw = PHONE_W
     sh = round(shot.height * sw / shot.width)
@@ -83,7 +96,7 @@ def phone(capture):
     body.putalpha(rounded_mask((w, h), r_in + BEZEL))
     rim = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     ImageDraw.Draw(rim).rounded_rectangle((1, 1, w - 2, h - 2), radius=r_in + BEZEL - 1,
-                                          outline=(255, 255, 255, 70), width=3)
+                                          outline=(255, 255, 255, 110 if dark else 70), width=3)
     body = Image.alpha_composite(body, rim)
     body.paste(shot, (BEZEL, BEZEL), rounded_mask((sw, sh), r_in))
     return body
@@ -133,14 +146,14 @@ def frame(capture, art, dark, head, sub):
     draw = ImageDraw.Draw(img)
     hfont = ImageFont.truetype(os.path.join(FONTS, "BalooBhaijaan2-ExtraBold.ttf"), 104,
                                layout_engine=ImageFont.Layout.RAQM)
-    sfont = ImageFont.truetype(os.path.join(FONTS, "IBMPlexSansArabic-Medium.ttf"), 46,
+    sfont = ImageFont.truetype(os.path.join(FONTS, "IBMPlexSansArabic-Medium.ttf"), 56,
                                layout_engine=ImageFont.Layout.RAQM)
     ink = CREAM if dark else INK
     soft = (CREAM + (225,)) if dark else (INK + (205,))
     y = text_block(draw, head, hfont, 150, ink, W - 140)
     text_block(draw, sub, sfont, y + 6, soft, W - 220)
 
-    ph = phone(capture)
+    ph = phone(capture, dark)
     x = (W - ph.width) // 2
     sh, pad = shadow(ph.size, round(PHONE_W * 0.118) + BEZEL)
     shade = Image.new("RGBA", sh.size, (6, 8, 14, 0))
