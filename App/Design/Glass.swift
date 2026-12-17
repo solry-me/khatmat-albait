@@ -186,8 +186,11 @@ struct SkyBackdrop: View {
             .clipped()
             .overlay {
                 if !night {
-                    Image("grain").resizable(resizingMode: .tile).blendMode(.overlay)
+                    // Mask first, then blend: a mask after the blend mode flattens the grain into
+                    // its own layer, where it blends with nothing and lies over the sky as grey.
+                    Image("grain").resizable(resizingMode: .tile)
                         .mask(LinearGradient(colors: [.black.opacity(0.8), .black.opacity(0.4)], startPoint: .top, endPoint: .bottom))
+                        .blendMode(.overlay)
                 }
             }
             .overlay((night ? Color(hex: 0x0E131A) : Color(hex: 0xFBF4E6)).opacity(veiled ? (calm ? 0.62 : 0.28) : 0))
