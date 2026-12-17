@@ -654,12 +654,9 @@ private struct PlanStep: View {
                         Button { toggle(slot) } label: {
                             VStack(spacing: 5) {
                                 PrayerSky(slot: slot, side: 52)
-                                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
                                     .saturation(on ? 1 : 0.1)
                                     .opacity(on ? 1 : 0.55)
-                                    .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous)
-                                        .strokeBorder(on ? Color.clear : Palette.ink3,
-                                                      style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+                                    .glassRim(radius: 15)
                                 Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, .bold)).foregroundStyle(on ? Palette.ink : Palette.ink3)
                                 Text(on && split[i] > 0 ? Copy.Common.pages(split[i]) : " ")
                                     .font(Typo.ui(12, .medium)).foregroundStyle(Palette.ink2)
@@ -1109,7 +1106,7 @@ private struct ReadyStep: View {
                         if split[i] > 0 {
                             HStack(spacing: 12) {
                                 PrayerSky(slot: slot, side: 34)
-                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .glassRim(radius: 10)
                                 VStack(alignment: .leading, spacing: 0) {
                                     Text(Copy.Home.afterPrayer(Copy.Prayer.name(slot))).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                                     Text(model.prayerTimes?.time(slot)?.clock(model.timeZone).arabicDigits ?? "")

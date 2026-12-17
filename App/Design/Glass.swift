@@ -242,6 +242,39 @@ extension View {
     }
 }
 
+/// A pane of glass over a small painting (the prayers' skies): the painting is clipped to the tile
+/// and a bright rim catches the light along its top-left edge, fainter round to the bottom-right,
+/// with a soft sheen just inside, like the edge of an iOS 26 icon (Hamza, 17 Dec 2026: "these
+/// illustration cards, the glass ring over them"). Put it after any fade, so the glass stays clear
+/// over a painting that isn't lit yet.
+struct GlassRim: ViewModifier {
+    var radius: CGFloat
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        content
+            .clipShape(shape)
+            .overlay {
+                ZStack {
+                    shape.strokeBorder(Color.white.opacity(0.3), lineWidth: 3)
+                        .blur(radius: 2)
+                        .clipShape(shape)
+                    shape.strokeBorder(LinearGradient(stops: [.init(color: .white.opacity(0.9), location: 0),
+                                                              .init(color: .white.opacity(0.22), location: 0.42),
+                                                              .init(color: .white.opacity(0.12), location: 0.62),
+                                                              .init(color: .white.opacity(0.5), location: 1)],
+                                                      startPoint: .topLeading, endPoint: .bottomTrailing),
+                                       lineWidth: 1)
+                }
+                .allowsHitTesting(false)
+            }
+    }
+}
+
+extension View {
+    func glassRim(radius: CGFloat) -> some View { modifier(GlassRim(radius: radius)) }
+}
+
 /// Soft depth for content cards by day (they lie on the page; nothing about them says "press").
 /// At night a card stands out by its lighter face, so there's no shadow.
 struct CardShadow: ViewModifier {

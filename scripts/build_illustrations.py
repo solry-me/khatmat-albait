@@ -284,7 +284,47 @@ def lastten_scene():
     on a wall "looks dumb"; he asked for a trail of progression)."""
     path = os.path.join(GPT, "v15", "lastten-trail-a.png")
     if os.path.exists(path):
-        imageset("scene-lastten", Image.open(path).convert("RGB"), fmt="jpg", quality=86)
+        base, lit = lastten_light(Image.open(path).convert("RGB"))
+        imageset("scene-lastten", base, fmt="jpg", quality=86)
+        imageset("scene-lastten-lit", lit, fmt="jpg", quality=86)
+
+def lastten_light(img):
+    """The trail painting twice: moonlit, its path a little dimmer and cooler than painted, so the
+    way ahead reads as not walked yet; and lit, the same path glowing with warm lamplight (whiter
+    along its middle, spilling a little onto the sand). The app shows the lit one along the path
+    only as far as the nights are kept, fading out towards the night still to do (Hamza, 17 Dec
+    2026: "the trail light up with a gradient towards the last incompleted day", not a line drawn
+    over it). Both are the same painting, so the light sits exactly on the painted path."""
+    import cv2
+    a = np.asarray(img).astype(np.float32) / 255
+    s = a.shape[0]
+    lum = a @ np.array([0.299, 0.587, 0.114], np.float32)
+    # The path: the pale sand below the horizon, joined up, the piece that reaches the foot.
+    m = (lum > 0.36)
+    m[: int(0.372 * s)] = False
+    m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    _, lab = cv2.connectedComponents(m)
+    path = (lab == lab[int(0.986 * s), int(0.49 * s)]).astype(np.float32)
+    soft = np.clip((lum - 0.30) / 0.12, 0, 1)
+    pm = cv2.GaussianBlur(np.minimum(cv2.dilate(path, np.ones((7, 7), np.uint8)), soft), (0, 0), 1.0)[..., None]
+    # How near the middle of the path each pixel is (1 on the centre line).
+    dist = cv2.distanceTransform((path > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
+    core = np.clip(dist / (cv2.dilate(dist, np.ones((41, 41), np.uint8)) + 1e-3), 0, 1)[..., None]
+    # Moonlit: 72% as bright, a third of the way to the dunes' blue-grey.
+    dune = np.array([0.27, 0.27, 0.33], np.float32)
+    base = a * (1 - pm) + (a * 0.72 * 0.65 + dune * 0.35) * pm
+    # Lit: the sand's own texture in lamplight, whiter along the middle, with a warm bloom.
+    t = (lum / np.median(lum[path > 0.5]))[..., None]
+    glow = np.clip(np.array([1.0, 0.78, 0.48], np.float32) * t * 1.08, 0, 1)
+    k = 0.22 * core ** 2
+    glow = glow * (1 - k) + np.array([1.0, 0.92, 0.76], np.float32) * k
+    lit = a * (1 - pm) + glow * pm
+    g = pm[..., 0]
+    bloom = (np.clip(cv2.GaussianBlur(g, (0, 0), 5) * 0.45 + cv2.GaussianBlur(g, (0, 0), 20) * 0.6, 0, 1)
+             * (1 - g) * 0.42)[..., None]
+    lit = 1 - (1 - lit) * (1 - np.array([1.0, 0.70, 0.38], np.float32) * bloom)
+    out = lambda x: Image.fromarray((np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8))
+    return out(base), out(lit)
 
 def courtyard_scene():
     """v21: the family tab's painting, the inside of the house's courtyard, made by editing Home's

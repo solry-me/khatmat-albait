@@ -26,28 +26,34 @@ struct LastTenButton: View {
 
 /// The last ten nights page, always in the night theme: a trail. The painting is a night path
 /// through the dunes to the Eid crescent; the ten nights stand on it, lit as their deeds are done,
-/// tonight ringed, and the path itself glows between finished nights, so the walk so far reads as
-/// one line (Hamza, 16 Dec 2026). Tonight's title sits in the sky under the sheet's handle. Then
-/// tonight's deeds and the du'a.
+/// tonight ringed. The painted path itself lights up, warm, as far as the nights are kept, and
+/// fades out towards the night still to do (Hamza, 17 Dec 2026: the path lit, not a line drawn
+/// over it). Tonight's title sits in the sky under the sheet's handle. Then tonight's deeds and
+/// the du'a, on the dunes' colour carried down the page.
 struct LastTenView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let tonight: Int? = { if case let .ramadan(_, _, t?) = model.season { return t } else { return nil } }()
-        ScrollView {
-            VStack(spacing: 0) {
-                trail(tonight: tonight)
-                VStack(alignment: .leading, spacing: 0) {
-                    deeds
-                    dua.padding(.top, 28)
+        GeometryReader { outer in
+            ScrollView {
+                VStack(spacing: 0) {
+                    trail(tonight: tonight)
+                    VStack(alignment: .leading, spacing: 0) {
+                        deeds
+                        dua.padding(.top, 28)
+                    }
+                    .padding(.horizontal, Metrics.gutter)
+                    .padding(.top, -12)
+                    .padding(.bottom, 40)
                 }
-                .padding(.horizontal, Metrics.gutter)
-                .padding(.top, -12)
-                .padding(.bottom, 40)
+                .frame(minHeight: outer.size.height, alignment: .top)
+                .background(alignment: .top) { DuneWash(side: outer.size.width) }
             }
+            .scrollIndicators(.hidden)
         }
-        .scrollIndicators(.hidden)
-        .background(Palette.paper.ignoresSafeArea())
+        .background(LinearGradient(colors: [Color(hex: 0x10172B), DuneWash.foot], startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea())
         .environment(\.colorScheme, .dark)
         .environment(\.layoutDirection, .rightToLeft)
     }
@@ -58,25 +64,19 @@ struct LastTenView: View {
         GeometryReader { g in
             let side = g.size.width
             ZStack(alignment: .topLeading) {
-                LastTenPainting()
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0.86), .init(color: .clear, location: 1)],
-                                         startPoint: .top, endPoint: .bottom))
+                ZStack {
+                    LastTenPainting()
+                    if let tonight {
+                        let light = walk(tonight: tonight)
+                        LastTenPainting(lit: true)
+                            .mask(TrailLight(full: light.full, end: light.end))
+                            .animation(.easeInOut(duration: 0.9), value: light.end)
+                    }
+                }
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
                 if let tonight {
                     let nights = Array(21...max(21, ramadanLength))
-                    // The walked path: a warm line along the painted path from each finished night
-                    // to the next finished one, or on to tonight. A missed night leaves the path
-                    // dark there, without any mark against it.
-                    ForEach(Array(nights.prefix(TrailStops.all.count).dropLast().enumerated()), id: \.offset) { i, n in
-                        if isLit(n, tonight: tonight) && (n + 1 == tonight || isLit(n + 1, tonight: tonight)) {
-                            let width = (TrailStops.all[i].width + TrailStops.all[i + 1].width) / 2 * side
-                            let leg = TrailStops.leg(i, side: side)
-                            leg.stroke(Color(hex: 0xFFC46E).opacity(0.75),
-                                       style: StrokeStyle(lineWidth: max(4, width * 0.55), lineCap: .round, lineJoin: .round))
-                                .blur(radius: 5)
-                            leg.stroke(Color(hex: 0xFFF0D2),
-                                       style: StrokeStyle(lineWidth: max(1.5, width * 0.16), lineCap: .round, lineJoin: .round))
-                        }
-                    }
                     ForEach(Array(nights.prefix(TrailStops.all.count).enumerated()), id: \.element) { i, n in
                         let stop = TrailStops.all[i]
                         NightMarker(number: n, state: n == tonight ? .tonight : (isLit(n, tonight: tonight) ? .lit : .ahead),
@@ -111,6 +111,19 @@ struct LastTenView: View {
         return 30
     }
 
+    /// How far the light has walked along the path: full as far as the last night kept before the
+    /// night still to do, then fading out at that night. The night still to do is tonight, or
+    /// tomorrow night once all of tonight's deeds are done; after the last night, the light runs on
+    /// to the crescent. A missed night on the way stays dark on a lit path, with no mark against it.
+    private func walk(tonight: Int) -> (full: CGFloat, end: CGFloat) {
+        let count = min(ramadanLength - 20, TrailStops.all.count)
+        let tonightDone = (model.state.days[model.nightDay]?.night.count ?? 0) >= NightDeed.allCases.count
+        let next = tonight - 21 + (tonightDone ? 1 : 0)
+        guard next < count else { return (TrailStops.length, TrailStops.length) }
+        let kept = (0..<max(0, next)).last(where: { isLit(21 + $0, tonight: tonight) })
+        return (kept.map(TrailStops.along) ?? 0, TrailStops.along(max(0, next)))
+    }
+
     /// A night is lit when one of its deeds was done. Deeds are kept on the day whose evening the
     /// night falls in, which is as far from today as the night is from tonight.
     private func isLit(_ night: Int, tonight: Int) -> Bool {
@@ -118,8 +131,8 @@ struct LastTenView: View {
         return model.state.days[model.nightDay.adding(days: night - tonight)]?.night.isEmpty == false
     }
 
-    /// Tonight's four deeds, the same tile Home gives each prayer with the deed's icon on it: the
-    /// tile, the deed's name under it, and the palm tick once done. No count: the ticks are the count.
+    /// Tonight's four deeds, each a frosted tile with the deed's icon and its name under it, filling
+    /// palm once done. No count: the filled tiles are the count.
     private var deeds: some View {
         let done = model.state.days[model.nightDay]?.night ?? []
         return VStack(alignment: .leading, spacing: 12) {
@@ -132,8 +145,7 @@ struct LastTenView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            // Room for the ticks, which sit on the tiles' corners, to stay well inside the card.
-            .padding(.top, 20).padding(.bottom, 14).padding(.horizontal, 10)
+            .padding(.top, 16).padding(.bottom, 14).padding(.horizontal, 10)
             .panel(padding: 0)
         }
         .sensoryFeedback(.selection, trigger: model.state.days[model.nightDay]?.night ?? [])
@@ -214,36 +226,106 @@ enum TrailStops {
 
     /// Points on the painted path's centre line where it bends further than a smooth curve through
     /// the stops would go, keyed by the stop they follow (after the seventh it swings out left).
-    static let bends: [Int: [CGPoint]] = [6: [CGPoint(x: 0.392, y: 0.503)]]
+    static let bends: [Int: [Stop]] = [6: [Stop(x: 0.392, y: 0.503, width: 0.034)]]
+    /// Where the path comes in below the painting's foot, and where it meets the horizon under the
+    /// crescent.
+    static let entry = Stop(x: 0.494, y: 1.03, width: 0.10)
+    static let horizon = Stop(x: 0.4995, y: 0.372, width: 0.006)
 
-    /// The centre line through every stop and bend, and where each stop is in it.
-    private static let line: (points: [CGPoint], stops: [Int]) = {
-        var points: [CGPoint] = [], stops: [Int] = []
+    /// The centre line from the foot through every night and bend to the horizon, smooth
+    /// (Catmull-Rom), as short straight pieces: each point, the path's width there, how far along
+    /// the path it is, and which point each night stands on.
+    struct Walk { var points: [Stop] = []; var along: [CGFloat] = []; var stopAt: [Int] = [] }
+    static let walk: Walk = {
+        var keys: [Stop] = [entry], stopKey: [Int] = []
         for (i, s) in all.enumerated() {
-            stops.append(points.count)
-            points.append(CGPoint(x: s.x, y: s.y))
-            points += bends[i] ?? []
+            stopKey.append(keys.count)
+            keys.append(s)
+            keys += bends[i] ?? []
         }
-        return (points, stops)
+        keys.append(horizon)
+        var w = Walk()
+        let steps = 24
+        for k in 0..<(keys.count - 1) {
+            if stopKey.contains(k) { w.stopAt.append(w.points.count) }
+            let p0 = keys[max(k - 1, 0)], p1 = keys[k], p2 = keys[k + 1], p3 = keys[min(k + 2, keys.count - 1)]
+            for j in 0..<steps {
+                let t = CGFloat(j) / CGFloat(steps), u = 1 - t
+                func bez(_ a: CGFloat, _ b: CGFloat, _ c: CGFloat, _ d: CGFloat) -> CGFloat {
+                    let c1 = b + (c - a) / 6, c2 = c - (d - b) / 6
+                    return u * u * u * b + 3 * u * u * t * c1 + 3 * u * t * t * c2 + t * t * t * c
+                }
+                w.points.append(Stop(x: bez(p0.x, p1.x, p2.x, p3.x), y: bez(p0.y, p1.y, p2.y, p3.y),
+                                     width: p1.width + (p2.width - p1.width) * t))
+            }
+        }
+        w.points.append(keys[keys.count - 1])
+        var run: CGFloat = 0
+        for (k, p) in w.points.enumerated() {
+            if k > 0 { run += hypot(p.x - w.points[k - 1].x, p.y - w.points[k - 1].y) }
+            w.along.append(run)
+        }
+        return w
     }()
 
-    /// The path from stop `i` to stop `i + 1`, smooth (Catmull-Rom through the centre line, as
-    /// Béziers), in a square of `side` points.
-    static func leg(_ i: Int, side: CGFloat) -> Path {
-        let (points, stops) = line
-        func at(_ k: Int) -> CGPoint {
-            let p = points[min(max(k, 0), points.count - 1)]
-            return CGPoint(x: p.x * side, y: p.y * side)
+    /// How far along the path night `i` (0 = the 21st) stands, and the whole path's length.
+    static func along(_ i: Int) -> CGFloat { walk.along[walk.stopAt[i]] }
+    static var length: CGFloat { walk.along[walk.along.count - 1] }
+}
+
+/// Lamplight on the painted path, as a mask for the lit painting: full as far as `full` along the
+/// path, fading out by `end`, never past it, so the light reaches towards the night still to do.
+/// Drawn along the centre line, wide enough for the path and its glow (grey strokes, near over
+/// far, so pieces never add up), then read as alpha. It animates, so the light walks on.
+struct TrailLight: View, Animatable {
+    var full: CGFloat
+    var end: CGFloat
+
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(full, end) }
+        set { full = newValue.first; end = newValue.second }
+    }
+
+    var body: some View {
+        Canvas { ctx, size in
+            let side = size.width
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
+            let w = TrailStops.walk
+            for k in stride(from: w.points.count - 1, through: 1, by: -1) {
+                let s = w.along[k]
+                let v: CGFloat = s <= full ? 1 : (end > full ? pow(max(0, 1 - (s - full) / (end - full)), 1.2) : 0)
+                guard v > 0.004 else { continue }
+                let a = w.points[k - 1], b = w.points[k]
+                var piece = Path()
+                piece.move(to: CGPoint(x: a.x * side, y: a.y * side))
+                piece.addLine(to: CGPoint(x: b.x * side, y: b.y * side))
+                ctx.stroke(piece, with: .color(Color(white: v)),
+                           style: StrokeStyle(lineWidth: max(6, a.width * 2.6 * side), lineCap: .round))
+            }
         }
-        var path = Path()
-        path.move(to: at(stops[i]))
-        for k in stops[i]..<stops[i + 1] {
-            let p0 = at(k - 1), p1 = at(k), p2 = at(k + 1), p3 = at(k + 2)
-            path.addCurve(to: p2,
-                          control1: CGPoint(x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6),
-                          control2: CGPoint(x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6))
+        .luminanceToAlpha()
+        .blur(radius: 4)
+        .allowsHitTesting(false)
+    }
+}
+
+/// The page under the trail painting: the dunes' own blue-grey carried down the page, deepening to
+/// the night, so the sheet is one scene from the sky to its foot as the other screens are over
+/// their sky (Hamza, 17 Dec 2026: "make this screen have a gradient downwards like the others").
+struct DuneWash: View {
+    let side: CGFloat
+    static let dune = Color(hex: 0x36384A)
+    static let foot = Color(hex: 0x121926)
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Self.dune.frame(height: side * 0.88)
+            LinearGradient(stops: [.init(color: Self.dune, location: 0),
+                                   .init(color: Color(hex: 0x1E263A), location: 0.35),
+                                   .init(color: Self.foot, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
         }
-        return path
+        .accessibilityHidden(true)
     }
 }
 
@@ -278,11 +360,14 @@ struct NightMarker: View {
     }
 }
 
-/// The painting at the top of the Last Ten page: the trail, square, the same everywhere.
+/// The painting at the top of the Last Ten page: the trail, square, the same everywhere; `lit`, the
+/// same painting with its path in lamplight.
 struct LastTenPainting: View {
+    var lit = false
+
     var body: some View {
         GeometryReader { g in
-            Image(Art.lastTen).resizable().scaledToFill()
+            Image(lit ? Art.lastTenLit : Art.lastTen).resizable().scaledToFill()
                 .frame(width: g.size.width, height: g.size.height)
                 .clipped()
         }

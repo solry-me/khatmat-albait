@@ -365,11 +365,12 @@ struct PrayerStep: View {
                 // The prayer's own sky, a small painting in the card. It lights up once prayed; a
                 // prayer not prayed yet is faded, as onboarding shows a prayer not chosen. No ring and
                 // no badge (Hamza, 17 Dec 2026: the corner tick and the yellow ring looked bad). The
-                // prayer of now is the one with its name in full ink and its pages under it.
+                // prayer of now is the one with its name in full ink and its pages under it. The
+                // glass rim stays clear over a faded sky: a pane waiting for its light.
                 PrayerSky(slot: slot, side: 54)
                     .saturation(prayed ? 1 : 0.25)
                     .opacity(prayed ? 1 : 0.5)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .glassRim(radius: 16)
                     .animation(.easeInOut(duration: 0.5), value: prayed)
             }
             .buttonStyle(StepButtonStyle())

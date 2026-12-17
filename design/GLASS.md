@@ -55,7 +55,7 @@ Apple now builds every screen from two layers. We follow it exactly:
 | Controls in a screen's corner (settings, the streak, back) | Round or capsule **clear glass**, ink glyph, grouped when side by side | `GlassIconButton`, `HeaderTile`, `StreakTile`, `BackTile` |
 | A card, a group of rows, a display | **Content**: frosted glass over the sky backdrop, rounded, a bright top rim, **no outline and no step** | `.sticker()`, `GroupCard`, `.panel()`, `.frosted()` |
 | A chosen option | Frost stained soft saffron, a saffron ring, a bare check at the end (the same place on every option, the paywall's plans too) | `OptionCard` |
-| A tile you tap in the content (a prayer, a deed) | Its picture, no outline; it gives a little when pressed. A prayer's sky is faded until prayed, then lights up; a deed's tile fills palm when done. Nothing on its corner | `PrayerStep`, `DeedTile` |
+| A tile you tap in the content (a prayer, a deed) | Its picture under a clear glass rim (bright top-left, fainter bottom-right, a soft sheen inside); it gives a little when pressed. A prayer's sky is faded until prayed, then lights up; a deed's tile fills palm when done. Nothing on its corner | `PrayerStep` + `glassRim`, `DeedTile` |
 | A label on a painting (the pause clock) | A dark **frosted material** plate (a standard material, not glass: it's content) | `PrayerPause` |
 | A sheet | Apple's sheet with its handle and swipe to close; no ✕. Full height, its face is the sky backdrop. A short sheet (the reader's settings) is Apple's inset Liquid Glass sheet | `paperSheet()`, `glassSheet()` |
 | A screen's background | The sky of the hour, blurred (`SkyBackdrop`); calmer under the mushaf | `SkyBackdrop` |

@@ -212,7 +212,10 @@ enum Art {
     static let window = "window"
     static let family = "scene-family"
     static let rehal = "scene-rehal"
+    /// The trail, moonlit (its path a little dim), and the same painting with the path in lamplight,
+    /// shown along the path as far as the nights are kept (scripts/build_illustrations.py).
     static let lastTen = "scene-lastten"
+    static let lastTenLit = "scene-lastten-lit"
     static let reminder = "scene-reminder"
     static let eid = "scene-eid"
     static let town = "scene-town"
