@@ -374,8 +374,23 @@ def courtyard_scene():
         name = f"courtyard-{f}.png"
         path = os.path.join(GPT, version, name)
         if os.path.exists(path):
-            imageset(f"scene-courtyard-{f}", Image.open(path).convert("RGB").resize((1024, 1024), Image.LANCZOS),
-                     fmt="jpg", quality=86)
+            img = Image.open(path).convert("RGB").resize((1024, 1024), Image.LANCZOS)
+            if version == "v26" and f == "isha":
+                img = lantern_pool(img, (550, 910))
+            imageset(f"scene-courtyard-{f}", img, fmt="jpg", quality=86)
+
+
+def lantern_pool(img, flame):
+    """v26's Isha lantern lit almost nothing (v25's warmed the rug, the rehal and the wall behind),
+    yet it is the only light in the courtyard at night: a soft warm pool around the flame, wider
+    than tall like light on a floor, screened over the painting and falling off fast."""
+    a = np.asarray(img).astype(np.float32) / 255
+    h, w = a.shape[:2]
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    d2 = ((x - flame[0]) / 190) ** 2 + ((y - flame[1]) / 105) ** 2
+    glow = (np.exp(-d2 * 2.2) * 0.30)[..., None] * np.array([1.0, 0.62, 0.30], np.float32)
+    out = 1 - (1 - a) * (1 - glow)
+    return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8))
 
 def main():
     os.makedirs(ASSETS, exist_ok=True)
