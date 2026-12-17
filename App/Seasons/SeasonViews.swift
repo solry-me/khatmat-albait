@@ -342,7 +342,7 @@ struct NightMarker: View {
         Text(number.ar)
             .font(Typo.display(state == .tonight ? 16 : 13))
             .padding(.top, 2)
-            .foregroundStyle(state == .lit ? Palette.onAccent : (state == .tonight ? cream : Color(hex: 0xC4BCB0)))
+            .foregroundStyle(state == .lit ? Palette.onAccent : (state == .tonight ? cream : Color(hex: 0xC6C3BD)))
             .frame(width: size, height: size)
             .background {
                 switch state {
@@ -351,7 +351,7 @@ struct NightMarker: View {
                     .overlay(Circle().strokeBorder(Palette.saffron, lineWidth: 3))
                     .background(Circle().fill(Palette.saffron.opacity(0.25)).padding(-5))
                 case .ahead: Circle().fill(Palette.night.opacity(0.78))
-                    .overlay(Circle().strokeBorder(Color(hex: 0x8693A0), lineWidth: 1.5))
+                    .overlay(Circle().strokeBorder(Color(hex: 0x8798B0), lineWidth: 1.5))
                 }
             }
             .accessibilityElement(children: .ignore)

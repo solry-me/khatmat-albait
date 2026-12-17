@@ -193,7 +193,7 @@ struct SkyBackdrop: View {
                         .blendMode(.overlay)
                 }
             }
-            .overlay((night ? Color(hex: NightTrial.pick(0x0E131A, 0x07070A, 0x060B1A, 0x100B08)) : Color(hex: 0xFBF4E6)).opacity(veiled ? (calm ? 0.62 : 0.28) : 0))
+            .overlay((night ? Color(hex: 0x070C16) : Color(hex: 0xFBF4E6)).opacity(veiled ? (calm ? 0.62 : 0.28) : 0))
             // The foot of the screen settles into the page at night and on calm pages: calm under
             // the tab bar and the main action, whatever the hour's colour. The day's own washes
             // already deepen there, so the cards and the gold button stand off them.

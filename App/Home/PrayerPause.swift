@@ -283,7 +283,7 @@ private struct PauseClock: View {
                     // (day palm is 2.8:1 on Asr's brown).
                     Image(systemName: "checkmark")
                         .font(.system(size: 54, weight: .heavy))
-                        .foregroundStyle(Color(hex: 0x8FB89A))
+                        .foregroundStyle(Color(hex: 0x80C5A1))
                         .frame(width: 120, height: 120)
                 } else if done {
                     // Timed out: the words, not a zero clock (Arabic zeros read as a cluster of

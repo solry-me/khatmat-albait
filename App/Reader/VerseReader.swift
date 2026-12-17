@@ -337,7 +337,7 @@ struct VerseCard: View {
         // Waiting verses: the words dim only a little (they're the Quran, not disabled text); the
         // current verse wears the saffron ring of "now" (as the prayer of now does on Home) and
         // its saffron number.
-        let badgeFill = current ? Palette.saffron : (night ? Color(hex: 0x34404F) : Color(hex: 0xF3E9D6))
+        let badgeFill = current ? Palette.saffron : (night ? Color(hex: 0x263347) : Color(hex: 0xF3E9D6))
         let badgeInk = current ? Palette.onAccent : (night ? Color(hex: 0xF3EADB) : Color(hex: 0x141414))
         HStack(alignment: .center, spacing: 12) {
             Text(text)

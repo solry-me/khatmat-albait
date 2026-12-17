@@ -1,5 +1,26 @@
 # The night theme
 
+## v5, 17 Dec 2026: moonlit navy glass
+
+Hamza, 17 Dec 2026: "I wish you can change the dark theme, I don't like the color palette for it." He loves the night backdrop's immersive gradients, so the surfaces changed, not the sky.
+
+Four palettes were shot side by side on Home, Family, Settings and Last Ten (`preview/r41` in the private folder): A, v4's slate (below); B, neutral charcoal glass; C, midnight blue; D, warm umber. A Codex critique ranked C, B, A, D. C is the most immersive, because the painting's sky flows into the cards. A read dusty and opaque, with a washed-out green. B was clean but could be any finance app. D's brown clashed with the moonlit sky. C was then pulled from about 224° to about 216°, so it can never read violet (the v3 complaint below).
+
+| Role | Token | v5 |
+|---|---|---|
+| Page, the backdrop's foot, always-night sheets | `paper`, `night` | `#0B111C` |
+| Sheets | `sheet` | `#131C2B` |
+| Cards / pressable faces / neutral fills | `card` / `raised` / `plaster` | `#1C2738` / `#263347` / `#223044` |
+| Frosted card milk | `frost` | `#22324C` at 50% |
+| Night veil over the sky wash | (SkyBackdrop) | `#070C16` at 28% |
+| Lines / outlines / empty controls | `line` / `edge` / `controlEdge` | `#2A374A` / `#3A4A60` / `#8798B0` |
+| Text | `ink` / `ink2` / `ink3` | `#F5EDDF` / `#C6C3BD` / `#A3A19C` |
+| Done | `palm` / `palmSoft` | `#80C5A1` / `#1A3430` |
+| Light, the main action | `saffron` | `#E2AD55` |
+
+The rest of this file is the v4 history.
+
+
 Hamza, 11 Dec 2026: "the dark theme looks really bad, it needs a complete revamp. DO your research and run it through some critiques."
 
 The night theme is not optional polish. Home turns to it by itself after Maghrib, so every user sees it every evening of Ramadan (Taraweeh, suhoor). It has to be as good as the day.
