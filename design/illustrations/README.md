@@ -10,7 +10,7 @@ The `~/.codex-images` folder is signed into the paid plan. The default `~/.codex
 
 **`raw/` is the older FLUX.1 [schnell] set** (Cloudflare Workers AI, free tier). It's a fallback for any name that's missing from `gpt/`.
 
-`scripts/build_illustrations.py` cuts and compresses either set into `App/Resources/Assets.xcassets/Illustrations`, and also writes the app icon from `gpt/app-icon.png`.
+`scripts/build_illustrations.py` cuts and compresses either set into `App/Resources/Assets.xcassets/Illustrations`, and also writes the app icon: since 17 Dec 2026 from `gpt/v27/icon-c2.png` (light) and `gpt/v27/icon-dark.png` (dark; the tinted one is derived from it), see `gpt-brief-v27-app-icon.md`; before that from `gpt/app-icon.png` (the painted door).
 
 - `raw/` holds the original 1024×1024 outputs. Keep them so the assets can be rebuilt.
 - `scripts/gen_art.sh` appends one shared style suffix to every prompt:

@@ -14,9 +14,9 @@ on:
         type: boolean
         default: false
       runner:
-        description: "macOS runner (macos-26 queues for hours when GitHub is short of capacity; xcode-27 has Xcode 27 and iOS 27 simulators)"
+        description: "macOS runner (macos-26 queues for hours when GitHub is short of capacity; xcode-27 has Xcode 27 and iOS 27 simulators; macos-15-intel when the arm64 pool is out of capacity and jobs are cancelled unstarted)"
         type: choice
-        options: [macos-15, macos-26, xcode-27]
+        options: [macos-15, macos-26, xcode-27, macos-15-intel]
         default: macos-15
 
 concurrency:
