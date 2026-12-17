@@ -84,8 +84,10 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           mkdir -p shots
           # The first launch after install is slow; warm it up so the first shot isn't blank.
+          # 25 s: on the Intel runner the first two shots after a 10 s warm-up still caught the
+          # Home Screen and the launch animation.
           xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot home > /dev/null || true
-          sleep 10
+          sleep 25
           xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
           for s in ${{ inputs.screens }}; do
             name=${s%@*}; mode=light
