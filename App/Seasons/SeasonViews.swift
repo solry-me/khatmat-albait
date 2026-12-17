@@ -358,9 +358,10 @@ struct NightMarker: View {
             .background {
                 switch state {
                 case .lit: Circle().fill(Color(hex: 0xF2D9A2)).shadow(color: Color(hex: 0xF2C878).opacity(0.6), radius: 9)
+                // Tonight: a cream ring and a soft moonlit halo, not a yellow ring (18 Dec 2026).
                 case .tonight: Circle().fill(Palette.night)
-                    .overlay(Circle().strokeBorder(Palette.saffron, lineWidth: 3))
-                    .background(Circle().fill(Palette.saffron.opacity(0.25)).padding(-size * 0.11))
+                    .overlay(Circle().strokeBorder(cream, lineWidth: 2.5))
+                    .background(Circle().fill(cream.opacity(0.18)).padding(-size * 0.11))
                 case .ahead: Circle().fill(Palette.night.opacity(0.78))
                     .overlay(Circle().strokeBorder(Color(hex: 0x8798B0), lineWidth: 1.5))
                 }

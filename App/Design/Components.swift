@@ -328,8 +328,9 @@ struct DayTile: View {
             }
             .overlay {
                 if today {
-                    // Today stands apart even when it's done: a control-edge ring on the saffron face.
-                    shape.strokeBorder(mark == .done ? Palette.controlEdge : Palette.saffron, lineWidth: 3)
+                    // Today stands apart even when it's done: a neutral control-edge ring, never a
+                    // yellow one (Hamza rejects yellow outlines, 18 Dec 2026).
+                    shape.strokeBorder(Palette.controlEdge, lineWidth: 2.5)
                 } else if mark == .open {
                     shape.strokeBorder(Palette.controlEdge, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                 }
@@ -508,15 +509,14 @@ extension OptionCard where Icon == EmptyView {
     }
 }
 
-/// Options are frosted cards; the chosen one's frost turns saffron, with a saffron ring.
+/// Options are frosted cards; the chosen one's frost turns saffron and its check shows. No ring:
+/// a yellow outline on a card is what Hamza keeps rejecting (18 Dec 2026).
 struct OptionBackground: ViewModifier {
     let selected: Bool
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
         content
             .padding(14)
-            .frosted(radius: 20, tint: selected ? Palette.saffronSoft.opacity(0.7) : nil)
-            .overlay(shape.strokeBorder(selected ? Palette.saffron : Color.clear, lineWidth: 2))
+            .frosted(radius: 20, tint: selected ? Palette.saffronSoft.opacity(0.85) : nil)
             .animation(.easeOut(duration: 0.15), value: selected)
     }
 }

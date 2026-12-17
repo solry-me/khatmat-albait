@@ -27,7 +27,7 @@ Small wells inside a card (a neutral icon tile, a quiet day, a track) are see-th
 
 - **On the sky wash or a frosted card, secondary text is softened ink, not grey.** Grey `ink2` sank to 2.2–2.7:1 into the orange wash, so screen subtitles are `ink` at 78%. `ink3` is darker by day. Small text needs 4.5:1, and meaningful marks (a tracker's empty slot, a chevron) need 3:1.
 - **Sentences are ink.** Palm means done and red means an error, so an encouraging or next-step line in palm or red reads wrong. Colour stays on badges, ticks and the main action.
-- **"Now" wears `nowRing`** on the current verse only: saffron, deeper by day so it stands off the frost. The prayer of now is marked by its name in full ink and its pages, not a ring (Hamza, 17 Dec 2026: the yellow ring with the tick looked bad).
+- **"Now" wears no ring.** The current verse is its filled saffron number and full ink; the prayer of now is its name in full ink and its pages (Hamza, 17 Dec 2026: the yellow ring with the tick looked bad; 18 Dec: "idk whats with you and the yellow outline on the cards"). `nowRing` is gone.
 - **Secondary text straight on the wash is `inkSoft`** (ink at 80% by day). The day wash deepens towards the bottom, where grey `ink2` sank to 2.5:1; `inkSoft` holds 4.5:1 there. Text-only buttons under the main action are full ink. `ink2`/`ink3` stay for text on cards.
 - **A glyph on glass over a coloured card takes the card's deep colour** (the reader's teal card: deep-teal glyphs). The glass reads pale there, so cream glyphs failed.
 - **A state drawn on content must match the truth**: an app shows its padlock only while the shield holds.
@@ -54,7 +54,7 @@ Apple now builds every screen from two layers. We follow it exactly:
 | A switch | Apple's switch, palm when on | `SwitchStyle` |
 | Controls in a screen's corner (settings, the streak, back) | Round or capsule **clear glass**, ink glyph, grouped when side by side | `GlassIconButton`, `HeaderTile`, `StreakTile`, `BackTile` |
 | A card, a group of rows, a display | **Content**: frosted glass over the sky backdrop, rounded, a bright top rim, **no outline and no step** | `.sticker()`, `GroupCard`, `.panel()`, `.frosted()` |
-| A chosen option | Frost stained soft saffron, a saffron ring, a bare check at the end (the same place on every option, the paywall's plans too) | `OptionCard` |
+| A chosen option | Frost stained soft saffron, a bare check at the end (no ring) (the same place on every option, the paywall's plans too) | `OptionCard` |
 | A tile you tap in the content (a prayer, a deed) | Its picture under a clear glass rim (bright top-left, fainter bottom-right, a soft sheen inside); it gives a little when pressed. A prayer's sky is faded until prayed, then lights up; a deed's tile fills palm when done. Nothing on its corner | `PrayerStep` + `glassRim`, `DeedTile` |
 | A label on a painting (the pause clock) | A dark **frosted material** plate (a standard material, not glass: it's content) | `PrayerPause` |
 | A sheet | Apple's sheet with its handle and swipe to close; no ✕. Full height, its face is the sky backdrop. A short sheet (the reader's settings) is Apple's inset Liquid Glass sheet | `paperSheet()`, `glassSheet()` |

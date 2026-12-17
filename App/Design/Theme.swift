@@ -122,9 +122,6 @@ enum Palette {
     /// itself is too pale there), lamplight at night. Deepened from A86A12, which measured 2.5:1 on
     /// the selected pill over the peach afternoon (r44); 7A4705 is about 4.3:1 and still amber.
     static let tabTint = Color(light: 0x7A4705, dark: 0xF2C36B)
-    /// The ring on what's happening now (the prayer of now, the current verse): saffron, deeper by
-    /// day so it stands off a sunlit picture and the frost.
-    static let nowRing = Color(light: 0xC27C14, dark: 0xEDAA33)
     /// Text drawn on saturated fills (always dark, in both themes).
     static let onAccent = Color(hex: 0x141414)
     /// Counts on a saffron-soft fill: ink by day, saffron at night (it glows on the dark amber).
