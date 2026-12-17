@@ -133,14 +133,14 @@ struct HouseScene: View {
     }
 }
 
-/// The family tab's painting: inside the same house, its courtyard, where the family's cushions wait
-/// around the mushaf on its stand (their Qur'an circle). Painted from Home's own painting, so it
-/// is the same world at the same scale; it keeps Home's hour through the same five frames. The
-/// ground melts into the page and stretches when the page is pulled down.
-struct CourtyardScene: View {
+/// The family tab's painting: inside the same house, its majlis, where the family's cushions wait
+/// around the mushaf on its stand (their Qur'an circle). Painted in Home's language, so it is the
+/// same world; it keeps Home's hour through the same five frames, the window showing the sky. The
+/// floor melts into the page, and pulling the page down shows more of the ceiling.
+struct MajlisScene: View {
     let moment: SkyMoment
     /// How far the cards below stand on the picture: the painting ends this far above the band's
-    /// foot, so the gathering on the courtyard floor sits just above the cards, not under them.
+    /// foot, so the gathering on the majlis floor sits just above the cards, not under them.
     var lift: CGFloat = HouseScene.overlap
 
     var body: some View {
@@ -148,8 +148,8 @@ struct CourtyardScene: View {
             let pull = max(0, g.frame(in: .scrollView).minY)
             let size = CGSize(width: g.size.width, height: g.size.height + pull)
             ZStack {
-                painting(Art.courtyard(moment.from), size: size)
-                painting(Art.courtyard(moment.to), size: size).opacity(moment.mix)
+                painting(Art.majlis(moment.from), size: size)
+                painting(Art.majlis(moment.to), size: size).opacity(moment.mix)
             }
             .compositingGroup()
             .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.9),
@@ -162,8 +162,9 @@ struct CourtyardScene: View {
         .accessibilityHidden(true)
     }
 
-    /// Bottom-aligned like Home's house (the sky gives way at the top, the ground never does),
-    /// lifted by `lift`.
+    /// Bottom-aligned like Home's house, lifted by `lift`. The painting is laid out for this crop
+    /// (gpt-brief-v28-majlis-inside.md): the build trims the plain floor below the rug, so the screen
+    /// gives up only a little of the ceiling, and the beams stay over the clock.
     private func painting(_ name: String, size: CGSize) -> some View {
         Image(name).resizable().scaledToFill()
             .frame(width: size.width, height: max(0, size.height - lift), alignment: .bottom)

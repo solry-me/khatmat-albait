@@ -629,7 +629,7 @@ extension Copy.Onboarding {
     static let whoMeBody = "خطة تناسب وقتك، وتذكير لطيف بعد كل صلاة."
     static let whoFamily = "لي ولأهلي"
     static let whoFamilyLine = "ختمة البيت"
-    // Not "a window lights up with each part": the window wall was retired (the courtyard shows the circle).
+    // Not "a window lights up with each part": the window wall was retired (the majlis shows the circle).
     static let whoFamilyBody = "نوزّع الأجزاء الثلاثين بينكم، وتكتمل الختمة بقراءة الجميع."
 
     static let nameTitle = "بماذا نناديك؟"

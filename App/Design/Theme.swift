@@ -240,13 +240,13 @@ enum Art {
     static let sun = "sprite-sun"
     static let moon = "sprite-moon"
 
-    /// The family tab's painting in one prayer's light, framed like Home's house: the same house
-    /// seen from its open courtyard (gpt v26), so the same two towers, each with the closed, bolted
-    /// inner door of its entrance passage, and between them a roofed gallery on round mud columns,
-    /// deep in shade under its flat roof. The towers' upper rooms have closed shutters; the
-    /// family's cushions are round the mushaf between the doorways, and at Isha a small lantern
-    /// beside it is the only warm light.
-    static func courtyard(_ frame: SkyFrame) -> String { "scene-courtyard-\(frame.rawValue)" }
+    /// The family tab's painting in one prayer's light: inside the same house, its majlis (gpt
+    /// v28), front-on like Home's house. The roof is over us (the tamarisk beams whose ends poke out
+    /// of Home's walls, palm-frond matting between them); in the back wall one window with open
+    /// shutters shows the hour's sky, and by day its light falls on the floor. The family's
+    /// cushions are round the mushaf on the rug, and at Isha the lantern beside it is the room's
+    /// only light.
+    static func majlis(_ frame: SkyFrame) -> String { "scene-majlis-\(frame.rawValue)" }
 
     /// A deed of the last ten nights in the app's one icon style: SF Symbols, or the app's own
     /// glyphs drawn in their weight where SF Symbols has nothing that means it (gpt v22, template

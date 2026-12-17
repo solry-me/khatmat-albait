@@ -35,7 +35,7 @@ CREAM, INK = (245, 237, 223), (30, 27, 46)
 # side by side show the scene following the day, «وِردك» over «قرآنك». No frame advertises the
 # lock or the prayer pause's locked apps until Family Controls is granted (FeatureFlags.lockEntitled).
 FRAMES = [
-    ("circle", "scene-courtyard-asr", False,
+    ("circle", "scene-majlis-asr", False,
      "ختمة تجمع العائلة", "نوزّع أجزاء القرآن الثلاثين بينكم تلقائيًا"),
     ("home-dawn", "scene-house-fajr", True,
      "وِردك بعد كل صلاة", "خطة رمضان توزّع صفحاتك على صلواتك الخمس"),

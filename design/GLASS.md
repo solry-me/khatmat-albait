@@ -37,7 +37,7 @@ Small wells inside a card (a neutral icon tile, a quiet day, a track) are see-th
 
 Apple now builds every screen from two layers. We follow it exactly:
 
-1. **The content layer** is the house in the light of the hour, the courtyard, the trail, the cards, the words and the progress. This is where the app's character lives. Apple's brand talk says it in as many words: *"the content layer is the best opportunity to express your brand identity."* Its examples are Gentler Streak (playful illustrations under native navigation) and Moonlitt (an edge-to-edge night sky under small glass controls).
+1. **The content layer** is the house in the light of the hour, the majlis, the trail, the cards, the words and the progress. This is where the app's character lives. Apple's brand talk says it in as many words: *"the content layer is the best opportunity to express your brand identity."* Its examples are Gentler Streak (playful illustrations under native navigation) and Moonlitt (an edge-to-edge night sky under small glass controls).
 2. **The control layer** is the tab bar, the buttons in a screen's corners and the screen's one main action. These float on **Liquid Glass** over the content, which shows through them and bends in their edges.
 
 **Glass is only for controls.** Apple: *"Don't use Liquid Glass in the content layer."* Cards, the pause clock and the mushaf page are content: they lie on the page (a card face, or a standard frosted material over a painting). **Never glass on glass.**

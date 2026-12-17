@@ -345,52 +345,31 @@ def lastten_light(img):
     out = lambda x: Image.fromarray((np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8))
     return out(base), out(lit)
 
-def courtyard_scene():
-    """v21: the family tab's painting, the inside of the house's courtyard, made by editing Home's
-    own Asr painting (so the sky, light, horizon, scale and brushwork match by construction): one
-    plain wall with Home's parapet, pegs and vents, one door, a simple palm, and on the ground a
-    small gathering, six cushions around the mushaf on its stand. Five frames, one per prayer.
-    v17 (a flat orange courtyard) and v20 (a rich 3/4 majlis) were rejected by Hamza, the second
-    for its different geometry and detail from Home's. Built under the `scene-courtyard-*`
-    names the app reads."""
-    # v23 (Hamza, 17 Dec 2026: "work on the centre, it looks a bit bland"): the middle of the wall
-    # rises into a tower like Home's, its majlis door open onto the courtyard, and the gathering
-    # (twice the size, with a dallah) sits in front of it. At Isha the vents and the open door glow
-    # with lamplight, as Home's vents do.
-    # v25 (Hamza, 17 Dec 2026: "why is there a door beside another door... the door is open...
-    # the perspective is from the inside, so how can light come from windows"): Home's own five
-    # frames mirrored, since the inside face of a wall is its mirror image, so it has the same two
-    # towers and two doors, closed and bolted. The vents are holes showing the sky by day and dark
-    # at night; the family sits between the doorways; at Isha the only warm light is a small
-    # lantern beside the mushaf (gpt-brief-v25-courtyard-inside.md).
-    # v26 (Hamza, 17 Dec 2026: "why does the inside of our house not have a roof"): v25 read as one
-    # street wall with sky above. The low walls become a roofed gallery (riwaq) on round mud
-    # columns with deep shade under its flat roof, the towers get one shuttered window each and lose
-    # their vents, so it reads as the courtyard of a house surrounded by roofed rooms
-    # (gpt-brief-v26-courtyard-riwaq.md). Built only once all five v26 frames exist.
-    version = "v26" if all(os.path.exists(os.path.join(GPT, "v26", f"courtyard-{f}.png"))
-                           for f in ["fajr", "dhuhr", "asr", "maghrib", "isha"]) else "v25"
+def majlis_scene():
+    """The family tab's painting, built under the `scene-majlis-*` names the app reads, one frame
+    per prayer. History: v17 (a flat orange courtyard) and v20 (a rich 3/4 majlis) were rejected
+    for not matching Home's painting; v21-v26 painted the house's courtyard from Home's own frames
+    (one wall, then towers and doors, then v26's roofed gallery on mud columns). Hamza, 18 Dec 2026,
+    on v26: "i still dont get the logic of this": a front-on facade reads as standing outside
+    another building, however correct the courtyard is.
+    v28 (gpt-brief-v28-majlis-inside.md) is inside the majlis: the roof over us (the tamarisk beams
+    whose ends poke out of Home's walls, running toward us, with palm-frond matting between them),
+    the back wall front-on with one window whose open shutters show the hour's sky, and the
+    family's rug, cushions, rehal and lantern on the floor. By day the window's light falls on the
+    floor; at Isha the lantern is the room's only light. The painting is laid out for the screen's
+    crop (MajlisScene: bottom-aligned in a 402x334pt window), so the plain floor below the rug is
+    trimmed here and the beams stay in view under the clock."""
     for f in ["fajr", "dhuhr", "asr", "maghrib", "isha"]:
-        name = f"courtyard-{f}.png"
-        path = os.path.join(GPT, version, name)
-        if os.path.exists(path):
-            img = Image.open(path).convert("RGB").resize((1024, 1024), Image.LANCZOS)
-            if version == "v26" and f == "isha":
-                img = lantern_pool(img, (550, 910))
-            imageset(f"scene-courtyard-{f}", img, fmt="jpg", quality=86)
+        path = os.path.join(GPT, "v28", f"majlis-{f}.png")
+        img = Image.open(path).convert("RGB").resize((1024, 1024), Image.LANCZOS)
+        img = img.crop((0, 0, 1024, MAJLIS_FLOOR_CUT))
+        imageset(f"scene-majlis-{f}", img, fmt="jpg", quality=86)
 
 
-def lantern_pool(img, flame):
-    """v26's Isha lantern lit almost nothing (v25's warmed the rug, the rehal and the wall behind),
-    yet it is the only light in the courtyard at night: a soft warm pool around the flame, wider
-    than tall like light on a floor, screened over the painting and falling off fast."""
-    a = np.asarray(img).astype(np.float32) / 255
-    h, w = a.shape[:2]
-    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    d2 = ((x - flame[0]) / 190) ** 2 + ((y - flame[1]) / 105) ** 2
-    glow = (np.exp(-d2 * 2.2) * 0.30)[..., None] * np.array([1.0, 0.62, 0.30], np.float32)
-    out = 1 - (1 - a) * (1 - glow)
-    return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8))
+# Where the majlis painting stops: the plain floor below the rug (whose foot is at about 84%) would
+# only push the ceiling off the top of the Family screen.
+MAJLIS_FLOOR_CUT = 910
+
 
 def main():
     os.makedirs(ASSETS, exist_ok=True)
@@ -407,7 +386,7 @@ def main():
              "sunset": (0x24, 0x1A, 0x2E), "night": (0x13, 0x15, 0x24)}
     house_scene()
     lastten_scene()
-    courtyard_scene()
+    majlis_scene()
     # The v16 deed paintings were retired on 16 Dec 2026 for sticker icons (icon-deed-*, built
     # with the other icon-* files below).
     # The family house front, its 30 window sprites, its door and its plaster are retired (Hamza,

@@ -47,14 +47,14 @@ struct CircleView: View {
         .environment(\.colorScheme, phase.isDark ? .dark : .light)
     }
 
-    /// No house yet: the courtyard in the light of the hour, its cushions waiting, the title in its
-    /// sky; then what a family house is and the two ways in.
+    /// No house yet: the majlis in the light of the hour, its cushions waiting, the title on its
+    /// wall; then what a family house is and the two ways in.
     private func emptyState(moment: SkyMoment) -> some View {
         GeometryReader { geo in
             ScrollView {
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
-                        CourtyardScene(moment: moment)
+                        MajlisScene(moment: moment)
                             .frame(height: geo.size.width * 0.94)
                         Text(Copy.Circle.emptyTitle)
                             .font(Typo.screenTitle).foregroundStyle(Palette.ink)
@@ -91,8 +91,8 @@ struct CircleView: View {
     }
 }
 
-/// The family's house: its courtyard at the top (the cushions in a circle around the mushaf, in
-/// Home's hour), the family's name in its sky; then the shared khatmah (thirty parts in a row), the
+/// The family's house: its majlis at the top (the cushions in a circle around the mushaf, in
+/// Home's hour), the family's name on its wall; then the shared khatmah (thirty parts in a row), the
 /// big button for your next juz (Home's main button), and the family today as a row of faces whose
 /// rings fill with today's reading, inviting as the last face. Who holds which juz, the code and the
 /// card are one tap away in the details. (Hamza, 15 Dec 2026: better layout and picture.)
@@ -113,7 +113,7 @@ struct CircleDetail: View {
             ScrollView {
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
-                        CourtyardScene(moment: moment)
+                        MajlisScene(moment: moment)
                             .frame(height: geo.size.width * 0.94)
                         header(dark: moment.dominant.isDark)
                             .padding(.top, geo.safeAreaInsets.top + 6)
