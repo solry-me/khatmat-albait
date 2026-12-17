@@ -218,12 +218,14 @@ def app_icon():
         g = light
         night = Image.open(dark).convert("RGB").resize((1024, 1024), Image.LANCZOS)
         night.save(os.path.join(icon_dir, "AppIcon-dark.png"), "PNG", optimize=True)
-        grey = night.convert("L")
+        # Fine plaster texture smoothed away (it embossed harshly once stretched), levels stretched,
+        # and a gamma that sinks the sky's cloud streaks so the tower stands light on dark.
+        grey = night.convert("L").filter(ImageFilter.MedianFilter(5))
         hist, total = grey.histogram(), 1024 * 1024
         cum = [sum(hist[:i + 1]) for i in range(256)]
         lo = next(i for i in range(256) if cum[i] >= total * 0.02)
         hi = next(i for i in range(256) if cum[i] >= total * 0.995)
-        grey = grey.point(lambda v: max(0, min(255, round((v - lo) * 255 / max(1, hi - lo)))))
+        grey = grey.point(lambda v: round(255 * max(0.0, min(1.0, (v - lo) / max(1, hi - lo))) ** 1.35))
         grey.convert("RGB").save(os.path.join(icon_dir, "AppIcon-tinted.png"), "PNG", optimize=True)
     else:
         g = os.path.join(GPT, "app-icon.png")
