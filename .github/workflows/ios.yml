@@ -109,6 +109,11 @@ jobs:
             fi
             xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot "$name" > /dev/null
             sleep 4
+            # Screens that open a sheet over a tab need longer: on the Intel runner the sheet was
+            # often not up yet after 4 s, and the shot showed the tab under it.
+            case "$name" in
+              paywall*|settings*|reader-index|reader-settings|circle-details|circle-create|circle-join|circle-settings|lastten*|record*|juz*|pause*|completion) sleep 4 ;;
+            esac
             out="shots/${s/@/-}.png"
             xcrun simctl io "$UDID" screenshot "$out" > /dev/null
             # Still on the plain launch screen (a tiny PNG)? Give it longer, then relaunch once.
