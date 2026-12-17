@@ -62,15 +62,23 @@ def build(frame):
     return out
 
 
-# The day washes, top to bottom, and each hour's glow (x, y in 0-1 of the width/height, radius in
-# widths, colour, strength). Hand-set from each painting's sky and walls; under Home's painting the
-# wash is already the colour of its ground, so the painting melts into it.
+# The day washes. The light has a direction: each hour has the colours down its sun side and
+# down its far side (sampled from the painting's sky and walls), and a broad glow where the sun is.
+# The far foot cools to dusty rose, so the cream cards and the gold button stand off it, as the
+# night washes fall to dark (Codex review r35: "give the light a direction and a shadow colour").
+# Under Home's painting the wash is already the colour of its ground, so the painting melts in.
 DAY = {
-    "fajr":    ([(0, 0xD9D5F1), (0.30, 0xC6BAE6), (0.62, 0xE4BFCB), (1, 0xC898AE)], (0.18, 0.10, 0.9, 0xFFF0F4, 0.45)),
-    "dhuhr":   ([(0, 0xE4EEFB), (0.22, 0xCFE0F6), (0.40, 0xF2DCC0), (0.70, 0xE9B88E), (1, 0xDB9F7C)], (0.62, 0.04, 0.9, 0xFFFFFF, 0.50)),
-    "asr":     ([(0, 0xF8DEB0), (0.35, 0xF3C489), (0.70, 0xE8A777), (1, 0xDB946C)], (0.85, 0.12, 0.9, 0xFFF3DC, 0.55)),
-    "maghrib": ([(0, 0xEFCDC4), (0.35, 0xF1B590), (0.70, 0xE39C70), (1, 0xD08560)], (0.15, 0.20, 0.9, 0xFFE8CC, 0.50)),
-    "isha":    ([(0, 0xD5DAE8), (0.35, 0xBFC6DC), (0.70, 0xA9AEC9), (1, 0x9299B8)], (0.80, 0.10, 0.9, 0xF4F6FF, 0.40)),
+    # frame: (sun side, stops down the sun side, stops down the far side, glow (x, y, r, colour, a))
+    "fajr":    ("left", [(0, 0xDCD8F2), (0.30, 0xC9BEE8), (0.62, 0xE9C4CD), (1, 0xD3A5B3)],
+                        [(0, 0xD5D1EF), (0.30, 0xC1B5E3), (0.62, 0xDDB7C8), (1, 0xB993AB)], (0.15, 0.10, 1.0, 0xFFF0F4, 0.45)),
+    "dhuhr":   ("left", [(0, 0xE6F0FC), (0.22, 0xD2E2F7), (0.42, 0xF3DCBF), (0.75, 0xEBB990), (1, 0xE2A883)],
+                        [(0, 0xE1ECFB), (0.22, 0xCCDDF5), (0.42, 0xEDD3BC), (0.75, 0xDDAC93), (1, 0xCB9A8C)], (0.40, 0.04, 1.0, 0xFFFFFF, 0.50)),
+    "asr":     ("left", [(0, 0xF6D9A8), (0.40, 0xF0BC86), (0.75, 0xE6A479), (1, 0xDA9476)],
+                        [(0, 0xF4D2A2), (0.40, 0xEDB283), (0.75, 0xDB9578), (1, 0xC98778)], (0.10, 0.08, 1.0, 0xFFE6AE, 0.55)),
+    "maghrib": ("left", [(0, 0xF0D0C6), (0.35, 0xF2B992), (0.70, 0xE6A177), (1, 0xD98E67)],
+                        [(0, 0xECC8C2), (0.35, 0xEBAD90), (0.70, 0xD69275), (1, 0xC07D6B)], (0.12, 0.18, 1.0, 0xFFE8CC, 0.50)),
+    "isha":    ("right", [(0, 0xD7DCEA), (0.35, 0xC2C9DE), (0.70, 0xADB2CC), (1, 0x979EBC)],
+                         [(0, 0xD2D7E6), (0.35, 0xBAC1D8), (0.70, 0xA2A8C4), (1, 0x8A91B0)], (0.80, 0.10, 1.0, 0xF4F6FF, 0.40)),
 }
 DAY_W, DAY_H = 96, 208           # smooth, so a small image stretches cleanly
 
@@ -91,10 +99,14 @@ def save(img, name, scale=None):
 
 
 def build_day(frame):
-    stops, (gx, gy, gr, gc, ga) = DAY[frame]
+    side, sun_stops, far_stops, (gx, gy, gr, gc, ga) = DAY[frame]
     y = np.linspace(0, 1, DAY_H)
-    col = np.stack([np.interp(y, [p for p, _ in stops], [rgb(c)[i] for _, c in stops]) for i in range(3)], axis=1)
-    a = np.repeat(col[:, None, :], DAY_W, axis=1)
+    ramp = lambda stops: np.stack([np.interp(y, [p for p, _ in stops], [rgb(c)[i] for _, c in stops]) for i in range(3)], axis=1)
+    sun, far = ramp(sun_stops), ramp(far_stops)                 # (h, 3) each
+    x = np.linspace(0, 1, DAY_W)
+    w = x if side == "left" else 1 - x                          # 0 on the sun side, 1 on the far side
+    w = w * w * (3 - 2 * w)                                     # smoothstep
+    a = sun[:, None, :] * (1 - w[None, :, None]) + far[:, None, :] * w[None, :, None]
     yy, xx = np.mgrid[0:DAY_H, 0:DAY_W]
     d = np.sqrt(((xx / DAY_W) - gx) ** 2 + ((yy / DAY_W) - gy * DAY_H / DAY_W) ** 2) / gr
     m = (np.clip(1 - d, 0, 1) ** 2 * ga)[..., None]

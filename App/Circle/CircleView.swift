@@ -309,16 +309,23 @@ struct FaceRing: View {
 
     var body: some View {
         VStack(spacing: 8) {
+            // The ring only closes when today's reading is done (a closed neutral track read as done
+            // for someone at zero: Codex review r35). Under way: a faint dashed track with a deep
+            // saffron arc that always leaves a gap. Done: one solid palm ring, a little heavier.
             ZStack {
-                Circle().stroke(JuzBar.empty, lineWidth: 3)
-                if member.todayTarget > 0 && member.progress > 0 {
-                    Circle().trim(from: 0, to: member.progress)
-                        .stroke(member.isDoneToday ? Palette.palm : Palette.saffron, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
+                if member.isDoneToday {
+                    Circle().stroke(Palette.palmDeep, lineWidth: 3.5)
+                } else {
+                    Circle().stroke(Palette.ink3.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [3, 4]))
+                    if member.todayTarget > 0 && member.progress > 0 {
+                        Circle().trim(from: 0, to: min(member.progress, 0.92))
+                            .stroke(Palette.tabTint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                    }
                 }
-                Avatar(name: member.name, colorIndex: index, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 42, ring: nil)
+                Avatar(name: member.name, colorIndex: index, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 40, ring: nil)
             }
-            .frame(width: 52, height: 52)
+            .frame(width: 49, height: 49)
             Text(label).font(Typo.ui(12, .bold)).foregroundStyle(Palette.ink)
                 .lineLimit(1).minimumScaleFactor(0.85).frame(maxWidth: 56)
         }
@@ -433,7 +440,7 @@ struct JuzBar: View {
             let done = CGFloat(circle.juzDoneCount) / 30
             ZStack(alignment: .leading) {
                 Capsule().fill(Self.empty.opacity(0.45))
-                Capsule().fill(Palette.palm)
+                Capsule().fill(Palette.palmDeep)
                     .frame(width: done > 0 ? max(10, g.size.width * done) : 0)
             }
         }
@@ -484,7 +491,7 @@ struct MemberRow: View {
                 if !parts.isEmpty {
                     HStack(spacing: 2) {
                         ForEach(0..<parts.count, id: \.self) { k in
-                            Capsule().fill(k < read ? Palette.palm : JuzBar.empty).frame(height: 5)
+                            Capsule().fill(k < read ? Palette.palmDeep : JuzBar.empty).frame(height: 5)
                         }
                     }
                     .frame(width: CGFloat(min(parts.count, 10)) * 14)

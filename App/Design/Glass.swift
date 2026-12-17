@@ -187,6 +187,7 @@ struct SkyBackdrop: View {
             .overlay {
                 if !night {
                     Image("grain").resizable(resizingMode: .tile).blendMode(.overlay)
+                        .mask(LinearGradient(colors: [.black.opacity(0.8), .black.opacity(0.4)], startPoint: .top, endPoint: .bottom))
                 }
             }
             .overlay((night ? Color(hex: 0x0E131A) : Color(hex: 0xFBF4E6)).opacity(veiled ? (calm ? 0.62 : 0.28) : 0))

@@ -299,7 +299,9 @@ def courtyard_scene():
     # (twice the size, with a dallah) sits in front of it. At Isha the vents and the open door glow
     # with lamplight, as Home's vents do.
     for f in ["fajr", "dhuhr", "asr", "maghrib", "isha"]:
-        name = "courtyard-asr-d.png" if f == "asr" else f"courtyard-{f}.png"
+        # "-e": the mushaf and its rehal 30% larger with an ivory page edge, and a little floor
+        # light in the majlis doorway (Codex review r35: the mushaf passed for another cushion).
+        name = f"courtyard-{f}-e.png"
         path = os.path.join(GPT, "v23", name)
         if os.path.exists(path):
             imageset(f"scene-courtyard-{f}", Image.open(path).convert("RGB").resize((1024, 1024), Image.LANCZOS),

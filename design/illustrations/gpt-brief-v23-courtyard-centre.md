@@ -62,3 +62,15 @@ Use the built-in image tool to **edit** `design/illustrations/gpt/v23/courtyard-
 - `courtyard-isha.png` ← `house-isha.png`: moonlit and cool. The cushions, rug and mushaf stay visible. **Lamplight**: the three triangle-vent clusters glow softly warm from inside, exactly like the glowing vents in `house-isha.png`, and the open majlis doorway glows with the same soft warm lamplight (an even glow inside, no visible lamp or flame). The glow spills a little onto the rug.
 
 Everything else stays exactly where it is (wall, parapet, pegs, vents, both doors, the majlis tower, palm, rug, cushions, rehal, mushaf, dallah). No sun or moon disc, no people, no text. Save each at 1024×1024 in `design/illustrations/gpt/v23/`. Regenerate a frame (up to 2 times) if anything moved, appeared or disappeared, or if its sky and light don't match the house frame. Print the sizes. Don't modify any other files.
+
+## Follow-up 2: the mushaf must read as the mushaf (Codex review r35)
+
+At phone size the mushaf on its rehal is about 16 pt and can pass for another cushion, yet it is the point of the gathering (the family's Qur'an circle). And by day the open doorway reads as an empty brown recess.
+
+1. **Edit** `design/illustrations/gpt/v23/courtyard-asr-d.png` → save as `design/illustrations/gpt/v23/courtyard-asr-e.png`:
+   - make the wooden rehal and the green mushaf on it **about 30% larger**, still at the centre of the cushions, still simple. Give the mushaf's page edges a soft warm ivory highlight and give the rehal a soft contact shadow on the rug, so it reads as a book on a stand at a glance;
+   - let a little warm light reflected from the sunlit floor enter the open majlis doorway, so the inside reads as a shaded room, not a flat brown hole (still no interior detail);
+   - change nothing else: same sky, wall, towers, doors, palm, rug, cushions, dallah, camera, scale and finish.
+2. Then edit `courtyard-asr-e.png` four times into `courtyard-fajr-e.png`, `courtyard-dhuhr-e.png`, `courtyard-maghrib-e.png` and `courtyard-isha-e.png`, changing **only the sky, the light and the shadows** so each matches the existing frame of the same hour (`design/illustrations/gpt/v23/courtyard-{fajr,dhuhr,maghrib,isha}.png`, open each first). At Isha keep the warm glow from the vents and the open doorway spilling onto the rug, and keep the mushaf readable in it.
+
+Regenerate a frame (up to 2 times) if anything moved, appeared or disappeared, or if the framing shifted. Save each at 1024×1024 in `design/illustrations/gpt/v23/`. Print the sizes. Don't modify any other files.

@@ -201,9 +201,11 @@ struct PaywallView: View {
         .padding(.horizontal, Metrics.gutter)
         .padding(.top, 18)
         .background {
-            // The page melts into the foot so the plans slide under it.
-            LinearGradient(stops: [.init(color: Palette.sheet.opacity(0), location: 0), .init(color: Palette.sheet, location: 0.16)],
-                           startPoint: .top, endPoint: .bottom)
+            // A frosted foot, so the plans slide under it; it takes the colour of the sky behind
+            // instead of returning to cream.
+            Rectangle().fill(.thinMaterial)
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.16)],
+                                     startPoint: .top, endPoint: .bottom))
                 .ignoresSafeArea(edges: .bottom)
         }
     }

@@ -285,7 +285,7 @@ struct ListCheck: View {
     var body: some View {
         Image(systemName: "checkmark")
             .font(.system(size: size, weight: .bold))
-            .foregroundStyle(kind == .done ? Palette.palm : Palette.tabTint)
+            .foregroundStyle(kind == .done ? Palette.palmDeep : Palette.tabTint)
             .accessibilityHidden(true)
     }
 }

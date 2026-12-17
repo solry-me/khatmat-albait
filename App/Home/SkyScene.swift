@@ -184,6 +184,9 @@ struct PrayerSky: View {
 
     var body: some View {
         SkyPainting(moment: .still(SkyFrame(rawValue: slot.rawValue) ?? .dhuhr), size: CGSize(width: side, height: side))
+            // One flat picture, so fading it (a prayer not prayed, a prayer not chosen) can't show
+            // the sun's and moon's screen-blended sprites as dark boxes.
+            .compositingGroup()
     }
 }
 

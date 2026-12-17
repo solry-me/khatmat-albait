@@ -167,7 +167,7 @@ extension EnvironmentValues {
     }
 }
 
-/// Back button and a clean progress bar (marigold fill in an outlined track).
+/// Back button and a clean progress bar (deep saffron in a quiet track).
 private struct OnboardingHeader: View {
     @Environment(\.onboardingNav) private var nav
 
@@ -180,7 +180,8 @@ private struct OnboardingHeader: View {
                 let f = CGFloat(nav.index) / CGFloat(max(1, nav.total))
                 ZStack(alignment: .leading) {
                     Capsule().fill(Palette.well)
-                    Capsule().fill(Palette.saffron)
+                    // Deep saffron: plain saffron measured 1.3:1 on its track over the pale wash.
+                    Capsule().fill(Palette.tabTint)
                         .frame(width: max(8, g.size.width * f))
                 }
                 .environment(\.layoutDirection, .rightToLeft)

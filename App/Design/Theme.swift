@@ -103,6 +103,9 @@ enum Palette {
     static let blueSoft = Color(light: 0xDCE8EB, dark: 0x26333E)
     static let palm = Color(light: 0x5B9A72, dark: 0x8FB89A)
     static let palmSoft = Color(light: 0xDDEBDD, dark: 0x25362C)
+    /// Palm for small marks by day (a bar's fill, a ring, a list's check): day palm measured
+    /// 2–2.8:1 against a track or a pale row, this holds 3.5:1 or more. Fills and buttons keep palm.
+    static let palmDeep = Color(light: 0x2F6E4B, dark: 0x8FB89A)
     static let lilac = Color(light: 0x8E7BB8, dark: 0xB3A3D0)
     /// Plus's colour as text (the word «بلس» in the paywall's headline): deep enough to read on paper.
     static let lilacInk = Color(light: 0x6F5A9E, dark: 0xB3A3D0)
