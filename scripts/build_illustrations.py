@@ -208,11 +208,28 @@ def texture(name, size=1024):
         imageset(name, center_square(Image.open(g).convert("RGB")).resize((size, size), Image.LANCZOS), fmt="jpg")
 
 def app_icon():
-    g = os.path.join(GPT, "app-icon.png")
+    """v27 (17 Dec 2026): one of Home's towers at Maghrib, the iftar hour, under the young Ramadan
+    crescent (gpt-brief-v27-app-icon.md), replacing the Dec 7 painted door, which promised a
+    different house from Home's. Dark appearance: the same tower at Isha with its vents lit.
+    Tinted: a greyscale of the dark one, levels stretched so the tower reads light on a dark sky."""
+    icon_dir = os.path.join(ROOT, "App", "Resources", "Assets.xcassets", "AppIcon.appiconset")
+    light, dark = os.path.join(GPT, "v27", "icon-c2.png"), os.path.join(GPT, "v27", "icon-dark.png")
+    if os.path.exists(light) and os.path.exists(dark):
+        g = light
+        night = Image.open(dark).convert("RGB").resize((1024, 1024), Image.LANCZOS)
+        night.save(os.path.join(icon_dir, "AppIcon-dark.png"), "PNG", optimize=True)
+        grey = night.convert("L")
+        hist, total = grey.histogram(), 1024 * 1024
+        cum = [sum(hist[:i + 1]) for i in range(256)]
+        lo = next(i for i in range(256) if cum[i] >= total * 0.02)
+        hi = next(i for i in range(256) if cum[i] >= total * 0.995)
+        grey = grey.point(lambda v: max(0, min(255, round((v - lo) * 255 / max(1, hi - lo)))))
+        grey.convert("RGB").save(os.path.join(icon_dir, "AppIcon-tinted.png"), "PNG", optimize=True)
+    else:
+        g = os.path.join(GPT, "app-icon.png")
     if not os.path.exists(g):
         return
     img = center_square(Image.open(g).convert("RGB")).resize((1024, 1024), Image.LANCZOS)
-    icon_dir = os.path.join(ROOT, "App", "Resources", "Assets.xcassets", "AppIcon.appiconset")
     img.save(os.path.join(icon_dir, "AppIcon.png"), "PNG", optimize=True)
     img.resize((1024, 1024)).save(os.path.join(ROOT, "design", "icon-1024.png"), "PNG", optimize=True)
     imageset("AppIconPreview", img.resize((120, 120), Image.LANCZOS))
@@ -344,9 +361,16 @@ def courtyard_scene():
     # towers and two doors, closed and bolted. The vents are holes showing the sky by day and dark
     # at night; the family sits between the doorways; at Isha the only warm light is a small
     # lantern beside the mushaf (gpt-brief-v25-courtyard-inside.md).
+    # v26 (Hamza, 17 Dec 2026: "why does the inside of our house not have a roof"): v25 read as one
+    # street wall with sky above. The low walls become a roofed gallery (riwaq) on round mud
+    # columns with deep shade under its flat roof, the towers get one shuttered window each and lose
+    # their vents, so it reads as the courtyard of a house surrounded by roofed rooms
+    # (gpt-brief-v26-courtyard-riwaq.md). Built only once all five v26 frames exist.
+    version = "v26" if all(os.path.exists(os.path.join(GPT, "v26", f"courtyard-{f}.png"))
+                           for f in ["fajr", "dhuhr", "asr", "maghrib", "isha"]) else "v25"
     for f in ["fajr", "dhuhr", "asr", "maghrib", "isha"]:
         name = f"courtyard-{f}.png"
-        path = os.path.join(GPT, "v25", name)
+        path = os.path.join(GPT, version, name)
         if os.path.exists(path):
             imageset(f"scene-courtyard-{f}", Image.open(path).convert("RGB").resize((1024, 1024), Image.LANCZOS),
                      fmt="jpg", quality=86)
