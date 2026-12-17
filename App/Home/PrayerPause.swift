@@ -248,7 +248,7 @@ private struct PauseClock: View {
         case .fajr: return Color(hex: 0x2B2A5C)
         case .asr: return Color(hex: 0x6E3A16)
         case .maghrib: return Color(hex: 0x3E2045)
-        case .isha: return Color(hex: 0x141A22)          // the night page (DARK.md), not indigo
+        case .isha: return Palette.night          // the night page (DARK.md), not indigo
         default: return Color(hex: 0x24496A)        // Dhuhr, and the morning
         }
     }

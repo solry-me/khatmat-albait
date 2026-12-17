@@ -4,7 +4,15 @@ import WirdCore
 /// Launch with `-screenshot <screen>` to open straight onto a screen with demo data.
 /// Used by CI (.github/workflows/ios.yml) and for App Store screenshots. Never touches real data.
 enum ScreenshotMode {
-    static var screen: String? {
+    static var screen: String? { raw.map { String($0.split(separator: "+", maxSplits: 1)[0]) } }
+
+    /// A night palette to try, from a "+b", "+c" or "+d" after the screen's name ("circle-night+b").
+    static var nightTrial: Character? {
+        guard let raw, let plus = raw.firstIndex(of: "+"), raw.index(after: plus) < raw.endIndex else { return nil }
+        return raw[raw.index(after: plus)]
+    }
+
+    private static var raw: String? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-screenshot"), i + 1 < args.count else { return nil }
         return args[i + 1]

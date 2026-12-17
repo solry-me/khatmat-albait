@@ -87,7 +87,7 @@ struct LastTenView: View {
                             Text(Copy.LastTen.tonight)
                                 .font(Typo.ui(12, .bold)).foregroundStyle(Color(hex: 0xF3EADB))
                                 .padding(.horizontal, 8).padding(.vertical, 2)
-                                .background(Color(hex: 0x141A22).opacity(0.72), in: Capsule())
+                                .background(Palette.night.opacity(0.72), in: Capsule())
                                 .fixedSize()
                                 .position(x: stop.x * side - 54, y: stop.y * side)
                         }
@@ -315,7 +315,7 @@ struct TrailLight: View, Animatable {
 struct DuneWash: View {
     let side: CGFloat
     static let dune = Color(hex: 0x36384A)
-    static let foot = Color(hex: 0x121926)
+    static let foot = Palette.night
 
     var body: some View {
         VStack(spacing: 0) {
@@ -347,10 +347,10 @@ struct NightMarker: View {
             .background {
                 switch state {
                 case .lit: Circle().fill(Color(hex: 0xF2D9A2)).shadow(color: Color(hex: 0xF2C878).opacity(0.6), radius: 9)
-                case .tonight: Circle().fill(Color(hex: 0x141A22))
+                case .tonight: Circle().fill(Palette.night)
                     .overlay(Circle().strokeBorder(Palette.saffron, lineWidth: 3))
                     .background(Circle().fill(Palette.saffron.opacity(0.25)).padding(-5))
-                case .ahead: Circle().fill(Color(hex: 0x141A22).opacity(0.78))
+                case .ahead: Circle().fill(Palette.night.opacity(0.78))
                     .overlay(Circle().strokeBorder(Color(hex: 0x8693A0), lineWidth: 1.5))
                 }
             }

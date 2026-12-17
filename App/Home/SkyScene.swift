@@ -33,11 +33,11 @@ extension SkyPhase {
         switch self {
         // The dark phases share the night page: surfaces are slate, never violet (DARK.md);
         // the painting's own colour stays in the painting.
-        case .dawn: return Color(hex: 0x141A22)
+        case .dawn: return Palette.night
         case .day: return Color(hex: 0xFBF4E6)
         case .golden: return Color(hex: 0xFBEAD0)
-        case .sunset: return Color(hex: 0x141A22)
-        case .night: return Color(hex: 0x141A22)       // = the night `paper`
+        case .sunset: return Palette.night
+        case .night: return Palette.night       // = the night `paper`
         }
     }
 

@@ -169,7 +169,7 @@ struct SkyBackdrop: View {
         // the theme (light text must never sit on a pale sky, or dark text on the night).
         let fixed: SkyMoment? = self.moment ?? dayFrame.map { .still(night ? .isha : $0) }
         let moment = fixed ?? (real.dominant.isDark == night ? real : .still(night ? .isha : .dhuhr))
-        let page = night ? Color(hex: 0x141A22) : Color(hex: 0xFBF4E6)
+        let page = night ? Palette.night : Color(hex: 0xFBF4E6)
         // Each prayer's light, stretched to the screen and blended between neighbouring prayers as
         // the house is (scripts/build_backdrops.py; nothing is blurred on the phone). At night: the
         // painting's own colours falling to dark. By day: luminous at the top, deeper towards the
@@ -193,7 +193,7 @@ struct SkyBackdrop: View {
                         .blendMode(.overlay)
                 }
             }
-            .overlay((night ? Color(hex: 0x0E131A) : Color(hex: 0xFBF4E6)).opacity(veiled ? (calm ? 0.62 : 0.28) : 0))
+            .overlay((night ? Color(hex: NightTrial.pick(0x0E131A, 0x07070A, 0x060B1A, 0x100B08)) : Color(hex: 0xFBF4E6)).opacity(veiled ? (calm ? 0.62 : 0.28) : 0))
             // The foot of the screen settles into the page at night and on calm pages: calm under
             // the tab bar and the main action, whatever the hour's colour. The day's own washes
             // already deepen there, so the cards and the gold button stand off them.
