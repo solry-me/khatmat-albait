@@ -232,6 +232,13 @@ final class AppModel {
     /// Pages to read after each prayer, e.g. [4,4,4,4,4].
     var prayerSplit: [Int] { WirdPlanner.prayerSplit(targetToday, over: settings.readingSlots) }
 
+    /// Another day's prayer times with the reader's own settings (the onboarding plan made before
+    /// Ramadan shows the first Ramadan day's, not today's).
+    func prayerTimes(on day: DayKey) -> PrayerTimesDay? {
+        PrayerCalculator.times(on: day, at: settings.effectiveLocation, method: settings.effectiveMethod,
+                               hanafiAsr: settings.hanafiAsr, inRamadan: hijri.date(for: day).month == HijriDate.ramadan)
+    }
+
     /// The obligatory prayer that comes next, for the home header.
     var nextPrayer: (slot: PrayerSlot, time: Date)? {
         if let next = prayerTimes?.next(after: now, includingPreviousNight: previousPrayerTimes) { return next }

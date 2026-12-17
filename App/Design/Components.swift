@@ -62,6 +62,7 @@ struct PrimaryButtonStyle: ButtonStyle {
     var height: CGFloat = 56
     /// Kept for call sites; every main action is a capsule now (concentric with the screen).
     var radius: CGFloat = 28
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
@@ -73,6 +74,8 @@ struct PrimaryButtonStyle: ButtonStyle {
             .frame(height: height)
             .contentShape(Capsule())
             .glassSurface(in: Capsule(), tint: fill)
+            // Disabled looked exactly like ready (r44: «الانضمام» before any code was typed).
+            .opacity(isEnabled ? 1 : 0.45)
             .modifier(PressGive(pressed: pressed))
             .sensoryFeedback(.impact(weight: .light), trigger: pressed) { _, new in new }
     }

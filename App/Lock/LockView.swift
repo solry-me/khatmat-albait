@@ -8,6 +8,7 @@ import WirdCore
 /// is granted, a card explains it first (Apple asks twice).
 struct LockView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.colorScheme) private var systemScheme
     var openReader: () -> Void
     @State private var picking = false
     @State private var draft = FamilyActivitySelection()
@@ -43,6 +44,9 @@ struct LockView: View {
             model.syncLock()
         }
         .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
+        // Like Home and the family's house, the page follows the hour: after Maghrib it turns to
+        // the night theme (it stayed on the noon sky and cream cards at Isha).
+        .environment(\.colorScheme, model.skyPhase(system: systemScheme).isDark ? .dark : .light)
     }
 
     // MARK: Cards
@@ -95,7 +99,7 @@ struct LockView: View {
                     Text(status.title)
                         .font(Typo.display(20)).foregroundStyle(locked ? cream : Palette.ink)
                     Text(status.body)
-                        .font(Typo.caption).foregroundStyle(locked ? cream.opacity(0.8) : Palette.ink2)
+                        .font(Typo.caption).foregroundStyle(locked ? cream.opacity(0.92) : Palette.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)

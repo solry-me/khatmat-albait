@@ -79,8 +79,9 @@ struct LastTenView: View {
                     let nights = Array(21...max(21, ramadanLength))
                     ForEach(Array(nights.prefix(TrailStops.all.count).enumerated()), id: \.element) { i, n in
                         let stop = TrailStops.all[i]
+                        let size = NightMarker.size(at: stop, tonight: n == tonight)
                         NightMarker(number: n, state: n == tonight ? .tonight : (isLit(n, tonight: tonight) ? .lit : .ahead),
-                                    size: n == tonight ? 38 : max(26, min(30, stop.width * side * 0.8)))
+                                    size: size)
                             .position(x: stop.x * side, y: stop.y * side)
                         if n == tonight {
                             // Say which one is tonight, beside it on the path's open side.
@@ -89,7 +90,7 @@ struct LastTenView: View {
                                 .padding(.horizontal, 8).padding(.vertical, 2)
                                 .background(Palette.night.opacity(0.72), in: Capsule())
                                 .fixedSize()
-                                .position(x: stop.x * side - 54, y: stop.y * side)
+                                .position(x: stop.x * side - size / 2 - 35, y: stop.y * side)
                         }
                     }
                 }
@@ -215,7 +216,8 @@ enum TrailStops {
         Stop(x: 0.4619, y: 0.7178, width: 0.0633),
         Stop(x: 0.5586, y: 0.6709, width: 0.0569),
         Stop(x: 0.6040, y: 0.6006, width: 0.0474),
-        Stop(x: 0.5034, y: 0.5537, width: 0.0410),
+        // 26 eased a tenth of the way back towards 25, clear of tonight's disc when tonight is 27.
+        Stop(x: 0.5135, y: 0.5584, width: 0.0416),
         // 27 and 28 slid apart along the path (a quarter back towards 26, an eighth on towards 29):
         // where the path bends they stood 24 pt apart, closer than their discs are wide.
         Stop(x: 0.4394, y: 0.5362, width: 0.0378),
@@ -337,10 +339,19 @@ struct NightMarker: View {
     let state: Mark
     let size: CGFloat
 
+    /// Smaller as the path recedes, like the path itself: 30 pt at the foot to 20 at the horizon,
+    /// tonight a quarter larger. A fixed 38 pt for tonight overlapped its neighbours up the path,
+    /// where the nights stand under 30 pt apart (r44: 27 covered 26 and touched 28).
+    static func size(at stop: TrailStops.Stop, tonight: Bool) -> CGFloat {
+        let near = min(1, max(0, (stop.width - 0.02) / 0.072))
+        let base = 20 + near * 10
+        return tonight ? max(28, base * 1.25) : base
+    }
+
     var body: some View {
         let cream = Color(hex: 0xF3EADB)
         Text(number.ar)
-            .font(Typo.display(state == .tonight ? 16 : 13))
+            .font(Typo.display(state == .tonight ? max(13, size * 0.43) : max(10.5, size * 0.44)))
             .padding(.top, 2)
             .foregroundStyle(state == .lit ? Palette.onAccent : (state == .tonight ? cream : Color(hex: 0xC6C3BD)))
             .frame(width: size, height: size)
@@ -349,7 +360,7 @@ struct NightMarker: View {
                 case .lit: Circle().fill(Color(hex: 0xF2D9A2)).shadow(color: Color(hex: 0xF2C878).opacity(0.6), radius: 9)
                 case .tonight: Circle().fill(Palette.night)
                     .overlay(Circle().strokeBorder(Palette.saffron, lineWidth: 3))
-                    .background(Circle().fill(Palette.saffron.opacity(0.25)).padding(-5))
+                    .background(Circle().fill(Palette.saffron.opacity(0.25)).padding(-size * 0.11))
                 case .ahead: Circle().fill(Palette.night.opacity(0.78))
                     .overlay(Circle().strokeBorder(Color(hex: 0x8798B0), lineWidth: 1.5))
                 }
@@ -397,8 +408,10 @@ struct ShawwalCard: View {
             if model.state.goal.isKhatmah {
                 Text(Copy.Shawwal.continueTitle).font(Typo.display(16)).foregroundStyle(Palette.ink).padding(.top, 4)
                 Text(Copy.Shawwal.continueBody).font(Typo.caption).foregroundStyle(Palette.ink2)
+                // Secondary: the screen's one primary action floats above the tab bar, and a second
+                // saffron button right under it read as the offer's own (r44 review).
                 Button(Copy.Shawwal.continueButton) { model.setGoal(.daily(pages: 5)) }
-                    .buttonStyle(PrimaryButtonStyle())
+                    .buttonStyle(SecondaryButtonStyle())
             }
         }
         .sticker(padding: 16)

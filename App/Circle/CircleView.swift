@@ -56,7 +56,7 @@ struct CircleView: View {
                     ZStack(alignment: .top) {
                         CourtyardScene(moment: moment)
                             .frame(height: geo.size.width * 0.94)
-                        Text(Copy.Circle.createTitle)
+                        Text(Copy.Circle.emptyTitle)
                             .font(Typo.screenTitle).foregroundStyle(Palette.ink)
                             .shadow(color: (moment.dominant.isDark ? Color.black : Color.white).opacity(0.35), radius: 6)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -416,7 +416,10 @@ struct FamilyDetailsSheet: View {
                     Text(Copy.Circle.formattedCode(circle.code)).font(.system(size: 13, weight: .heavy, design: .monospaced)).tracking(2)
                 }
             }
-            .foregroundStyle(Palette.ink2)
+            // Softened ink, not grey ink2 (2.9:1 on the sheet's deep foot), and a full-height target.
+            .foregroundStyle(Palette.inkSoft)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .environment(\.layoutDirection, .leftToRight)
@@ -580,7 +583,7 @@ struct JuzSheet: View {
                     Button(Copy.Circle.release) { model.circles.releaseJuz(juz, in: live.id) }
                         .buttonStyle(QuietButtonStyle())
                         .frame(maxWidth: .infinity)
-                    Text(Copy.Circle.autoNote).font(Typo.small).foregroundStyle(Palette.ink2)
+                    Text(Copy.Circle.autoNote).font(Typo.small).foregroundStyle(Palette.inkSoft)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity)
@@ -776,7 +779,7 @@ struct JoinCircleSheet: View {
                 .buttonStyle(PrimaryButtonStyle())
                 .disabled(code.filter { !$0.isWhitespace && $0 != "-" }.count < 8 || joining)
                 .padding(.top, 6)
-                Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.ink2)
+                Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
             }
             .padding(24)
         }

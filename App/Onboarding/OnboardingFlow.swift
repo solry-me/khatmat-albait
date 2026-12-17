@@ -1089,6 +1089,8 @@ private struct ReadyStep: View {
             guard case .khatmahs = choice, let w = model.ramadanWindow, model.today < w.start else { return nil }
             return w.start.days(since: model.today)
         }()
+        // The list is Ramadan's plan, so before Ramadan its times are the first Ramadan day's.
+        let times = daysToRamadan != nil ? model.ramadanWindow.flatMap { model.prayerTimes(on: $0.start) } : model.prayerTimes
         return StepScaffold(title: Copy.Onboarding.readyTitle(name), subtitle: Copy.Onboarding.readySubtitle,
                             primary: Copy.Onboarding.readyGo, onPrimary: next) {
             VStack(alignment: .leading, spacing: 14) {
@@ -1109,7 +1111,7 @@ private struct ReadyStep: View {
                                     .glassRim(radius: 10)
                                 VStack(alignment: .leading, spacing: 0) {
                                     Text(Copy.Home.afterPrayer(Copy.Prayer.name(slot))).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                                    Text(model.prayerTimes?.time(slot)?.clock(model.timeZone).arabicDigits ?? "")
+                                    Text(times?.time(slot)?.clock(model.timeZone).arabicDigits ?? "")
                                         .font(Typo.small).foregroundStyle(Palette.ink2)
                                 }
                                 Spacer()

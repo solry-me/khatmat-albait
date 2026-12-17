@@ -248,6 +248,9 @@ enum Copy {
         static func juzDone(_ done: Int) -> String { "\(done.ar) من ٣٠ جزءًا" }
         static let todayTitle = "قراءة اليوم"
         static let createTitle = "بيت جديد"
+        /// The Family tab before there is a house: not "بيت جديد" too, which the create sheet opens with
+        /// right over it.
+        static let emptyTitle = "بيت العائلة"
         static let createBody = "بيت يجمعنا مع الأهل أو الأصحاب. نوزّع الأجزاء الثلاثين بينكم، والكل يرى تقدّم الجميع."
         static let createButton = "إنشاء البيت"
         static let joinButton = "عندي رمز"
@@ -287,11 +290,12 @@ enum Copy {
         static let helpBody = "بقيت أجزاء عند الأهل، والمساعدة بجزء تُقرّب الختمة."
         static let helpButton = "أساعد"
         static let khatmahAlmost = "الختمة تكتمل بكم."
-        static let privacy = "يرى أهل البيت الأجزاء وإنجاز قراءة اليوم فقط. صلاتك وأيام الإيقاف تبقى لك."
+        static let privacy = "يرى أهل البيت أجزاءك وصفحات وِردك اليوم فقط. صلاتك وأيام الإيقاف تبقى لك."  // the details sheet shows today's pages and target, not just "done"
 
         static let defaultName = "ختمة العائلة"
         static let avatarTitle = "صورتك في البيت"
-        static let codePlaceholder = "K7Q2 MXAF"
+        /// Empty slots, not a sample code: a real-looking code in grey read as already typed (r44).
+        static let codePlaceholder = "••••  ••••"
         static func formattedCode(_ code: String) -> String {
             code.filter { !$0.isWhitespace && $0 != "-" }.enumerated()
                 .map { $0.offset == 4 ? " " + String($0.element) : String($0.element) }.joined()

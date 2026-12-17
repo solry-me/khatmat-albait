@@ -152,15 +152,20 @@ struct PaywallView: View {
     }
 
     /// «٣ أيام من بلس مجانًا», with «بلس» in Plus's own colour. One attributed string, so the
-    /// sentence keeps its right-to-left order (separate Text runs lost it).
+    /// sentence keeps its right-to-left order (separate Text runs lost it). Only while the chosen
+    /// plan carries the trial: with the monthly plan chosen it promised free days that plan has not.
     private var headline: some View {
-        var line = AttributedString(model.store.offersTrial ? Copy.Paywall.headlineTrial(model.store.trialLength) : Copy.Paywall.headline)
-        if model.store.offersTrial, let plus = line.range(of: Copy.Paywall.plusShort) {
+        var line = AttributedString(trial ? Copy.Paywall.headlineTrial(model.store.trialLength) : Copy.Paywall.headline)
+        if trial, let plus = line.range(of: Copy.Paywall.plusShort) {
             line[plus].swiftUI.foregroundColor = Palette.lilacInk
         }
         return Text(line)
             .font(Typo.display(29)).foregroundStyle(Palette.ink)
             .multilineTextAlignment(.center)
+    }
+
+    private func footLink(_ title: String) -> some View {
+        Text(title).frame(minHeight: 44).contentShape(Rectangle())
     }
 
     /// Pinned at the foot: the button, the terms in full (price, period, renewal, how to cancel),
@@ -188,15 +193,16 @@ struct PaywallView: View {
                     .padding(.top, 10)
             }
 
+            // Each link is a full 44pt target (the row was 34pt, with only the words tappable).
             HStack(spacing: 14) {
-                Button(Copy.Paywall.restore) { Task { await model.store.restore(); if model.store.hasPlus { finish() } } }
-                Link(Copy.Paywall.terms, destination: Config.termsURL)
-                Link(Copy.Paywall.privacy, destination: Config.privacyURL)
-                Button(Copy.Paywall.cantAfford) { showCantAfford = true }
+                Button { Task { await model.store.restore(); if model.store.hasPlus { finish() } } } label: { footLink(Copy.Paywall.restore) }
+                Link(destination: Config.termsURL) { footLink(Copy.Paywall.terms) }
+                Link(destination: Config.privacyURL) { footLink(Copy.Paywall.privacy) }
+                Button { showCantAfford = true } label: { footLink(Copy.Paywall.cantAfford) }
             }
+            .buttonStyle(.plain)
             .font(Typo.ui(12, .medium)).foregroundStyle(Palette.ink2)
             .lineLimit(1).minimumScaleFactor(0.85)
-            .frame(minHeight: 34)
         }
         .padding(.horizontal, Metrics.gutter)
         .padding(.top, 18)

@@ -119,8 +119,9 @@ enum Palette {
     /// A small well inside a frosted card (a neutral icon tile, an empty tick, a quiet day, a track).
     static let well = Color(light: 0x5A4220, 0.08, dark: 0xFFFFFF, 0.10)
     /// The selected tab on the glass tab bar: a deep amber that reads on light glass (saffron
-    /// itself is too pale there), lamplight at night.
-    static let tabTint = Color(light: 0xA86A12, dark: 0xF2C36B)
+    /// itself is too pale there), lamplight at night. Deepened from A86A12, which measured 2.5:1 on
+    /// the selected pill over the peach afternoon (r44); 7A4705 is about 4.3:1 and still amber.
+    static let tabTint = Color(light: 0x7A4705, dark: 0xF2C36B)
     /// The ring on what's happening now (the prayer of now, the current verse): saffron, deeper by
     /// day so it stands off a sunlit picture and the frost.
     static let nowRing = Color(light: 0xC27C14, dark: 0xEDAA33)
