@@ -68,8 +68,8 @@ def build(frame):
 DAY = {
     "fajr":    ([(0, 0xD9D5F1), (0.30, 0xC6BAE6), (0.62, 0xE4BFCB), (1, 0xC898AE)], (0.18, 0.10, 0.9, 0xFFF0F4, 0.45)),
     "dhuhr":   ([(0, 0xE4EEFB), (0.22, 0xCFE0F6), (0.40, 0xF2DCC0), (0.70, 0xE9B88E), (1, 0xDB9F7C)], (0.62, 0.04, 0.9, 0xFFFFFF, 0.50)),
-    "asr":     ([(0, 0xF8DEB0), (0.35, 0xF3C489), (0.70, 0xE6A272), (1, 0xD58A62)], (0.85, 0.12, 0.9, 0xFFF3DC, 0.55)),
-    "maghrib": ([(0, 0xEFCDC4), (0.35, 0xF1B590), (0.70, 0xE09567), (1, 0xC7774F)], (0.15, 0.20, 0.9, 0xFFE8CC, 0.50)),
+    "asr":     ([(0, 0xF8DEB0), (0.35, 0xF3C489), (0.70, 0xE8A777), (1, 0xDB946C)], (0.85, 0.12, 0.9, 0xFFF3DC, 0.55)),
+    "maghrib": ([(0, 0xEFCDC4), (0.35, 0xF1B590), (0.70, 0xE39C70), (1, 0xD08560)], (0.15, 0.20, 0.9, 0xFFE8CC, 0.50)),
     "isha":    ([(0, 0xD5DAE8), (0.35, 0xBFC6DC), (0.70, 0xA9AEC9), (1, 0x9299B8)], (0.80, 0.10, 0.9, 0xF4F6FF, 0.40)),
 }
 DAY_W, DAY_H = 96, 208           # smooth, so a small image stretches cleanly

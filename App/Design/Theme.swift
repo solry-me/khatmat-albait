@@ -71,6 +71,9 @@ enum Palette {
     /// Faint (days still to come, hints): darker by day than on paper, since it sits on frosted glass
     /// over a coloured sky now (GLASS.md); still lighter than ink2.
     static let ink3 = Color(light: 0x857C71, dark: 0xA7A196)
+    /// Secondary text that sits straight on the sky wash, not on a card. By day the wash deepens
+    /// towards the foot, where grey `ink2` sank to 2.5:1; softened ink holds 4.5:1 down there.
+    static let inkSoft = Color(light: 0x141414, 0.8, dark: 0xC4BCB0, 1)
     /// An example in an empty text box: readable (3.5:1 on a card), still lighter than typed text.
     static let placeholder = Color(light: 0x8A847B, dark: 0xA39D92)
     static let line = Color(light: 0xE6DCC9, dark: 0x3A4553)

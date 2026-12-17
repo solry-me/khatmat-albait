@@ -223,7 +223,7 @@ private struct StepScaffold<Content: View>: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, art == nil ? 40 : 18)
                     if let subtitle {
-                        Text(subtitle).font(Typo.ui(16, .medium)).foregroundStyle(Palette.ink2)
+                        Text(subtitle).font(Typo.ui(16, .medium)).foregroundStyle(Palette.inkSoft)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 10)
@@ -295,7 +295,7 @@ private struct WelcomeStep: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(FeatureFlags.lock ? Copy.Onboarding.welcomeBodyWithLock : Copy.Onboarding.welcomeBody)
                     .font(Typo.body)
-                    .foregroundStyle(Palette.ink2)
+                    .foregroundStyle(Palette.inkSoft)
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
                     .fixedSize(horizontal: false, vertical: true)    // never cut to one line
@@ -309,7 +309,7 @@ private struct WelcomeStep: View {
                     .padding(.top, 12)
                 Text(Copy.Onboarding.welcomeFree)
                     .font(Typo.small)
-                    .foregroundStyle(Palette.ink2)
+                    .foregroundStyle(Palette.inkSoft)
                     .multilineTextAlignment(.center)
                     .padding(.top, 10)
             }
@@ -511,7 +511,7 @@ private struct CostStep: View {
                     .padding(.top, 4)
                 Text(Copy.Onboarding.costHope).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                 HStack {
-                    Text(Copy.Onboarding.costNote).font(Typo.small).foregroundStyle(Palette.ink3)
+                    Text(Copy.Onboarding.costNote).font(Typo.small).foregroundStyle(Palette.inkSoft)
                     Spacer()
                     ShareLink(item: Copy.Onboarding.costShareText(hours, khatmDays)) {
                         Label(Copy.Onboarding.costShare, systemImage: "square.and.arrow.up")
@@ -677,9 +677,9 @@ private struct PlanStep: View {
                 .animation(.spring(response: 0.3), value: slots)
                 if case .khatmahs = choice, let w = model.ramadanWindow, model.today < w.start {
                     Label(Copy.Onboarding.planRamadanNote, systemImage: "moon.stars")
-                        .font(Typo.caption).foregroundStyle(Palette.ink2)
+                        .font(Typo.caption).foregroundStyle(Palette.inkSoft)
                 }
-                Text(Copy.Onboarding.planReassure).font(Typo.caption).foregroundStyle(Palette.ink2)
+                Text(Copy.Onboarding.planReassure).font(Typo.caption).foregroundStyle(Palette.inkSoft)
             }
         }
     }
@@ -839,7 +839,7 @@ private struct LocationStep: View {
                     }
                     .panel(padding: 12)
                     Text(model.settings.effectiveLocation.cityName ?? "")
-                        .font(Typo.caption).foregroundStyle(Palette.ink2)
+                        .font(Typo.caption).foregroundStyle(Palette.inkSoft)
                 }
                 if locating { ProgressView() }
             }
@@ -935,7 +935,7 @@ private struct LockStep: View {
                 }
                 Label(Copy.Lock.stepNote, systemImage: "info.circle.fill")
                     .font(Typo.caption)
-                    .foregroundStyle(Palette.ink2)
+                    .foregroundStyle(Palette.inkSoft)
             }
         }
         .familyActivityPicker(isPresented: $picking, selection: $draft)

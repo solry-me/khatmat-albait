@@ -147,7 +147,7 @@ struct QuietButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Typo.bodyBold)
-            .foregroundStyle(Palette.ink2)
+            .foregroundStyle(Palette.ink)       // under the main action, on the wash's deep foot
             .padding(.vertical, 10)
             .opacity(configuration.isPressed ? 0.6 : 1)
     }
@@ -200,7 +200,7 @@ struct ScreenHeader: View {
                 Text(title).font(Typo.screenTitle).foregroundStyle(Palette.ink)
                 if let subtitle {
                     // Ink, a little softened: grey ink2 sinks into a coloured sky.
-                    Text(subtitle).font(Typo.ui(14, .medium)).foregroundStyle(Palette.ink.opacity(0.78))
+                    Text(subtitle).font(Typo.ui(14, .medium)).foregroundStyle(Palette.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

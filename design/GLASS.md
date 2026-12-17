@@ -28,7 +28,7 @@ Small wells inside a card (a neutral icon tile, a quiet day, a track) are see-th
 - **On the sky wash or a frosted card, secondary text is softened ink, not grey.** Grey `ink2` sank to 2.2–2.7:1 into the orange wash, so screen subtitles are `ink` at 78%. `ink3` is darker by day. Small text needs 4.5:1, and meaningful marks (a tracker's empty slot, a chevron) need 3:1.
 - **Sentences are ink.** Palm means done and red means an error, so an encouraging or next-step line in palm or red reads wrong. Colour stays on badges, ticks and the main action.
 - **"Now" wears `nowRing`** on the current verse only: saffron, deeper by day so it stands off the frost. The prayer of now is marked by its name in full ink and its pages, not a ring (Hamza, 17 Dec 2026: the yellow ring with the tick looked bad).
-- **Text on the day wash is ink.** The day wash deepens towards the bottom, where grey `ink2` would sink; a line that sits straight on the wash low on the screen is ink (lighter weight for a secondary line).
+- **Secondary text straight on the wash is `inkSoft`** (ink at 80% by day). The day wash deepens towards the bottom, where grey `ink2` sank to 2.5:1; `inkSoft` holds 4.5:1 there. Text-only buttons under the main action are full ink. `ink2`/`ink3` stay for text on cards.
 - **A glyph on glass over a coloured card takes the card's deep colour** (the reader's teal card: deep-teal glyphs). The glass reads pale there, so cream glyphs failed.
 - **A state drawn on content must match the truth**: an app shows its padlock only while the shield holds.
 - **A painting at a fixed hour gets the wash of that hour** (`SkyBackdrop(moment:)`), so the picture dissolves into its own light (the welcome's Asr).

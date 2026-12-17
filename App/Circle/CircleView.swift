@@ -76,7 +76,7 @@ struct CircleView: View {
                             .buttonStyle(SecondaryButtonStyle())
                             .padding(.top, 8)
                         Text(Copy.Circle.privacy)
-                            .font(Typo.small).foregroundStyle(Palette.ink2)
+                            .font(Typo.small).foregroundStyle(Palette.inkSoft)
                             .multilineTextAlignment(.center)
                             .padding(.top, 14).padding(.horizontal, 20)
                     }
@@ -138,7 +138,7 @@ struct CircleDetail: View {
                                         : Copy.Circle.inviteMessage(code: circle.code, link: model.circles.inviteURL(for: circle).absoluteString),
                                     openDetails: { detailsOpen = true })
                         Text(Copy.Circle.privacy)
-                            .font(Typo.small).foregroundStyle(Palette.ink2)
+                            .font(Typo.small).foregroundStyle(Palette.inkSoft)
                             .frame(maxWidth: .infinity)
                             .multilineTextAlignment(.center)
                             .padding(.top, 4)

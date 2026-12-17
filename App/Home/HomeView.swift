@@ -367,7 +367,7 @@ struct PrayerStep: View {
                 // no badge (Hamza, 17 Dec 2026: the corner tick and the yellow ring looked bad). The
                 // prayer of now is the one with its name in full ink and its pages under it.
                 PrayerSky(slot: slot, side: 54)
-                    .saturation(prayed ? 1 : 0.12)
+                    .saturation(prayed ? 1 : 0.25)
                     .opacity(prayed ? 1 : 0.5)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .animation(.easeInOut(duration: 0.5), value: prayed)
