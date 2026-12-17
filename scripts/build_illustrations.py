@@ -338,11 +338,15 @@ def courtyard_scene():
     # rises into a tower like Home's, its majlis door open onto the courtyard, and the gathering
     # (twice the size, with a dallah) sits in front of it. At Isha the vents and the open door glow
     # with lamplight, as Home's vents do.
+    # v25 (Hamza, 17 Dec 2026: "why is there a door beside another door... the door is open...
+    # the perspective is from the inside, so how can light come from windows"): Home's own five
+    # frames mirrored, since the inside face of a wall is its mirror image, so it has the same two
+    # towers and two doors, closed and bolted. The vents are holes showing the sky by day and dark
+    # at night; the family sits between the doorways; at Isha the only warm light is a small
+    # lantern beside the mushaf (gpt-brief-v25-courtyard-inside.md).
     for f in ["fajr", "dhuhr", "asr", "maghrib", "isha"]:
-        # "-e": the mushaf and its rehal 30% larger with an ivory page edge, and a little floor
-        # light in the majlis doorway (Codex review r35: the mushaf passed for another cushion).
-        name = f"courtyard-{f}-e.png"
-        path = os.path.join(GPT, "v23", name)
+        name = f"courtyard-{f}.png"
+        path = os.path.join(GPT, "v25", name)
         if os.path.exists(path):
             imageset(f"scene-courtyard-{f}", Image.open(path).convert("RGB").resize((1024, 1024), Image.LANCZOS),
                      fmt="jpg", quality=86)
