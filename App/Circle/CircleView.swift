@@ -804,27 +804,40 @@ struct HouseSettingsSheet: View {
 
     var body: some View {
         let circle = model.circles.circles.first { $0.id == circleID }
+        let owner = circle?.ownerID == model.circles.myID
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ScreenHeader(title: Copy.Circle.settings)
+                ScreenHeader(title: Copy.Circle.settings, subtitle: circle?.name)
                 if let circle {
-                    Text(circle.name).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                    if circle.ownerID == model.circles.myID {
-                        Button(Copy.Circle.rotateCode) { rotating = true }
-                            .buttonStyle(SecondaryButtonStyle())
+                    // Rows in cards, like Settings (deleting your data is a row there too), not
+                    // a lone full-width button on an empty sheet.
+                    if owner {
                         GroupCard {
-                            ForEach(circle.members.filter { $0.id != model.circles.myID }) { member in
-                                ListRow(title: member.name) {
-                                    Avatar(name: member.name, colorIndex: 0, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 36, ring: nil)
-                                } trailing: {
-                                    Button(Copy.Circle.remove) { removing = member }
-                                        .buttonStyle(QuietButtonStyle())
+                            Button { rotating = true } label: {
+                                ListRow(symbol: "arrow.triangle.2.circlepath", title: Copy.Circle.rotateCode) { EmptyView() }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        let others = circle.members.filter { $0.id != model.circles.myID }
+                        if !others.isEmpty {
+                            GroupCard {
+                                ForEach(others) { member in
+                                    ListRow(title: member.name) {
+                                        Avatar(name: member.name, colorIndex: 0, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 36, ring: nil)
+                                    } trailing: {
+                                        Button(Copy.Circle.remove) { removing = member }
+                                            .buttonStyle(QuietButtonStyle())
+                                    }
                                 }
                             }
                         }
                     }
-                    Button(Copy.Circle.leave) { leaving = true }
-                        .buttonStyle(SecondaryButtonStyle())
+                    GroupCard {
+                        Button { leaving = true } label: {
+                            ListRow(symbol: "rectangle.portrait.and.arrow.right", title: Copy.Circle.leave) { EmptyView() }
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
                 if let error = model.circles.lastError { Text(error).font(Typo.small).foregroundStyle(Palette.ink2) }
             }
@@ -833,6 +846,8 @@ struct HouseSettingsSheet: View {
         }
         .background(SkyBackdrop())
         .environment(\.layoutDirection, .rightToLeft)
+        // Half height unless there are members to manage: one row on a full sheet looked empty.
+        .presentationDetents(owner ? [.medium, .large] : [.medium])
         .confirmationDialog(Copy.Circle.leaveConfirm, isPresented: $leaving, titleVisibility: .visible) {
             Button(Copy.Circle.leave, role: .destructive) { model.circles.leave(circleID); dismiss() }
         } message: { Text(Copy.Circle.leaveBody) }

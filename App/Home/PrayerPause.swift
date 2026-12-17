@@ -275,43 +275,39 @@ private struct PauseClock: View {
         }
         .clipShape(shape)
         .overlay {
-            // The label with the time, stuck to the painting.
+            // The label with the time, stuck to the painting. Timed out, there is none: the
+            // screen's title already says the pause has ended, and the whole lit painting shows
+            // (a «انتهى الوقت» plate repeated the title over the house and its sun).
             let plate = RoundedRectangle(cornerRadius: 22, style: .continuous)
-            Group {
-                if prayed {
-                    // Prayed: the palm tick (done), in night palm since the plate is always deep
-                    // (day palm is 2.8:1 on Asr's brown).
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 54, weight: .heavy))
-                        .foregroundStyle(Color(hex: 0x80C5A1))
-                        .frame(width: 120, height: 120)
-                } else if done {
-                    // Timed out: the words, not a zero clock (Arabic zeros read as a cluster of
-                    // dots, and an hourglass looked like more waiting).
-                    Text(Copy.Pause.timeUp)
-                        .font(Typo.display(26))
-                        .foregroundStyle(cream)
-                        .padding(.horizontal, 24)
-                        .padding(.vertical, 18)
-                } else {
-                    VStack(spacing: 0) {
-                        Text(time)
-                            .font(Typo.display(58))
-                            .monospacedDigit()
-                            .foregroundStyle(cream)
-                        Text(Copy.Pause.untilEnd)
-                            .font(Typo.ui(13, .medium))
-                            .foregroundStyle(cream.opacity(0.8))
+            if prayed || !done {
+                Group {
+                    if prayed {
+                        // Prayed: the palm tick (done), in night palm since the plate is always deep
+                        // (day palm is 2.8:1 on Asr's brown).
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 54, weight: .heavy))
+                            .foregroundStyle(Color(hex: 0x80C5A1))
+                            .frame(width: 120, height: 120)
+                    } else {
+                        VStack(spacing: 0) {
+                            Text(time)
+                                .font(Typo.display(58))
+                                .monospacedDigit()
+                                .foregroundStyle(cream)
+                            Text(Copy.Pause.untilEnd)
+                                .font(Typo.ui(13, .medium))
+                                .foregroundStyle(cream.opacity(0.8))
+                        }
+                        .padding(.horizontal, 22)
+                        .padding(.vertical, 12)
                     }
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 12)
                 }
+                // A frosted plate over the painting (a standard material: the countdown is content,
+                // so it isn't glass), dark so the cream numbers read in every light.
+                .background(plate.fill(deep.opacity(0.35)))
+                .background(.ultraThinMaterial, in: plate)
+                .environment(\.colorScheme, .dark)
             }
-            // A frosted plate over the painting (a standard material: the countdown is content,
-            // so it isn't glass), dark so the cream numbers read in every light.
-            .background(plate.fill(deep.opacity(0.35)))
-            .background(.ultraThinMaterial, in: plate)
-            .environment(\.colorScheme, .dark)
         }
         .modifier(CardShadow())
         .environment(\.layoutDirection, .leftToRight)

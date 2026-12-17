@@ -165,7 +165,6 @@ enum Copy {
         static let shortest = "أقصر وقفة ١٥ دقيقة، حتى يعيد iOS فتح التطبيقات في وقتها."
         static let activeTitle = "وقفتك"
         static let untilEnd = "حتى تنتهي الوقفة"
-        static let timeUp = "انتهى الوقت"
         static let steps = ["هدوء", "وضوء", "صلاة"]
         static func locked(_ n: Int) -> String { "التطبيقات المقفلة: \(n.ar)" }
         static let lockedUntilReading = "تبقى التطبيقات مقفلة حتى تتمّ قراءة اليوم"
