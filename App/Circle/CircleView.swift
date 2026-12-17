@@ -206,8 +206,9 @@ private struct HelpRow: View {
     }
 }
 
-/// The shared khatmah, a display: its name and dedication, the thirty parts in a row (read = palm,
-/// yours outlined in saffron), and how many are read beside the key to the outline.
+/// The shared khatmah, a display: its name and dedication, one bar of how much is read, and under it
+/// how many parts are read and which are yours. (Thirty pills, yours outlined in saffron, were too
+/// many marks to read: Hamza, 17 Dec 2026. Who holds which part is in the details.)
 struct KhatmahCard: View {
     let circle: ReadingCircle
     let myID: String
@@ -223,13 +224,11 @@ struct KhatmahCard: View {
                 Text(circle.juzDoneCount == 30 ? Copy.Circle.completed : Copy.Circle.juzReadSummary(circle.juzDoneCount))
                     .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
-                HStack(spacing: 5) {
-                    RoundedRectangle(cornerRadius: 3, style: .continuous).fill(JuzBar.empty)
-                        .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(Palette.saffron, lineWidth: 2))
-                        .frame(width: 11, height: 11)
-                    Text(Copy.Circle.legendMine).font(Typo.small).foregroundStyle(Palette.ink2)
+                let mine = circle.khatmah.filter { $0.memberID == myID }.map(\.juz).sorted()
+                if !mine.isEmpty {
+                    Text(Copy.Circle.myParts(mine)).font(Typo.small).foregroundStyle(Palette.ink2)
+                        .lineLimit(1).minimumScaleFactor(0.8)
                 }
-                .accessibilityHidden(true)
             }
             .padding(.top, 10)
         }
@@ -239,7 +238,7 @@ struct KhatmahCard: View {
 }
 
 /// The family today: one face per member in a ring that fills with today's reading (saffron while
-/// under way, palm with a tick once done), «أنت» under your own, and inviting as the last face.
+/// under way, a closed palm ring once done, no tick), «أنت» under your own, and inviting as the last face.
 /// Every face, and «التفاصيل», opens who holds which juz.
 struct FamilyToday: View {
     let circle: ReadingCircle
@@ -320,9 +319,6 @@ struct FaceRing: View {
                 Avatar(name: member.name, colorIndex: index, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 42, ring: nil)
             }
             .frame(width: 52, height: 52)
-            .overlay(alignment: .bottomLeading) {
-                if member.isDoneToday { CheckDot(kind: .done, size: 20).offset(x: -2, y: 2) }
-            }
             Text(label).font(Typo.ui(12, .bold)).foregroundStyle(Palette.ink)
                 .lineLimit(1).minimumScaleFactor(0.85).frame(maxWidth: 56)
         }
@@ -425,23 +421,24 @@ struct FamilyDetailsSheet: View {
 
 /// The thirty parts of the shared khatmah in a row, the first at the start (right): read ones
 /// palm, the rest quiet; yours keep a saffron outline, read or not.
+/// How much of the khatmah is read: one rounded bar, palm over a quiet track.
 struct JuzBar: View {
     let circle: ReadingCircle
     let myID: String
-    /// An unread part: dark enough to count on the card face, by day and at night.
+    /// An unread part or ring: dark enough to count on the card face, by day and at night.
     static let empty = Color(light: 0xB9A888, dark: 0x5E6F84)     // 3:1 on frosted cards
 
     var body: some View {
-        HStack(spacing: 3) {
-            ForEach(1...30, id: \.self) { j in
-                let slot = circle.khatmah.first { $0.juz == j }
-                let shape = RoundedRectangle(cornerRadius: 3.5, style: .continuous)
-                shape.fill(slot?.done == true ? Palette.palm : Self.empty)
-                    .overlay { if slot?.memberID == myID { shape.strokeBorder(Palette.saffron, lineWidth: 2) } }
-                    .frame(height: 14)
+        GeometryReader { g in
+            let done = CGFloat(circle.juzDoneCount) / 30
+            ZStack(alignment: .leading) {
+                Capsule().fill(Self.empty.opacity(0.45))
+                Capsule().fill(Palette.palm)
+                    .frame(width: done > 0 ? max(10, g.size.width * done) : 0)
             }
         }
-        .animation(.easeInOut(duration: 0.4), value: circle.juzDoneCount)
+        .frame(height: 10)
+        .animation(.easeInOut(duration: 0.6), value: circle.juzDoneCount)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Copy.Circle.juzDone(circle.juzDoneCount))
     }
@@ -498,7 +495,7 @@ struct MemberRow: View {
             if member.todayTarget > 0 {
                 if member.isDoneToday {
                     HStack(spacing: 6) {
-                        CheckDot(kind: .done, size: 20)
+                        ListCheck(kind: .done, size: 14)
                         Text(Copy.Circle.doneToday).font(Typo.captionBold).foregroundStyle(Palette.ink2)
                     }
                 } else {

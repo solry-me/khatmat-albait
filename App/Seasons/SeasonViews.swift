@@ -155,9 +155,8 @@ struct LastTenView: View {
 }
 
 /// One of tonight's deeds: its icon (a prayer rug, the mushaf, raised palms, a hand giving coins)
-/// on a raised tile with its tick box in the corner (empty, then the palm tick), and its name under
-/// it. Home's prayer tile (PrayerStep) with the deed's icon; the whole tile and its name are one
-/// button. Icons, not paintings: the paintings stood apart from every other screen (Hamza).
+/// on a frosted tile, its name under it; the whole tile and its name are one button. Done, the tile
+/// fills palm like a Control Centre toggle, no tick (Hamza, 17 Dec 2026: the corner tick looked bad).
 struct DeedTile: View {
     let deed: NightDeed
     let done: Bool
@@ -166,7 +165,7 @@ struct DeedTile: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 8) {
-                // The app's one icon style (SF Symbols weight), ink; palm once the deed is done.
+                // The app's one icon style (SF Symbols weight), ink; dark on the palm tile once done.
                 let symbol = Art.deedIcon(deed)
                 Group {
                     if symbol.hasPrefix("glyph-") {
@@ -176,12 +175,10 @@ struct DeedTile: View {
                         Image(systemName: symbol).font(.system(size: 28, weight: .semibold))
                     }
                 }
-                .foregroundStyle(done ? Palette.palm : Palette.ink)
+                .foregroundStyle(done ? Palette.onAccent : Palette.ink)
                 .frame(width: 70, height: 70)
-                .frosted(radius: 18)
-                    .overlay(alignment: .topLeading) {
-                        CheckDot(kind: .done, on: done, size: 22).padding(5)
-                    }
+                .frosted(radius: 18, tint: done ? Palette.palm : nil)
+                .animation(.spring(duration: 0.3), value: done)
                 Text(Copy.LastTen.deedLong(deed))
                     .font(Typo.ui(13, .bold)).foregroundStyle(Palette.ink)
                     .lineLimit(1).fixedSize()

@@ -490,7 +490,7 @@ struct SuraIndexSheet: View {
                         }
                         Spacer()
                         if read == info.ayas {
-                            CheckDot(kind: .done, size: 22)
+                            ListCheck(kind: .done)
                         } else if read > 0 {
                             Text(Copy.Reader.suraProgress(read, info.ayas)).font(Typo.small).foregroundStyle(Palette.ink2)
                         }

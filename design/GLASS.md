@@ -12,19 +12,23 @@ This file replaces the sticker language («نجد» v3: ink outlines, hard steps
 
 After the first pass Hamza asked: *"make everything take the glassy look. Something like Revolut while keeping the core identity."* Revolut floats frosted cards and pills on a rich coloured wallpaper. Ours means something:
 
-- **The backdrop is the sky of this hour** (`SkyBackdrop`): the house's painting for the current prayer, pre-blurred into a wash of its light (`scripts/build_backdrops.py`), behind every screen and sheet. It is orange at Asr, lilac at dawn and deep blue at night, and blends between prayers as the house does. The mushaf gets a calmer wash (more page over the sky). Nothing is blurred on the phone, so it costs nothing as the sky moves.
+- **The backdrop is the sky of this hour** (`SkyBackdrop`, built by `scripts/build_backdrops.py`), behind every screen and sheet, blending between prayers as the house does. Nothing is blurred on the phone, so it costs nothing as the sky moves.
+  - **At night** it is the painting's own colours falling to dark: lilac at dawn, ember at sunset, deep blue at Isha. Hamza loves these: "more immersive".
+  - **By day** it is built the way light falls (`backdrop-day-*`): luminous at the top with a soft glow on the sun's side, deepening to a richer colour of the same hour at the bottom (Asr: pale gold to rose terracotta), with a fine grain (`grain`) so it reads painted. It **never fades to cream**: Hamza, 17 Dec 2026, the old day wash (the hour's colour fading to the cream page) looked "a very cheap gradient". On the deeper foot, the cream cards float and the gold button stands off it, as on the night screens.
+  - The mushaf and long forms (`calm`) keep a pale page over the sky.
 - **Every content surface is frosted glass** (`FrostedCard` / `.frosted()`): cards, panels, options, fields, verse cards and deed tiles. Each is a standard material with a little milk (`Palette.frost`) and a bright rim along its top (`rimTop` → `rimBottom`). A tint stains the milk when it means something (the reader's teal, a chosen option's saffron, the lock's state).
 - **Controls stay real Liquid Glass**: the tab bar, buttons, header controls and chips.
 
 This keeps Apple's rule in spirit. Content uses *standard materials*, which Apple endorses for the content layer, and only controls use Liquid Glass, so glass controls on a frosted card are never glass on glass.
 
-Small wells inside a card (a neutral icon tile, an empty tick, a quiet day, a track) are see-through (`Palette.well`), not plaster. Faint text (`ink3`) is darker by day, because it sits on frosted glass over colour.
+Small wells inside a card (a neutral icon tile, a quiet day, a track) are see-through (`Palette.well`), not plaster. Faint text (`ink3`) is darker by day, because it sits on frosted glass over colour.
 
 ## Text and marks on the wash (Codex review r20)
 
 - **On the sky wash or a frosted card, secondary text is softened ink, not grey.** Grey `ink2` sank to 2.2–2.7:1 into the orange wash, so screen subtitles are `ink` at 78%. `ink3` is darker by day. Small text needs 4.5:1, and meaningful marks (a tracker's empty slot, a chevron) need 3:1.
 - **Sentences are ink.** Palm means done and red means an error, so an encouraging or next-step line in palm or red reads wrong. Colour stays on badges, ticks and the main action.
-- **"Now" wears `nowRing`**: saffron, deeper by day so it stands off a sunlit thumbnail and the frost. It marks the prayer of now and the current verse.
+- **"Now" wears `nowRing`** on the current verse only: saffron, deeper by day so it stands off the frost. The prayer of now is marked by its name in full ink and its pages, not a ring (Hamza, 17 Dec 2026: the yellow ring with the tick looked bad).
+- **Text on the day wash is ink.** The day wash deepens towards the bottom, where grey `ink2` would sink; a line that sits straight on the wash low on the screen is ink (lighter weight for a secondary line).
 - **A glyph on glass over a coloured card takes the card's deep colour** (the reader's teal card: deep-teal glyphs). The glass reads pale there, so cream glyphs failed.
 - **A state drawn on content must match the truth**: an app shows its padlock only while the shield holds.
 - **A painting at a fixed hour gets the wash of that hour** (`SkyBackdrop(moment:)`), so the picture dissolves into its own light (the welcome's Asr).
@@ -50,8 +54,8 @@ Apple now builds every screen from two layers. We follow it exactly:
 | A switch | Apple's switch, palm when on | `SwitchStyle` |
 | Controls in a screen's corner (settings, the streak, back) | Round or capsule **clear glass**, ink glyph, grouped when side by side | `GlassIconButton`, `HeaderTile`, `StreakTile`, `BackTile` |
 | A card, a group of rows, a display | **Content**: frosted glass over the sky backdrop, rounded, a bright top rim, **no outline and no step** | `.sticker()`, `GroupCard`, `.panel()`, `.frosted()` |
-| A chosen option | Frost stained soft saffron, a saffron ring, the tick at the end (the same place on every option, the paywall's plans too) | `OptionCard` |
-| A tile you tap in the content (a prayer, a deed) | Its picture, no outline; it gives a little when pressed. Now: the saffron ring. Done: the palm tick on its corner | `PrayerStep`, `DeedTile` |
+| A chosen option | Frost stained soft saffron, a saffron ring, a bare check at the end (the same place on every option, the paywall's plans too) | `OptionCard` |
+| A tile you tap in the content (a prayer, a deed) | Its picture, no outline; it gives a little when pressed. A prayer's sky is faded until prayed, then lights up; a deed's tile fills palm when done. Nothing on its corner | `PrayerStep`, `DeedTile` |
 | A label on a painting (the pause clock) | A dark **frosted material** plate (a standard material, not glass: it's content) | `PrayerPause` |
 | A sheet | Apple's sheet with its handle and swipe to close; no ✕. Full height, its face is the sky backdrop. A short sheet (the reader's settings) is Apple's inset Liquid Glass sheet | `paperSheet()`, `glassSheet()` |
 | A screen's background | The sky of the hour, blurred (`SkyBackdrop`); calmer under the mushaf | `SkyBackdrop` |

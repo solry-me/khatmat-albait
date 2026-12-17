@@ -170,32 +170,43 @@ struct SkyBackdrop: View {
         let fixed: SkyMoment? = self.moment ?? dayFrame.map { .still(night ? .isha : $0) }
         let moment = fixed ?? (real.dominant.isDark == night ? real : .still(night ? .isha : .dhuhr))
         let page = night ? Color(hex: 0x141A22) : Color(hex: 0xFBF4E6)
-        // Each prayer's light as a clean vertical gradient (scripts/build_backdrops.py: the
-        // painting's row colours, smoothed; no blurred shapes), stretched to the screen and blended
-        // between neighbouring prayers as the house is. Nothing is blurred on the phone.
+        // Each prayer's light, stretched to the screen and blended between neighbouring prayers as
+        // the house is (scripts/build_backdrops.py; nothing is blurred on the phone). At night: the
+        // painting's own colours falling to dark. By day: luminous at the top, deeper towards the
+        // bottom, with a fine grain, never fading to cream (Hamza, 17 Dec 2026: the day gradient
+        // read cheap beside the immersive night). Long reading (`calm`) keeps a pale page.
+        let veiled = night || calm
         Color.clear
             .overlay {
                 ZStack {
-                    wash(moment.from)
-                    wash(moment.to).opacity(moment.mix)
+                    wash(moment.from, night: night)
+                    wash(moment.to, night: night).opacity(moment.mix)
                 }
             }
             .clipped()
-            .overlay((night ? Color(hex: 0x0E131A) : Color(hex: 0xFBF4E6)).opacity(calm ? 0.62 : (night ? 0.28 : 0.22)))
-            // The foot of the screen settles into the page: calm under the tab bar and the main
-            // action, whatever the hour's colour.
+            .overlay {
+                if !night {
+                    Image("grain").resizable(resizingMode: .tile).blendMode(.overlay)
+                }
+            }
+            .overlay((night ? Color(hex: 0x0E131A) : Color(hex: 0xFBF4E6)).opacity(veiled ? (calm ? 0.62 : 0.28) : 0))
+            // The foot of the screen settles into the page at night and on calm pages: calm under
+            // the tab bar and the main action, whatever the hour's colour. The day's own washes
+            // already deepen there, so the cards and the gold button stand off them.
             .overlay(LinearGradient(stops: [.init(color: page.opacity(0), location: 0.5),
                                             .init(color: page.opacity(night ? 0.7 : 0.82), location: 0.9),
                                             .init(color: page.opacity(night ? 0.8 : 0.9), location: 1)],
-                                    startPoint: .top, endPoint: .bottom))
+                                    startPoint: .top, endPoint: .bottom)
+                .opacity(veiled ? 1 : 0))
             .animation(.easeInOut(duration: 1.5), value: moment)
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
-    private func wash(_ frame: SkyFrame) -> some View {
-        Image("backdrop-\(frame.rawValue)").resizable().interpolation(.high).scaledToFill()
+    private func wash(_ frame: SkyFrame, night: Bool) -> some View {
+        Image(night ? "backdrop-\(frame.rawValue)" : "backdrop-day-\(frame.rawValue)")
+            .resizable().interpolation(.high).scaledToFill()
     }
 }
 

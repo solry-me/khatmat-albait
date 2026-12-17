@@ -175,25 +175,22 @@ private struct PauseRunning: View {
 
     /// The three steps as outlined pills, after Sukoon's: a coloured number dot and the word. They
     /// are labels (outline, no raised edge). The one for now is tinted; ones the clock has passed
-    /// fade. A timer can't know anyone made wudu, so nothing is ticked until «أنهيت صلاتي»
-    /// (elapsed = infinity) ticks all three.
+    /// fade. A timer can't know anyone made wudu, so nothing is done until «أنهيت صلاتي»
+    /// (elapsed = infinity) fills all three palm.
     private func steps(elapsed: TimeInterval) -> some View {
         let current = elapsed.isInfinite ? 3 : (elapsed < 60 ? 0 : (elapsed < 5 * 60 ? 1 : 2))
         return HStack(spacing: 8) {
             ForEach(0..<3, id: \.self) { i in
+                // Neutral numbers at full contrast; the stage of now is saffron, and once finished
+                // all three fill palm (no ticks).
+                let lit = elapsed.isInfinite || i == current
                 HStack(spacing: 7) {
-                    if elapsed.isInfinite {
-                        CheckDot(kind: .done, size: 26)
-                    } else {
-                        // Neutral numbers at full contrast; only the stage of now is saffron. (Sky
-                        // and palm dots read as "close" and "done".)
-                        let now = i == current
-                        ZStack {
-                            Circle().fill(now ? Palette.saffron : Palette.well)
-                            Text((i + 1).ar).font(Typo.ui(13, .bold)).foregroundStyle(now ? Palette.onAccent : Palette.ink)
-                        }
-                        .frame(width: 26, height: 26)
+                    ZStack {
+                        Circle().fill(elapsed.isInfinite ? Palette.palm : (i == current ? Palette.saffron : Palette.well))
+                        Text((i + 1).ar).font(Typo.ui(13, .bold))
+                            .foregroundStyle(lit ? Palette.onAccent : Palette.ink)
                     }
+                    .frame(width: 26, height: 26)
                     Text(Copy.Pause.steps[i])
                         .font(Typo.ui(15, .bold))
                         .foregroundStyle(i < current && !elapsed.isInfinite ? Palette.ink2 : Palette.ink)

@@ -224,8 +224,8 @@ struct PaywallView: View {
                     Text(price).font(Typo.display(23)).foregroundStyle(Palette.ink)
                     Text(per).font(Typo.small).foregroundStyle(Palette.ink2)
                 }
-                // The tick at the end, as on every option (OptionCard): one place for "chosen".
-                CheckDot(kind: .chosen, on: selected)
+                // The check at the end, as on every option (OptionCard): one place for "chosen".
+                ListCheck(kind: .chosen).opacity(selected ? 1 : 0)
             }
             .frame(minHeight: 40)
             .modifier(OptionBackground(selected: selected))

@@ -188,16 +188,12 @@ struct DayCard: View {
             DashedDivider()
             Button(action: openReader) {
                 HStack(spacing: 12) {
-                    // Done: the one palm tick, as on the prayers above. Otherwise the mushaf.
-                    if done {
-                        CheckDot(kind: .done, size: 42)
-                    } else {
-                        Image(systemName: "book.closed.fill")
-                            .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(Palette.ink)
-                            .frame(width: 42, height: 42)
-                            .background(Palette.well, in: Circle())
-                    }
+                    // The mushaf in its well; once done the well fills palm, as a deed's tile does.
+                    Image(systemName: "book.closed.fill")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(done ? Palette.onAccent : Palette.ink)
+                        .frame(width: 42, height: 42)
+                        .background(done ? Palette.palm : Palette.well, in: Circle())
                     VStack(alignment: .leading, spacing: 3) {
                         Text(done ? Copy.Home.wirdDone : Copy.Home.wirdLabel)
                             .font(Typo.bodyBold).foregroundStyle(Palette.ink)
@@ -366,24 +362,19 @@ struct PrayerStep: View {
     var body: some View {
         VStack(spacing: 6) {
             Button(action: action) {
-                // The prayer's own sky, a small painting in the card (content, so no outline). The
-                // prayer of now wears the saffron ring, set off from the painting by a hairline of card.
-                let tile = RoundedRectangle(cornerRadius: 16, style: .continuous)
+                // The prayer's own sky, a small painting in the card. It lights up once prayed; a
+                // prayer not prayed yet is faded, as onboarding shows a prayer not chosen. No ring and
+                // no badge (Hamza, 17 Dec 2026: the corner tick and the yellow ring looked bad). The
+                // prayer of now is the one with its name in full ink and its pages under it.
                 PrayerSky(slot: slot, side: 54)
-                    .clipShape(tile)
-                    .background {
-                        if isNow {
-                            RoundedRectangle(cornerRadius: 21, style: .continuous)
-                                .strokeBorder(Palette.nowRing, lineWidth: 3)
-                                .padding(-5)
-                        }
-                    }
-                    .overlay(alignment: .topLeading) {
-                        if prayed { CheckDot(kind: .done, size: 22).offset(x: -7, y: -7) }
-                    }
+                    .saturation(prayed ? 1 : 0.12)
+                    .opacity(prayed ? 1 : 0.5)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .animation(.easeInOut(duration: 0.5), value: prayed)
             }
             .buttonStyle(StepButtonStyle())
-            Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, .bold)).foregroundStyle(Palette.ink)
+            Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, isNow ? .heavy : .bold))
+                .foregroundStyle(isNow ? Palette.ink : Palette.ink2)
             if isNow && pages > 0 {
                 Text(Copy.Common.pages(pages)).font(Typo.smallBold).foregroundStyle(Palette.ink2)
             }

@@ -659,9 +659,6 @@ private struct PlanStep: View {
                                     .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous)
                                         .strokeBorder(on ? Color.clear : Palette.ink3,
                                                       style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
-                                    .overlay(alignment: .topLeading) {
-                                        if on { CheckDot(kind: .chosen, size: 22).offset(x: -7, y: -7) }
-                                    }
                                 Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, .bold)).foregroundStyle(on ? Palette.ink : Palette.ink3)
                                 Text(on && split[i] > 0 ? Copy.Common.pages(split[i]) : " ")
                                     .font(Typo.ui(12, .medium)).foregroundStyle(Palette.ink2)
@@ -884,7 +881,7 @@ struct CityPicker: View {
                                 if i > 0 { DashedDivider() }
                                 Button { pick(city) } label: {
                                     ListRow(title: city.name, icon: { EmptyView() }) {
-                                        if city.name == current { CheckDot(kind: .chosen, size: 24) }
+                                        if city.name == current { ListCheck(kind: .chosen) }
                                     }
                                 }
                                 .buttonStyle(.plain)
@@ -925,7 +922,7 @@ private struct LockStep: View {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(Copy.Lock.stepPoints, id: \.self) { point in
                         HStack(alignment: .top, spacing: 10) {
-                            CheckDot(kind: .chosen, size: 22)
+                            ListCheck(kind: .chosen).padding(.top, 3)
                             Text(point).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -1169,7 +1166,7 @@ private struct PlusStep: View {
                     // Only what exists today: the lock is listed once it ships.
                     ForEach((FeatureFlags.lock ? [Copy.Paywall.benefitApps] : []) + [Copy.Paywall.benefitCircles, Copy.Paywall.benefitStats], id: \.self) { item in
                         HStack(alignment: .top, spacing: 10) {
-                            CheckDot(kind: .chosen, size: 22)
+                            ListCheck(kind: .chosen).padding(.top, 3)
                             Text(item).font(Typo.body).foregroundStyle(Palette.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                         }

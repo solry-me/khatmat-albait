@@ -272,33 +272,21 @@ struct Badge: View {
     }
 }
 
-/// The one tick. `.done` is palm: something done (a prayer, a deed of the night, a member's
-/// reading). `.chosen` is saffron: a choice made (onboarding options, the plan's prayers, what Plus
-/// includes). Off, it's an empty ring. Square only where several can be chosen.
-struct CheckDot: View {
+/// The check of a list row, as in iOS's own lists: a bare checkmark at the row's end, never a
+/// badge in a circle (Hamza, 17 Dec 2026: "i hate the green circle tick fundamentally"). `.done` is
+/// palm (a sura read, a member's reading), `.chosen` is the deep saffron of the tab bar (the city,
+/// an option, a plan, what Plus includes). Tiles never carry it: a tile fills when done
+/// (`DeedTile`), a prayer's sky lights up (`PrayerStep`), a face's ring closes (`FaceRing`).
+struct ListCheck: View {
     enum Kind { case done, chosen }
     var kind: Kind = .done
-    var on = true
-    var square = false
-    var size: CGFloat = 24
+    var size: CGFloat = 16
 
     var body: some View {
-        let fill = kind == .done ? Palette.palm : Palette.saffron
-        let shape = square ? AnyShape(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)) : AnyShape(Circle())
-        ZStack {
-            if on {
-                shape.fill(fill)
-                    .overlay(shape.stroke(Palette.card, lineWidth: 2))   // a clean halo where it sits on a picture
-                Image(systemName: "checkmark")
-                    .font(.system(size: size * 0.46, weight: .heavy))
-                    .foregroundStyle(Palette.onAccent)
-            } else {
-                shape.fill(Palette.well)
-                shape.stroke(Palette.controlEdge, lineWidth: 1.75)
-            }
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        Image(systemName: "checkmark")
+            .font(.system(size: size, weight: .bold))
+            .foregroundStyle(kind == .done ? Palette.palm : Palette.tabTint)
+            .accessibilityHidden(true)
     }
 }
 
@@ -480,8 +468,8 @@ struct NajdiStar: View {
     }
 }
 
-/// A choice on a page (onboarding's options, the goal): flat on the page, a raised soft-saffron
-/// sticker once chosen, the tick at the end.
+/// A choice on a page (onboarding's options, the goal): a frosted card; once chosen its frost turns
+/// soft saffron with a saffron ring and the check at the end.
 struct OptionCard<Icon: View>: View {
     let title: String
     var detail: String? = nil
@@ -501,7 +489,7 @@ struct OptionCard<Icon: View>: View {
                     if let detail { Text(detail).font(Typo.caption).foregroundStyle(Palette.ink2) }
                 }
                 Spacer(minLength: 6)
-                CheckDot(kind: .chosen, on: selected, square: multi)
+                ListCheck(kind: .chosen).opacity(selected ? 1 : 0)
             }
             .modifier(OptionBackground(selected: selected))
         }

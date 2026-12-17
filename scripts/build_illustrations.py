@@ -294,9 +294,13 @@ def courtyard_scene():
     v17 (a flat orange courtyard) and v20 (a rich 3/4 majlis) were rejected by Hamza, the second
     for its different geometry and detail from Home's. Built under the `scene-courtyard-*`
     names the app reads."""
+    # v23 (Hamza, 17 Dec 2026: "work on the centre, it looks a bit bland"): the middle of the wall
+    # rises into a tower like Home's, its majlis door open onto the courtyard, and the gathering
+    # (twice the size, with a dallah) sits in front of it. At Isha the vents and the open door glow
+    # with lamplight, as Home's vents do.
     for f in ["fajr", "dhuhr", "asr", "maghrib", "isha"]:
-        name = "courtyard-asr-b.png" if f == "asr" else f"courtyard-{f}.png"
-        path = os.path.join(GPT, "v21", name)
+        name = "courtyard-asr-d.png" if f == "asr" else f"courtyard-{f}.png"
+        path = os.path.join(GPT, "v23", name)
         if os.path.exists(path):
             imageset(f"scene-courtyard-{f}", Image.open(path).convert("RGB").resize((1024, 1024), Image.LANCZOS),
                      fmt="jpg", quality=86)

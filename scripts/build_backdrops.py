@@ -7,7 +7,15 @@ screen and cross-fades between neighbouring prayers.
 v1 blurred the painting itself, and the doors and walls left blotchy smudges in the middle of the
 screen; Hamza, 17 Dec 2026: "the blur effect looks so bad like that".
 
-Run: ~/.venvs/cv/bin/python -I scripts/build_backdrops.py [preview.png]
+Those row gradients are the night washes. By day they went from the hour's colour to the cream page
+and read as a cheap gradient, while the night ones (the colour of the hour falling to dark) felt
+immersive (Hamza, 17 Dec 2026). So the day has its own washes (`backdrop-day-*`) built the way
+light falls: luminous at the top where the sky is, a soft glow on the sun's side, and deeper,
+richer colour of the same hour towards the bottom, never fading to cream. Cards float on them as
+they do at night. The app lays a fine grain over them (`grain`, tiled) so they read as painted,
+like the canvas of the paintings, and never band.
+
+Run: ~/.venvs/cv/bin/python -I scripts/build_backdrops.py [night-preview.png [day-preview.png]]
 """
 import json
 import os
@@ -54,14 +62,71 @@ def build(frame):
     return out
 
 
+# The day washes, top to bottom, and each hour's glow (x, y in 0-1 of the width/height, radius in
+# widths, colour, strength). Hand-set from each painting's sky and walls; under Home's painting the
+# wash is already the colour of its ground, so the painting melts into it.
+DAY = {
+    "fajr":    ([(0, 0xD9D5F1), (0.30, 0xC6BAE6), (0.62, 0xE4BFCB), (1, 0xC898AE)], (0.18, 0.10, 0.9, 0xFFF0F4, 0.45)),
+    "dhuhr":   ([(0, 0xE4EEFB), (0.22, 0xCFE0F6), (0.40, 0xF2DCC0), (0.70, 0xE9B88E), (1, 0xDB9F7C)], (0.62, 0.04, 0.9, 0xFFFFFF, 0.50)),
+    "asr":     ([(0, 0xF8DEB0), (0.35, 0xF3C489), (0.70, 0xE6A272), (1, 0xD58A62)], (0.85, 0.12, 0.9, 0xFFF3DC, 0.55)),
+    "maghrib": ([(0, 0xEFCDC4), (0.35, 0xF1B590), (0.70, 0xE09567), (1, 0xC7774F)], (0.15, 0.20, 0.9, 0xFFE8CC, 0.50)),
+    "isha":    ([(0, 0xD5DAE8), (0.35, 0xBFC6DC), (0.70, 0xA9AEC9), (1, 0x9299B8)], (0.80, 0.10, 0.9, 0xF4F6FF, 0.40)),
+}
+DAY_W, DAY_H = 96, 208           # smooth, so a small image stretches cleanly
+
+
+def rgb(h):
+    return np.array([(h >> 16) & 255, (h >> 8) & 255, h & 255], np.float32)
+
+
+def save(img, name, scale=None):
+    folder = os.path.join(ASSETS, f"{name}.imageset")
+    os.makedirs(folder, exist_ok=True)
+    img.save(os.path.join(folder, f"{name}.png"), optimize=True)
+    entry = {"idiom": "universal", "filename": f"{name}.png"}
+    if scale:
+        entry["scale"] = scale
+    with open(os.path.join(folder, "Contents.json"), "w") as f:
+        json.dump({"images": [entry], "info": {"author": "xcode", "version": 1}}, f, indent=2)
+
+
+def build_day(frame):
+    stops, (gx, gy, gr, gc, ga) = DAY[frame]
+    y = np.linspace(0, 1, DAY_H)
+    col = np.stack([np.interp(y, [p for p, _ in stops], [rgb(c)[i] for _, c in stops]) for i in range(3)], axis=1)
+    a = np.repeat(col[:, None, :], DAY_W, axis=1)
+    yy, xx = np.mgrid[0:DAY_H, 0:DAY_W]
+    d = np.sqrt(((xx / DAY_W) - gx) ** 2 + ((yy / DAY_W) - gy * DAY_H / DAY_W) ** 2) / gr
+    m = (np.clip(1 - d, 0, 1) ** 2 * ga)[..., None]
+    a = a * (1 - m) + rgb(gc) * m
+    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    save(img, f"backdrop-day-{frame}")
+    return img
+
+
+def build_grain():
+    """A fine grain for the day washes: grey around the middle, laid over with an overlay blend,
+    so it lightens and darkens evenly. 2x, so one grain is half a point."""
+    rng = np.random.default_rng(7)
+    n = np.clip(128 + rng.normal(0, 16, (192, 192)), 0, 255).astype(np.uint8)
+    save(Image.fromarray(n, "L"), "grain", scale="2x")
+
+
 def main():
+    days = [build_day(f) for f in FRAMES]
+    build_grain()
+    if len(sys.argv) > 2:
+        sheet = Image.new("RGB", (180 * len(FRAMES), 390))
+        for i, t in enumerate(days):
+            sheet.paste(t.resize((180, 390), Image.BICUBIC), (i * 180, 0))
+        sheet.save(sys.argv[2])
     tiles = [build(f) for f in FRAMES]
     if len(sys.argv) > 1:
         sheet = Image.new("RGB", (180 * len(FRAMES), 390))
         for i, t in enumerate(tiles):
             sheet.paste(t.resize((180, 390), Image.BILINEAR), (i * 180, 0))
         sheet.save(sys.argv[1])
-    print("built", ", ".join(f"backdrop-{f}" for f in FRAMES))
+    print("built", ", ".join(f"backdrop-{f}, backdrop-day-{f}" for f in FRAMES), "and grain")
 
 
 if __name__ == "__main__":

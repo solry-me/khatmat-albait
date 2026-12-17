@@ -335,6 +335,13 @@ enum Copy {
         /// nil name = me.
         // The family tab (Hamza, 15 Dec 2026: better layout and picture).
         static func juzReadSummary(_ done: Int) -> String { "قُرئ \(juzDone(done))" }
+        /// Your own parts, under the khatmah's bar: «أجزاؤك ٢٦–٣٠», «جزؤك ٤» or a list.
+        static func myParts(_ parts: [Int]) -> String {
+            guard let first = parts.first, let last = parts.last else { return "" }
+            if parts.count == 1 { return "جزؤك \(first.ar)" }
+            if last - first + 1 == parts.count { return "أجزاؤك \(first.ar)–\(last.ar)" }
+            return "أجزاؤك " + parts.map(\.ar).joined(separator: "، ")
+        }
         static func readJuzN(_ juz: Int) -> String { "\(readJuz) \(juz.ar)" }
         static let familyToday = "أهل البيت اليوم"
         static let ringNote = "تكتمل الدائرة حين تتمّ قراءة اليوم"
