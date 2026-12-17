@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Builds App Store screenshots (1290x2796) from simulator captures, v3 «ختمة البيت».
+"""SUPERSEDED by compose_v4.py (17 Dec 2026: Liquid Glass over the app's paintings; this one's copy
+still describes the retired window wall). Kept for reference.
+
+Builds App Store screenshots (1290x2796) from simulator captures, v3 «ختمة البيت».
 
 The six frames read as one panorama: the sky runs from dawn to night across them (the same
 colours as the app's time-of-day screens), with one Najdi roofline along the bottom. Each frame
