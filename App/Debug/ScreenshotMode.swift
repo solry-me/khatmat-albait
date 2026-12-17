@@ -4,7 +4,17 @@ import WirdCore
 /// Launch with `-screenshot <screen>` to open straight onto a screen with demo data.
 /// Used by CI (.github/workflows/ios.yml) and for App Store screenshots. Never touches real data.
 enum ScreenshotMode {
+    /// The screen to open, without a "+ship" suffix.
     static var screen: String? {
+        raw.map { $0.hasSuffix(shipSuffix) ? String($0.dropLast(shipSuffix.count)) : $0 }
+    }
+    /// "home+ship": the screen as the shipping app shows it. Screenshot builds otherwise always
+    /// show the lock for design review; App Store captures must not until Family Controls is
+    /// granted (FeatureFlags.lockEntitled).
+    static var shipping: Bool { raw?.hasSuffix(shipSuffix) ?? false }
+
+    private static let shipSuffix = "+ship"
+    private static var raw: String? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-screenshot"), i + 1 < args.count else { return nil }
         return args[i + 1]

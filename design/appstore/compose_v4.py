@@ -10,8 +10,8 @@ nights across the six frames.
 
     ~/.venvs/cv/bin/python -I design/appstore/compose_v4.py <shots-dir> <out-dir>
 
-<shots-dir> holds CI captures (1206x2622) named as in FRAMES. Before submission, capture them
-from a build whose lock state matches the one that ships: screenshot builds always show the lock
+<shots-dir> holds CI captures (1206x2622) named as in FRAMES, preferably "<screen>+ship" ones
+(ScreenshotMode.shipping), which show the lock only if it ships: screenshot builds always show the lock
 (its tab, «وتُفتح تطبيقاتك» on Home) for design review, and until Family Controls is granted
 (FeatureFlags.lockEntitled) the store must not show it. Text is shaped with Raqm (PIL) in
 the app's fonts. Headlines reuse the app's own wording where possible; Hamza proofreads them like
@@ -166,10 +166,14 @@ def frame(capture, art, dark, head, sub):
 def main(shots, out):
     os.makedirs(out, exist_ok=True)
     for i, (cap, art, dark, head, sub) in enumerate(FRAMES, 1):
-        path = os.path.join(shots, cap + ".png")
+        # "<screen>+ship" captures show the app as it ships (no lock until it is granted).
+        path = os.path.join(shots, cap + "+ship.png")
         if not os.path.exists(path):
-            print("missing", cap)
-            continue
+            path = os.path.join(shots, cap + ".png")
+            if not os.path.exists(path):
+                print("missing", cap)
+                continue
+            print("note:", cap, "is a design-review capture (lock shown); capture", cap + "+ship for the store")
         frame(path, art, dark, head, sub).save(os.path.join(out, f"{i:02d}-{cap}.png"), optimize=True)
         print("wrote", cap)
 
