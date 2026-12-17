@@ -373,7 +373,7 @@ struct PrayerStep: View {
                     .animation(.easeInOut(duration: 0.5), value: prayed)
             }
             .buttonStyle(StepButtonStyle())
-            Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, isNow ? .heavy : .bold))
+            Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, isNow ? .bold : .medium))
                 .foregroundStyle(isNow ? Palette.ink : Palette.ink2)
             if isNow && pages > 0 {
                 Text(Copy.Common.pages(pages)).font(Typo.smallBold).foregroundStyle(Palette.ink2)
