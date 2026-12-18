@@ -88,7 +88,8 @@ struct PageReader: View {
                 }
                 Spacer()
                 // (Not textformat.size: in Arabic it draws «عع», which reads like "٤٤".)
-                RoundStepButton(symbol: "slider.horizontal.3", label: Copy.Reader.fontSize, action: openSettings)
+                // Named for what it opens (size, layout and theme), as on the verse reader's card.
+                RoundStepButton(symbol: "slider.horizontal.3", label: Copy.Reader.settings, action: openSettings)
             }
             // Today's reading, at a glance while turning pages.
             HStack(spacing: 10) {
@@ -99,12 +100,15 @@ struct PageReader: View {
                     if done {
                         // Deep palm: day palm is too faint for an 11 pt mark on the pale page.
                         Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.palmDeep)
+                            .accessibilityHidden(true)
                     }
                     Text(Copy.Reader.todayCounter(model.pagesReadToday, model.targetToday))
                         .font(Typo.smallBold).foregroundStyle(ink.opacity(0.8))
                 }
             }
             .animation(.spring(response: 0.4), value: model.pagesReadToday)
+            // One line to VoiceOver: «قراءة اليوم، ١٢ من ٢١».
+            .accessibilityElement(children: .combine)
         }
         .padding(.horizontal, Metrics.gutter)
         .padding(.top, 6)
@@ -217,6 +221,7 @@ struct PageMedallion: View {
             Text(page.ar).font(Typo.naskh(page > 99 ? 12 : 14)).foregroundStyle(ink.opacity(0.75))
         }
         .frame(width: 40, height: 40)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Copy.Reader.page(page))
     }
 }
@@ -275,9 +280,10 @@ struct ReaderSettingsSheet: View {
                 Text(Copy.Reader.fontSize).font(Typo.bodyBold)
                 // «ع» small and large, like the reader's own size button (a bare alef read as «١»).
                 HStack(spacing: 14) {
-                    Text("ع").font(Typo.quran(16))
+                    Text("ع").font(Typo.quran(16)).accessibilityHidden(true)
                     Slider(value: $model.settings.readerFontSize, in: 19...36, step: 1)
-                    Text("ع").font(Typo.quran(30))
+                        .accessibilityLabel(Copy.Reader.fontSize)
+                    Text("ع").font(Typo.quran(30)).accessibilityHidden(true)
                 }
             }
             VStack(alignment: .leading, spacing: 10) {

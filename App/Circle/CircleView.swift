@@ -58,6 +58,7 @@ struct CircleView: View {
                             .frame(height: geo.size.width * 0.94)
                         Text(Copy.Circle.emptyTitle)
                             .font(Typo.screenTitle).foregroundStyle(Palette.ink)
+                            .accessibilityAddTraits(.isHeader)
                             .shadow(color: (moment.dominant.isDark ? Color.black : Color.white).opacity(0.35), radius: 6)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, geo.safeAreaInsets.top + 10)
@@ -187,6 +188,7 @@ struct CircleDetail: View {
         HStack(alignment: .center) {
             Text(circle.name)
                 .font(Typo.screenTitle).foregroundStyle(Palette.ink)
+                .accessibilityAddTraits(.isHeader)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
             Spacer()
@@ -364,6 +366,9 @@ private struct InviteFace: View {
             Text(Copy.Circle.inviteShort).font(Typo.ui(12, .bold)).foregroundStyle(Palette.ink2)
                 .lineLimit(1).minimumScaleFactor(0.85).frame(maxWidth: 56)
         }
+        // One element with the full words: a label on the bare stack reached each child, so the
+        // glyph and «دعوة» were read as two.
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Copy.Circle.invite)
     }
 }

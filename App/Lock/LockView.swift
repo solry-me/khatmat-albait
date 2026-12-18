@@ -285,6 +285,8 @@ private struct LockedApp<Icon: View, Name: View>: View {
             icon
                 .frame(width: 58, height: 58)
                 .clipShape(face)
+                // The name under it says which app; the demo's icons would be read as asset names.
+                .accessibilityHidden(true)
                 .overlay(face.strokeBorder(Color.black.opacity(0.08), lineWidth: 1))
                 .overlay(alignment: .topLeading) {
                     if locked {

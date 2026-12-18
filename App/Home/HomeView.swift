@@ -172,6 +172,7 @@ struct HomeView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
+                .accessibilityAddTraits(.isHeader)
             Spacer()
             // The streak and settings float on glass over the sky, as one group (GLASS.md).
             GlassGroup(spacing: 10) {
@@ -221,6 +222,7 @@ struct DayCard: View {
                         .foregroundStyle(done ? Palette.onAccent : Palette.ink)
                         .frame(width: 42, height: 42)
                         .background(done ? Palette.palm : Palette.well, in: Circle())
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(done ? Copy.Home.wirdDone : Copy.Home.wirdLabel)
                             .font(Typo.bodyBold).foregroundStyle(Palette.ink)
@@ -430,9 +432,8 @@ struct ChunkyProgress: View {
         }
         .frame(height: 14)
         .animation(.spring(response: 0.5, dampingFraction: 0.8), value: value)
-        .accessibilityElement()
-        .accessibilityLabel(Copy.Home.wirdLabel)
-        .accessibilityValue("\(Int(value * 100))٪")
+        // Wherever it's drawn, its count is said in words beside it, so VoiceOver reads that.
+        .accessibilityHidden(true)
     }
 }
 
@@ -515,8 +516,10 @@ struct PrayerStep: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(Copy.Prayer.name(slot)) \(time)\(pages > 0 ? "، \(Copy.Common.pages(pages)) بعدها" : "")")
-        .accessibilityValue(prayed ? "صُلّيت" : "")
+        .accessibilityLabel(Copy.Home.prayerStep(Copy.Prayer.name(slot), time: time, pages: pages))
+        // The prayer of now is only bold to the eye; VoiceOver says it.
+        .accessibilityValue(prayed ? Copy.Home.prayed : (isNow ? Copy.Home.prayerNow : ""))
+        .accessibilityHint(Copy.Home.prayerHint(prayed: prayed))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { action() }
     }

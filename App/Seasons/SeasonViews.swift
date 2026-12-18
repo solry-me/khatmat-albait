@@ -13,6 +13,7 @@ struct LastTenButton: View {
             HStack(spacing: 7) {
                 Image(systemName: "moon.stars.fill").font(.system(size: 13, weight: .bold))
                     .foregroundStyle(Palette.saffron)
+                    .accessibilityHidden(true)
                 Text(text).font(Typo.display(15)).padding(.top, 2)     // Baloo sits high in its line box
                 Chevron()
             }
@@ -368,7 +369,7 @@ struct NightMarker: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Copy.Season.night(number))
-            .accessibilityValue(state == .lit ? Copy.Common.done : "")
+            .accessibilityValue(state == .lit ? Copy.Common.done : (state == .tonight ? Copy.LastTen.tonight : ""))
     }
 }
 

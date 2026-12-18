@@ -433,6 +433,7 @@ struct NextSuraRow: View {
                 }
                 Spacer()
                 Image(systemName: "chevron.forward").font(.system(size: 16, weight: .bold)).foregroundStyle(ink)
+                    .accessibilityHidden(true)
             }
             .padding(16)
             .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(night ? Color(hex: 0x1F2235) : Palette.saffronSoft))
@@ -525,6 +526,7 @@ struct SuraIndexSheet: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(s == current ? .isSelected : [])
                 .listRowBackground(Color.clear)
                 .id(s)
             }

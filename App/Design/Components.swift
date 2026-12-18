@@ -201,6 +201,7 @@ struct ScreenHeader: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(Typo.screenTitle).foregroundStyle(Palette.ink)
+                    .accessibilityAddTraits(.isHeader)
                 if let subtitle {
                     // Ink, a little softened: grey ink2 sinks into a coloured sky.
                     Text(subtitle).font(Typo.ui(14, .medium)).foregroundStyle(Palette.inkSoft)
@@ -244,7 +245,8 @@ struct Badge: View {
 
     var body: some View {
         HStack(spacing: 5) {
-            if let icon { Image(systemName: icon).font(.system(size: 12, weight: .bold)) }
+            // The words say it; VoiceOver would read the symbol's English name first.
+            if let icon { Image(systemName: icon).font(.system(size: 12, weight: .bold)).accessibilityHidden(true) }
             Text(text).font(Typo.display(15)).padding(.top, 2)     // Baloo sits high in its line box
         }
         .foregroundStyle(foreground)
@@ -365,7 +367,7 @@ struct GroupCard<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if let title { Text(title).font(Typo.display(21)).foregroundStyle(Palette.ink) }
+            if let title { Text(title).font(Typo.display(21)).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader) }
             if let subtitle { Text(subtitle).font(Typo.caption).foregroundStyle(Palette.ink2) }
             VStack(alignment: .leading, spacing: 0) { content() }
                 .padding(.top, title == nil ? 0 : 8)
@@ -465,17 +467,20 @@ struct SwitchStyle: ToggleStyle {
     }
 }
 
-/// Opens a screen inside the app.
+/// Opens a screen inside the app. Hidden from VoiceOver: the row is already a button, and the
+/// symbol would be read out as "back" inside every row's label.
 struct Chevron: View {
     var body: some View {
         Image(systemName: "chevron.left").font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.ink3)
+            .accessibilityHidden(true)
     }
 }
 
-/// Opens something outside the app.
+/// Opens something outside the app. Hidden from VoiceOver: the row is a link, which says so.
 struct OutArrow: View {
     var body: some View {
         Image(systemName: "arrow.up.left").font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.ink3)
+            .accessibilityHidden(true)
     }
 }
 
@@ -564,6 +569,7 @@ struct SectionHeader: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                .accessibilityAddTraits(.isHeader)
             Spacer()
             if let trailing { Text(trailing).font(Typo.caption).foregroundStyle(Palette.ink2) }
         }
@@ -647,7 +653,9 @@ struct Avatar: View {
             .clipShape(Circle())
             .padding(ring == nil ? 0 : 2.5)
             .background { if let ring { Circle().fill(ring) } }
-            .accessibilityLabel(name)
+            // Every face appears beside its name (or inside an element that says it), so VoiceOver
+            // skips the picture rather than read the name twice.
+            .accessibilityHidden(true)
     }
 }
 

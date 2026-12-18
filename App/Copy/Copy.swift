@@ -136,6 +136,13 @@ enum Copy {
         static func circleSummary(_ done: Int, _ total: Int) -> String { "\(progress(done, total)) أتمّوا اليوم" }
         static func afterPrayer(_ name: String) -> String { "بعد \(name)" }
         static let prayersTitle = "صلوات اليوم"
+        // VoiceOver: a prayer in the day card (its name, time and the pages after it, then its state).
+        static func prayerStep(_ name: String, time: String, pages: Int) -> String {
+            pages > 0 ? "\(name) \(time)، \(Common.pages(pages)) بعدها" : "\(name) \(time)"
+        }
+        static let prayed = "صُلّيت"
+        static let prayerNow = "وقتها الآن"
+        static func prayerHint(prayed: Bool) -> String { prayed ? "إلغاء تسجيل الصلاة" : "تسجيل الصلاة" }
         static let afterEachPrayer = "بعد كل صلاة"
         static let unlockedNote = "تطبيقاتك مفتوحة الآن"
         static let lockedNote = "تطبيقاتك تنتظر قراءتك"
@@ -172,6 +179,8 @@ enum Copy {
         static let activeTitle = "وقفتك"
         static let untilEnd = "حتى تنتهي الوقفة"
         static let steps = ["هدوء", "وضوء", "صلاة"]
+        /// VoiceOver: which of the three steps the pause is at.
+        static func stepNow(_ step: String) -> String { "الآن: \(step)" }
         static func locked(_ n: Int) -> String { "التطبيقات المقفلة: \(n.ar)" }
         static let lockedUntilReading = "تبقى التطبيقات مقفلة حتى تتمّ قراءة اليوم"
         static let finish = "أنهيتُ صلاتي"

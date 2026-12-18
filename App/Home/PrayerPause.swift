@@ -205,6 +205,8 @@ private struct PauseRunning: View {
             }
         }
         .accessibilityElement(children: .combine)
+        // The step of now is only tinted to the eye; VoiceOver says which it is.
+        .accessibilityValue(elapsed.isInfinite ? "" : Copy.Pause.stepNow(Copy.Pause.steps[current]))
     }
 
     /// Status, with a lock: the one badge (a label, so flat). Palm once the apps are open again.

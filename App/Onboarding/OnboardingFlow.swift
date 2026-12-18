@@ -475,6 +475,9 @@ private struct PhoneStep: View {
                 .frame(maxWidth: .infinity)
                 Slider(value: Binding(get: { Double(hours) }, set: { hours = Int($0.rounded()) }), in: 1...10, step: 1)
                     .tint(Palette.saffron)
+                    // Without these VoiceOver said only "adjustable, 4".
+                    .accessibilityLabel(Copy.Onboarding.phoneTitle)
+                    .accessibilityValue(Copy.Common.hours(hours))
                 Text(Copy.Onboarding.phoneReaction(hours))
                     .font(Typo.bodyBold).foregroundStyle(Palette.ink)
                     .multilineTextAlignment(.center)
@@ -1032,6 +1035,7 @@ private struct NotifyStep: View {
                 .frame(width: 38, height: 38)
                 .background(Palette.night)
                 .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .accessibilityHidden(true)      // VoiceOver read the asset's name
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
                     Text(title).font(Typo.bodyBold).foregroundStyle(Palette.ink)
