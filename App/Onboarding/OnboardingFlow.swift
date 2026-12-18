@@ -1036,7 +1036,7 @@ private struct NotifyStep: View {
                 HStack {
                     Text(title).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                     Spacer()
-                    Text(time).font(Typo.small).foregroundStyle(Palette.ink3)
+                    Text(time).font(Typo.small).foregroundStyle(Palette.ink2)
                 }
                 Text(body).font(Typo.caption).foregroundStyle(Palette.ink2)
             }

@@ -303,7 +303,7 @@ struct CantAffordSheet: View {
             // The same header as every other sheet: the title (the handle closes it).
             ScreenHeader(title: granted ? Copy.Paywall.cantAffordThanks : Copy.Paywall.cantAffordTitle)
             if !granted {
-                Text(Copy.Paywall.cantAffordBody).font(Typo.body).foregroundStyle(Palette.ink2)
+                Text(Copy.Paywall.cantAffordBody).font(Typo.body).foregroundStyle(Palette.inkSoft)
                     .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
             }
             Spacer()

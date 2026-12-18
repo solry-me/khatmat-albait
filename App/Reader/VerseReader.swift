@@ -427,7 +427,8 @@ struct NextSuraRow: View {
         Button(action: go) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(Copy.Reader.nextSura).font(Typo.smallBold).foregroundStyle(ink.opacity(0.6))
+                    // 70%: 60% ink measured 4.4:1 on the saffron-soft row.
+                    Text(Copy.Reader.nextSura).font(Typo.smallBold).foregroundStyle(ink.opacity(0.7))
                     Text(Copy.Reader.sura(name)).font(Typo.display(20)).foregroundStyle(ink)
                 }
                 Spacer()
