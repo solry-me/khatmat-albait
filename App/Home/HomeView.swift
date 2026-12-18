@@ -46,7 +46,7 @@ struct HomeView: View {
                                         .id("home-more")
                                 }
                                 switch model.season {
-                                case .eid, .shawwal: ShawwalCard().padding(.top, 12)
+                                case .eid, .shawwal: ShawwalCard().padding(.top, 12).id("shawwal-more")
                                 default: EmptyView()
                                 }
                             }
@@ -60,9 +60,10 @@ struct HomeView: View {
                     .floatingAction { mainAction.padding(.horizontal, Metrics.gutter).padding(.bottom, 14) }
                     .task {
                         // Let the floating action take its space before framing the last card.
-                        guard ScreenshotMode.screen == "home-more" else { return }
+                        // "shawwal-more" frames the fasts card, which starts below the first screen.
+                        guard let screen = ScreenshotMode.screen, ["home-more", "shawwal-more"].contains(screen) else { return }
                         try? await Task.sleep(for: .milliseconds(350))
-                        if !Task.isCancelled { proxy.scrollTo("home-more", anchor: .bottom) }
+                        if !Task.isCancelled { proxy.scrollTo(screen, anchor: .bottom) }
                     }
                 }
             }
@@ -139,10 +140,16 @@ struct HomeView: View {
         let base = HouseScene.height(width: geo.size.width) - (seasonLine ? HouseScene.seasonLineRoom : 0)
         let card: CGFloat = 255 + (seasonLine ? 46 : 0)       // the day card as drawn (r16)
         let bar: CGFloat = 56 + 28                              // the floating action and its spacing
-        // Keep the shorter band on catch-up days and in Shawwal.
+        // Keep the shorter band on catch-up days.
         let behind = !model.isWirdDone && model.catchUp != nil
-        let shawwal: Bool = { if case .eid = model.season { return true }; if case .shawwal = model.season { return true }; return false }()
-        let extra: CGFloat = (behind ? 118 : 0) + (shawwal ? 190 : 0)
+        // Eid and Shawwal keep the usual band. Their fasts card now comes after the khatmah and
+        // family cards, so it can't start in view, and shrinking the house for it (190 pt, down to
+        // the floor) only lifted the family card, a button, under the floating action. In r51,
+        // before those cards, it was the fasts card's own button that sat under it. At the usual
+        // height the khatmah card's title peeks above the main button, and the rest of that card,
+        // which isn't a button, lies under it (iPhone 16 Pro: the card at 639 to 755 pt, the button
+        // at 721 to 777).
+        let extra: CGFloat = behind ? 118 : 0
         // Leave the next title in sight so it's clear there's more to scroll to. Keep the
         // house's usual minimum height even when the title won't fit on a short phone.
         let peek: CGFloat = 56

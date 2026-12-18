@@ -64,7 +64,7 @@ struct DemoScenario {
         case let s where s.hasPrefix("onboarding"):
             day = DayKey(year: 2027, month: 1, day: 20)          // launch week, 19 days before Ramadan
             hour = 20; minute = 30
-        case "shawwal":
+        case "shawwal", "shawwal-more":                           // shawwal-more: scrolled to the fasts card
             day = start.adding(days: 36)
             hour = 10
         default:
@@ -99,7 +99,7 @@ struct DemoScenario {
             if !skipped { for _ in 0..<target { state.markRead(page: page, day: d); page += 1 } }
             d = d.next
         }
-        if screen != "preramadan" && screen != "shawwal" && !screen.hasPrefix("onboarding") {
+        if screen != "preramadan" && !screen.hasPrefix("shawwal") && !screen.hasPrefix("onboarding") {
             for _ in 0..<(screen == "home-behind" ? 4 : readToday) { state.markRead(page: page, day: day); page += 1 }
             // Only prayers whose time has come are logged (Riyadh, 19 Feb 2027: 5:06, 12:07, 3:24 pm, 5:50 pm).
             let mins = hour * 60 + minute
