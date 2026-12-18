@@ -114,7 +114,8 @@ struct RootView: View {
         // the mushaf at the far end.
         TabView(selection: $tab) {
             HomeView(openReader: { model.openReaderAtBookmark(); tab = .mushaf },
-                     openSettings: { showSettings = true })
+                     openSettings: { showSettings = true },
+                     openFamily: { tab = .circle })
                 .tabItem { Label(AppTab.today.title, systemImage: AppTab.today.symbol) }
                 .tag(AppTab.today)
             if FeatureFlags.lock {

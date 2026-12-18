@@ -438,28 +438,15 @@ struct FamilyDetailsSheet: View {
     }
 }
 
-/// The thirty parts of the shared khatmah in a row, the first at the start (right): read ones
-/// palm, the rest quiet; yours keep a saffron outline, read or not.
-/// How much of the khatmah is read: one rounded bar, palm over a quiet track.
+/// Give the shared bar the family's count for VoiceOver.
 struct JuzBar: View {
     let circle: ReadingCircle
     let myID: String
-    /// An unread part or ring: dark enough to count on the card face, by day and at night.
-    static let empty = Color(light: 0xB9A888, dark: 0x5E6F84)     // 3:1 on frosted cards
 
     var body: some View {
-        GeometryReader { g in
-            let done = CGFloat(circle.juzDoneCount) / 30
-            ZStack(alignment: .leading) {
-                Capsule().fill(Self.empty.opacity(0.45))
-                Capsule().fill(Palette.palmDeep)
-                    .frame(width: done > 0 ? max(10, g.size.width * done) : 0)
-            }
-        }
-        .frame(height: 10)
-        .animation(.easeInOut(duration: 0.6), value: circle.juzDoneCount)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Copy.Circle.juzDone(circle.juzDoneCount))
+        KhatmahBar(fraction: Double(circle.juzDoneCount) / Double(Quran.juzCount))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Copy.Circle.juzDone(circle.juzDoneCount))
     }
 }
 
@@ -503,7 +490,7 @@ struct MemberRow: View {
                 if !parts.isEmpty {
                     HStack(spacing: 2) {
                         ForEach(0..<parts.count, id: \.self) { k in
-                            Capsule().fill(k < read ? Palette.palmDeep : JuzBar.empty).frame(height: 5)
+                            Capsule().fill(k < read ? Palette.palmDeep : KhatmahBar.empty).frame(height: 5)
                         }
                     }
                     .frame(width: CGFloat(min(parts.count, 10)) * 14)

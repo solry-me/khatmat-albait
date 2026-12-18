@@ -567,6 +567,25 @@ struct SectionHeader: View {
     }
 }
 
+/// The same palm bar for your khatmah on Home and the family's shared one.
+struct KhatmahBar: View {
+    let fraction: Double
+    /// An unread part, dark enough to count on the card face by day and at night.
+    static let empty = Color(light: 0xB9A888, dark: 0x5E6F84)
+
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Self.empty.opacity(0.45))
+                Capsule().fill(Palette.palmDeep)
+                    .frame(width: fraction > 0 ? max(10, g.size.width * CGFloat(fraction)) : 0)
+            }
+        }
+        .frame(height: 10)
+        .animation(.easeInOut(duration: 0.6), value: fraction)
+    }
+}
+
 /// A small label on a card corner: a saffron capsule.
 struct TapeLabel: View {
     let text: String

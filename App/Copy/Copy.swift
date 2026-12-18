@@ -126,7 +126,19 @@ enum Copy {
         /// A day with no pages set (no goal yet, or a goal already finished).
         static let noWirdToday = "لا قراءة محدّدة اليوم"
         static let pausedToday = "قراءة اليوم في استراحة، ومواظبتك محفوظة"
-        static func circleSummary(_ done: Int, _ total: Int) -> String { "\(done.ar) من \(total.ar) أتمّوا قراءة اليوم" }
+        static let khatmahTitle = "ختمتك"
+        static func khatmahFinish(_ day: Int, month: String) -> String { "الختم يوم \(day.ar) \(month)" }
+        static func juzRead(_ done: Int, round: Int) -> String {
+            let summary = "قرأت \(Circle.juzDone(done))"
+            switch round {
+            case 2: return "الختمة الثانية · \(summary)"
+            case 3: return "الختمة الثالثة · \(summary)"
+            default: return summary
+            }
+        }
+        static func currentJuz(_ juz: Int) -> String { "أنت في \(Reader.juz(juz))" }
+        static func continueFrom(_ name: String) -> String { "تكمل من \(Reader.sura(name))" }
+        static func circleSummary(_ done: Int, _ total: Int) -> String { "\(progress(done, total)) أتمّوا اليوم" }
         static func afterPrayer(_ name: String) -> String { "بعد \(name)" }
         static let prayersTitle = "صلوات اليوم"
         static let afterEachPrayer = "بعد كل صلاة"

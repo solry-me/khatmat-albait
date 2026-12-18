@@ -5,6 +5,7 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     var openReader: () -> Void
     var openSettings: () -> Void
+    var openFamily: () -> Void
     @State private var showLastTen = false
     @State private var showRecord = false
     @State private var showPause = false
@@ -18,37 +19,52 @@ struct HomeView: View {
         let phase = moment.phase
         NavigationStack {
             GeometryReader { geo in
-                ScrollView {
-                    VStack(spacing: 0) {
-                        // The house in the light of the real hour, edge to edge behind the status bar
-                        // and the date. It blends through the five prayer frames as the day goes on.
-                        ZStack(alignment: .top) {
-                            HouseScene(moment: moment, doorOpen: model.isWirdDone, lights: model.litVents)
-                                .frame(height: geo.safeAreaInsets.top + heroHeight(geo))
-                            header(dark: moment.dominant.isDark)
-                                .padding(.top, geo.safeAreaInsets.top + 6)
-                                .padding(.horizontal, Metrics.gutter)
-                        }
-                        VStack(spacing: 16) {
-                            DayCard(openReader: openReader, openLastTen: { showLastTen = true }, zoom: zoom)
-                            // Behind on the khatmah: a dashed note under the day card (the button
-                            // floats above the tab bar, the same place every day).
-                            if !model.isWirdDone, let catchUp = model.catchUp {
-                                CatchUpNote(info: catchUp)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            // The house in the light of the real hour, edge to edge behind the status bar
+                            // and the date. It blends through the five prayer frames as the day goes on.
+                            ZStack(alignment: .top) {
+                                HouseScene(moment: moment, doorOpen: model.isWirdDone, lights: model.litVents)
+                                    .frame(height: geo.safeAreaInsets.top + heroHeight(geo))
+                                header(dark: moment.dominant.isDark)
+                                    .padding(.top, geo.safeAreaInsets.top + 6)
+                                    .padding(.horizontal, Metrics.gutter)
                             }
-                            switch model.season {
-                            case .eid, .shawwal: ShawwalCard().padding(.top, 12)
-                            default: EmptyView()
+                            VStack(spacing: 16) {
+                                DayCard(openReader: openReader, openLastTen: { showLastTen = true }, zoom: zoom)
+                                // Behind on the khatmah: a dashed note under the day card (the button
+                                // floats above the tab bar, the same place every day).
+                                if !model.isWirdDone, let catchUp = model.catchUp {
+                                    CatchUpNote(info: catchUp)
+                                }
+                                // Today's pages are only part of the story. Show how the whole khatmah
+                                // is going, and the family when there's a house to read with.
+                                HomeKhatmahCard()
+                                if let circle = model.circles.primary {
+                                    HomeFamilyCard(circle: circle, myID: model.circles.myID, openFamily: openFamily)
+                                        .id("home-more")
+                                }
+                                switch model.season {
+                                case .eid, .shawwal: ShawwalCard().padding(.top, 12)
+                                default: EmptyView()
+                                }
                             }
+                            .padding(.top, -HouseScene.overlap)
+                            .padding(.horizontal, Metrics.gutter)
+                            .padding(.bottom, 24)
                         }
-                        .padding(.top, -HouseScene.overlap)
-                        .padding(.horizontal, Metrics.gutter)
-                        .padding(.bottom, 24)
+                    }
+                    .ignoresSafeArea(edges: .top)
+                    .scrollIndicators(.hidden)
+                    .floatingAction { mainAction.padding(.horizontal, Metrics.gutter).padding(.bottom, 14) }
+                    .task {
+                        // Let the floating action take its space before framing the last card.
+                        guard ScreenshotMode.screen == "home-more" else { return }
+                        try? await Task.sleep(for: .milliseconds(350))
+                        if !Task.isCancelled { proxy.scrollTo("home-more", anchor: .bottom) }
                     }
                 }
-                .ignoresSafeArea(edges: .top)
-                .scrollIndicators(.hidden)
-                .floatingAction { mainAction.padding(.horizontal, Metrics.gutter).padding(.bottom, 14) }
             }
             .background(SkyBackdrop())
             .toolbar(.hidden, for: .navigationBar)
@@ -123,12 +139,14 @@ struct HomeView: View {
         let base = HouseScene.height(width: geo.size.width) - (seasonLine ? HouseScene.seasonLineRoom : 0)
         let card: CGFloat = 255 + (seasonLine ? 46 : 0)       // the day card as drawn (r16)
         let bar: CGFloat = 56 + 28                              // the floating action and its spacing
-        // What else stands under the card: the catch-up note, or Shawwal's fasts. The house gives
-        // up room for them (down to a shorter band) so they don't start under the floating button.
+        // Keep the shorter band on catch-up days and in Shawwal.
         let behind = !model.isWirdDone && model.catchUp != nil
         let shawwal: Bool = { if case .eid = model.season { return true }; if case .shawwal = model.season { return true }; return false }()
         let extra: CGFloat = (behind ? 118 : 0) + (shawwal ? 190 : 0)
-        let fill = geo.size.height - bar - card - extra + HouseScene.overlap
+        // Leave the next title in sight so it's clear there's more to scroll to. Keep the
+        // house's usual minimum height even when the title won't fit on a short phone.
+        let peek: CGFloat = 56
+        let fill = geo.size.height - bar - card - max(extra, peek) + HouseScene.overlap
         // The square painting fills the band by its height, so a taller band crops its sides; at
         // 1.06 × width all five vent clusters (x 8%–94% of the painting) stay in view to light.
         let cap = geo.size.width * 1.06 - geo.safeAreaInsets.top
@@ -279,6 +297,99 @@ struct CatchUpNote: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .frosted(radius: Metrics.cardRadius)
+    }
+}
+
+/// The whole reading plan, below today's pages. Only the day card opens the reader.
+private struct HomeKhatmahCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let state = model.state
+        switch state.goal {
+        case let .khatmah(count, _, end):
+            let finish = model.hijri.date(for: end)
+            let total = count * Quran.pageCount
+            let read = state.goalPagesRead
+            // The bar spans every round in the plan. The words count parts in this round alone.
+            let juz = (read % Quran.pageCount) * Quran.juzCount / Quran.pageCount
+            let complete = read >= total
+            card(fraction: complete ? 1 : Double(read) / Double(total),
+                 finish: Copy.Home.khatmahFinish(finish.day, month: ArabicDate.monthName(finish.month)),
+                 summary: complete ? Copy.Circle.completed : Copy.Home.juzRead(juz, round: read / Quran.pageCount + 1),
+                 showBookmark: !complete)
+        case .daily:
+            // A daily goal has no finish date. Show where the bookmark is in the mushaf.
+            card(fraction: Double(state.nextPage) / Double(Quran.pageCount),
+                 summary: Copy.Home.currentJuz(model.quran.juz(ofPage: state.nextPage)))
+        }
+    }
+
+    private func card(fraction: Double, finish: String? = nil, summary: String, showBookmark: Bool = true) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(title: Copy.Home.khatmahTitle, trailing: finish)
+            KhatmahBar(fraction: fraction).padding(.top, 14)
+            HStack(spacing: 12) {
+                Text(summary).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
+                if showBookmark {
+                    Spacer(minLength: 0)
+                    let sura = model.quran.headerSura(ofPage: model.state.nextPage)
+                    Text(Copy.Home.continueFrom(sura.name)).font(Typo.small).foregroundStyle(Palette.ink2)
+                }
+            }
+            .padding(.top, 10)
+        }
+        .panel(padding: 16)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One way into the Family tab. Keep the faces in the same order and leave inviting there.
+private struct HomeFamilyCard: View {
+    let circle: ReadingCircle
+    let myID: String
+    var openFamily: () -> Void
+
+    var body: some View {
+        Button(action: openFamily) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(Copy.Circle.familyToday).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                    Spacer(minLength: 8)
+                    HStack(spacing: 6) {
+                        Text(Copy.Home.circleSummary(circle.doneTodayCount, circle.members.count))
+                            .font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                        Chevron()
+                    }
+                }
+                members
+            }
+            .panel(padding: 16)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(FlatPressStyle())
+    }
+
+    @ViewBuilder private var members: some View {
+        let scroller = ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: 8) { faces(fill: false) }.padding(.vertical, 2)
+        }
+        .scrollIndicators(.hidden)
+        if circle.members.count <= 6 {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 2) { faces(fill: true) }
+                scroller
+            }
+        } else {
+            scroller
+        }
+    }
+
+    private func faces(fill: Bool) -> some View {
+        ForEach(Array(circle.members.enumerated()), id: \.element.id) { i, member in
+            FaceRing(member: member, index: i, label: member.id == myID ? Copy.Circle.you : member.name)
+                .frame(maxWidth: fill ? .infinity : nil)
+        }
     }
 }
 
