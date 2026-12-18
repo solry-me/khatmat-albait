@@ -82,8 +82,9 @@ struct PageReader: View {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Copy.Reader.sura(sura.name)).font(Typo.display(22)).foregroundStyle(ink)
+                    // Ink at 78% (GLASS.md's subtitle on the wash): 60% measured 4.3–4.5:1.
                     Text(verbatim: "\(Copy.Reader.juz(quran.juz(ofPage: page)))، \(Copy.Reader.page(page))")
-                        .font(Typo.caption).foregroundStyle(ink.opacity(0.6))
+                        .font(Typo.caption).foregroundStyle(ink.opacity(0.78))
                 }
                 Spacer()
                 // (Not textformat.size: in Arabic it draws «عع», which reads like "٤٤".)

@@ -204,8 +204,10 @@ struct VerseReader: View {
             // first one is read.
             .frame(minHeight: 36)
             if model.readVerses.isEmpty {
+                // Ink at 78%, as GLASS.md has for secondary text on the wash: at 60% this 11 pt line
+                // measured 4.3–4.5:1 on the calm page, at the edge of legible.
                 Label(Copy.Reader.swipeHint, systemImage: "hand.draw.fill")
-                    .font(Typo.small).foregroundStyle(ink.opacity(0.6))
+                    .font(Typo.small).foregroundStyle(ink.opacity(0.78))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
