@@ -202,8 +202,9 @@ struct VerseReader: View {
                 .font(Typo.smallBold)
             }
             // As tall as the capsule even before it shows, so the verses don't jump down when the
-            // first one is read.
-            .frame(minHeight: 36)
+            // first one is read. 44, not 36: SecondaryButtonStyle never goes under Apple's 44 pt
+            // touch target.
+            .frame(minHeight: 44)
             if model.readVerses.isEmpty {
                 // Ink at 78%, as GLASS.md has for secondary text on the wash: at 60% this 11 pt line
                 // measured 4.3–4.5:1 on the calm page, at the edge of legible.

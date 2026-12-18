@@ -274,7 +274,7 @@ struct FamilyToday: View {
                         Chevron()
                     }
                     .foregroundStyle(Palette.ink2)
-                    .frame(minHeight: 32)
+                    .frame(minHeight: 44)       // Apple's minimum touch target
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -413,6 +413,8 @@ struct FamilyDetailsSheet: View {
                 if let card = inviteCard {
                     ShareLink(item: card, preview: SharePreview(circle.name, image: card)) {
                         Label(Copy.Circle.shareCard, systemImage: "photo")
+                            .frame(minHeight: 44)       // as tall as the code beside it
+                            .contentShape(Rectangle())
                     }
                     .font(Typo.captionBold).foregroundStyle(Palette.ink)
                     .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared, ["kind": "card"]) })

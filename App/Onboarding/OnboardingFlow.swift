@@ -526,6 +526,8 @@ private struct CostStep: View {
                     ShareLink(item: Copy.Onboarding.costShareText(hours, khatmDays)) {
                         Label(Copy.Onboarding.costShare, systemImage: "square.and.arrow.up")
                             .font(Typo.captionBold).foregroundStyle(Palette.ink)
+                            .frame(minHeight: 44)       // Apple's minimum touch target
+                            .contentShape(Rectangle())
                     }
                 }
             }

@@ -117,7 +117,8 @@ struct SecondaryButtonStyle: ButtonStyle {
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
             .frame(maxWidth: fullWidth ? .infinity : nil)
-            .frame(minHeight: height)
+            // Never under Apple's 44 pt touch target (Last Ten's pill asked for 36).
+            .frame(minHeight: max(44, height))
             .contentShape(Capsule())
             .glassSurface(in: Capsule())
             .modifier(PressGive(pressed: configuration.isPressed))
@@ -139,7 +140,8 @@ struct ChoiceChipStyle: ButtonStyle {
             .minimumScaleFactor(0.6)
             .padding(.horizontal, 4)
             .frame(maxWidth: .infinity)
-            .frame(minHeight: height)
+            // Never under Apple's 44 pt touch target (settings' prayer chips asked for 36).
+            .frame(minHeight: max(44, height))
             .contentShape(Capsule())
             .glassSurface(in: Capsule(), tint: on ? Palette.saffron : nil)
             .modifier(PressGive(pressed: configuration.isPressed))
@@ -165,6 +167,9 @@ struct QuietButtonStyle: ButtonStyle {
             .font(Typo.bodyBold)
             .foregroundStyle(Palette.ink)       // under the main action, on the wash's deep foot
             .padding(.vertical, 10)
+            // The whole line answers the finger, at least 44 pt tall: only the letters did.
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
