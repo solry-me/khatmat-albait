@@ -660,11 +660,12 @@ extension Copy.Onboarding {
 
     static let hopeTitle = "ما الأقرب إلى قلبك؟"
     static let hopeSubtitle = "نبني خطتك عليه."
+    /// No «نختم معًا في البيت»: the step before (لي / لي ولأهلي) already asks it, and a "just me"
+    /// answer here made no house.
     static let hopes: [(id: String, title: String)] = [
         ("ramadan", "أختم القرآن في رمضان"),
         ("steady", "وِرد ثابت لا ينقطع"),
         ("return", "أعود للقرآن بعد انقطاع"),
-        ("family", "نختم معًا في البيت"),
     ]
 
     static let obstaclesTitle = "وما الذي يقف في الطريق؟"

@@ -47,9 +47,9 @@ struct OnboardingFlow: View {
     }
 
     /// «نبني خطتك عليه»: the hope chooses the goal the next screens start from (still changeable).
-    /// Finishing in Ramadan or as a house: one khatmah by its end. A steady wird: ten pages a day.
-    /// Coming back after a break: a gentle five. Outside the weeks before Ramadan there are no
-    /// khatmah options, so the first two start from five pages a day.
+    /// Finishing in Ramadan: one khatmah by its end. A steady wird: ten pages a day. Coming back
+    /// after a break: a gentle five. Outside the weeks before Ramadan there are no khatmah options,
+    /// so finishing in Ramadan starts from five pages a day.
     static func goal(for hope: String?, ramadan: Bool) -> GoalChoice {
         switch hope {
         case "steady": return .daily(10)
