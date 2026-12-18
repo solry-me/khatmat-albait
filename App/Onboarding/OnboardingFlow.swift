@@ -640,6 +640,12 @@ private struct PlanStep: View {
         }
     }
 
+    /// A khatmah chosen before Ramadan: these pages start on 1 Ramadan, and until then it's the warm-up.
+    private var beforeRamadan: Bool {
+        guard case .khatmahs = choice, let w = model.ramadanWindow else { return false }
+        return model.today < w.start
+    }
+
     var body: some View {
         let slots = model.settings.readingSlots
         let split = WirdPlanner.prayerSplit(pages, over: slots)
@@ -648,7 +654,10 @@ private struct PlanStep: View {
             // One row of prayers, each with its own pages under it (a second list of the same five
             // prayers repeated them; the ready step shows the full plan with times).
             VStack(alignment: .leading, spacing: 20) {
-                Text(Copy.Onboarding.planLine(pages)).font(Typo.display(32)).foregroundStyle(Palette.ink)
+                // Before Ramadan the headline says when these pages apply, as the ready step does: a bare
+                // «٢١ صفحة يوميًا» read as starting today, and the warm-up line under it contradicted it.
+                Text(beforeRamadan ? Copy.Onboarding.planLineRamadan(pages) : Copy.Onboarding.planLine(pages))
+                    .font(Typo.display(beforeRamadan ? 26 : 32)).foregroundStyle(Palette.ink)
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
                         let on = slots.contains(slot)
@@ -676,11 +685,11 @@ private struct PlanStep: View {
                 }
                 .sensoryFeedback(.selection, trigger: slots)
                 .animation(.spring(response: 0.3), value: slots)
-                if case .khatmahs = choice, let w = model.ramadanWindow, model.today < w.start {
-                    Label(Copy.Onboarding.planRamadanNote, systemImage: "moon.stars")
-                        .font(Typo.caption).foregroundStyle(Palette.inkSoft)
+                // Facts are plain lines (NoteLine), in softened ink on the wash.
+                if beforeRamadan {
+                    NoteLine(text: Copy.Onboarding.planRamadanNote, size: 14, align: .leading, color: Palette.inkSoft)
                 }
-                Text(Copy.Onboarding.planReassure).font(Typo.caption).foregroundStyle(Palette.inkSoft)
+                NoteLine(text: Copy.Onboarding.planReassure, size: 14, align: .leading, color: Palette.inkSoft)
             }
         }
     }
