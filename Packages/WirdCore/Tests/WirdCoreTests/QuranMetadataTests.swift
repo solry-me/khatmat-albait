@@ -1,0 +1,161 @@
+import XCTest
+@testable import WirdCore
+
+/// The Madinah mushaf's structure (King Fahd Complex, Hafs, 604 pages), checked against its
+/// printed index of suras and juz.
+final class QuranMetadataTests: XCTestCase {
+    let q = Quran.shared
+
+    /// The page each juz begins on.
+    static let juzStartPages = [1, 22, 42, 62, 82, 102, 121, 142, 162, 182, 201, 222, 242, 262, 282,
+                                302, 322, 342, 362, 382, 402, 422, 442, 462, 482, 502, 522, 542, 562, 582]
+    /// The verse each juz begins with.
+    static let juzStartVerses = [VerseRef(1, 1), VerseRef(2, 142), VerseRef(2, 253), VerseRef(3, 93), VerseRef(4, 24),
+                                 VerseRef(4, 148), VerseRef(5, 82), VerseRef(6, 111), VerseRef(7, 88), VerseRef(8, 41),
+                                 VerseRef(9, 93), VerseRef(11, 6), VerseRef(12, 53), VerseRef(15, 1), VerseRef(17, 1),
+                                 VerseRef(18, 75), VerseRef(21, 1), VerseRef(23, 1), VerseRef(25, 21), VerseRef(27, 56),
+                                 VerseRef(29, 46), VerseRef(33, 31), VerseRef(36, 28), VerseRef(39, 32), VerseRef(41, 47),
+                                 VerseRef(46, 1), VerseRef(51, 31), VerseRef(58, 1), VerseRef(67, 1), VerseRef(78, 1)]
+    /// The page each sura begins on, suras 1 to 114.
+    static let suraStartPages = [
+        1, 2, 50, 77, 106, 128, 151, 177, 187, 208, 221, 235, 249, 255, 262, 267, 282, 293, 305, 312,
+        322, 332, 342, 350, 359, 367, 377, 385, 396, 404, 411, 415, 418, 428, 434, 440, 446, 453, 458, 467,
+        477, 483, 489, 496, 499, 502, 507, 511, 515, 518, 520, 523, 526, 528, 531, 534, 537, 542, 545, 549,
+        551, 553, 554, 556, 558, 560, 562, 564, 566, 568, 570, 572, 574, 575, 577, 578, 580, 582, 583, 585,
+        586, 587, 587, 589, 590, 591, 591, 592, 593, 594, 595, 595, 596, 596, 597, 597, 598, 598, 599, 599,
+        600, 600, 601, 601, 601, 602, 602, 602, 603, 603, 603, 604, 604, 604,
+    ]
+
+    func testCounts() {
+        XCTAssertEqual(Quran.pageCount, 604)
+        XCTAssertEqual(Quran.juzCount, 30)
+        XCTAssertEqual(q.suras.count, 114)
+        XCTAssertEqual(q.suras.reduce(0) { $0 + $1.ayas }, Quran.verseCount)
+        XCTAssertEqual(Quran.verseCount, 6236)
+        // Each sura's verses follow straight on from the one before.
+        for s in 1..<114 { XCTAssertEqual(q.suras[s].start, q.suras[s - 1].start + q.suras[s - 1].ayas, "sura \(s + 1)") }
+        XCTAssertEqual(q.suras.filter(\.isMeccan).count, 86)
+        XCTAssertEqual(q.sura(1).ayas, 7)
+        XCTAssertEqual(q.sura(2).ayas, 286)
+        XCTAssertEqual(q.sura(108).ayas, 3)
+        XCTAssertEqual(q.sura(114).ayas, 6)
+        XCTAssertFalse(q.sura(2).isMeccan)
+        XCTAssertTrue(q.sura(1).isMeccan)
+    }
+
+    // MARK: The spot checks every mushaf reader knows
+
+    func testPageOneIsAlFatihaInJuzOne() {
+        XCTAssertEqual(q.verses(onPage: 1), (1...7).map { VerseRef(1, $0) })
+        XCTAssertEqual(q.headerSura(ofPage: 1).name, "الفاتحة")
+        XCTAssertEqual(q.juz(ofPage: 1), 1)
+        XCTAssertEqual(q.surasStarting(onPage: 1), [1])
+        XCTAssertEqual(q.firstVerse(onPage: 2), VerseRef(2, 1))
+        XCTAssertEqual(q.verses(onPage: 2).last, VerseRef(2, 5))
+    }
+
+    func testPage22StartsJuzTwo() {
+        XCTAssertEqual(q.firstVerse(onPage: 22), VerseRef(2, 142))
+        XCTAssertEqual(q.juz(ofPage: 21), 1)
+        XCTAssertEqual(q.juz(ofPage: 22), 2)
+        XCTAssertEqual(q.headerSura(ofPage: 22).name, "البقرة")
+        XCTAssertEqual(q.pages(inJuz: 1), 1...21)
+    }
+
+    func testPage582StartsJuzThirtyWithAnNaba() {
+        XCTAssertEqual(q.firstVerse(onPage: 582), VerseRef(78, 1))
+        XCTAssertEqual(q.juz(ofPage: 581), 29)
+        XCTAssertEqual(q.juz(ofPage: 582), 30)
+        XCTAssertEqual(q.surasStarting(onPage: 582), [78])
+        XCTAssertEqual(q.headerSura(ofPage: 582).name, "النبإ")
+        XCTAssertEqual(q.pages(inJuz: 30), 582...604)
+    }
+
+    func testPage604HoldsTheLastThreeSuras() {
+        XCTAssertEqual(q.surasStarting(onPage: 604), [112, 113, 114])
+        XCTAssertEqual(Set(q.verses(onPage: 604).map(\.sura)), [112, 113, 114])
+        XCTAssertEqual(q.verses(onPage: 604).count, 4 + 5 + 6)
+        XCTAssertEqual(q.sura(112).name, "الإخلاص")
+        XCTAssertEqual(q.sura(113).name, "الفلق")
+        XCTAssertEqual(q.sura(114).name, "الناس")
+        XCTAssertEqual(q.juz(ofPage: 604), 30)
+        XCTAssertEqual(q.verses(onPage: 604).last, VerseRef(114, 6))
+    }
+
+    func testFamousPages() {
+        XCTAssertEqual(q.page(of: VerseRef(2, 255)), 42)    // Ayat al-Kursi
+        XCTAssertEqual(q.page(of: VerseRef(2, 286)), 49)    // the end of al-Baqarah
+        XCTAssertEqual(q.page(of: VerseRef(18, 1)), 293)    // al-Kahf
+        XCTAssertEqual(q.page(of: VerseRef(36, 1)), 440)    // Ya-Sin
+        XCTAssertEqual(q.page(of: VerseRef(67, 1)), 562)    // al-Mulk
+        XCTAssertEqual(q.page(of: VerseRef(55, 1)), 531)    // ar-Rahman
+    }
+
+    // MARK: Whole indexes
+
+    func testSuraIndex() {
+        XCTAssertEqual(Self.suraStartPages.count, 114)
+        for (i, page) in Self.suraStartPages.enumerated() {
+            XCTAssertEqual(q.page(of: VerseRef(i + 1, 1)), page, "sura \(i + 1)")
+            XCTAssertTrue(q.surasStarting(onPage: page).contains(i + 1), "sura \(i + 1)")
+        }
+        // A sura that doesn't start on a page is the header of the page it continues on.
+        XCTAssertEqual(q.headerSura(ofPage: 49).name, "البقرة")
+        XCTAssertEqual(q.headerSura(ofPage: 50).name, "آل عمران")
+        XCTAssertTrue(q.surasStarting(onPage: 3).isEmpty)
+    }
+
+    func testJuzIndex() {
+        for j in 1...30 {
+            XCTAssertEqual(q.juz(of: Self.juzStartVerses[j - 1]), j, "juz \(j)")
+            XCTAssertEqual(q.pages(inJuz: j).lowerBound, Self.juzStartPages[j - 1], "juz \(j)")
+            XCTAssertEqual(q.page(of: Self.juzStartVerses[j - 1]), Self.juzStartPages[j - 1], "juz \(j)")
+            // Hizb quarters line up with the juz: 8 quarters (4 per hizb) to each juz.
+            XCTAssertEqual(q.quarter(of: Self.juzStartVerses[j - 1]), (j - 1) * 8 + 1, "juz \(j)")
+            if j > 1 {
+                XCTAssertEqual(q.juz(of: q.ref(at: q.index(of: Self.juzStartVerses[j - 1]) - 1)), j - 1, "end of juz \(j - 1)")
+            }
+        }
+        // Most juz are 20 pages; the first has 21 and the last 23.
+        XCTAssertEqual(q.pages(inJuz: 2).count, 20)
+        XCTAssertEqual(q.pages(inJuz: 15).count, 20)
+        XCTAssertEqual(q.pages(inJuz: 1).count, 21)
+        XCTAssertEqual(q.pages(inJuz: 30).count, 23)
+    }
+
+    /// Four juz begin part-way down a page, so that page belongs to both neighbours; everywhere
+    /// else a page is in exactly one juz. A page's own juz is that of its first verse.
+    func testPagesSharedByTwoJuz() {
+        var owners = [Int: [Int]]()
+        for j in 1...30 { for p in q.pages(inJuz: j) { owners[p, default: []].append(j) } }
+        XCTAssertEqual(owners.count, 604)
+        XCTAssertEqual(Set(owners.filter { $0.value.count > 1 }.keys), [62, 121, 201, 502])
+        XCTAssertTrue(owners.values.allSatisfy { $0.count <= 2 })
+        XCTAssertEqual(q.juz(ofPage: 62), 3)    // opens with 3:92, the last verse of juz 3
+        XCTAssertEqual(q.juz(ofPage: 63), 4)
+        XCTAssertEqual(q.juz(ofPage: 502), 25)  // al-Jathiyah's end, then al-Ahqaf begins juz 26
+        XCTAssertEqual(q.surasStarting(onPage: 502), [46])
+    }
+
+    func testPagesAndJuzOnlyMoveForward() {
+        var lastJuz = 1, lastSura = 1
+        var seenJuz = Set<Int>()
+        for p in 1...604 {
+            let juz = q.juz(ofPage: p), sura = q.firstVerse(onPage: p).sura
+            XCTAssertTrue(juz == lastJuz || juz == lastJuz + 1, "page \(p)")
+            XCTAssertGreaterThanOrEqual(sura, lastSura, "page \(p)")
+            XCTAssertFalse(q.verses(onPage: p).isEmpty, "page \(p)")
+            lastJuz = juz; lastSura = sura
+            seenJuz.insert(juz)
+        }
+        XCTAssertEqual(seenJuz, Set(1...30))
+    }
+
+    func testSajdas() {
+        let sajdas = (0..<Quran.verseCount).map(q.ref(at:)).filter(q.isSajda)
+        XCTAssertEqual(sajdas.count, 15)
+        XCTAssertEqual(sajdas.first, VerseRef(7, 206))
+        XCTAssertEqual(sajdas.last, VerseRef(96, 19))
+        XCTAssertTrue(sajdas.contains(VerseRef(53, 62)))
+    }
+}
