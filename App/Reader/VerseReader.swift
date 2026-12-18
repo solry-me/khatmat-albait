@@ -265,10 +265,15 @@ struct VerseReader: View {
     // MARK: Navigation
 
     private func jump(to page: Int) {
-        let first = model.quran.firstVerse(onPage: page)
-        sura = first.sura
-        anchor = first
-        let target = current ?? first
+        let quran = model.quran
+        // Usually the top of the page. A juz opened from the family's khatmah starts at its own
+        // first verse instead, when that's lower on the page (see `readerStartVerse`).
+        let start = model.readerStartVerse.flatMap { quran.page(of: $0) == page ? $0 : nil }
+            ?? quran.firstVerse(onPage: page)
+        model.readerStartVerse = nil
+        sura = start.sura
+        anchor = start
+        let target = current ?? start
         scrollTarget = target.aya == 1 && showsBasmala(target.sura) ? "b\(target.sura)" : "v\(target.sura):\(target.aya)"
     }
 

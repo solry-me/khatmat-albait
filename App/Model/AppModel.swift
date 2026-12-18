@@ -284,6 +284,12 @@ final class AppModel {
     /// verse list jumps there even if the page number didn't change.
     private(set) var readerJump = 0
 
+    /// Where the verse reader starts when it next opens at `readerPage`, if not at the top of the
+    /// page. The juz sheet sets it because four juz begin mid-page (juz 7 at 5:82, the last verse
+    /// of page 121), and the top of that page still belongs to the juz before. The reader clears
+    /// it once it has opened.
+    var readerStartVerse: VerseRef?
+
     func openReaderAtBookmark() {
         openReader(at: state.nextPage)
     }

@@ -111,6 +111,13 @@ public final class Quran: @unchecked Sendable {
 
     public func juz(of ref: VerseRef) -> Int { Quran.lastIndex(in: juzStarts, notAfter: index(of: ref)) + 1 }
 
+    /// The verse a juz opens with. Four juz begin mid-page (4 at 3:93, 7 at 5:82, 11 at 9:93,
+    /// 26 at 46:1), so this isn't always the first verse of `pages(inJuz:)`'s first page.
+    public func firstVerse(ofJuz juz: Int) -> VerseRef {
+        precondition((1...Quran.juzCount).contains(juz))
+        return ref(at: juzStarts[juz - 1])
+    }
+
     /// The pages that make up a juz in the Madinah mushaf.
     public func pages(inJuz juz: Int) -> ClosedRange<Int> {
         precondition((1...Quran.juzCount).contains(juz))
