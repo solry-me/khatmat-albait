@@ -53,6 +53,9 @@ final class NotificationScheduler {
                                                      hanafiAsr: settings.hanafiAsr, inRamadan: inRamadan) else { continue }
             if settings.prayerReminders {
                 for (i, slot) in PrayerSlot.obligatory.enumerated() {
+                    // A prayer already ticked (by hand or through a pause) needs no reminder.
+                    // This day's record owns its five prayers, Isha after midnight included.
+                    if record?.prayers.contains(slot) == true { continue }
                     guard let adhan = times.time(slot) else { continue }
                     let time = adhan.addingTimeInterval(TimeInterval((Self.prayerDelayMinutes[slot] ?? 20) * 60))
                     guard time > .now else { continue }

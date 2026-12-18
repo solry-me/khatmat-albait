@@ -378,11 +378,16 @@ final class AppModel {
         let day = pause.day ?? prayerDay
         if let slot = pause.slot, state.existingRecord(for: day)?.prayers.contains(slot) != true {
             state.togglePrayer(slot, day: day)
+            // The prayer is logged, so its pending reminder must go.
+            Task { await rescheduleNotifications() }
         }
     }
 
     func togglePrayer(_ slot: PrayerSlot) {
         state.togglePrayer(slot, day: prayerDay)
+        // Logging removes the prayer's reminder; undoing brings it back if its time is still
+        // ahead. The rebuild runs through the scheduler's serial queue, so taps can't race.
+        Task { await rescheduleNotifications() }
     }
 
     func toggleNightDeed(_ deed: NightDeed) {
