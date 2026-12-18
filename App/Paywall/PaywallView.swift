@@ -127,17 +127,18 @@ struct PaywallView: View {
                 VStack(spacing: 12) {
                     if !yearlyPrice.isEmpty {
                         planCard(.yearly, title: Copy.Paywall.yearly,
-                                 tags: [model.store.offersTrial ? Copy.Paywall.trialBadge(model.store.trialLength) : nil,
-                                        yearlySaving.map(Copy.Paywall.saving)].compactMap { $0 },
-                                 detail: yearlyPerMonth.map(Copy.Paywall.perMonth),
-                                 price: yearlyPrice, per: Copy.Paywall.perYearUnit)
+                                 note: Copy.Paywall.yearlyNote(trial: model.store.offersTrial ? model.store.trialLength : nil,
+                                                               saving: yearlySaving),
+                                 price: yearlyPrice, per: Copy.Paywall.perYearUnit,
+                                 equivalent: yearlyPerMonth.map(Copy.Paywall.monthlyEquivalent))
                     }
                     if !monthlyPrice.isEmpty {
-                        planCard(.monthly, title: Copy.Paywall.monthly, tags: [], detail: nil,
-                                 price: monthlyPrice, per: Copy.Paywall.perMonthUnit)
+                        planCard(.monthly, title: Copy.Paywall.monthly, note: nil,
+                                 price: monthlyPrice, per: Copy.Paywall.perMonthUnit, equivalent: nil)
                     }
                 }
-                .padding(.top, 26)
+                // The tags that hung over the yearly plan's top edge are gone, so the gap tightens.
+                .padding(.top, 22)
             } else if model.store.isLoading {
                 Text(Copy.Paywall.loading).font(Typo.body).foregroundStyle(Palette.ink2).padding(.top, 24)
             }
@@ -175,8 +176,9 @@ struct PaywallView: View {
             Button {
                 Task { await buy() }
             } label: {
+                // Words only: sparkles meant nothing the words don't say.
                 if purchasing { ProgressView().tint(Palette.onAccent) } else {
-                    Label(trial ? Copy.Paywall.ctaTrial(model.store.trialLength) : Copy.Paywall.ctaBuy, systemImage: "sparkles")
+                    Text(trial ? Copy.Paywall.ctaTrial(model.store.trialLength) : Copy.Paywall.ctaBuy)
                 }
             }
             .buttonStyle(PrimaryButtonStyle())
@@ -216,36 +218,38 @@ struct PaywallView: View {
         }
     }
 
-    /// A plan is a choice like any other: the shared option face and tick (OptionBackground). The
-    /// yearly plan carries its trial and its saving as tags on its top edge.
-    private func planCard(_ p: Plan, title: String, tags: [String], detail: String?, price: String, per: String) -> some View {
+    /// A plan is a choice like any other: the shared option face and tick (OptionBackground). Its
+    /// facts are plain text, never pills (Hamza, 18 Dec 2026: no solid saffron badges): the yearly
+    /// plan's trial and saving under its name, and what it comes to a month under its price, smaller
+    /// than the price actually billed.
+    private func planCard(_ p: Plan, title: String, note: String?, price: String, per: String, equivalent: String?) -> some View {
         let selected = plan == p
         return Button { plan = p } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(Typo.ui(16, .bold)).foregroundStyle(Palette.ink).fixedSize()
-                    if let detail { Text(detail).font(Typo.caption).foregroundStyle(Palette.ink2).fixedSize() }
+                    if let note {
+                        Text(note).font(Typo.caption).foregroundStyle(Palette.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                .layoutPriority(1)
                 Spacer(minLength: 8)
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(price).font(Typo.display(23)).foregroundStyle(Palette.ink)
-                    Text(per).font(Typo.small).foregroundStyle(Palette.ink2)
+                // The price is never cut: the note beside it wraps instead.
+                VStack(alignment: .trailing, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(price).font(Typo.display(23)).foregroundStyle(Palette.ink)
+                        Text(per).font(Typo.small).foregroundStyle(Palette.ink2)
+                    }
+                    if let equivalent {
+                        Text(equivalent).font(Typo.small).foregroundStyle(Palette.ink2)
+                    }
                 }
+                .fixedSize()
                 // The check at the end, as on every option (OptionCard): one place for "chosen".
                 ListCheck(kind: .chosen).opacity(selected ? 1 : 0)
             }
             .frame(minHeight: 40)
             .modifier(OptionBackground(selected: selected))
-            .overlay(alignment: .topLeading) {
-                if !tags.isEmpty {
-                    HStack(spacing: 6) {
-                        ForEach(Array(tags.enumerated()), id: \.offset) { i, t in PlanTag(text: t, strong: i == 0) }
-                    }
-                    .padding(.leading, 16)
-                    .offset(y: -12)
-                }
-            }
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -265,22 +269,6 @@ struct PaywallView: View {
 
     private func finish() {
         if let onFinish { onFinish() } else { dismiss() }
-    }
-}
-
-/// A small tag on a plan's top edge: the trial (saffron: an offer, light) and the saving (Plus's lilac).
-private struct PlanTag: View {
-    let text: String
-    var strong = false
-
-    var body: some View {
-        Text(text)
-            .font(Typo.display(13)).padding(.top, 2)
-            .foregroundStyle(Palette.onAccent)
-            .padding(.horizontal, 10)
-            .frame(height: 24)
-            .background(strong ? Palette.saffron : Palette.lilac, in: Capsule())
-            .fixedSize()
     }
 }
 

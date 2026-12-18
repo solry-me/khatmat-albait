@@ -473,6 +473,11 @@ enum Copy {
         static let monthly = "شهري"
         static let best = "الأوفر"
         static func trialBadge(_ duration: String) -> String { "\(duration) مجانًا" }
+        /// The yearly plan's facts, a plain line under its name: «٣ أيام مجانًا، وتوفير ٧١٪».
+        static func yearlyNote(trial: String?, saving percent: Int?) -> String? {
+            let parts = [trial.map(trialBadge), percent.map(saving)].compactMap { $0 }
+            return parts.isEmpty ? nil : parts.joined(separator: "، و")
+        }
         static func trialWeeks(_ n: Int) -> String { Common.counted(n, one: "أسبوع واحد", two: "أسبوعان", plural: "أسابيع", singular: "أسبوع", countedSingular: "أسبوعًا") }
         static func trialMonths(_ n: Int) -> String { Common.counted(n, one: "شهر واحد", two: "شهران", plural: "أشهر", singular: "شهر", countedSingular: "شهرًا") }
         static func trialYears(_ n: Int) -> String { Common.counted(n, one: "سنة واحدة", two: "سنتان", plural: "سنوات", singular: "سنة") }
