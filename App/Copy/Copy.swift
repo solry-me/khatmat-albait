@@ -408,6 +408,8 @@ enum Copy {
 
     enum Shawwal {
         static let sixTitle = "صيام الست من شوال"
+        /// One of the six boxes, for VoiceOver. New: Hamza proofreads.
+        static func fast(_ n: Int) -> String { "صيام \(n.ar) من \(6.ar)" }
         static let continueTitle = "الاستمرار بعد رمضان"
         static let continueBody = "وِرد أخف يحفظ العادة: ٥ صفحات يوميًا، أي صفحة بعد كل صلاة."
         static let continueButton = "وِردي ٥ صفحات"
