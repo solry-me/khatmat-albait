@@ -639,21 +639,36 @@ struct InviteCard: View {
     }
 }
 
+/// Choosing your picture. The chosen one stands on soft saffron frost, as a chosen OptionCard
+/// does, its name in full ink and bold. It used to wear a saffron ring, the yellow outline Hamza
+/// rejected on every card and tile (18 Dec 2026). The others' names are softened ink, which holds
+/// 4.5:1 on the sheet's wash (grey ink 2 measured 3.9:1).
 struct AvatarPicker: View {
     @Binding var selection: AvatarKind
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             ForEach(AvatarKind.allCases) { kind in
+                let chosen = selection == kind
                 Button { selection = kind } label: {
                     VStack(spacing: 4) {
                         Avatar(name: kind.label, colorIndex: 0, kind: kind, size: 44, ring: nil)
-                            .overlay(Circle().stroke(selection == kind ? Palette.saffron : .clear, lineWidth: 3).padding(-3))
-                        Text(kind.label).font(Typo.small).foregroundStyle(selection == kind ? Palette.ink : Palette.ink2)
+                        Text(kind.label).font(chosen ? Typo.smallBold : Typo.small)
+                            .foregroundStyle(chosen ? Palette.ink : Palette.inkSoft)
                     }
+                    .padding(.vertical, 6)
                     .frame(maxWidth: .infinity)
+                    .background {
+                        if chosen {
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .fill(Palette.saffronSoft.opacity(0.85))
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .animation(.easeOut(duration: 0.15), value: chosen)
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(chosen ? .isSelected : [])
             }
         }
         .sensoryFeedback(.selection, trigger: selection)
