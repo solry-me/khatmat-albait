@@ -3,10 +3,11 @@ import WirdCore
 
 /// «وقفة للصلاة», after Sukoon's pray flow: choose how long, the chosen apps lock for that long,
 /// then a calm timer with three quiet steps. Only "I've prayed" records the prayer.
-/// One flat button at the bottom: «أنهيتُ صلاتي» while it runs, then the way back.
+/// One button at the bottom: «أنهيتُ صلاتي» while it runs, then the way back.
 ///
-/// Pressable things are raised (an ink edge underneath). Labels, steps and status are flat, and
-/// notes are dashed, so nothing here only looks like a button.
+/// Only controls are glass (GLASS.md): the back tile, the length chips and the main button. The
+/// length, the steps and the lock are said in words or drawn as content, so nothing here only
+/// looks like a button.
 struct PrayerPauseFlow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -46,39 +47,37 @@ struct PrayerPauseFlow: View {
                             .font(Typo.caption).foregroundStyle(Palette.ink2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer(minLength: 8)
-                    // The chosen length is a label, so it's flat.
-                    VStack(spacing: 0) {
-                        Text(minutes.ar).font(Typo.display(30)).foregroundStyle(Palette.onAccent)
-                        Text(Copy.Pause.minuteUnit).font(Typo.smallBold).foregroundStyle(Palette.onAccent.opacity(0.75))
-                    }
-                    .frame(width: 80, height: 80)
-                    .background(Circle().fill(Palette.saffron))
-                    .accessibilityElement(children: .combine)
+                    Spacer(minLength: 0)
                 }
-                // Choices: flat outlined capsules; the chosen one is filled.
-                HStack(spacing: 8) {
-                    ForEach([15, 20, 30, 45], id: \.self) { m in
-                        Button { withAnimation(.spring(response: 0.3)) { minutes = m } } label: {
-                            Text(Copy.Pause.minutes(m)).font(Typo.ui(14, .bold))
+                // The chosen chip is the length. A saffron disc beside the title said it a second
+                // time, and saffron there read as a button (saffron is for what you press). One
+                // glass group, so the stain slides between the chips (GLASS.md).
+                GlassGroup(spacing: 8) {
+                    HStack(spacing: 8) {
+                        ForEach([15, 20, 30, 45], id: \.self) { m in
+                            Button { withAnimation(.spring(response: 0.3)) { minutes = m } } label: {
+                                Text(Copy.Pause.minutes(m)).font(Typo.ui(14, .bold))
+                            }
+                            .buttonStyle(ChoiceChipStyle(on: m == minutes))
                         }
-                        .buttonStyle(ChoiceChipStyle(on: m == minutes))
                     }
                 }
             }
             .sticker(padding: 18, radius: Metrics.heroRadius, lift: 4)
 
-            // A note, not a control: dashed and flat.
-            HStack(spacing: 10) {
+            // A fact, said in words (NoteLine) on the wash. It's not a dashed box, because dashes
+            // are for notes still to do. The lock is softened ink, not palm, because palm means
+            // done and a lock is not a deed done.
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: locks ? "lock.fill" : "lock.open")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(locks ? Palette.palm : Palette.ink3)
-                Text(locks ? Copy.Pause.locksNote(lock.chosenCount) : Copy.Pause.noLockNote)
-                    .font(Typo.caption).foregroundStyle(Palette.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Palette.inkSoft)
+                    .accessibilityHidden(true)
+                NoteLine(text: locks ? Copy.Pause.locksNote(lock.chosenCount) : Copy.Pause.noLockNote,
+                         size: 14, align: .leading, color: Palette.inkSoft)
                 Spacer(minLength: 0)
             }
-            .dashed(padding: 14)
+            .padding(.horizontal, 4)
 
             Button {
                 model.startPause(minutes: minutes)
@@ -89,8 +88,9 @@ struct PrayerPauseFlow: View {
             .buttonStyle(PrimaryButtonStyle())
 
             if locks {
+                // Softened ink: faint ink 3 is for cards, and sinks into the wash (GLASS.md).
                 Text(Copy.Pause.shortest)
-                    .font(Typo.small).foregroundStyle(Palette.ink3)
+                    .font(Typo.small).foregroundStyle(Palette.inkSoft)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
             }

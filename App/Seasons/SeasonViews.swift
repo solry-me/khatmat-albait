@@ -394,21 +394,32 @@ struct ShawwalCard: View {
     var body: some View {
         let year = model.hijriToday.year
         let done = model.state.shawwalFasts[year] ?? []
+        // The six are a count, not six dated days: the fasts kept light up from the first, so
+        // tapping the fourth box first can't leave the first three looking missed.
+        let kept = done.count
         VStack(alignment: .leading, spacing: 14) {
             Text(Copy.Shawwal.sixTitle).font(Typo.display(17)).foregroundStyle(Palette.ink)
             HStack(spacing: 8) {
                 ForEach(0..<6, id: \.self) { i in
-                    let on = done.contains(i)
-                    Button { model.toggleShawwalFast(i) } label: {
+                    let on = i < kept
+                    Button { toggleFast(on: on, done: done) } label: {
                         DayTile(number: i + 1, mark: on ? .done : .open, stretch: true, size: 44)
                     }
                     .buttonStyle(FlatPressStyle())
+                    .accessibilityLabel(Copy.Shawwal.fast(i + 1))
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
             if model.state.goal.isKhatmah {
-                Text(Copy.Shawwal.continueTitle).font(Typo.display(16)).foregroundStyle(Palette.ink).padding(.top, 4)
-                Text(Copy.Shawwal.continueBody).font(Typo.caption).foregroundStyle(Palette.ink2)
+                // The offer's title and its line read as one: they sat 14 pt apart, as far as the
+                // fasts above. The line is softened ink: grey ink 2 measured 4.4:1 here, where the
+                // card floats over the deeper foot of the wash.
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(Copy.Shawwal.continueTitle).font(Typo.display(16)).foregroundStyle(Palette.ink)
+                    Text(Copy.Shawwal.continueBody).font(Typo.caption).foregroundStyle(Palette.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, 4)
                 // Secondary: the screen's one primary action floats above the tab bar, and a second
                 // saffron button right under it read as the offer's own (r44 review).
                 Button(Copy.Shawwal.continueButton) { model.setGoal(.daily(pages: 5)) }
@@ -416,5 +427,15 @@ struct ShawwalCard: View {
             }
         }
         .sticker(padding: 16)
+    }
+
+    /// A lit box gives back the last fast kept; an open one marks the next. Older saves may hold
+    /// any six indices, so this removes the highest kept and adds the lowest missing one.
+    private func toggleFast(on: Bool, done: Set<Int>) {
+        if on {
+            if let last = done.max() { model.toggleShawwalFast(last) }
+        } else if let next = (0..<6).first(where: { !done.contains($0) }) {
+            model.toggleShawwalFast(next)
+        }
     }
 }
