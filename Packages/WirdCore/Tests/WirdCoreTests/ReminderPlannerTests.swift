@@ -73,3 +73,49 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertLessThanOrEqual(plan.count + 1, 60)
     }
 }
+
+/// H3: a reminder never lands after its prayer's time has ended.
+final class PrayerWindowReminderTests: XCTestCase {
+    let oulu = PrayerLocation(latitude: 65.0121, longitude: 25.4651, timeZoneID: "Europe/Helsinki", countryCode: "FI", cityName: nil)
+    let riyadh = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: nil)
+
+    func testShortFajrInOuluIsAnnouncedBeforeSunrise() throws {
+        let day = DayKey(year: 2027, month: 6, day: 21)
+        let t = try XCTUnwrap(PrayerCalculator.times(on: day, at: oulu, method: .muslimWorldLeague))
+        XCTAssertLessThan(t.sunrise.timeIntervalSince(t.fajr), 20 * 60, "fixture: Fajr shorter than the delay")
+        let fire = try XCTUnwrap(t.reminder(for: .fajr, delay: 20 * 60, nextFajr: nil))
+        XCTAssertGreaterThanOrEqual(fire, t.fajr)
+        XCTAssertLessThan(fire, t.sunrise)
+        XCTAssertEqual(t.current(at: fire), .fajr)
+    }
+
+    func testOuluIshaUnderUmmAlQuraIsAnnouncedBeforeNextFajr() throws {
+        let day = DayKey(year: 2027, month: 6, day: 20)
+        let t = try XCTUnwrap(PrayerCalculator.times(on: day, at: oulu, method: .ummAlQura))
+        let next = try XCTUnwrap(PrayerCalculator.times(on: day.next, at: oulu, method: .ummAlQura))
+        let fire = try XCTUnwrap(t.reminder(for: .isha, delay: 20 * 60, nextFajr: next.fajr))
+        XCTAssertGreaterThanOrEqual(fire, t.isha)
+        XCTAssertLessThan(fire, next.fajr)
+        // Through the planner too, every prayer reminder sits inside its own prayer's time.
+        let tz = oulu.timeZone
+        let options = ReminderOptions(location: oulu, method: .ummAlQura, hanafiAsr: false, prayerReminders: true,
+                                      splitAfterPrayers: true, readingSlots: Set(PrayerSlot.obligatory),
+                                      scheduledGoal: nil, resetsAtFajr: true)
+        let plan = ReminderPlanner.plan(options, state: WirdState(goal: .daily(pages: 5)),
+                                        hijri: HijriCalendar(timeZone: tz), now: day.startDate(in: tz))
+        for r in plan {
+            guard case let .prayer(slot, _) = r.kind else { continue }
+            let owner = try XCTUnwrap(DayKey(string: String(r.id.dropFirst("prayer-".count).prefix(10))))
+            let times = try XCTUnwrap(PrayerCalculator.times(on: owner, at: oulu, method: .ummAlQura))
+            let nextFajr = PrayerCalculator.times(on: owner.next, at: oulu, method: .ummAlQura)?.fajr
+            let end = try XCTUnwrap(times.end(of: slot, nextFajr: nextFajr))
+            XCTAssertLessThan(r.date, end, r.id)
+        }
+    }
+
+    func testOrdinaryDayKeepsTheSpaceAfterTheAdhan() throws {
+        let t = try XCTUnwrap(PrayerCalculator.times(on: DayKey(year: 2027, month: 2, day: 20), at: riyadh, method: .ummAlQura))
+        XCTAssertEqual(t.reminder(for: .dhuhr, delay: 20 * 60, nextFajr: nil), t.dhuhr.addingTimeInterval(20 * 60))
+        XCTAssertEqual(t.reminder(for: .maghrib, delay: 10 * 60, nextFajr: nil), t.maghrib.addingTimeInterval(10 * 60))
+    }
+}

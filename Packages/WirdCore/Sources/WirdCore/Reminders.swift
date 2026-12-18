@@ -61,16 +61,21 @@ public struct ReminderOptions: Sendable {
 /// days ahead. iOS keeps at most 64 pending notifications, so the app plans a week and replans
 /// whenever it opens or something changes.
 public enum ReminderPlanner {
-    /// A little space after the adhan; Maghrib's shorter prayer gets a shorter delay.
+    /// A little space after the adhan; Maghrib's shorter prayer gets a shorter delay. Each delay
+    /// is cut short where the prayer's time is shorter (see `PrayerTimesDay.reminder`).
     public static let prayerDelay: [PrayerSlot: TimeInterval] = [.fajr: 20 * 60, .dhuhr: 20 * 60, .asr: 20 * 60, .maghrib: 10 * 60, .isha: 20 * 60]
 
     public static func plan(_ o: ReminderOptions, state: WirdState, hijri: HijriCalendar, now: Date, days: Int = 7) -> [PlannedReminder] {
         let rule = ReadingDayRule(location: o.location, method: o.method, resetsAtFajr: o.resetsAtFajr)
         let civilToday = DayKey(now, timeZone: o.location.timeZone)
 
+        var cache: [DayKey: PrayerTimesDay?] = [:]
         func times(_ day: DayKey) -> PrayerTimesDay? {
-            PrayerCalculator.times(on: day, at: o.location, method: o.method, hanafiAsr: o.hanafiAsr,
-                                   inRamadan: hijri.date(for: day).month == HijriDate.ramadan)
+            if let cached = cache[day] { return cached }
+            let t = PrayerCalculator.times(on: day, at: o.location, method: o.method, hanafiAsr: o.hanafiAsr,
+                                           inRamadan: hijri.date(for: day).month == HijriDate.ramadan)
+            cache[day] = t
+            return t
         }
 
         /// Whether a reading day still waits for pages, and its split over the chosen prayers.
@@ -100,9 +105,10 @@ public enum ReminderPlanner {
                 for (i, slot) in PrayerSlot.obligatory.enumerated() {
                     // A prayer already ticked (by hand or through a pause) needs no reminder.
                     if record?.prayers.contains(slot) == true { continue }
-                    guard let adhan = t.time(slot) else { continue }
-                    let fire = adhan.addingTimeInterval(prayerDelay[slot] ?? 20 * 60)
-                    guard fire > now else { continue }
+                    // Kept inside the prayer's own time (Isha's ends at the next day's Fajr).
+                    guard let fire = t.reminder(for: slot, delay: prayerDelay[slot] ?? 20 * 60,
+                                                nextFajr: times(day.next)?.fajr),
+                          fire > now else { continue }
                     // Pages follow a prayer only while its own reading day lasts. Under a midnight
                     // reset an Isha after midnight falls in the next reading day, so it goes out
                     // as a plain prayer reminder rather than offering pages from a day that ended.

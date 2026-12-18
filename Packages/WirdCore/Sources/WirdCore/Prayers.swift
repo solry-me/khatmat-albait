@@ -71,6 +71,31 @@ public struct PrayerTimesDay: Equatable, Sendable {
         return date < fajr ? day.previous : day
     }
 
+    /// When a prayer's time ends: sunrise for Fajr, the following prayer for the others, and the
+    /// next day's Fajr for Isha (nil when that Fajr isn't known).
+    public func end(of slot: PrayerSlot, nextFajr: Date?) -> Date? {
+        switch slot {
+        case .fajr: return sunrise
+        case .dhuhr: return asr
+        case .asr: return maghrib
+        case .maghrib: return isha
+        case .isha: return nextFajr
+        case .taraweeh, .qiyam: return nil
+        }
+    }
+
+    /// A reminder `delay` after the adhan, but never later than halfway through the prayer's
+    /// time. Where the time is short (Fajr to sunrise is 16 minutes in a northern summer) a fixed
+    /// delay would announce a prayer that has already ended; halfway still leaves time to pray.
+    public func reminder(for slot: PrayerSlot, delay: TimeInterval, nextFajr: Date?) -> Date? {
+        guard let adhan = time(slot) else { return nil }
+        var fire = adhan.addingTimeInterval(delay)
+        if let end = end(of: slot, nextFajr: nextFajr), end > adhan {
+            fire = min(fire, adhan.addingTimeInterval(end.timeIntervalSince(adhan) / 2))
+        }
+        return fire
+    }
+
     /// The prayer whose time we're currently in (Fajr until sunrise, then nothing until Dhuhr…).
     public func current(at date: Date) -> PrayerSlot? {
         if date >= isha { return .isha }
