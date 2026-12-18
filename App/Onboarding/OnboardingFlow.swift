@@ -274,6 +274,7 @@ private struct WelcomeStep: View {
     var join: () -> Void
     @State private var appear = false
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -289,7 +290,9 @@ private struct WelcomeStep: View {
                 .clipped()
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
                                      startPoint: .top, endPoint: .bottom))
-                .scaleEffect(appear ? 1 : 1.04)
+                // The house settles from a slight zoom and the words rise; with Reduce Motion
+                // they only fade in.
+                .scaleEffect(appear || reduceMotion ? 1 : 1.04)
                 .ignoresSafeArea(edges: .top)
             VStack(spacing: 0) {
                 Text(FeatureFlags.lock ? Copy.Onboarding.welcomeTitle : Copy.Onboarding.welcomeTitleNoLock)
@@ -321,7 +324,7 @@ private struct WelcomeStep: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 12)
             .opacity(appear ? 1 : 0)
-            .offset(y: appear ? 0 : 16)
+            .offset(y: appear || reduceMotion ? 0 : 16)
         }
         .background(SkyBackdrop(dayFrame: .asr))
         .onAppear { withAnimation(.easeOut(duration: 0.9).delay(0.1)) { appear = true } }

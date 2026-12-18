@@ -16,6 +16,7 @@ struct CompletionView: View {
 
     @State private var opened = false
     @Environment(\.requestReview) private var requestReview
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let moment = model.skyMoment(system: systemScheme)
@@ -66,7 +67,8 @@ struct CompletionView: View {
                 .padding(.horizontal, 24)
                 .padding(.bottom, 16)
                 .opacity(opened ? 1 : 0)
-                .offset(y: opened ? 0 : 20)
+                // The words rise into place; with Reduce Motion they only fade in.
+                .offset(y: opened || reduceMotion ? 0 : 20)
             }
         }
         .background(SkyBackdrop())

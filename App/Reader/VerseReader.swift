@@ -9,6 +9,7 @@ import WirdCore
 /// through the sura you are.
 struct VerseReader: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let night: Bool
     var openSettings: () -> Void
 
@@ -181,7 +182,10 @@ struct VerseReader: View {
                         }
                     }
                     .buttonStyle(SecondaryButtonStyle(height: 36, fullWidth: false))
-                    .keyframeAnimator(initialValue: CGFloat(1), trigger: read) { view, s in
+                    .accessibilityHint(Copy.Reader.readTitle)
+                    // The count's springy pop stays still with Reduce Motion on (a constant trigger
+                    // never fires); the number itself still changes.
+                    .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? 0 : read) { view, s in
                         view.scaleEffect(s)
                     } keyframes: { _ in
                         KeyframeTrack {
@@ -196,6 +200,7 @@ struct VerseReader: View {
                 HStack(spacing: 5) {
                     Image(systemName: model.isWirdDone ? "checkmark" : "book.fill")
                         .foregroundStyle(model.isWirdDone ? Palette.palmDeep : ink.opacity(0.7))
+                        .accessibilityHidden(true)      // the words say it
                     Text(Copy.Reader.todayPages(model.pagesReadToday, model.targetToday))
                         .foregroundStyle(ink.opacity(0.7))
                 }

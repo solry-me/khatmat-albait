@@ -67,12 +67,25 @@ extension View {
     }
 
     /// A sheet or full-screen page that grows out of the control marked `zoomSource(id, in:)`.
-    @ViewBuilder
     func zooms(from id: String, in namespace: Namespace.ID) -> some View {
-        if #available(iOS 18.0, *) {
-            self.navigationTransition(.zoom(sourceID: id, in: namespace))
+        modifier(ZoomFrom(id: id, namespace: namespace))
+    }
+}
+
+/// The zoom flies a whole page across the screen out of a small button; with Reduce Motion on,
+/// the page arrives the standard way instead.
+struct ZoomFrom: ViewModifier {
+    let id: String
+    let namespace: Namespace.ID
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        if reduceMotion {
+            content
+        } else if #available(iOS 18.0, *) {
+            content.navigationTransition(.zoom(sourceID: id, in: namespace))
         } else {
-            self
+            content
         }
     }
 }
