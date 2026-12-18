@@ -157,6 +157,11 @@ struct LockView: View {
     private var appsCard: some View {
         let lock = model.lock
         let count = lock.chosenCount
+        // How many picks the row below draws (apps first, then categories, four at most; sites
+        // have no icon). The count is said only when some picks aren't drawn.
+        let shown = lock.live
+            ? min(4, lock.selection.applicationTokens.count) + min(max(0, 4 - lock.selection.applicationTokens.count), lock.selection.categoryTokens.count)
+            : min(4, count)
         return VStack(alignment: .leading, spacing: 14) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
@@ -164,7 +169,9 @@ struct LockView: View {
                     Text(Copy.Lock.callsNote).font(Typo.small).foregroundStyle(Palette.ink2)
                 }
                 Spacer()
-                if count > 0 { Badge(text: Copy.Lock.chosen(count)) }
+                // A fact in words, not a soft saffron pill (it read as a button, and the icons
+                // under it already show the three of the usual set).
+                if count > shown { NoteLine(text: Copy.Lock.chosen(count), size: 13) }
             }
             if count > 0 {
                 // As Sukoon shows them: each app's own icon with a small lock on its corner, and
