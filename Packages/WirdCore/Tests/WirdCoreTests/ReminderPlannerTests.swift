@@ -153,3 +153,45 @@ final class AttainableTargetTests: XCTestCase {
         XCTAssertEqual(state.days[day]?.pages, [1, 2])
     }
 }
+
+/// H4: west longitudes with a clock east of UTC get their own day's prayers.
+final class DateLineTests: XCTestCase {
+    let chatham = PrayerLocation(latitude: -43.95, longitude: -176.55, timeZoneID: "Pacific/Chatham", countryCode: "NZ", cityName: nil)
+    let apia = PrayerLocation(latitude: -13.8333, longitude: -171.75, timeZoneID: "Pacific/Apia", countryCode: "WS", cityName: nil)
+    let invercargill = PrayerLocation(latitude: -46.4132, longitude: 168.3538, timeZoneID: "Pacific/Auckland", countryCode: "NZ", cityName: nil)
+    let riyadh = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: nil)
+
+    func assertOnLocalDay(_ location: PrayerLocation, _ day: DayKey, _ method: PrayerMethod = .muslimWorldLeague,
+                          file: StaticString = #filePath, line: UInt = #line) throws {
+        let t = try XCTUnwrap(PrayerCalculator.times(on: day, at: location, method: method), file: file, line: line)
+        let tz = location.timeZone
+        for (name, date) in [("fajr", t.fajr), ("sunrise", t.sunrise), ("dhuhr", t.dhuhr), ("asr", t.asr), ("maghrib", t.maghrib)] {
+            XCTAssertEqual(DayKey(date, timeZone: tz), day, "\(location.timeZoneID) \(name)", file: file, line: line)
+        }
+        XCTAssertLessThan(t.fajr, t.sunrise, file: file, line: line)
+        XCTAssertLessThan(t.maghrib, t.isha, file: file, line: line)
+    }
+
+    func testChathamGetsItsOwnDay() throws {
+        let day = DayKey(year: 2027, month: 2, day: 8)
+        try assertOnLocalDay(chatham, day)
+        // At 14:00 on the 8th, Fajr has passed and Dhuhr has come: the day's prayers are under way.
+        let t = try XCTUnwrap(PrayerCalculator.times(on: day, at: chatham, method: .muslimWorldLeague))
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = chatham.timeZone
+        let two = cal.date(bySettingHour: 14, minute: 0, second: 0, of: day.startDate(in: chatham.timeZone))!
+        XCTAssertLessThan(t.fajr, two)
+        XCTAssertEqual(t.nightDay(at: two, timeZone: chatham.timeZone), day)
+        XCTAssertEqual(t.current(at: two), .dhuhr)
+    }
+
+    func testApiaGetsItsOwnDay() throws {
+        for day in [DayKey(year: 2027, month: 2, day: 8), DayKey(year: 2027, month: 7, day: 1)] {
+            try assertOnLocalDay(apia, day)
+        }
+    }
+
+    func testOrdinaryLongitudesAreUnchanged() throws {
+        try assertOnLocalDay(invercargill, DayKey(year: 2026, month: 6, day: 21))
+        try assertOnLocalDay(riyadh, DayKey(year: 2027, month: 2, day: 20), .ummAlQura)
+    }
+}

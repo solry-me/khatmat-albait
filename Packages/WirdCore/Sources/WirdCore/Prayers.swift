@@ -133,8 +133,22 @@ public enum PrayerCalculator {
         params.madhab = hanafiAsr ? .hanafi : .shafi
         if method == .ummAlQura && inRamadan { params.ishaInterval = 120 }
         if abs(location.latitude) > 48 { params.highLatitudeRule = .seventhOfTheNight }
-        let comps = DateComponents(year: day.year, month: day.month, day: day.day)
-        guard let t = PrayerTimes(coordinates: coordinates, date: comps, calculationParameters: params) else { return nil }
-        return PrayerTimesDay(fajr: t.fajr, sunrise: t.sunrise, dhuhr: t.dhuhr, asr: t.asr, maghrib: t.maghrib, isha: t.isha)
+        func solar(_ d: DayKey) -> PrayerTimesDay? {
+            let comps = DateComponents(year: d.year, month: d.month, day: d.day)
+            guard let t = PrayerTimes(coordinates: coordinates, date: comps, calculationParameters: params) else { return nil }
+            return PrayerTimesDay(fajr: t.fajr, sunrise: t.sunrise, dhuhr: t.dhuhr, asr: t.asr, maghrib: t.maghrib, isha: t.isha)
+        }
+        guard let times = solar(day) else { return nil }
+        // Adhan works on the UTC date. West of 180° with a clock east of UTC (Chatham, Samoa,
+        // Kiritimati) that is a different day from the local one: asking for 8 February returns
+        // the prayers of the 9th. Use the neighbouring solar date whose Dhuhr falls on the
+        // requested local day; the caller's Ramadan flag still follows the requested day.
+        let tz = location.timeZone
+        let dhuhrDay = DayKey(times.dhuhr, timeZone: tz)
+        guard dhuhrDay != day else { return times }
+        if let shifted = solar(day.adding(days: dhuhrDay > day ? -1 : 1)), DayKey(shifted.dhuhr, timeZone: tz) == day {
+            return shifted
+        }
+        return times
     }
 }
