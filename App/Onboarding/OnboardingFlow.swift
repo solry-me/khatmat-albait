@@ -508,12 +508,13 @@ private struct CostStep: View {
                 stat("icon-phone", "iphone", Copy.Common.hours(hours * 7), Copy.Onboarding.costWeek)
                 stat("icon-calendar-gap", "calendar", Copy.Common.days(Int((Double(hours) * 365 / 24).rounded())), Copy.Onboarding.costYear)
                 stat("icon-mushaf", "book.closed.fill", nil, Copy.Onboarding.costKhatm(khatmDays))
+                // A display like the three above it: saffron is for what you press, so the soft
+                // saffron box it sat in claimed a meaning it hasn't.
                 Text(Copy.Onboarding.costRamadan(minutes, percent))
                     .font(Typo.bodyBold).foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Palette.saffronSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .panel(padding: 14)
                     .padding(.top, 4)
                 Text(Copy.Onboarding.costHope).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                 HStack {
