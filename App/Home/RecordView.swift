@@ -1,11 +1,11 @@
 import SwiftUI
 import WirdCore
 
-/// «سجلّك», built only from the shared pieces (design/CONSISTENCY.md), laid out like a Sukoon card:
-/// the screen's header with the sheet's ✕ at its far end; then one panel, this Hijri month, titled
-/// with one line saying what lights it and the streak as the one badge in its corner; a day tile for
-/// each day, lit on each day whose reading was completed (the same tiles as the six fasts of
-/// Shawwal); and Plus offered with the same row as in Settings.
+/// «سجلّك», built only from the shared pieces (design/CONSISTENCY.md): the screen's header (a sheet,
+/// so no ✕: it closes with its handle); then one panel, this Hijri month, titled with one line
+/// saying what lights it and the streak in plain words in its corner (no pill: facts are text); a
+/// day tile for each day, lit on each day whose reading was completed (the same tiles as the six
+/// fasts of Shawwal); and Plus offered with the same row as in Settings.
 struct RecordView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss

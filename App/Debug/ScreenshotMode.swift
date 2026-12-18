@@ -48,7 +48,9 @@ struct DemoScenario {
             hour = 21; minute = 40
         case "motion":                                             // the motion demo (HomeView): night, two pages in
             hour = 21; minute = 30; readToday = 2
-        case "home-done", "reader-done":
+        // The completion moment comes as today's last page is read, so today is done there too:
+        // its streak counts today (one more than Home's) and the lock line says the apps are open.
+        case "home-done", "reader-done", "completion":
             readToday = 21
         // The Today screen through the day (Riyadh, 12 Ramadan).
         case "home-dawn": hour = 5; minute = 40; readToday = 3
@@ -94,8 +96,9 @@ struct DemoScenario {
         while d < day {
             let target = state.record(for: d).target
             // "home-behind": a few busy days with nothing read, to show the catch-up note.
-            let skipped = (screen == "home-behind" && (4...7).contains(d.days(since: start)))
-                || (screen.hasPrefix("record") && d.days(since: start) == 3)   // one missed day in the record
+            // The record reads the same days as Home: a missed day there alone made its streak say
+            // seven while Home's header and the completion said eleven in the same set of shots.
+            let skipped = screen == "home-behind" && (4...7).contains(d.days(since: start))
             if !skipped { for _ in 0..<target { state.markRead(page: page, day: d); page += 1 } }
             d = d.next
         }

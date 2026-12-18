@@ -56,13 +56,6 @@ struct SettingsView: View {
                                                                        set: { _ in model.pauseToday() }))
                             .labelsHidden()
                     }
-                    DashedDivider()
-                    ListRow(symbol: "sun.horizon.fill", title: Copy.Settings.followSky,
-                                subtitle: Copy.Settings.followSkyHint) {
-                        Toggle(Copy.Settings.followSky, isOn: Binding(get: { model.settings.skyFollowsTime },
-                                                                      set: { model.settings.followSky = $0 }))
-                            .labelsHidden()
-                    }
                 }
 
                 GroupCard(title: Copy.Settings.prayer, subtitle: Copy.Settings.prayerHint) {
@@ -96,6 +89,16 @@ struct SettingsView: View {
                     ListRow(symbol: "bell.fill", title: Copy.Settings.reminders,
                                 subtitle: Copy.Settings.remindersHint) {
                         Toggle(Copy.Settings.reminders, isOn: $model.settings.prayerReminders).labelsHidden()
+                    }
+                    // Home's sky follows the prayer times, so it lives with them, not under «القراءة»
+                    // (whose line promises the goal, the record and when the day starts). Kept apart
+                    // from the Hanafi Asr row so the two suns are not side by side.
+                    DashedDivider()
+                    ListRow(symbol: "sun.horizon.fill", title: Copy.Settings.followSky,
+                                subtitle: Copy.Settings.followSkyHint) {
+                        Toggle(Copy.Settings.followSky, isOn: Binding(get: { model.settings.skyFollowsTime },
+                                                                      set: { model.settings.followSky = $0 }))
+                            .labelsHidden()
                     }
                     DashedDivider()
                     ListRow(symbol: "book.fill", title: Copy.Settings.split,
@@ -224,7 +227,7 @@ struct SettingsView: View {
 
     private var goalDescription: String {
         switch model.state.goal {
-        case .daily(let p): return "\(Copy.Common.pages(p)) يوميًا"
+        case .daily(let p): return Copy.Onboarding.planLine(p)
         case .khatmah(let n, _, _): return Copy.Onboarding.khatmahsBy(n)
         }
     }
@@ -242,7 +245,7 @@ struct GoalEditor: View {
                     .padding(.top, 22)
                     .padding(.bottom, 8)
                 if let w = model.ramadanWindow {
-                    SectionHeader(title: "رمضان")
+                    SectionHeader(title: Copy.Settings.goalRamadan)
                     ForEach(1...3, id: \.self) { n in
                         let goal = WirdGoal.khatmah(count: n, start: w.start, end: w.end)
                         OptionCard(title: Copy.Onboarding.khatmahsBy(n), selected: isCurrent(goal)) {
@@ -253,7 +256,7 @@ struct GoalEditor: View {
                 }
                 SectionHeader(title: Copy.Onboarding.goalDaily).padding(.top, 8)
                 ForEach([2, 5, 10, 20], id: \.self) { p in
-                    OptionCard(title: "\(Copy.Common.pages(p)) يوميًا", selected: isCurrent(.daily(pages: p))) {
+                    OptionCard(title: Copy.Onboarding.planLine(p), selected: isCurrent(.daily(pages: p))) {
                         model.setGoal(.daily(pages: p))
                         model.settings.scheduledGoal = nil
                         dismiss()

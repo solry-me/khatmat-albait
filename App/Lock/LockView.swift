@@ -27,8 +27,10 @@ struct LockView: View {
                 if lock.shieldsUp && !lock.progress.inPrayerPause { shortUnlockCard }
                 resetCard
 
+                // Straight on the sky wash, so softened ink (GLASS.md): grey ink3 sinks into the
+                // deeper foot of the day wash.
                 Text(Copy.Lock.privacy)
-                    .font(Typo.small).foregroundStyle(Palette.ink3)
+                    .font(Typo.small).foregroundStyle(Palette.inkSoft)
                     .frame(maxWidth: .infinity)
                     .multilineTextAlignment(.center)
             }
@@ -55,7 +57,8 @@ struct LockView: View {
     private var accessCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                IconTile(symbol: "hand.raised.fill", color: Palette.saffron)
+                // Neutral: the saffron button under it is the one thing to press here.
+                IconTile(symbol: "hand.raised.fill")
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Copy.Lock.accessTitle).font(Typo.title).foregroundStyle(Palette.ink)
                     Text(Copy.Lock.accessBody).font(Typo.caption).foregroundStyle(Palette.ink2)
@@ -81,29 +84,31 @@ struct LockView: View {
         let locked = lock.shieldsUp
         let pause = locked && lock.progress.inPrayerPause
         let status: (title: String, body: String)
+        // Open because today's reading is done: the only state drawn in palm (palm means done).
+        var doneOpen = false
         if pause { status = (Copy.Lock.prayerTitle, Copy.Lock.prayerBody) }
         else if !on { status = (Copy.Lock.offTitle, Copy.Lock.offBody) }
         else if lock.access != .approved { status = (Copy.Lock.noAccessTitle, Copy.Lock.noAccessBody) }
         else if lock.chosenCount == 0 { status = (Copy.Lock.noAppsTitle, Copy.Lock.noAppsBody) }
         else if lock.progress.isPausedToday { status = (Copy.Lock.pausedTitle, Copy.Lock.pausedBody) }
         else if model.targetToday == 0 { status = (Copy.Lock.openTitle, Copy.Lock.noReadingBody) }
-        else if done { status = (Copy.Lock.openTitle, Copy.Lock.openBody) }
+        else if done { status = (Copy.Lock.openTitle, Copy.Lock.openBody); doneOpen = true }
         else if brief { status = (Copy.Lock.briefTitle, Copy.Lock.briefBody) }
         else if locked { status = (Copy.Lock.lockedTitle, Copy.Lock.lockedBody(model.pagesLeftToday)) }
         else { status = (Copy.Lock.offTitle, Copy.Lock.offBody) }
         return VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                IconTile(symbol: locked ? "lock.fill" : "lock.open.fill",
-                         color: locked ? Palette.saffron : (on ? Palette.palmSoft : Palette.plaster))
+                statusTile(locked: locked, doneOpen: doneOpen, cream: cream)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(status.title)
                         .font(Typo.display(20)).foregroundStyle(locked ? cream : Palette.ink)
+                    // Full cream on the teal: at 92% it measured 4.4:1, under the 4.5 small text needs.
                     Text(status.body)
-                        .font(Typo.caption).foregroundStyle(locked ? cream.opacity(0.92) : Palette.ink2)
+                        .font(Typo.caption).foregroundStyle(locked ? cream : Palette.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
-                Toggle(Copy.Lock.title, isOn: Binding(get: { model.settings.lockEnabled }, set: { setOn($0) }))
+                Toggle(Copy.Lock.tab, isOn: Binding(get: { model.settings.lockEnabled }, set: { setOn($0) }))
                     .toggleStyle(SwitchStyle(edgeOnColour: locked ? cream : nil))
             }
             if on && lock.progress.isPausedToday && !pause {
@@ -124,14 +129,39 @@ struct LockView: View {
             }
         }
         .padding(16)
-        .frosted(tint: locked ? Palette.teal.opacity(0.82) : (on && done ? Palette.palmSoft.opacity(0.6) : nil))
+        .frosted(tint: locked ? Palette.teal.opacity(0.82) : (doneOpen ? Palette.palmSoft.opacity(0.6) : nil))
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: locked)
+    }
+
+    /// The lock's state as a tile beside its words. It is a label, so it is never saffron (saffron
+    /// is what you press, and «متابعة القراءة» sits right under it). Locked: a cream padlock in a
+    /// cream well, the teal card's own light. Open because the reading is done: filled palm with a
+    /// dark glyph, like a deed done. Otherwise neutral. (Soft palm and plaster fills carried the
+    /// black accent glyph, which vanished on their dark night shades.)
+    @ViewBuilder
+    private func statusTile(locked: Bool, doneOpen: Bool, cream: Color) -> some View {
+        if locked {
+            let size: CGFloat = 46
+            Image(systemName: "lock.fill")
+                .font(.system(size: size * 0.4, weight: .semibold))
+                .foregroundStyle(cream)
+                .frame(width: size, height: size)
+                .background(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).fill(cream.opacity(0.16)))
+                .accessibilityHidden(true)
+        } else {
+            IconTile(symbol: "lock.open.fill", color: doneOpen ? Palette.palm : nil)
+        }
     }
 
     /// The chosen apps (their real icons on a phone; a typical set in the demo).
     private var appsCard: some View {
         let lock = model.lock
         let count = lock.chosenCount
+        // How many picks the row below draws (apps first, then categories, four at most; sites
+        // have no icon). The count is said only when some picks aren't drawn.
+        let shown = lock.live
+            ? min(4, lock.selection.applicationTokens.count) + min(max(0, 4 - lock.selection.applicationTokens.count), lock.selection.categoryTokens.count)
+            : min(4, count)
         return VStack(alignment: .leading, spacing: 14) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
@@ -139,7 +169,9 @@ struct LockView: View {
                     Text(Copy.Lock.callsNote).font(Typo.small).foregroundStyle(Palette.ink2)
                 }
                 Spacer()
-                if count > 0 { Badge(text: Copy.Lock.chosen(count)) }
+                // A fact in words, not a soft saffron pill (it read as a button, and the icons
+                // under it already show the three of the usual set).
+                if count > shown { NoteLine(text: Copy.Lock.chosen(count), size: 13) }
             }
             if count > 0 {
                 // As Sukoon shows them: each app's own icon with a small lock on its corner, and
