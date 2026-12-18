@@ -1,0 +1,75 @@
+import XCTest
+@testable import WirdCore
+
+/// The reminder queue across prayer and reading-day boundaries (time-logic review r25).
+final class ReminderPlannerTests: XCTestCase {
+    let riyadh = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: nil)
+    let invercargill = PrayerLocation(latitude: -46.4132, longitude: 168.3538, timeZoneID: "Pacific/Auckland", countryCode: "NZ", cityName: nil)
+
+    func options(_ location: PrayerLocation, _ method: PrayerMethod, fajrReset: Bool = true) -> ReminderOptions {
+        ReminderOptions(location: location, method: method, hanafiAsr: false, prayerReminders: true,
+                        splitAfterPrayers: true, readingSlots: Set(PrayerSlot.obligatory), scheduledGoal: nil,
+                        resetsAtFajr: fajrReset)
+    }
+
+    func at(_ day: DayKey, _ hour: Int, _ minute: Int, _ tz: TimeZone) -> Date {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = tz
+        return cal.date(bySettingHour: hour, minute: minute, second: 0, of: day.startDate(in: tz))!
+    }
+
+    func pages(_ r: PlannedReminder?) -> Int? {
+        if case let .prayer(_, pages)? = r?.kind { return pages }
+        return nil
+    }
+
+    // H5: a prayer already logged is not announced, even right after a fresh rebuild.
+    func testLoggedPrayerIsNotScheduled() {
+        let day = DayKey(year: 2027, month: 2, day: 20)
+        var state = WirdState(goal: .daily(pages: 5))
+        state.togglePrayer(.fajr, day: day)
+        let tz = riyadh.timeZone
+        let plan = ReminderPlanner.plan(options(riyadh, .ummAlQura), state: state, hijri: HijriCalendar(timeZone: tz),
+                                        now: at(day, 4, 0, tz))
+        let ids = Set(plan.map(\.id))
+        XCTAssertFalse(ids.contains("prayer-2027-02-20-fajr"))
+        XCTAssertTrue(ids.contains("prayer-2027-02-20-dhuhr"))
+        XCTAssertTrue(ids.contains("prayer-2027-02-21-fajr"))
+    }
+
+    // H2: just after midnight, yesterday's still-future Isha stays in the queue.
+    func testMidnightRebuildKeepsYesterdaysIshaInInvercargill() throws {
+        let tz = invercargill.timeZone
+        let evening = DayKey(year: 2026, month: 12, day: 14)
+        let times = try XCTUnwrap(PrayerCalculator.times(on: evening, at: invercargill, method: .muslimWorldLeague))
+        let midnight = evening.next.startDate(in: tz)
+        XCTAssertGreaterThan(times.isha, midnight, "fixture: Isha falls after midnight")
+        let now = midnight.addingTimeInterval(60)
+        let state = WirdState(goal: .daily(pages: 5))
+        let hijri = HijriCalendar(timeZone: tz)
+
+        // Midnight reset: the reading day already turned, so the Isha goes out plain and the
+        // evening nudge for a day that has ended is dropped.
+        let midnightPlan = ReminderPlanner.plan(options(invercargill, .muslimWorldLeague, fajrReset: false),
+                                                state: state, hijri: hijri, now: now)
+        let isha = try XCTUnwrap(midnightPlan.first { $0.id == "prayer-2026-12-14-isha" })
+        XCTAssertGreaterThan(isha.date, now)
+        XCTAssertEqual(pages(isha), 0)
+        XCTAssertNil(midnightPlan.first { $0.id == "wird-2026-12-14" })
+        XCTAssertNil(midnightPlan.first { $0.id == "prayer-2026-12-14-maghrib" && $0.date <= now })
+
+        // After-Fajr reset: the night still belongs to the 14th's reading, pages and nudge included.
+        let fajrPlan = ReminderPlanner.plan(options(invercargill, .muslimWorldLeague), state: state, hijri: hijri, now: now)
+        XCTAssertEqual(pages(fajrPlan.first { $0.id == "prayer-2026-12-14-isha" }), 1)
+        XCTAssertNotNil(fajrPlan.first { $0.id == "wird-2026-12-14" })
+    }
+
+    func testPlanHasNoPastRequestsAndFitsTheBudget() {
+        let tz = riyadh.timeZone
+        let now = at(DayKey(year: 2027, month: 2, day: 8), 5, 15, tz)
+        let plan = ReminderPlanner.plan(options(riyadh, .ummAlQura), state: WirdState(goal: .daily(pages: 20)),
+                                        hijri: HijriCalendar(timeZone: tz), now: now)
+        XCTAssertTrue(plan.allSatisfy { $0.date > now })
+        XCTAssertEqual(Set(plan.map(\.id)).count, plan.count)
+        XCTAssertLessThanOrEqual(plan.count + 1, 60)
+    }
+}

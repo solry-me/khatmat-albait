@@ -326,7 +326,7 @@ final class AppModel {
 
     func rescheduleNotifications() async {
         guard frozenNow == nil else { return }
-        await notifications.reschedule(settings: settings, state: state, today: today, hijri: hijri)
+        await notifications.reschedule(settings: settings, state: state, hijri: hijri)
     }
 
     // MARK: Prayer pause
