@@ -309,14 +309,12 @@ private struct HomeKhatmahCard: View {
         switch state.goal {
         case let .khatmah(count, _, end):
             let finish = model.hijri.date(for: end)
-            let total = count * Quran.pageCount
-            let read = state.goalPagesRead
             // The bar spans every round in the plan. The words count parts in this round alone.
-            let juz = (read % Quran.pageCount) * Quran.juzCount / Quran.pageCount
-            let complete = read >= total
-            card(fraction: complete ? 1 : Double(read) / Double(total),
+            let progress = WirdPlanner.khatmahProgress(pagesRead: state.goalPagesRead, khatmahs: count)
+            let complete = progress.isComplete
+            card(fraction: progress.fraction,
                  finish: Copy.Home.khatmahFinish(finish.day, month: ArabicDate.monthName(finish.month)),
-                 summary: complete ? Copy.Circle.completed : Copy.Home.juzRead(juz, round: read / Quran.pageCount + 1),
+                 summary: complete ? Copy.Circle.completed : Copy.Home.juzRead(progress.juzInRound, round: progress.round),
                  showBookmark: !complete)
         case .daily:
             // A daily goal has no finish date. Show where the bookmark is in the mushaf.
