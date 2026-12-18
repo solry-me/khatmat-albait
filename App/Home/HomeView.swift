@@ -39,9 +39,11 @@ struct HomeView: View {
                                     CatchUpNote(info: catchUp)
                                 }
                                 // Today's pages are only part of the story. Show how the whole khatmah
-                                // is going, and the family when there's a house to read with.
+                                // is going, and the family when there's someone to read with: in a
+                                // house of one the only face would be your own, which the day card
+                                // already shows (inviting lives on the Family tab).
                                 HomeKhatmahCard()
-                                if let circle = model.circles.primary {
+                                if let circle = model.circles.primary, circle.members.count > 1 {
                                     HomeFamilyCard(circle: circle, myID: model.circles.myID, openFamily: openFamily)
                                         .id("home-more")
                                 }
@@ -314,20 +316,27 @@ private struct HomeKhatmahCard: View {
     var body: some View {
         let state = model.state
         switch state.goal {
-        case let .khatmah(count, _, end):
-            let finish = model.hijri.date(for: end)
+        case let .khatmah(goalCount, _, end):
+            let count = max(1, goalCount)
             let total = count * Quran.pageCount
-            let read = state.goalPagesRead
-            // The bar spans every round in the plan. The words count parts in this round alone.
-            let juz = (read % Quran.pageCount) * Quran.juzCount / Quran.pageCount
+            let read = min(state.goalPagesRead, total)
             let complete = read >= total
-            card(fraction: complete ? 1 : Double(read) / Double(total),
-                 finish: Copy.Home.khatmahFinish(finish.day, month: ArabicDate.monthName(finish.month)),
-                 summary: complete ? Copy.Circle.completed : Copy.Home.juzRead(juz, round: read / Quran.pageCount + 1),
+            // The bar and the words count the same thing: every part in the plan. With two
+            // khatmahs that is sixty, so a bar a quarter full never says «١٤ من ٣٠».
+            let juz = read * Quran.juzCount / Quran.pageCount
+            // The planned day only while it is still ahead: once the khatmah is done, or the day
+            // has gone by (the plan carries on at its pace), that date no longer means anything.
+            let finish = model.hijri.date(for: end)
+            let finishLine: String? = complete || model.today > end ? nil
+                : Copy.Home.khatmahFinish(finish.day, month: ArabicDate.monthName(finish.month))
+            card(fraction: Double(read) / Double(total),
+                 finish: finishLine,
+                 summary: complete ? Copy.Circle.completed : Copy.Home.juzRead(juz, of: count * Quran.juzCount),
                  showBookmark: !complete)
         case .daily:
-            // A daily goal has no finish date. Show where the bookmark is in the mushaf.
-            card(fraction: Double(state.nextPage) / Double(Quran.pageCount),
+            // A daily goal has no finish date. The bar is how far the bookmark has come through the
+            // mushaf: at page 1 nothing is behind it yet, so the bar is empty.
+            card(fraction: Double(max(0, state.nextPage - 1)) / Double(Quran.pageCount),
                  summary: Copy.Home.currentJuz(model.quran.juz(ofPage: state.nextPage)))
         }
     }
@@ -341,7 +350,9 @@ private struct HomeKhatmahCard: View {
                 if showBookmark {
                     Spacer(minLength: 0)
                     let sura = model.quran.headerSura(ofPage: model.state.nextPage)
+                    // One line beside the count, even for the longest sura names.
                     Text(Copy.Home.continueFrom(sura.name)).font(Typo.small).foregroundStyle(Palette.ink2)
+                        .lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
             .padding(.top, 10)
@@ -352,6 +363,8 @@ private struct HomeKhatmahCard: View {
 }
 
 /// One way into the Family tab. Keep the faces in the same order and leave inviting there.
+/// Its title is the house's name, the Family tab's own title, so the card reads as the door to that
+/// page rather than a copy of its «أهل البيت اليوم» card (and «اليوم» isn't said twice in a line).
 private struct HomeFamilyCard: View {
     let circle: ReadingCircle
     let myID: String
@@ -361,13 +374,17 @@ private struct HomeFamilyCard: View {
         Button(action: openFamily) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(Copy.Circle.familyToday).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                    Text(circle.name).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                        .lineLimit(1).minimumScaleFactor(0.8)
                     Spacer(minLength: 8)
+                    // The count stays whole; a long house name gives way first.
                     HStack(spacing: 6) {
                         Text(Copy.Home.circleSummary(circle.doneTodayCount, circle.members.count))
                             .font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                            .fixedSize()
                         Chevron()
                     }
+                    .layoutPriority(1)
                 }
                 members
             }

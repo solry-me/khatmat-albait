@@ -65,8 +65,9 @@ struct CircleView: View {
                             .environment(\.colorScheme, moment.dominant.isDark ? .dark : .light)
                     }
                     VStack(spacing: 0) {
+                        // Straight on the wash, so softened ink (GLASS.md), not grey ink 2.
                         Text(Copy.Circle.createBody)
-                            .font(Typo.body).foregroundStyle(Palette.ink2)
+                            .font(Typo.body).foregroundStyle(Palette.inkSoft)
                             .multilineTextAlignment(.center).lineSpacing(4)
                             .padding(.horizontal, 12)
                         Button(Copy.Circle.createButton) { creating = true }
@@ -128,7 +129,7 @@ struct CircleDetail: View {
                             HelpRow { selected = help }
                         }
                         if let error = model.circles.lastError {
-                            Text(error).font(Typo.small).foregroundStyle(Palette.ink2)
+                            Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         FamilyToday(circle: circle, myID: myID,
@@ -223,14 +224,19 @@ struct KhatmahCard: View {
     let myID: String
 
     var body: some View {
+        // A round starts over the moment its last part is read (CircleService.apply and the
+        // server's set_juz_done), so «٣٠ من ٣٠» never stays on screen and finishing showed an
+        // empty bar and «قُرئ ٠ من ٣٠ جزءًا». Until the next round's first part is read, the card
+        // keeps the khatmah just finished: a full bar and «تمّت الختمة».
+        let finished = circle.juzDoneCount == 30 || (circle.juzDoneCount == 0 && circle.khatmahsCompleted > 0)
         VStack(alignment: .leading, spacing: 0) {
             Text(Copy.Circle.khatmahTitle).font(Typo.display(19)).foregroundStyle(Palette.ink)
             if let d = circle.dedication, !d.isEmpty {
                 Text(d).font(Typo.caption).foregroundStyle(Palette.ink2).padding(.top, 2)
             }
-            JuzBar(circle: circle, myID: myID).padding(.top, 14)
+            JuzBar(circle: circle, myID: myID, showsFinished: finished).padding(.top, 14)
             HStack(spacing: 12) {
-                Text(circle.juzDoneCount == 30 ? Copy.Circle.completed : Copy.Circle.juzReadSummary(circle.juzDoneCount))
+                Text(finished ? Copy.Circle.completed : Copy.Circle.juzReadSummary(circle.juzDoneCount))
                     .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
                 let mine = circle.khatmah.filter { $0.memberID == myID }.map(\.juz).sorted()
@@ -442,11 +448,13 @@ struct FamilyDetailsSheet: View {
 struct JuzBar: View {
     let circle: ReadingCircle
     let myID: String
+    /// The family tab keeps a just-finished khatmah full until the next round has a part read.
+    var showsFinished = false
 
     var body: some View {
-        KhatmahBar(fraction: Double(circle.juzDoneCount) / Double(Quran.juzCount))
+        KhatmahBar(fraction: showsFinished ? 1 : Double(circle.juzDoneCount) / Double(Quran.juzCount))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Copy.Circle.juzDone(circle.juzDoneCount))
+            .accessibilityLabel(showsFinished ? Copy.Circle.completed : Copy.Circle.juzDone(circle.juzDoneCount))
     }
 }
 
@@ -623,10 +631,12 @@ struct InviteCard: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 4) {
-                Text(Copy.appName).font(Typo.display(16)).foregroundStyle(Palette.saffron)
+                // Deep amber, not saffron: saffron on the card's cream is under 2:1.
+                Text(Copy.appName).font(Typo.display(16)).foregroundStyle(Palette.tabTint)
                 Text(circle.name).font(Typo.display(28)).foregroundStyle(Palette.ink)
                 if let d = circle.dedication, !d.isEmpty {
-                    Text(d).font(Typo.display(14, bold: false)).foregroundStyle(Palette.red)
+                    // Ink 2 as on the family's khatmah card (red is for errors, and was under 4:1 here).
+                    Text(d).font(Typo.display(14, bold: false)).foregroundStyle(Palette.ink2)
                 }
             }
             .padding(.vertical, 18)
@@ -646,21 +656,36 @@ struct InviteCard: View {
     }
 }
 
+/// Choosing your picture. The chosen one stands on soft saffron frost, as a chosen OptionCard
+/// does, its name in full ink and bold. It used to wear a saffron ring, the yellow outline Hamza
+/// rejected on every card and tile (18 Dec 2026). The others' names are softened ink, which holds
+/// 4.5:1 on the sheet's wash (grey ink 2 measured 3.9:1).
 struct AvatarPicker: View {
     @Binding var selection: AvatarKind
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             ForEach(AvatarKind.allCases) { kind in
+                let chosen = selection == kind
                 Button { selection = kind } label: {
                     VStack(spacing: 4) {
                         Avatar(name: kind.label, colorIndex: 0, kind: kind, size: 44, ring: nil)
-                            .overlay(Circle().stroke(selection == kind ? Palette.saffron : .clear, lineWidth: 3).padding(-3))
-                        Text(kind.label).font(Typo.small).foregroundStyle(selection == kind ? Palette.ink : Palette.ink2)
+                        Text(kind.label).font(chosen ? Typo.smallBold : Typo.small)
+                            .foregroundStyle(chosen ? Palette.ink : Palette.inkSoft)
                     }
+                    .padding(.vertical, 6)
                     .frame(maxWidth: .infinity)
+                    .background {
+                        if chosen {
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .fill(Palette.saffronSoft.opacity(0.85))
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .animation(.easeOut(duration: 0.15), value: chosen)
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(chosen ? .isSelected : [])
             }
         }
         .sensoryFeedback(.selection, trigger: selection)
@@ -718,7 +743,8 @@ struct FormField<Field: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(Typo.captionBold).foregroundStyle(Palette.ink2)
+            // Softened ink: grey ink 2 measured 3.3–4.2:1 on the sheet's wash.
+            Text(label).font(Typo.captionBold).foregroundStyle(Palette.inkSoft)
             field
         }
     }
@@ -765,7 +791,8 @@ struct JoinCircleSheet: View {
                 }
                 FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName) }
                 FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
-                if let message { Text(message).font(Typo.caption).foregroundStyle(Palette.red) }
+                // A sentence is ink (GLASS.md): red measured 2.1–2.8:1 on the sheet's wash.
+                if let message { Text(message).font(Typo.captionBold).foregroundStyle(Palette.ink) }
                 Button {
                     joining = true
                     Task {
@@ -849,7 +876,7 @@ struct HouseSettingsSheet: View {
                         .buttonStyle(.plain)
                     }
                 }
-                if let error = model.circles.lastError { Text(error).font(Typo.small).foregroundStyle(Palette.ink2) }
+                if let error = model.circles.lastError { Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft) }
             }
             .padding(24)
             .disabled(busy)
