@@ -341,8 +341,7 @@ struct FaceRing: View {
                 Avatar(name: member.name, colorIndex: index, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 40, ring: nil)
             }
             .frame(width: 49, height: 49)
-            Text(label).font(Typo.ui(12, .bold)).foregroundStyle(Palette.ink)
-                .lineLimit(1).minimumScaleFactor(0.85).frame(maxWidth: 56)
+            FaceName(text: label)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -361,10 +360,29 @@ private struct InviteFace: View {
                 .frame(width: 42, height: 42)
                 .overlay(Circle().strokeBorder(Palette.controlEdge, style: StrokeStyle(lineWidth: 2, dash: [4, 4])))
                 .frame(width: 52, height: 52)
-            Text(Copy.Circle.inviteShort).font(Typo.ui(12, .bold)).foregroundStyle(Palette.ink2)
-                .lineLimit(1).minimumScaleFactor(0.85).frame(maxWidth: 56)
+            FaceName(text: Copy.Circle.inviteShort, color: Palette.ink2)
         }
         .accessibilityLabel(Copy.Circle.invite)
+    }
+}
+
+/// The name under a face. On one line, long names («عبد الرحمن», «أم عبد الله») were cut off at
+/// 56 pt. Now a name breaks at its space onto a second line, centred, so it is read whole; only a
+/// single word too long for the column shrinks a little and then ends in an ellipsis. The column
+/// keeps its 56 pt, so six faces still share the row; only the row grows a line taller, and the
+/// faces stay level because the row aligns their tops.
+private struct FaceName: View {
+    let text: String
+    var color: Color = Palette.ink
+
+    var body: some View {
+        Text(text).font(Typo.ui(12, .bold)).foregroundStyle(color)
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .minimumScaleFactor(0.8)
+            .truncationMode(.tail)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 56)
     }
 }
 
