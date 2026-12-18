@@ -282,7 +282,7 @@ struct NoteLine: View {
 
     var body: some View {
         Text(text)
-            .font(Typo.ui(size, .semibold))
+            .font(Typo.ui(size, .medium))
             .foregroundStyle(Palette.ink2)
             .multilineTextAlignment(align)
             .fixedSize(horizontal: false, vertical: true)
