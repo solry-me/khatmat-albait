@@ -167,7 +167,6 @@ enum Copy {
         static func minutes(_ n: Int) -> String {
             Common.counted(n, one: "دقيقة واحدة", two: "دقيقتان", plural: "دقائق", singular: "دقيقة")
         }
-        static let minuteUnit = "دقيقة"
         static func apps(_ n: Int) -> String {
             Common.counted(n, one: "تطبيق واحد", two: "تطبيقان", plural: "تطبيقات", singular: "تطبيق", countedSingular: "تطبيقًا")
         }
