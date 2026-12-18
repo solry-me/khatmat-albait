@@ -495,13 +495,17 @@ enum Copy {
         static func monthlyEquivalent(_ price: String) -> String { "أي \(price) في الشهر" }
         static func ctaTrial(_ duration: String) -> String { "تجربة \(duration) مجانًا" }
         static let ctaBuy = "الاشتراك الآن"
+        /// The terms under the button (new wording: proofread). Apple's line is 24 hours before the
+        /// renewal, as SPEC and the trial reminder say; «بيوم» was vaguer. Saying that cancelling in
+        /// time costs nothing answers the "charged after I cancelled" reviews.
         static func smallPrintTrial(_ price: String, duration: String) -> String {
-            "\(duration) مجانًا، ثم \(price) سنويًا يتجدد تلقائيًا. يمكن الإلغاء في أي وقت من إعدادات Apple، قبل نهاية التجربة بيوم."
+            "\(duration) مجانًا، ثم \(price) سنويًا، ويتجدد الاشتراك تلقائيًا حتى يُلغى. لا يُخصم شيء إن أُلغي من إعدادات Apple قبل نهاية التجربة بـ ٢٤ ساعة على الأقل."
         }
         static func smallPrint(_ price: String, period: String) -> String {
-            "\(price) \(period) يتجدد تلقائيًا. يمكن الإلغاء في أي وقت من إعدادات Apple، قبل نهاية المدة بيوم."
+            "\(price) \(period)، ويتجدد الاشتراك تلقائيًا حتى يُلغى. يمكن الإلغاء في أي وقت من إعدادات Apple، قبل التجديد بـ ٢٤ ساعة على الأقل."
         }
         static let restore = "استعادة المشتريات"
+        static let nothingToRestore = "لم نجد اشتراكًا سابقًا على حساب Apple هذا."
         static let terms = "الشروط"
         static let privacy = "الخصوصية"
         static let cantAfford = "لا أستطيع الدفع الآن"

@@ -2,8 +2,10 @@ import StoreKit
 import SwiftUI
 import WirdCore
 
-/// «ختمة البيت بلس». Tools only; worship is always free. Never forced: there's always «لاحقًا»
-/// and «لا تستطيع الدفع؟». Shows price, period, auto-renew and links as Apple requires.
+/// «ختمة البيت بلس». Tools only; worship is always free. Never forced: the sheet always closes
+/// with its handle, and «لا أستطيع الدفع الآن» gives Plus for free. Shows the price, the period,
+/// the trial and what follows it, auto-renewal, how to cancel, restore and the links, as Apple
+/// requires (guideline 3.1.2).
 struct PaywallView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -142,9 +144,6 @@ struct PaywallView: View {
             } else if model.store.isLoading {
                 Text(Copy.Paywall.loading).font(Typo.body).foregroundStyle(Palette.ink2).padding(.top, 24)
             }
-            if let error = model.store.lastError, !demo {
-                Text(error).font(Typo.caption).foregroundStyle(Palette.ink2).padding(.top, 10)
-            }
             if !selectedAvailable && !model.store.isLoading {
                 Button(Copy.Paywall.retry) { Task { await model.store.load(force: true) } }
                     .buttonStyle(SecondaryButtonStyle()).padding(.top, 10)
@@ -184,6 +183,15 @@ struct PaywallView: View {
             .buttonStyle(PrimaryButtonStyle())
             .disabled(purchasing || !selectedAvailable)
 
+            // A failed purchase or restore is said beside the button that was pressed: under the
+            // plans it sat behind this frosted foot.
+            if let error = model.store.lastError, !demo {
+                Text(error).font(Typo.caption).foregroundStyle(Palette.ink2)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+            }
+
             if selectedAvailable {
                 Text(trial ? Copy.Paywall.smallPrintTrial(yearlyPrice, duration: model.store.trialLength)
                      : Copy.Paywall.smallPrint(plan == .yearly ? yearlyPrice : monthlyPrice,
@@ -197,7 +205,7 @@ struct PaywallView: View {
 
             // Each link is a full 44pt target (the row was 34pt, with only the words tappable).
             HStack(spacing: 14) {
-                Button { Task { await model.store.restore(); if model.store.hasPlus { finish() } } } label: { footLink(Copy.Paywall.restore) }
+                Button { Task { await restore() } } label: { footLink(Copy.Paywall.restore) }
                 Link(destination: Config.termsURL) { footLink(Copy.Paywall.terms) }
                 Link(destination: Config.privacyURL) { footLink(Copy.Paywall.privacy) }
                 Button { showCantAfford = true } label: { footLink(Copy.Paywall.cantAfford) }
@@ -265,6 +273,15 @@ struct PaywallView: View {
         let ok = await model.store.purchase(product)
         purchasing = false
         if ok { finish() }
+    }
+
+    /// Restoring with nothing to restore used to do nothing at all; now it says so.
+    private func restore() async {
+        guard !demo else { return }
+        await model.store.restore()
+        if model.store.hasPlus { finish() } else if model.store.lastError == nil {
+            model.store.lastError = Copy.Paywall.nothingToRestore
+        }
     }
 
     private func finish() {
