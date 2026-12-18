@@ -135,8 +135,12 @@ struct VerseReader: View {
 
     private func header(_ info: SuraInfo, focus: VerseRef?) -> some View {
         let read = model.versesRead(inSura: sura)
-        let page = model.quran.page(of: focus ?? anchor)
-        let place = "\(Copy.Reader.juz(model.quran.juz(ofPage: page)))، \(Copy.Reader.page(page))"
+        let verse = focus ?? anchor
+        let page = model.quran.page(of: verse)
+        // The juz of the verse being read, not of its page's first verse: four juz begin mid-page
+        // (3:93 on page 62, 5:82 on 121, 9:93 on 201, 46:1 on 502), and the header said «الجزء ٣»
+        // over the opening verses of juz 4.
+        let place = "\(Copy.Reader.juz(model.quran.juz(of: verse)))، \(Copy.Reader.page(page))"
         let cream = Color(hex: 0xFFF6E3)
         return VStack(spacing: 10) {
             // One card holds the sura: index, name and place, settings, and progress.
