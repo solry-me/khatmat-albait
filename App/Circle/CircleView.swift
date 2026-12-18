@@ -850,10 +850,7 @@ struct HouseSettingsSheet: View {
                     // a lone full-width button on an empty sheet.
                     if owner {
                         GroupCard {
-                            Button { rotating = true } label: {
-                                ListRow(symbol: "arrow.triangle.2.circlepath", title: Copy.Circle.rotateCode) { EmptyView() }
-                            }
-                            .buttonStyle(.plain)
+                            ActionRow(symbol: "arrow.triangle.2.circlepath", title: Copy.Circle.rotateCode) { rotating = true }
                         }
                         let others = circle.members.filter { $0.id != model.circles.myID }
                         if !others.isEmpty {
@@ -862,18 +859,17 @@ struct HouseSettingsSheet: View {
                                     ListRow(title: member.name) {
                                         Avatar(name: member.name, colorIndex: 0, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 36, ring: nil)
                                     } trailing: {
-                                        Button(Copy.Circle.remove) { removing = member }
-                                            .buttonStyle(QuietButtonStyle())
+                                        // Red words: it removes someone (and asks first).
+                                        Button(Copy.Circle.remove, role: .destructive) { removing = member }
+                                            .buttonStyle(QuietButtonStyle(color: Palette.redInk))
                                     }
                                 }
                             }
                         }
                     }
                     GroupCard {
-                        Button { leaving = true } label: {
-                            ListRow(symbol: "rectangle.portrait.and.arrow.right", title: Copy.Circle.leave) { EmptyView() }
-                        }
-                        .buttonStyle(.plain)
+                        ActionRow(symbol: "rectangle.portrait.and.arrow.right", title: Copy.Circle.leave,
+                                  role: .destructive) { leaving = true }
                     }
                 }
                 if let error = model.circles.lastError { Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft) }

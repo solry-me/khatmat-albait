@@ -147,10 +147,14 @@ struct BackTile: View {
 }
 
 struct QuietButtonStyle: ButtonStyle {
+    /// Ink under the main action, on the wash's deep foot; `Palette.redInk` when it removes
+    /// something (a member, at the end of their row), as an action row would be.
+    var color: Color = Palette.ink
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Typo.bodyBold)
-            .foregroundStyle(Palette.ink)       // under the main action, on the wash's deep foot
+            .foregroundStyle(color)
             .padding(.vertical, 10)
             .opacity(configuration.isPressed ? 0.6 : 1)
     }
@@ -382,22 +386,26 @@ struct GroupCard<Content: View>: View {
 }
 
 /// One row: a flat icon tile, a name with an optional hint, and its one control at the end
-/// (‹ when it opens something in the app, ↖ outside it, or a switch).
+/// (‹ when it opens something in the app, ↖ outside it, a switch, or a value). A row that does
+/// its thing in place, with nothing to open, is an `ActionRow`: no end mark, its name in colour.
 struct ListRow<Icon: View, Trailing: View>: View {
     let title: String
     var subtitle: String?
+    /// Ink for a row that names something; an `ActionRow` passes its action's colour.
+    var titleColor: Color = Palette.ink
     @ViewBuilder var icon: () -> Icon
     @ViewBuilder var trailing: () -> Trailing
 
-    init(title: String, subtitle: String? = nil, @ViewBuilder icon: @escaping () -> Icon, @ViewBuilder trailing: @escaping () -> Trailing) {
-        self.title = title; self.subtitle = subtitle; self.icon = icon; self.trailing = trailing
+    init(title: String, subtitle: String? = nil, titleColor: Color = Palette.ink,
+         @ViewBuilder icon: @escaping () -> Icon, @ViewBuilder trailing: @escaping () -> Trailing) {
+        self.title = title; self.subtitle = subtitle; self.titleColor = titleColor; self.icon = icon; self.trailing = trailing
     }
 
     var body: some View {
         HStack(spacing: 12) {
             icon()
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                Text(title).font(Typo.bodyBold).foregroundStyle(titleColor)
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle).font(Typo.caption).foregroundStyle(Palette.ink2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -414,6 +422,34 @@ struct ListRow<Icon: View, Trailing: View>: View {
 extension ListRow where Icon == IconTile {
     init(symbol: String, color: Color? = nil, title: String, subtitle: String? = nil, @ViewBuilder trailing: @escaping () -> Trailing) {
         self.init(title: title, subtitle: subtitle, icon: { IconTile(symbol: symbol, color: color, size: 40) }, trailing: trailing)
+    }
+}
+
+/// A row that does its thing right where it is, with nothing to open: restoring purchases, a new
+/// family code, deleting your data, leaving the house. In ink with no end mark these read as
+/// labels, like the version row (r51). So, as in iOS's own lists, an action has no chevron and
+/// its glyph and name take an action's colour instead of ink: the deep amber of the tab bar for
+/// an ordinary one, red for one that removes something (it also asks first). Rows that open
+/// something keep their ‹ or ↖, and rows that only name a value stay ink.
+struct ActionRow: View {
+    enum Role { case normal, destructive }
+
+    let symbol: String
+    let title: String
+    var subtitle: String? = nil
+    var role: Role = .normal
+    let action: () -> Void
+
+    var body: some View {
+        let color = role == .destructive ? Palette.redInk : Palette.tabTint
+        Button(role: role == .destructive ? .destructive : nil, action: action) {
+            ListRow(title: title, subtitle: subtitle, titleColor: color) {
+                IconTile(symbol: symbol, size: 40, glyph: color)
+            } trailing: {
+                EmptyView()
+            }
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -768,12 +804,15 @@ struct IconTile: View {
     let symbol: String
     var color: Color? = nil
     var size: CGFloat = 46
+    /// The glyph's colour on the neutral well when it carries meaning: an `ActionRow` colours its
+    /// glyph and name alike, as iOS does a button's label in a list.
+    var glyph: Color? = nil
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
         Image(systemName: symbol)
             .font(.system(size: size * 0.4, weight: .semibold))
-            .foregroundStyle(color == nil ? Palette.ink : Palette.onAccent)
+            .foregroundStyle(glyph ?? (color == nil ? Palette.ink : Palette.onAccent))
             .frame(width: size, height: size)
             .background(shape.fill(color ?? Palette.well))
             .accessibilityHidden(true)

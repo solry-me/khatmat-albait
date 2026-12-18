@@ -100,6 +100,10 @@ enum Palette {
     /// Sadu brick for solid tiles (the settings tile on Home).
     static let brick = Color(light: 0xCC6047, dark: 0xC27A66)
     static let redSoft = Color(light: 0xF3D9CF, dark: 0x3F2C2A)
+    /// Red as words: a destructive action row (deleting your data, leaving the house, removing a
+    /// member). Day `red` measured 2.6:1 on a settings card; this holds 4.7:1 there, and the night
+    /// shade 5.4:1 on the navy card (`red`'s night shade was at the edge, 4.5:1).
+    static let redInk = Color(light: 0x9C3522, dark: 0xE8A08C)
     static let blue = Color(light: 0x4F8396, dark: 0x93B4C3)
     static let blueSoft = Color(light: 0xDCE8EB, dark: 0x26333E)
     static let palm = Color(light: 0x5B9A72, dark: 0x80C5A1)
