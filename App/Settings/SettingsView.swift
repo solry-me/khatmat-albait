@@ -56,13 +56,6 @@ struct SettingsView: View {
                                                                        set: { _ in model.pauseToday() }))
                             .labelsHidden()
                     }
-                    DashedDivider()
-                    ListRow(symbol: "sun.horizon.fill", title: Copy.Settings.followSky,
-                                subtitle: Copy.Settings.followSkyHint) {
-                        Toggle(Copy.Settings.followSky, isOn: Binding(get: { model.settings.skyFollowsTime },
-                                                                      set: { model.settings.followSky = $0 }))
-                            .labelsHidden()
-                    }
                 }
 
                 GroupCard(title: Copy.Settings.prayer, subtitle: Copy.Settings.prayerHint) {
@@ -96,6 +89,16 @@ struct SettingsView: View {
                     ListRow(symbol: "bell.fill", title: Copy.Settings.reminders,
                                 subtitle: Copy.Settings.remindersHint) {
                         Toggle(Copy.Settings.reminders, isOn: $model.settings.prayerReminders).labelsHidden()
+                    }
+                    // Home's sky follows the prayer times, so it lives with them, not under «القراءة»
+                    // (whose line promises the goal, the record and when the day starts). Kept apart
+                    // from the Hanafi Asr row so the two suns are not side by side.
+                    DashedDivider()
+                    ListRow(symbol: "sun.horizon.fill", title: Copy.Settings.followSky,
+                                subtitle: Copy.Settings.followSkyHint) {
+                        Toggle(Copy.Settings.followSky, isOn: Binding(get: { model.settings.skyFollowsTime },
+                                                                      set: { model.settings.followSky = $0 }))
+                            .labelsHidden()
                     }
                     DashedDivider()
                     ListRow(symbol: "book.fill", title: Copy.Settings.split,
