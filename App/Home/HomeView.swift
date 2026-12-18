@@ -39,9 +39,11 @@ struct HomeView: View {
                                     CatchUpNote(info: catchUp)
                                 }
                                 // Today's pages are only part of the story. Show how the whole khatmah
-                                // is going, and the family when there's a house to read with.
+                                // is going, and the family when there's someone to read with: in a
+                                // house of one the only face would be your own, which the day card
+                                // already shows (inviting lives on the Family tab).
                                 HomeKhatmahCard()
-                                if let circle = model.circles.primary {
+                                if let circle = model.circles.primary, circle.members.count > 1 {
                                     HomeFamilyCard(circle: circle, myID: model.circles.myID, openFamily: openFamily)
                                         .id("home-more")
                                 }
@@ -354,6 +356,8 @@ private struct HomeKhatmahCard: View {
 }
 
 /// One way into the Family tab. Keep the faces in the same order and leave inviting there.
+/// Its title is the house's name, the Family tab's own title, so the card reads as the door to that
+/// page rather than a copy of its «أهل البيت اليوم» card (and «اليوم» isn't said twice in a line).
 private struct HomeFamilyCard: View {
     let circle: ReadingCircle
     let myID: String
@@ -363,13 +367,17 @@ private struct HomeFamilyCard: View {
         Button(action: openFamily) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(Copy.Circle.familyToday).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                    Text(circle.name).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                        .lineLimit(1).minimumScaleFactor(0.8)
                     Spacer(minLength: 8)
+                    // The count stays whole; a long house name gives way first.
                     HStack(spacing: 6) {
                         Text(Copy.Home.circleSummary(circle.doneTodayCount, circle.members.count))
                             .font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                            .fixedSize()
                         Chevron()
                     }
+                    .layoutPriority(1)
                 }
                 members
             }
