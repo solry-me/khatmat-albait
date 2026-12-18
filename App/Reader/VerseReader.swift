@@ -1,11 +1,12 @@
 import SwiftUI
 import WirdCore
 
-/// The mushaf one verse per card, read in order. The current verse is bright and raised; the
-/// ones after it wait, dimmed. Swiping the current verse sends it off the screen (it's read) and
-/// the next one comes forward. Read verses leave the list; the chip at the right of the header
-/// counts them, and opens them to undo one. A page counts toward today once all its verses are
-/// read. The bar in the sura card shows how far through the sura you are.
+/// The mushaf one verse per card, read in order. The current verse has its number filled saffron
+/// and its words in full ink; the ones after it wait, a little dimmed. Swiping the current verse
+/// sends it off the screen (it's read) and the next one comes forward. Read verses leave the list;
+/// the glass capsule at the right under the sura card counts them, and opens them to undo one. A
+/// page counts toward today once all its verses are read. The bar in the sura card shows how far
+/// through the sura you are.
 struct VerseReader: View {
     @Environment(AppModel.self) private var model
     let night: Bool
@@ -302,7 +303,7 @@ struct VerseReader: View {
     }
 }
 
-/// A square mustard tile on the sura card.
+/// A round clear-glass tool on the sura card (the index, the reading's settings).
 private struct SuraCardTile: View {
     let symbol: String
     let label: String
@@ -345,7 +346,8 @@ private struct SlimProgress: View {
     }
 }
 
-/// One verse on a card. The current verse is bright and raised; the ones after it wait, dimmed.
+/// One verse on a card. The current verse has its saffron number and full ink; the ones after it
+/// wait, a little dimmed.
 /// `number` nil is the basmala card: centred, with no badge.
 struct VerseCard: View {
     let number: Int?
@@ -359,9 +361,8 @@ struct VerseCard: View {
     var body: some View {
         let ink = night ? Color(Palette.pageNightInk) : Color(Palette.pageInk)
         let fill = night ? Color(hex: 0x232D38) : Color(hex: 0xFFFCF5)
-        // Waiting verses: the words dim only a little (they're the Quran, not disabled text); the
-        // current verse wears the saffron ring of "now" (as the prayer of now does on Home) and
-        // its saffron number.
+        // Waiting verses: the words dim only a little (they're the Quran, not disabled text). The
+        // current verse is marked only by its filled saffron number and full ink: no ring.
         let badgeFill = current ? Palette.saffron : (night ? Color(hex: 0x263347) : Color(hex: 0xF3E9D6))
         let badgeInk = current ? Palette.onAccent : (night ? Color(hex: 0xF3EADB) : Color(hex: 0x141414))
         HStack(alignment: .center, spacing: 12) {
