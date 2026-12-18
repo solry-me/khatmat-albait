@@ -69,14 +69,18 @@ enum Palette {
     static let plaster = Color(light: 0xEDE2CC, dark: 0x223044)
     static let ink = Color(light: 0x141414, dark: 0xF5EDDF)
     static let ink2 = Color(light: 0x5F5A54, dark: 0xC6C3BD)
-    /// Faint (days still to come, hints): darker by day than on paper, since it sits on frosted glass
-    /// over a coloured sky now (GLASS.md); still lighter than ink2.
-    static let ink3 = Color(light: 0x857C71, dark: 0xA3A19C)
+    /// Faint (days still to come, chevrons, an empty star): darker by day than on paper, since it
+    /// sits on frosted glass over a coloured sky now (GLASS.md); still lighter than ink2. It is for
+    /// marks and large text only: 857C71 measured 2.9:1 on the cards over the day wash, under the 3:1
+    /// a mark needs; 797167 (the same hue, a step darker) holds 3.3:1 or more. Small text takes ink2
+    /// on a card and inkSoft on the wash, never ink3 (it can't reach 4.5:1 and stay faint).
+    static let ink3 = Color(light: 0x797167, dark: 0xA3A19C)
     /// Secondary text that sits straight on the sky wash, not on a card. By day the wash deepens
     /// towards the foot, where grey `ink2` sank to 2.5:1; softened ink holds 4.5:1 down there.
     static let inkSoft = Color(light: 0x141414, 0.8, dark: 0xC6C3BD, 1)
-    /// An example in an empty text box: readable (3.5:1 on a card), still lighter than typed text.
-    static let placeholder = Color(light: 0x8A847B, dark: 0xA39D92)
+    /// An example in an empty text box: still lighter than typed text, but it is text, so it reads
+    /// at 4.5:1 on a field's frosted face (8A847B measured 2.8:1 there; 67635B is the same grey-brown).
+    static let placeholder = Color(light: 0x67635B, dark: 0xA39D92)
     static let line = Color(light: 0xE6DCC9, dark: 0x2A374A)
     /// Outlines of cards, tiles and neutral buttons: ink by day, a quiet plaster line at night.
     static let edge = Color(light: 0x141414, dark: 0x3A4A60)
@@ -96,7 +100,10 @@ enum Palette {
     static let saffron = Color(light: 0xEDAA33, dark: 0xE2AD55)
     /// Soft fills carry `ink` (dark by day, cream at night), never `onAccent`.
     static let saffronSoft = Color(light: 0xF6E0B0, dark: 0x3A3226)
-    static let red = Color(light: 0xCC6047, dark: 0xD9907C)
+    /// Error lines, the only text in red. By day they sit on the sky wash or a frosted card, where
+    /// CC6047 measured 1.9–3:1; 743020 is the same brick hue, deep enough for 4.5:1 on the wash's
+    /// middle (where the forms' errors fall) and 7:1 on a card. Fills use `brick`.
+    static let red = Color(light: 0x743020, dark: 0xD9907C)
     /// Sadu brick for solid tiles (the settings tile on Home).
     static let brick = Color(light: 0xCC6047, dark: 0xC27A66)
     static let redSoft = Color(light: 0xF3D9CF, dark: 0x3F2C2A)
