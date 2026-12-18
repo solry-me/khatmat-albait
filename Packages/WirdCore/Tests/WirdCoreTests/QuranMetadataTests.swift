@@ -67,7 +67,7 @@ final class QuranMetadataTests: XCTestCase {
         XCTAssertEqual(q.juz(ofPage: 581), 29)
         XCTAssertEqual(q.juz(ofPage: 582), 30)
         XCTAssertEqual(q.surasStarting(onPage: 582), [78])
-        XCTAssertEqual(q.headerSura(ofPage: 582).name, "النبإ")
+        XCTAssertEqual(q.headerSura(ofPage: 582).name, "النبأ")
         XCTAssertEqual(q.pages(inJuz: 30), 582...604)
     }
 
