@@ -507,16 +507,15 @@ struct SuraIndexSheet: View {
                             .frame(width: 34, height: 34)
                             // Only the sura you're in is saffron (chosen); the rest are plain.
                             .background(Circle().fill(s == current ? Palette.saffron : Palette.well))
+                        // One line under the name: the sura's length, or how far you are once
+                        // started. It said «١١١ آية» there and «٧٢ من ١١١ آية» again at the row's end.
                         VStack(alignment: .leading, spacing: 1) {
                             Text(Copy.Reader.sura(info.name)).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                            Text(Copy.Reader.ayas(info.ayas)).font(Typo.small).foregroundStyle(Palette.ink2)
+                            Text(read > 0 && read < info.ayas ? Copy.Reader.suraProgress(read, info.ayas) : Copy.Reader.ayas(info.ayas))
+                                .font(Typo.small).foregroundStyle(Palette.ink2)
                         }
                         Spacer()
-                        if read == info.ayas {
-                            ListCheck(kind: .done)
-                        } else if read > 0 {
-                            Text(Copy.Reader.suraProgress(read, info.ayas)).font(Typo.small).foregroundStyle(Palette.ink2)
-                        }
+                        if read == info.ayas { ListCheck(kind: .done) }
                         Chevron()
                     }
                     .contentShape(Rectangle())
