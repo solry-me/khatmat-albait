@@ -96,7 +96,8 @@ struct PageReader: View {
                     .scaleEffect(y: 0.8)
                 Group {
                     if done {
-                        Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.palm)
+                        // Deep palm: day palm is too faint for an 11 pt mark on the pale page.
+                        Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.palmDeep)
                     }
                     Text(Copy.Reader.todayCounter(model.pagesReadToday, model.targetToday))
                         .font(Typo.smallBold).foregroundStyle(ink.opacity(0.8))
@@ -174,12 +175,15 @@ struct MushafPage: View {
                 .shadow(color: .black.opacity(night ? 0.45 : 0.12), radius: 12, y: 4)
 
                 if isRead {
-                    Label(Copy.Reader.marked, systemImage: "checkmark.circle.fill")
-                        .font(Typo.bodyBold)
-                        .foregroundStyle(night ? Palette.onNight : Palette.onAccent)
-                        .padding(.horizontal, 18).frame(height: 44)
-                        .background(Capsule().fill(night ? Color(hex: 0x1E3A2B) : Color(hex: 0xD5F0E1)))
-                        .transition(.scale(scale: 0.85).combined(with: .opacity))
+                    // Read, said plainly where the button was: iOS's bare palm check and the word.
+                    // Not a circle tick (gone app-wide) and not a pill, which read as a second,
+                    // greyed-out button. As tall as the button, so the page doesn't jump.
+                    HStack(spacing: 6) {
+                        ListCheck(kind: .done)
+                        Text(Copy.Reader.marked).font(Typo.bodyBold).foregroundStyle(Color(style.ink))
+                    }
+                    .frame(height: 50)
+                    .transition(.scale(scale: 0.85).combined(with: .opacity))
                 } else {
                     Button(action: markRead) {
                         Label(Copy.Reader.markRead, systemImage: "checkmark")

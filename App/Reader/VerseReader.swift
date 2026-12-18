@@ -186,10 +186,15 @@ struct VerseReader: View {
                 .buttonStyle(.plain)
                 .disabled(read == 0)
                 Spacer(minLength: 8)
-                Label(Copy.Reader.todayPages(model.pagesReadToday, model.targetToday),
-                      systemImage: model.isWirdDone ? "checkmark.seal.fill" : "book.fill")
-                    .font(Typo.smallBold)
-                    .foregroundStyle(ink.opacity(0.7))
+                // The book while today's pages are still going; once they're done, iOS's bare palm
+                // check (the seal with a tick was a badge, and ticks in badges are gone).
+                HStack(spacing: 5) {
+                    Image(systemName: model.isWirdDone ? "checkmark" : "book.fill")
+                        .foregroundStyle(model.isWirdDone ? Palette.palmDeep : ink.opacity(0.7))
+                    Text(Copy.Reader.todayPages(model.pagesReadToday, model.targetToday))
+                        .foregroundStyle(ink.opacity(0.7))
+                }
+                .font(Typo.smallBold)
             }
             if model.readVerses.isEmpty {
                 Label(Copy.Reader.swipeHint, systemImage: "hand.draw.fill")
@@ -226,11 +231,14 @@ struct VerseReader: View {
             .swipeActions(edge: .leading, allowsFullSwipe: true) { if isCurrent { swipeButton(ref) } }
             .swipeActions(edge: .trailing, allowsFullSwipe: true) { if isCurrent { swipeButton(ref) } }
         case .done:
-            Label(Copy.Reader.suraDone, systemImage: "checkmark.seal.fill")
-                .font(Typo.display(18))
-                .foregroundStyle(Palette.palm)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 18)
+            // The words in ink with iOS's bare palm check: no seal tick, and a sentence is never
+            // coloured (GLASS.md: colour stays on ticks and the main action).
+            HStack(spacing: 8) {
+                ListCheck(kind: .done, size: 18)
+                Text(Copy.Reader.suraDone).font(Typo.display(18)).foregroundStyle(ink)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 18)
         case .next(let s):
             NextSuraRow(name: model.quran.sura(s).name, night: night) { goToSura(s) }
         }
