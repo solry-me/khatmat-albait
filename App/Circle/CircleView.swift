@@ -223,14 +223,19 @@ struct KhatmahCard: View {
     let myID: String
 
     var body: some View {
+        // A round starts over the moment its last part is read (CircleService.apply and the
+        // server's set_juz_done), so «٣٠ من ٣٠» never stays on screen and finishing showed an
+        // empty bar and «قُرئ ٠ من ٣٠ جزءًا». Until the next round's first part is read, the card
+        // keeps the khatmah just finished: a full bar and «تمّت الختمة».
+        let finished = circle.juzDoneCount == 30 || (circle.juzDoneCount == 0 && circle.khatmahsCompleted > 0)
         VStack(alignment: .leading, spacing: 0) {
             Text(Copy.Circle.khatmahTitle).font(Typo.display(19)).foregroundStyle(Palette.ink)
             if let d = circle.dedication, !d.isEmpty {
                 Text(d).font(Typo.caption).foregroundStyle(Palette.ink2).padding(.top, 2)
             }
-            JuzBar(circle: circle, myID: myID).padding(.top, 14)
+            JuzBar(circle: circle, myID: myID, showsFinished: finished).padding(.top, 14)
             HStack(spacing: 12) {
-                Text(circle.juzDoneCount == 30 ? Copy.Circle.completed : Copy.Circle.juzReadSummary(circle.juzDoneCount))
+                Text(finished ? Copy.Circle.completed : Copy.Circle.juzReadSummary(circle.juzDoneCount))
                     .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
                 let mine = circle.khatmah.filter { $0.memberID == myID }.map(\.juz).sorted()
@@ -442,11 +447,13 @@ struct FamilyDetailsSheet: View {
 struct JuzBar: View {
     let circle: ReadingCircle
     let myID: String
+    /// The family tab keeps a just-finished khatmah full until the next round has a part read.
+    var showsFinished = false
 
     var body: some View {
-        KhatmahBar(fraction: Double(circle.juzDoneCount) / Double(Quran.juzCount))
+        KhatmahBar(fraction: showsFinished ? 1 : Double(circle.juzDoneCount) / Double(Quran.juzCount))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Copy.Circle.juzDone(circle.juzDoneCount))
+            .accessibilityLabel(showsFinished ? Copy.Circle.completed : Copy.Circle.juzDone(circle.juzDoneCount))
     }
 }
 
