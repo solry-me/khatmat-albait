@@ -682,6 +682,8 @@ extension Copy.Onboarding {
     static let phoneTitle = "كم ساعة يبقى الجوال في يدك يوميًا؟"
     static let phoneSubtitle = "تقدير صادق يكفي."
     static let phoneUnit = "يوميًا"
+    /// Beside the big number on the phone step: «ساعات يوميًا» for 3 to 10, «ساعة يوميًا» otherwise.
+    static func phoneHoursUnit(_ h: Int) -> String { "\((3...10).contains(h) ? "ساعات" : "ساعة") \(phoneUnit)" }
     static func phoneReaction(_ h: Int) -> String {
         switch h {
         case ...2: return "أقل من أكثر الناس، ما شاء الله."
@@ -738,6 +740,9 @@ extension Copy.Onboarding {
     static let tryDone = "هكذا كل يوم: تتمّ القراءة، فيُفتح الباب."
 
     static let notifyNoAds = "ولا نرسل عروضًا ولا إعلانات، ولا نستخدم بياناتك لتتبّعك."
+    /// The times on the two sample notifications, as iOS shows them.
+    static let notifyPreviewNow = "الآن"
+    static let notifyPreviewEvening = "٩:٣٠ م"
 
     static func building(_ name: String) -> String { name.isEmpty ? "نجهّز خطتك…" : "نجهّز خطة \(name)…" }
     static func buildingPrayerTimes(_ city: String) -> String { "أوقات الصلاة في \(city)" }

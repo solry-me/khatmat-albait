@@ -192,7 +192,7 @@ private struct OnboardingHeader: View {
             .frame(height: 14)
             .animation(.spring(response: 0.5, dampingFraction: 0.8), value: nav.index)
             .accessibilityElement()
-            .accessibilityLabel("\(nav.index.ar) من \(nav.total.ar)")
+            .accessibilityLabel(Copy.Home.progress(nav.index, nav.total))
         }
         .frame(height: 53)
     }
@@ -469,7 +469,7 @@ private struct PhoneStep: View {
                 HStack(alignment: .lastTextBaseline, spacing: 8) {
                     Text(hours.ar).font(Typo.display(72)).foregroundStyle(Palette.ink)
                         .contentTransition(.numericText())
-                    Text(verbatim: "\(hours >= 3 && hours <= 10 ? "ساعات" : "ساعة") \(Copy.Onboarding.phoneUnit)")
+                    Text(Copy.Onboarding.phoneHoursUnit(hours))
                         .font(Typo.display(20, bold: false)).foregroundStyle(Palette.ink2)
                 }
                 .frame(maxWidth: .infinity)
@@ -1010,8 +1010,12 @@ private struct NotifyStep: View {
             VStack(spacing: 10) {
                 let i = model.prayerSplit.firstIndex { $0 > 0 } ?? 2
                 let slot = PrayerSlot.obligatory[i]
-                notificationPreview(title: Copy.Prayer.name(slot), body: Copy.Notify.prayerWithPages(slot, pages: model.prayerSplit[i]), time: "الآن")
-                notificationPreview(title: Copy.Notify.wirdTitle, body: Copy.Notify.wirdBody, time: "٩:٣٠ م")
+                // With no pages due the preview is the plain prayer line, never «بعدها ٠ صفحة».
+                let pages = model.prayerSplit[i]
+                notificationPreview(title: Copy.Prayer.name(slot),
+                                    body: pages > 0 ? Copy.Notify.prayerWithPages(slot, pages: pages) : Copy.Notify.prayer(slot),
+                                    time: Copy.Onboarding.notifyPreviewNow)
+                notificationPreview(title: Copy.Notify.wirdTitle, body: Copy.Notify.wirdBody, time: Copy.Onboarding.notifyPreviewEvening)
                     .opacity(0.7)
                     .scaleEffect(0.96)
                 Label(Copy.Onboarding.notifyNoAds, systemImage: "hand.raised.fill")
