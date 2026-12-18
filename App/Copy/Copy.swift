@@ -128,14 +128,9 @@ enum Copy {
         static let pausedToday = "قراءة اليوم في استراحة، ومواظبتك محفوظة"
         static let khatmahTitle = "ختمتك"
         static func khatmahFinish(_ day: Int, month: String) -> String { "الختم يوم \(day.ar) \(month)" }
-        static func juzRead(_ done: Int, round: Int) -> String {
-            let summary = "قرأت \(Circle.juzDone(done))"
-            switch round {
-            case 2: return "الختمة الثانية · \(summary)"
-            case 3: return "الختمة الثالثة · \(summary)"
-            default: return summary
-            }
-        }
+        /// Parts read out of every part in the plan: «قرأت ١٢ من ٣٠ جزءًا», or «من ٦٠» for two
+        /// khatmahs, so the words match the bar under the same title.
+        static func juzRead(_ done: Int, of total: Int) -> String { "قرأت \(done.ar) من \(total.ar) جزءًا" }
         static func currentJuz(_ juz: Int) -> String { "أنت في \(Reader.juz(juz))" }
         static func continueFrom(_ name: String) -> String { "تكمل من \(Reader.sura(name))" }
         static func circleSummary(_ done: Int, _ total: Int) -> String { "\(progress(done, total)) أتمّوا اليوم" }
