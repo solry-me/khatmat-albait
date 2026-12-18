@@ -1,11 +1,12 @@
 import SwiftUI
 import WirdCore
 
-/// The mushaf one verse per card, read in order. The current verse is bright and raised; the
-/// ones after it wait, dimmed. Swiping the current verse sends it off the screen (it's read) and
-/// the next one comes forward. Read verses leave the list; the chip at the right of the header
-/// counts them, and opens them to undo one. A page counts toward today once all its verses are
-/// read. The bar in the sura card shows how far through the sura you are.
+/// The mushaf one verse per card, read in order. The current verse has its number filled saffron
+/// and its words in full ink; the ones after it wait, a little dimmed. Swiping the current verse
+/// sends it off the screen (it's read) and the next one comes forward. Read verses leave the list;
+/// the glass capsule at the right under the sura card counts them, and opens them to undo one. A
+/// page counts toward today once all its verses are read. The bar in the sura card shows how far
+/// through the sura you are.
 struct VerseReader: View {
     @Environment(AppModel.self) private var model
     let night: Bool
@@ -135,8 +136,12 @@ struct VerseReader: View {
 
     private func header(_ info: SuraInfo, focus: VerseRef?) -> some View {
         let read = model.versesRead(inSura: sura)
-        let page = model.quran.page(of: focus ?? anchor)
-        let place = "\(Copy.Reader.juz(model.quran.juz(ofPage: page)))، \(Copy.Reader.page(page))"
+        let verse = focus ?? anchor
+        let page = model.quran.page(of: verse)
+        // The juz of the verse being read, not of its page's first verse: four juz begin mid-page
+        // (3:93 on page 62, 5:82 on 121, 9:93 on 201, 46:1 on 502), and the header said «الجزء ٣»
+        // over the opening verses of juz 4.
+        let place = "\(Copy.Reader.juz(model.quran.juz(of: verse)))، \(Copy.Reader.page(page))"
         let cream = Color(hex: 0xFFF6E3)
         return VStack(spacing: 10) {
             // One card holds the sura: index, name and place, settings, and progress.
@@ -162,34 +167,48 @@ struct VerseReader: View {
 
             // Read verses on the right (they went that way), today's pages on the left.
             HStack(spacing: 8) {
-                // The shared count badge with a chevron, as on Home's reading row: it opens the
-                // verses already read.
-                Button { showRead = true } label: {
-                    HStack(spacing: 6) {
-                        Badge(text: read == info.ayas ? Copy.Reader.suraDone : Copy.Reader.suraProgress(read, info.ayas),
-                              tone: read == info.ayas ? .done : (read > 0 ? .going : .plain))   // palm only when done
-                        if read > 0 { Chevron() }
-                    }
-                        .keyframeAnimator(initialValue: CGFloat(1), trigger: read) { view, s in
-                            view.scaleEffect(s)
-                        } keyframes: { _ in
-                            KeyframeTrack {
-                                SpringKeyframe(1.12, duration: 0.15)
-                                SpringKeyframe(1.0, duration: 0.3)
-                            }
+                // The verses already read, to put one back. It opens something, so it is a clear
+                // glass capsule with a chevron, the app's small second action (GLASS.md); it was a
+                // soft saffron count badge, which reads as a label, and saffron is for the main
+                // action. Until a verse of this sura is read there is nothing to open, and the bar
+                // in the card already says so.
+                if read > 0 {
+                    Button { showRead = true } label: {
+                        HStack(spacing: 6) {
+                            if read == info.ayas { ListCheck(kind: .done, size: 14) }
+                            Text(read == info.ayas ? Copy.Reader.suraDone : Copy.Reader.suraProgress(read, info.ayas))
+                            Chevron()
                         }
+                    }
+                    .buttonStyle(SecondaryButtonStyle(height: 36, fullWidth: false))
+                    .keyframeAnimator(initialValue: CGFloat(1), trigger: read) { view, s in
+                        view.scaleEffect(s)
+                    } keyframes: { _ in
+                        KeyframeTrack {
+                            SpringKeyframe(1.08, duration: 0.15)
+                            SpringKeyframe(1.0, duration: 0.3)
+                        }
+                    }
                 }
-                .buttonStyle(.plain)
-                .disabled(read == 0)
                 Spacer(minLength: 8)
-                Label(Copy.Reader.todayPages(model.pagesReadToday, model.targetToday),
-                      systemImage: model.isWirdDone ? "checkmark.seal.fill" : "book.fill")
-                    .font(Typo.smallBold)
-                    .foregroundStyle(ink.opacity(0.7))
+                // The book while today's pages are still going; once they're done, iOS's bare palm
+                // check (the seal with a tick was a badge, and ticks in badges are gone).
+                HStack(spacing: 5) {
+                    Image(systemName: model.isWirdDone ? "checkmark" : "book.fill")
+                        .foregroundStyle(model.isWirdDone ? Palette.palmDeep : ink.opacity(0.7))
+                    Text(Copy.Reader.todayPages(model.pagesReadToday, model.targetToday))
+                        .foregroundStyle(ink.opacity(0.7))
+                }
+                .font(Typo.smallBold)
             }
+            // As tall as the capsule even before it shows, so the verses don't jump down when the
+            // first one is read.
+            .frame(minHeight: 36)
             if model.readVerses.isEmpty {
+                // Ink at 78%, as GLASS.md has for secondary text on the wash: at 60% this 11 pt line
+                // measured 4.3–4.5:1 on the calm page, at the edge of legible.
                 Label(Copy.Reader.swipeHint, systemImage: "hand.draw.fill")
-                    .font(Typo.small).foregroundStyle(ink.opacity(0.6))
+                    .font(Typo.small).foregroundStyle(ink.opacity(0.78))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -222,11 +241,14 @@ struct VerseReader: View {
             .swipeActions(edge: .leading, allowsFullSwipe: true) { if isCurrent { swipeButton(ref) } }
             .swipeActions(edge: .trailing, allowsFullSwipe: true) { if isCurrent { swipeButton(ref) } }
         case .done:
-            Label(Copy.Reader.suraDone, systemImage: "checkmark.seal.fill")
-                .font(Typo.display(18))
-                .foregroundStyle(Palette.palm)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 18)
+            // The words in ink with iOS's bare palm check: no seal tick, and a sentence is never
+            // coloured (GLASS.md: colour stays on ticks and the main action).
+            HStack(spacing: 8) {
+                ListCheck(kind: .done, size: 18)
+                Text(Copy.Reader.suraDone).font(Typo.display(18)).foregroundStyle(ink)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 18)
         case .next(let s):
             NextSuraRow(name: model.quran.sura(s).name, night: night) { goToSura(s) }
         }
@@ -261,10 +283,15 @@ struct VerseReader: View {
     // MARK: Navigation
 
     private func jump(to page: Int) {
-        let first = model.quran.firstVerse(onPage: page)
-        sura = first.sura
-        anchor = first
-        let target = current ?? first
+        let quran = model.quran
+        // Usually the top of the page. A juz opened from the family's khatmah starts at its own
+        // first verse instead, when that's lower on the page (see `readerStartVerse`).
+        let start = model.readerStartVerse.flatMap { quran.page(of: $0) == page ? $0 : nil }
+            ?? quran.firstVerse(onPage: page)
+        model.readerStartVerse = nil
+        sura = start.sura
+        anchor = start
+        let target = current ?? start
         scrollTarget = target.aya == 1 && showsBasmala(target.sura) ? "b\(target.sura)" : "v\(target.sura):\(target.aya)"
     }
 
@@ -276,7 +303,7 @@ struct VerseReader: View {
     }
 }
 
-/// A square mustard tile on the sura card.
+/// A round clear-glass tool on the sura card (the index, the reading's settings).
 private struct SuraCardTile: View {
     let symbol: String
     let label: String
@@ -319,7 +346,8 @@ private struct SlimProgress: View {
     }
 }
 
-/// One verse on a card. The current verse is bright and raised; the ones after it wait, dimmed.
+/// One verse on a card. The current verse has its saffron number and full ink; the ones after it
+/// wait, a little dimmed.
 /// `number` nil is the basmala card: centred, with no badge.
 struct VerseCard: View {
     let number: Int?
@@ -333,9 +361,8 @@ struct VerseCard: View {
     var body: some View {
         let ink = night ? Color(Palette.pageNightInk) : Color(Palette.pageInk)
         let fill = night ? Color(hex: 0x232D38) : Color(hex: 0xFFFCF5)
-        // Waiting verses: the words dim only a little (they're the Quran, not disabled text); the
-        // current verse wears the saffron ring of "now" (as the prayer of now does on Home) and
-        // its saffron number.
+        // Waiting verses: the words dim only a little (they're the Quran, not disabled text). The
+        // current verse is marked only by its filled saffron number and full ink: no ring.
         let badgeFill = current ? Palette.saffron : (night ? Color(hex: 0x263347) : Color(hex: 0xF3E9D6))
         let badgeInk = current ? Palette.onAccent : (night ? Color(hex: 0xF3EADB) : Color(hex: 0x141414))
         HStack(alignment: .center, spacing: 12) {
@@ -483,16 +510,15 @@ struct SuraIndexSheet: View {
                             .frame(width: 34, height: 34)
                             // Only the sura you're in is saffron (chosen); the rest are plain.
                             .background(Circle().fill(s == current ? Palette.saffron : Palette.well))
+                        // One line under the name: the sura's length, or how far you are once
+                        // started. It said «١١١ آية» there and «٧٢ من ١١١ آية» again at the row's end.
                         VStack(alignment: .leading, spacing: 1) {
                             Text(Copy.Reader.sura(info.name)).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                            Text(Copy.Reader.ayas(info.ayas)).font(Typo.small).foregroundStyle(Palette.ink2)
+                            Text(read > 0 && read < info.ayas ? Copy.Reader.suraProgress(read, info.ayas) : Copy.Reader.ayas(info.ayas))
+                                .font(Typo.small).foregroundStyle(Palette.ink2)
                         }
                         Spacer()
-                        if read == info.ayas {
-                            ListCheck(kind: .done)
-                        } else if read > 0 {
-                            Text(Copy.Reader.suraProgress(read, info.ayas)).font(Typo.small).foregroundStyle(Palette.ink2)
-                        }
+                        if read == info.ayas { ListCheck(kind: .done) }
                         Chevron()
                     }
                     .contentShape(Rectangle())

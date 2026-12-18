@@ -561,7 +561,14 @@ struct JuzSheet: View {
                     Text(Copy.Circle.legendFree).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                 }
                 Spacer()
-                if slot.done { Badge(text: Copy.Circle.legendRead, tone: .done, icon: "checkmark") }
+                // Done is a fact, said in words with iOS's bare check at the row's end: no palm pill
+                // (CONSISTENCY.md: done and chosen wear no badge).
+                if slot.done {
+                    HStack(spacing: 5) {
+                        NoteLine(text: Copy.Circle.legendRead, color: Palette.inkSoft)
+                        ListCheck(kind: .done)
+                    }
+                }
             }
             Spacer(minLength: 0)
             if live.khatmahsCompleted != (openedRound ?? circle.khatmahsCompleted) {
@@ -572,8 +579,13 @@ struct JuzSheet: View {
                         .buttonStyle(SecondaryButtonStyle())
                 } else {
                     // Three real buttons, strongest first: read it, say it's read, give it back.
-                    Button(Copy.Circle.readJuz) { read(pages.lowerBound) }
-                        .buttonStyle(PrimaryButtonStyle())
+                    Button(Copy.Circle.readJuz) {
+                        // At the juz's own first verse: juz 7 begins on the last line of page 121,
+                        // and opening at the top of that page put five verses of juz 6 first.
+                        model.readerStartVerse = model.quran.firstVerse(ofJuz: juz)
+                        read(pages.lowerBound)
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
                     Button(Copy.Circle.markJuzRead) { model.circles.toggleJuz(juz, in: live.id); dismiss() }
                         .buttonStyle(SecondaryButtonStyle())
                     Button(Copy.Circle.release) { model.circles.releaseJuz(juz, in: live.id) }
@@ -587,7 +599,9 @@ struct JuzSheet: View {
             } else if !slot.done {
                 Button(Copy.Circle.take) { model.circles.takeJuz(juz, in: live.id) }
                     .buttonStyle(PrimaryButtonStyle())
-                Text(Copy.Circle.takeNote).font(Typo.small).foregroundStyle(Palette.ink2)
+                // inkSoft, not ink2: the sheet's face is the sky wash, where grey ink2 measured
+                // about 3:1 on the afternoon's peach (autoNote above already uses it).
+                Text(Copy.Circle.takeNote).font(Typo.small).foregroundStyle(Palette.inkSoft)
             }
         }
         .onAppear { if openedRound == nil { openedRound = circle.khatmahsCompleted } }

@@ -7,6 +7,10 @@ final class QuranTests: XCTestCase {
     func testStructure() {
         XCTAssertEqual(q.suras.count, 114)
         XCTAssertEqual(q.sura(2).name, "البقرة")
+        // Names as the printed index spells them, not Tanzil's loose spellings (build_quran_meta.py).
+        XCTAssertEqual(q.sura(14).name, "إبراهيم")
+        XCTAssertEqual(q.sura(34).name, "سبأ")
+        XCTAssertEqual(q.sura(84).name, "الانشقاق")
         XCTAssertEqual(q.verses(onPage: 1).count, 7)
         XCTAssertEqual(q.verses(onPage: 1).first, VerseRef(1, 1))
         XCTAssertEqual(q.firstVerse(onPage: 2), VerseRef(2, 1))
@@ -42,6 +46,20 @@ final class QuranTests: XCTestCase {
         XCTAssertEqual(q.pages(inJuz: 4).lowerBound, 62)
         XCTAssertEqual(q.juz(ofPage: 22), 2)
         XCTAssertEqual(q.juz(ofPage: 604), 30)
+
+        // Every juz opens on the first page of its range, at its own first verse.
+        for j in 1...30 {
+            let first = q.firstVerse(ofJuz: j)
+            XCTAssertEqual(q.juz(of: first), j, "juz \(j)")
+            XCTAssertEqual(q.page(of: first), q.pages(inJuz: j).lowerBound, "juz \(j)")
+            if first.aya > 1 || first.sura > 1 { XCTAssertEqual(q.juz(of: q.ref(at: q.index(of: first) - 1)), j - 1) }
+        }
+        // Where a juz begins mid-page, the page's first verse is still in the juz before it.
+        XCTAssertEqual(q.firstVerse(ofJuz: 26), VerseRef(46, 1))
+        XCTAssertEqual(q.firstVerse(onPage: 502), VerseRef(45, 33))
+        XCTAssertEqual(q.juz(ofPage: 502), 25)
+        XCTAssertEqual(q.firstVerse(ofJuz: 7), VerseRef(5, 82))
+        XCTAssertEqual(q.verses(onPage: 121).last, VerseRef(5, 82))
     }
 
     func testBasmalaSplitNeverChangesText() {
