@@ -397,7 +397,8 @@ private struct NameStep: View {
                     .frosted(radius: 18)
                 Text(Copy.Onboarding.avatarLabel).font(Typo.captionBold).foregroundStyle(Palette.inkSoft)
                 AvatarPicker(selection: $avatar)
-                Label(Copy.Onboarding.namePrivacy, systemImage: "lock.fill")
+                // Privacy is the raised hand, as on the reminders step: in this app a padlock is the lock.
+                Label(Copy.Onboarding.namePrivacy, systemImage: "hand.raised.fill")
                     .font(Typo.small).foregroundStyle(Palette.inkSoft)
             }
         }
