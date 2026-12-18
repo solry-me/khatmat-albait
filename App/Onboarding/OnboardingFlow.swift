@@ -32,6 +32,8 @@ struct OnboardingFlow: View {
     @State private var choice: GoalChoice = .khatmahs(1)
     @State private var intent: Intent = .me
     @State private var answers = OnboardingAnswers()
+    /// Whether iOS allowed the reminders, so the ready step only promises what was allowed.
+    @State private var remindersOn = false
 
     /// The steps this person walks through. Invited relatives skip the questions and the demo.
     private var path: [Step] {
@@ -79,9 +81,9 @@ struct OnboardingFlow: View {
             case .plan: PlanStep(choice: choice, next: advance)
             case .tryIt: TryItStep(next: advance)
             case .location: LocationStep(next: advance)
-            case .notify: NotifyStep(next: advance)
+            case .notify: NotifyStep { allowed in remindersOn = allowed; advance() }
             case .lock: LockStep(next: advance)
-            case .ready: ReadyStep(choice: choice, intent: intent, next: advance)
+            case .ready: ReadyStep(choice: choice, intent: intent, reminders: remindersOn, next: advance)
             case .plus: PlusStep { finish() }
             }
         }
@@ -94,6 +96,7 @@ struct OnboardingFlow: View {
                 // Believable answers for the screenshots.
                 answers = OnboardingAnswers(forFamily: true, hope: "ramadan", obstacles: ["behind", "phone", "forget"], phoneHours: 4)
                 intent = .family
+                remindersOn = true
             }
         }
     }
@@ -989,19 +992,20 @@ private struct LockStep: View {
 
 private struct NotifyStep: View {
     @Environment(AppModel.self) private var model
-    var next: () -> Void
+    /// Carries whether iOS allowed the reminders.
+    var next: (Bool) -> Void
 
     var body: some View {
         StepScaffold(title: Copy.Onboarding.notifyTitle, subtitle: Copy.Onboarding.notifyBody,
                      primary: Copy.Onboarding.notifyAllow, secondary: Copy.Common.later,
                      onPrimary: {
                          Task {
-                             _ = await model.notifications.requestPermission()
+                             let allowed = await model.notifications.requestPermission()
                              await model.rescheduleNotifications()
-                             next()
+                             next(allowed)
                          }
                      },
-                     onSecondary: next) {
+                     onSecondary: { next(false) }) {
             VStack(spacing: 10) {
                 let i = model.prayerSplit.firstIndex { $0 > 0 } ?? 2
                 let slot = PrayerSlot.obligatory[i]
@@ -1041,6 +1045,8 @@ private struct ReadyStep: View {
     @Environment(AppModel.self) private var model
     let choice: GoalChoice
     let intent: OnboardingFlow.Intent
+    /// The reminders were allowed on the step before.
+    let reminders: Bool
     var next: () -> Void
     @State private var ticked = 0
     @State private var built = ScreenshotMode.screen == "onboarding-ready"
@@ -1054,11 +1060,13 @@ private struct ReadyStep: View {
         }
     }
 
+    /// Only what is true: the reminders once iOS allowed them, and a house ready to invite to only
+    /// for whoever is making one (someone invited joins a house instead).
     private var checklist: [String] {
         var items = [Copy.Onboarding.buildingPrayerTimes(model.settings.effectiveLocation.cityName ?? ""),
-                     Copy.Onboarding.buildingSplit(pages),
-                     Copy.Onboarding.buildingReminders]
-        if intent != .me { items.append(Copy.Onboarding.buildingHouse) }
+                     Copy.Onboarding.buildingSplit(pages)]
+        if reminders { items.append(Copy.Onboarding.buildingReminders) }
+        if intent == .family { items.append(Copy.Onboarding.buildingHouse) }
         return items
     }
 
@@ -1071,10 +1079,14 @@ private struct ReadyStep: View {
                 Spacer()
                 Text(Copy.Onboarding.building(name)).font(Typo.display(24)).foregroundStyle(Palette.ink)
                 VStack(alignment: .leading, spacing: 10) {
+                    // Each part gets iOS's bare check as it's ready, never a tick in a circle
+                    // (Hamza, 17 Dec 2026); the part still to come waits in faint ink.
                     ForEach(Array(checklist.enumerated()), id: \.offset) { i, item in
-                        Label(item, systemImage: i < ticked ? "checkmark.circle.fill" : "circle.dotted")
-                            .font(Typo.bodyBold)
-                            .foregroundStyle(i < ticked ? Palette.ink : Palette.ink3)
+                        HStack(spacing: 10) {
+                            ListCheck(kind: .done).opacity(i < ticked ? 1 : 0)
+                            Text(item).font(Typo.bodyBold)
+                                .foregroundStyle(i < ticked ? Palette.ink : Palette.ink3)
+                        }
                     }
                 }
                 Spacer()
@@ -1106,12 +1118,9 @@ private struct ReadyStep: View {
         return StepScaffold(title: Copy.Onboarding.readyTitle(name), subtitle: Copy.Onboarding.readySubtitle,
                             primary: Copy.Onboarding.readyGo, onPrimary: next) {
             VStack(alignment: .leading, spacing: 14) {
+                // A fact, so a plain line: dashed means a note still to do.
                 if let daysToRamadan {
-                    Label(Copy.Onboarding.readyRamadan(daysToRamadan), systemImage: "moon.stars.fill")
-                        .font(Typo.captionBold).foregroundStyle(Palette.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .dashed(padding: 14, radius: 18)
+                    NoteLine(text: Copy.Onboarding.readyRamadan(daysToRamadan), size: 14, align: .leading, color: Palette.inkSoft)
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     Text(daysToRamadan == nil ? Copy.Onboarding.planLine(pages) : Copy.Onboarding.planLineRamadan(pages))
@@ -1134,9 +1143,9 @@ private struct ReadyStep: View {
                 }
                 .panel(padding: 16)
                 if intent == .family {
-                    Label(Copy.Onboarding.readyFamily, systemImage: "house.fill").font(Typo.captionBold).foregroundStyle(Palette.ink)
+                    NoteLine(text: Copy.Onboarding.readyFamily, size: 14, align: .leading, color: Palette.inkSoft)
                 } else if intent == .join {
-                    Label(Copy.Onboarding.readyJoin, systemImage: "house.fill").font(Typo.captionBold).foregroundStyle(Palette.ink)
+                    NoteLine(text: Copy.Onboarding.readyJoin, size: 14, align: .leading, color: Palette.inkSoft)
                 }
             }
         }
