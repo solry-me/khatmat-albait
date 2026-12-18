@@ -440,6 +440,13 @@ final class AppModel {
         Analytics.track(.goalSet, ["goal": goal.isKhatmah ? "khatmah" : "daily"])
     }
 
+    /// How many khatmahs the Ramadan options offer (1 to 3). A day holds at most one mushaf (a
+    /// page counts once a day), so on Ramadan's last day only one khatmah is offered.
+    var ramadanKhatmahChoices: [Int] {
+        guard let w = ramadanWindow else { return [] }
+        return Array(1...WirdPlanner.maxKhatmahs(days: w.end.days(since: w.start) + 1))
+    }
+
     /// Goal options for onboarding: in or just before Ramadan, khatmahs by the end of Ramadan.
     var ramadanWindow: (start: DayKey, end: DayKey)? {
         guard let r = hijri.currentOrNextRamadan(from: today) else { return nil }

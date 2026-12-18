@@ -13,7 +13,21 @@ public enum WirdGoal: Codable, Hashable, Sendable {
 /// Pure planning maths. The plan quietly adapts when someone falls behind; it never scolds.
 public enum WirdPlanner {
     /// Pages to read on `day`, given how many goal pages were read before that day.
+    ///
+    /// Never more than the whole mushaf: a page counts once a day (re-reading it doesn't add), so
+    /// a bigger target could never be completed. Two khatmahs chosen on Ramadan's last day ask
+    /// for one mushaf that day, and the rest carries on afterwards at the same capped pace.
     public static func target(for goal: WirdGoal, on day: DayKey, pagesReadBefore: Int) -> Int {
+        min(Quran.pageCount, uncappedTarget(for: goal, on: day, pagesReadBefore: pagesReadBefore))
+    }
+
+    /// The most Ramadan khatmahs (of three offered) a plan over `days` days can hold, given that
+    /// a day holds at most one mushaf.
+    public static func maxKhatmahs(days: Int) -> Int {
+        max(1, min(3, days))
+    }
+
+    private static func uncappedTarget(for goal: WirdGoal, on day: DayKey, pagesReadBefore: Int) -> Int {
         switch goal {
         case .daily(let pages):
             return max(1, pages)
@@ -141,7 +155,11 @@ public struct WirdState: Codable, Equatable, Sendable {
 
     /// The record for a day, created with its target if it doesn't exist yet.
     public mutating func record(for day: DayKey) -> DayRecord {
-        if let r = days[day] { return r }
+        if var r = days[day] {
+            // Saved before targets were capped at one mushaf a day: bring it within reach.
+            if r.target > Quran.pageCount { r.target = Quran.pageCount; days[day] = r }
+            return r
+        }
         let r = DayRecord(target: WirdPlanner.target(for: goal, on: day, pagesReadBefore: goalPagesRead))
         days[day] = r
         return r

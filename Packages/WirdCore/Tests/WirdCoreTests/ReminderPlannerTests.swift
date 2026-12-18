@@ -119,3 +119,37 @@ final class PrayerWindowReminderTests: XCTestCase {
         XCTAssertEqual(t.reminder(for: .maghrib, delay: 10 * 60, nextFajr: nil), t.maghrib.addingTimeInterval(10 * 60))
     }
 }
+
+/// H7: every daily target can actually be recorded.
+final class AttainableTargetTests: XCTestCase {
+    func testTwoKhatmahsOnTheLastDayAskForOneMushafAndCanBeCompleted() {
+        let last = DayKey(year: 2027, month: 3, day: 8)
+        let goal = WirdGoal.khatmah(count: 2, start: last, end: last)
+        XCTAssertEqual(WirdPlanner.target(for: goal, on: last, pagesReadBefore: 0), Quran.pageCount)
+        var state = WirdState(goal: .daily(pages: 5))
+        state.setGoal(goal, today: last)
+        var result = MarkResult.counted
+        for page in 1...Quran.pageCount { result = state.markRead(page: page, day: last) }
+        XCTAssertEqual(result, .completedKhatmah(wirdAlsoCompleted: true))
+        XCTAssertTrue(state.days[last]?.isComplete == true)
+        // The second khatmah carries on the next day, still within one mushaf.
+        let next = WirdPlanner.target(for: goal, on: last.next, pagesReadBefore: Quran.pageCount)
+        XCTAssertEqual(next, Quran.pageCount)
+    }
+
+    func testOptionsOfferOnlyWhatTheDaysCanHold() {
+        XCTAssertEqual(WirdPlanner.maxKhatmahs(days: 1), 1)
+        XCTAssertEqual(WirdPlanner.maxKhatmahs(days: 2), 2)
+        XCTAssertEqual(WirdPlanner.maxKhatmahs(days: 29), 3)
+    }
+
+    func testOverCapacityRecordSavedEarlierIsBroughtWithinReach() throws {
+        let day = DayKey(year: 2027, month: 3, day: 8)
+        var state = WirdState(goal: .khatmah(count: 2, start: day, end: day))
+        var old = DayRecord(target: 1208)
+        old.pages = [1, 2]
+        state.days[day] = old
+        XCTAssertEqual(state.record(for: day).target, Quran.pageCount)
+        XCTAssertEqual(state.days[day]?.pages, [1, 2])
+    }
+}
