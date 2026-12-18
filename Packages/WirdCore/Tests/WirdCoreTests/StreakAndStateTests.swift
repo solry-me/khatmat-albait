@@ -1,0 +1,255 @@
+import XCTest
+@testable import WirdCore
+
+final class StreakTests: XCTestCase {
+    let d0 = DayKey(year: 2027, month: 2, day: 8)
+    func day(_ n: Int) -> DayKey { d0.adding(days: n) }
+
+    /// A daily-1 state with each listed day read (one page each).
+    func state(readOn offsets: [Int], paused: [Int] = []) -> WirdState {
+        var s = WirdState(goal: .daily(pages: 1))
+        for (i, n) in offsets.enumerated() { s.markRead(page: i % Quran.pageCount + 1, day: day(n)) }
+        s.pausedDays = Set(paused.map(day))
+        return s
+    }
+
+    func testEmptyState() {
+        let s = WirdState(goal: .daily(pages: 1))
+        XCTAssertEqual(s.streak(asOf: d0), 0)
+        XCTAssertEqual(s.longestStreak(), 0)
+    }
+
+    func testTodayDoneCountsToday() {
+        let s = state(readOn: [0, 1, 2])
+        XCTAssertEqual(s.streak(asOf: day(2)), 3)
+    }
+
+    func testTodayNotYetDoneKeepsYesterdaysChain() {
+        var s = state(readOn: [0, 1, 2])
+        XCTAssertEqual(s.streak(asOf: day(3)), 3)    // today never opened
+        _ = s.record(for: day(3))                    // opened, nothing read yet
+        XCTAssertEqual(s.streak(asOf: day(3)), 3)
+        s.markRead(page: 50, day: day(3))
+        XCTAssertEqual(s.streak(asOf: day(3)), 4)
+    }
+
+    func testAMissedDayBreaksTheChain() {
+        let s = state(readOn: [0, 1, 2, 4])
+        XCTAssertEqual(s.streak(asOf: day(4)), 1)
+        XCTAssertEqual(s.streak(asOf: day(5)), 1)    // today pending, yesterday read
+        XCTAssertEqual(s.streak(asOf: day(6)), 0)    // yesterday missed
+        // A day opened but left unfinished is also a miss.
+        var t = state(readOn: [0, 1])
+        _ = t.record(for: day(2))
+        t.markRead(page: 100, day: day(3))
+        XCTAssertEqual(t.streak(asOf: day(3)), 1)
+    }
+
+    func testPausedDaysBridgeWithoutAdding() {
+        let s = state(readOn: [0, 1, 4], paused: [2, 3])
+        XCTAssertEqual(s.streak(asOf: day(4)), 3)
+        // Paused today and not read: the chain still stands.
+        let t = state(readOn: [0, 1], paused: [2])
+        XCTAssertEqual(t.streak(asOf: day(2)), 2)
+        XCTAssertEqual(t.streak(asOf: day(3)), 2)    // today pending, yesterday paused
+        XCTAssertEqual(t.streak(asOf: day(4)), 0)    // day 3 missed
+        // Reading on a paused day still counts.
+        let u = state(readOn: [0, 1, 2], paused: [1])
+        XCTAssertEqual(u.streak(asOf: day(2)), 3)
+        // A pause alone is not a streak.
+        let v = state(readOn: [], paused: [0, 1, 2])
+        XCTAssertEqual(v.streak(asOf: day(2)), 0)
+    }
+
+    func testADayWithNothingToReadBridges() {
+        var s = state(readOn: [0, 1, 3])
+        s.days[day(2)] = DayRecord(target: 0)       // e.g. the khatmah was already finished
+        XCTAssertFalse(s.days[day(2)]!.isComplete)
+        XCTAssertEqual(s.streak(asOf: day(3)), 3)
+        XCTAssertEqual(s.longestStreak(), 3)
+    }
+
+    func testCompletedAtCountsEvenBelowTheTarget() {
+        var s = state(readOn: [0])
+        var r = DayRecord(target: 10)
+        r.pages = [1, 2]
+        r.completedAt = Date()                        // finished before the target was raised
+        s.days[day(1)] = r
+        XCTAssertEqual(s.streak(asOf: day(1)), 2)
+    }
+
+    func testLongestStreak() {
+        // Chains of 3 (days 0-2) and 5 (days 4-8, with a paused day 6 not counted: 4).
+        let s = state(readOn: [0, 1, 2, 4, 5, 7, 8, 9], paused: [6])
+        XCTAssertEqual(s.longestStreak(), 5)          // 4,5,(6),7,8,9
+        XCTAssertEqual(s.streak(asOf: day(9)), 5)
+        let gaps = state(readOn: [0, 2, 4, 6])
+        XCTAssertEqual(gaps.longestStreak(), 1)
+        // A long chain in the past beats the current one.
+        let past = state(readOn: Array(0..<10) + [12, 13])
+        XCTAssertEqual(past.longestStreak(), 10)
+        XCTAssertEqual(past.streak(asOf: day(13)), 2)
+    }
+
+    func testLongestIsNeverBelowCurrent() {
+        let s = state(readOn: [0, 1, 3, 4, 5, 6, 9, 10, 11], paused: [7, 8])
+        for n in 0...14 {
+            XCTAssertGreaterThanOrEqual(s.longestStreak(), s.streak(asOf: day(n)), "day \(n)")
+        }
+        XCTAssertEqual(s.streak(asOf: day(11)), 7)    // 3,4,5,6,(7),(8),9,10,11
+    }
+
+    func testRecentDaysOldestFirst() {
+        let s = state(readOn: [0, 2])
+        let week = s.recentDays(3, endingOn: day(2))
+        XCTAssertEqual(week.map { $0.day }, [day(0), day(1), day(2)])
+        XCTAssertEqual(week.map { $0.record?.isComplete ?? false }, [true, false, true])
+    }
+}
+
+final class WirdStateTests: XCTestCase {
+    let d0 = DayKey(year: 2027, month: 2, day: 8)
+
+    func testGoalPagesReadCountsEachNewPageOnce() {
+        var s = WirdState(goal: .daily(pages: 3))
+        s.markRead(page: 10, day: d0)
+        s.markRead(page: 10, day: d0)
+        s.markRead(page: 11, day: d0)
+        XCTAssertEqual(s.goalPagesRead, 2)
+        // The same page on another day is a new reading.
+        XCTAssertEqual(s.markRead(page: 10, day: d0.next), .counted)
+        XCTAssertEqual(s.goalPagesRead, 3)
+        XCTAssertEqual(s.days[d0]?.pages, [10, 11])
+        XCTAssertEqual(s.days[d0.next]?.pages, [10])
+    }
+
+    func testCompletedWirdFiresOnceADay() {
+        var s = WirdState(goal: .daily(pages: 2))
+        let at = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertEqual(s.markRead(page: 1, day: d0, at: at), .counted)
+        XCTAssertEqual(s.markRead(page: 2, day: d0, at: at), .completedWird)
+        XCTAssertEqual(s.markRead(page: 3, day: d0, at: at.addingTimeInterval(60)), .counted)
+        XCTAssertEqual(s.days[d0]?.completedAt, at)   // the first finishing moment is kept
+        XCTAssertEqual(s.days[d0]?.progress, 1)
+    }
+
+    func testBookmarkFollowsTheLastPageRead() {
+        var s = WirdState(goal: .daily(pages: 5))
+        XCTAssertEqual(s.nextPage, 1)
+        s.markRead(page: 300, day: d0)
+        XCTAssertEqual(s.nextPage, 301)
+        s.markRead(page: 12, day: d0)                 // went back to an earlier page
+        XCTAssertEqual(s.nextPage, 13)
+        s.markRead(page: 12, day: d0)                 // already counted: bookmark unchanged
+        XCTAssertEqual(s.nextPage, 13)
+    }
+
+    func testTheLastPageIsAKhatmahEvenBeforeTheWirdIsDone() {
+        var s = WirdState(goal: .daily(pages: 5))
+        XCTAssertEqual(s.markRead(page: 604, day: d0), .completedKhatmah(wirdAlsoCompleted: false))
+        XCTAssertEqual(s.khatmahsCompleted, 1)
+        XCTAssertEqual(s.nextPage, 1)
+        for p in 1...4 { s.markRead(page: p, day: d0) }
+        XCTAssertTrue(s.days[d0]!.isComplete)
+        XCTAssertEqual(s.khatmahsCompleted, 1)
+    }
+
+    func testTodaysTargetIsFixedWhenTheDayIsFirstOpened() {
+        let goal = WirdGoal.khatmah(count: 1, start: d0, end: d0.adding(days: 29))
+        var s = WirdState(goal: goal)
+        XCTAssertNil(s.existingRecord(for: d0))
+        XCTAssertEqual(s.record(for: d0).target, 20)
+        XCTAssertNotNil(s.existingRecord(for: d0))
+        for p in 1...40 { s.markRead(page: p, day: d0) }   // read double
+        XCTAssertEqual(s.days[d0]?.target, 20)
+        XCTAssertEqual(s.goalPagesRead, 40)
+        XCTAssertEqual(s.record(for: d0.next).target, 19)   // 564 / 29 = 19.4
+    }
+
+    func testProgress() {
+        var r = DayRecord(target: 4)
+        XCTAssertEqual(r.progress, 0)
+        r.pages = [1]
+        XCTAssertEqual(r.progress, 0.25)
+        r.pages = [1, 2, 3, 4, 5]
+        XCTAssertEqual(r.progress, 1)
+        XCTAssertTrue(r.isComplete)
+        XCTAssertEqual(DayRecord(target: 0).progress, 1)
+        XCTAssertFalse(DayRecord(target: 0).isComplete)
+    }
+
+    // MARK: Resets
+
+    func testNewGoalRestartsThePlanButKeepsTodaysPages() {
+        let goal = WirdGoal.khatmah(count: 1, start: d0, end: d0.adding(days: 29))
+        var s = WirdState(goal: .daily(pages: 3))
+        for p in 1...3 { s.markRead(page: p, day: d0) }
+        s.markRead(page: 4, day: d0.previous)
+        XCTAssertTrue(s.days[d0]!.isComplete)
+        s.setGoal(goal, today: d0)
+        XCTAssertEqual(s.goal, goal)
+        XCTAssertEqual(s.goalPagesRead, 3)            // today's pages count towards the new goal
+        XCTAssertEqual(s.days[d0]?.target, 20)
+        XCTAssertFalse(s.days[d0]!.isComplete)        // 3 of 20 is no longer done
+        XCTAssertNil(s.days[d0]?.completedAt)
+        XCTAssertEqual(s.days[d0]?.pages, [1, 2, 3])
+        XCTAssertEqual(s.record(for: d0.next).target, 21)   // 601 left / 29 days = 20.7
+    }
+
+    func testLighterGoalKeepsTodayDone() {
+        var s = WirdState(goal: .daily(pages: 10))
+        for p in 1...6 { s.markRead(page: p, day: d0) }
+        XCTAssertFalse(s.days[d0]!.isComplete)
+        s.setGoal(.daily(pages: 5), today: d0)
+        XCTAssertTrue(s.days[d0]!.isComplete)
+        XCTAssertEqual(s.goalPagesRead, 6)
+    }
+
+    func testNewGoalOnAFreshDay() {
+        var s = WirdState(goal: .daily(pages: 3))
+        s.markRead(page: 1, day: d0.previous)
+        s.setGoal(.daily(pages: 8), today: d0)
+        XCTAssertEqual(s.goalPagesRead, 0)
+        XCTAssertEqual(s.days[d0]?.target, 8)
+        XCTAssertEqual(s.days[d0.previous]?.target, 3)   // past days keep their own targets
+    }
+
+    func testTheWirdDayResetsAtTheChosenMinute() {
+        let tz = TimeZone(identifier: "Asia/Riyadh")!
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = tz
+        let clock = WirdClock(timeZone: tz, resetMinute: 4 * 60 + 50)   // Fajr at 04:50
+        func at(_ h: Int, _ m: Int, dayOffset: Int = 1) -> Date {
+            cal.date(from: DateComponents(year: 2027, month: 2, day: 8 + dayOffset, hour: h, minute: m))!
+        }
+        // Read the evening of the 8th and again at 1am: one wird day.
+        var s = WirdState(goal: .daily(pages: 2))
+        s.markRead(page: 1, day: clock.day(for: at(22, 0, dayOffset: 0)))
+        XCTAssertEqual(s.markRead(page: 2, day: clock.day(for: at(1, 0))), .completedWird)
+        XCTAssertEqual(s.days[d0]?.pages, [1, 2])
+        XCTAssertEqual(clock.day(for: at(4, 49)), d0)
+        XCTAssertEqual(clock.day(for: at(4, 50)), d0.next)
+        XCTAssertEqual(clock.start(of: d0.next), at(4, 50))
+        // Midnight reset by default; out-of-range minutes clamp to the day.
+        XCTAssertEqual(WirdClock(timeZone: tz).day(for: at(0, 0)), d0.next)
+        XCTAssertEqual(WirdClock(timeZone: tz, resetMinute: -30).resetMinute, 0)
+        XCTAssertEqual(WirdClock(timeZone: tz, resetMinute: 3000).resetMinute, 23 * 60 + 59)
+    }
+
+    func testToggles() {
+        var s = WirdState(goal: .daily(pages: 3))
+        s.togglePrayer(.fajr, day: d0)
+        s.togglePrayer(.maghrib, day: d0)
+        s.togglePrayer(.fajr, day: d0)
+        XCTAssertEqual(s.days[d0]?.prayers, [.maghrib])
+        s.toggleNightDeed(.qiyam, day: d0)
+        s.toggleNightDeed(.qiyam, day: d0)
+        XCTAssertEqual(s.days[d0]?.night, [])
+        // Toggling creates the day with its target, so it isn't a 0-target "rest" day.
+        XCTAssertEqual(s.days[d0]?.target, 3)
+        s.toggleShawwalFast(0, hijriYear: 1448)
+        s.toggleShawwalFast(5, hijriYear: 1448)
+        s.toggleShawwalFast(0, hijriYear: 1449)
+        s.toggleShawwalFast(0, hijriYear: 1448)
+        XCTAssertEqual(s.shawwalFasts, [1448: [5], 1449: [0]])
+    }
+}
