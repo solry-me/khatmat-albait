@@ -395,10 +395,10 @@ private struct NameStep: View {
                     .padding(.horizontal, 18)
                     .frame(minHeight: 60)
                     .frosted(radius: 18)
-                Text(Copy.Onboarding.avatarLabel).font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                Text(Copy.Onboarding.avatarLabel).font(Typo.captionBold).foregroundStyle(Palette.inkSoft)
                 AvatarPicker(selection: $avatar)
                 Label(Copy.Onboarding.namePrivacy, systemImage: "lock.fill")
-                    .font(Typo.small).foregroundStyle(Palette.ink2)
+                    .font(Typo.small).foregroundStyle(Palette.inkSoft)
             }
         }
         .onAppear {
@@ -657,9 +657,11 @@ private struct PlanStep: View {
                                     .saturation(on ? 1 : 0.1)
                                     .opacity(on ? 1 : 0.55)
                                     .glassRim(radius: 15)
-                                Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, .bold)).foregroundStyle(on ? Palette.ink : Palette.ink3)
+                                // Straight on the wash, so softened ink: ink 2 measured 3.6:1 under the
+                                // skies and ink 3 less. The faded sky says a prayer is off.
+                                Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, .bold)).foregroundStyle(on ? Palette.ink : Palette.inkSoft)
                                 Text(on && split[i] > 0 ? Copy.Common.pages(split[i]) : " ")
-                                    .font(Typo.ui(12, .medium)).foregroundStyle(Palette.ink2)
+                                    .font(Typo.ui(12, .medium)).foregroundStyle(Palette.inkSoft)
                                     .lineLimit(1).minimumScaleFactor(0.8)
                                     .contentTransition(.numericText())
                             }

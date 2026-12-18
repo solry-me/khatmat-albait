@@ -102,8 +102,9 @@ struct PaywallView: View {
     private var content: some View {
         VStack(spacing: 0) {
             headline
+            // Straight on the wash: ink 2 measured 4.0:1 here, under the 4.5 small text needs.
             Text(Copy.Paywall.subtitle)
-                .font(Typo.caption).foregroundStyle(Palette.ink2)
+                .font(Typo.caption).foregroundStyle(Palette.inkSoft)
                 .multilineTextAlignment(.center)
                 .padding(.top, 6)
 
@@ -142,7 +143,7 @@ struct PaywallView: View {
                 // The tags that hung over the yearly plan's top edge are gone, so the gap tightens.
                 .padding(.top, 22)
             } else if model.store.isLoading {
-                Text(Copy.Paywall.loading).font(Typo.body).foregroundStyle(Palette.ink2).padding(.top, 24)
+                Text(Copy.Paywall.loading).font(Typo.body).foregroundStyle(Palette.inkSoft).padding(.top, 24)
             }
             if !selectedAvailable && !model.store.isLoading {
                 Button(Copy.Paywall.retry) { Task { await model.store.load(force: true) } }
@@ -186,7 +187,7 @@ struct PaywallView: View {
             // A failed purchase or restore is said beside the button that was pressed: under the
             // plans it sat behind this frosted foot.
             if let error = model.store.lastError, !demo {
-                Text(error).font(Typo.caption).foregroundStyle(Palette.ink2)
+                Text(error).font(Typo.caption).foregroundStyle(Palette.inkSoft)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 8)
@@ -196,7 +197,9 @@ struct PaywallView: View {
                 Text(trial ? Copy.Paywall.smallPrintTrial(yearlyPrice, duration: model.store.trialLength)
                      : Copy.Paywall.smallPrint(plan == .yearly ? yearlyPrice : monthlyPrice,
                                                period: plan == .yearly ? Copy.Paywall.yearlyPeriod : Copy.Paywall.monthlyPeriod))
-                    .font(Typo.small).foregroundStyle(Palette.ink2)
+                    // The terms are what Apple reads first: ink 2 held only 4.6:1 on this thin foot
+                    // over the Asr wash, and less over a deeper hour.
+                    .font(Typo.small).foregroundStyle(Palette.inkSoft)
                     .multilineTextAlignment(.center)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -211,7 +214,7 @@ struct PaywallView: View {
                 Button { showCantAfford = true } label: { footLink(Copy.Paywall.cantAfford) }
             }
             .buttonStyle(.plain)
-            .font(Typo.ui(12, .medium)).foregroundStyle(Palette.ink2)
+            .font(Typo.ui(12, .medium)).foregroundStyle(Palette.inkSoft)
             .lineLimit(1).minimumScaleFactor(0.85)
         }
         .padding(.horizontal, Metrics.gutter)
