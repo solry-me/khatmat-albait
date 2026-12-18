@@ -170,7 +170,8 @@ struct HomeView: View {
                 .font(Typo.display(24))
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                // Shrinks further only when it would otherwise end in «…» (large text sizes).
+                .minimumScaleFactor(0.5)
                 .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
@@ -301,7 +302,8 @@ struct CatchUpNote: View {
             } label: {
                 Text(Copy.Home.catchUpLighter(info.perDayIfExtended))
                     .font(Typo.ui(14, .bold))
-                    .lineLimit(1).minimumScaleFactor(0.8)
+                    // Two lines at large text sizes rather than «…».
+                    .lineLimit(2).minimumScaleFactor(0.8)
             }
             .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
         }

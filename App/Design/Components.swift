@@ -70,8 +70,13 @@ struct PrimaryButtonStyle: ButtonStyle {
             .font(Typo.display(18))
             .foregroundStyle(text)
             .padding(.top, 2)       // Baloo sits high in its line box
+            // A floor, not a fixed height: with large text the words wrap and the capsule grows
+            // with them instead of spilling over its edges. At the default size nothing changes.
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
             .frame(maxWidth: .infinity)
-            .frame(height: height)
+            .frame(minHeight: height)
             .contentShape(Capsule())
             .glassSurface(in: Capsule(), tint: fill)
             // Disabled looked exactly like ready (r44: «الانضمام» before any code was typed).
@@ -107,9 +112,12 @@ struct SecondaryButtonStyle: ButtonStyle {
             .font(Typo.display(17))
             .foregroundStyle(Palette.ink)
             .padding(.top, 2)
-            .padding(.horizontal, fullWidth ? 0 : 16)
+            // A floor, not a fixed height, so large text grows the capsule (as PrimaryButtonStyle).
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
             .frame(maxWidth: fullWidth ? .infinity : nil)
-            .frame(height: height)
+            .frame(minHeight: height)
             .contentShape(Capsule())
             .glassSurface(in: Capsule())
             .modifier(PressGive(pressed: configuration.isPressed))
@@ -125,8 +133,13 @@ struct ChoiceChipStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(on ? Palette.onAccent : Palette.ink)
+            // Four or five share a row, so a long word at a large text size shrinks a little rather
+            // than end in «…».
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .padding(.horizontal, 4)
             .frame(maxWidth: .infinity)
-            .frame(height: height)
+            .frame(minHeight: height)
             .contentShape(Capsule())
             .glassSurface(in: Capsule(), tint: on ? Palette.saffron : nil)
             .modifier(PressGive(pressed: configuration.isPressed))
@@ -251,7 +264,7 @@ struct Badge: View {
         }
         .foregroundStyle(foreground)
         .padding(.horizontal, 12)
-        .frame(height: 30)
+        .frame(minHeight: 30)       // grows with large text instead of spilling out of its capsule
         .background(background, in: Capsule())
         .fixedSize()
     }
@@ -333,6 +346,9 @@ struct DayTile: View {
         let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
         Text(number.ar)
             .font(Typo.display(16))
+            // A fixed grid: at large text sizes the number shrinks to stay inside its tile.
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
             .foregroundStyle(mark == .done ? Palette.onAccent : (today ? Palette.ink : (later ? Palette.ink3 : Palette.ink2)))
             .padding(.top, 3)       // Baloo sits high in its line box
             .frame(width: stretch ? nil : size, height: size)
@@ -696,6 +712,9 @@ struct StreakTile: View {
                 Text(days == 0 ? 0.ar : Copy.Common.days(days))
                     .font(Typo.display(17))
                     .foregroundStyle(Palette.ink)
+                    // The header's glass is a fixed 46 pt: large text shrinks inside it.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .padding(.top, 3)       // Baloo sits high in its line box
             }
             .padding(.horizontal, 14)

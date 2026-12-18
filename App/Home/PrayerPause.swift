@@ -198,7 +198,7 @@ private struct PauseRunning: View {
                         .minimumScaleFactor(0.8)
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 46)
+                .frame(minHeight: 46)       // grows with large text
                 .background {
                     if i == current { Capsule().fill(Palette.saffronSoft.opacity(0.85)) } else { Capsule().fill(.ultraThinMaterial) }
                 }

@@ -379,6 +379,7 @@ struct VerseCard: View {
                     Circle().fill(badgeFill)
                     Text(number.ar)
                         .font(Typo.display(number > 99 ? 11 : 13))
+                        .lineLimit(1).minimumScaleFactor(0.5)      // a fixed 36 pt disc
                         .foregroundStyle(badgeInk)
                 }
                 .frame(width: 36, height: 36)
@@ -464,6 +465,7 @@ struct ReadVersesSheet: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(ref.aya.ar)
                         .font(Typo.display(12))
+                        .lineLimit(1).minimumScaleFactor(0.5)      // a fixed 30 pt disc
                         .foregroundStyle(Palette.ink)       // soft fills carry ink (cream at night)
                         .frame(width: 30, height: 30)
                         .background(Circle().fill(Palette.palmSoft))
@@ -508,6 +510,7 @@ struct SuraIndexSheet: View {
                     HStack(spacing: 12) {
                         Text(s.ar)
                             .font(Typo.display(12))
+                            .lineLimit(1).minimumScaleFactor(0.5)      // a fixed 34 pt disc
                             .foregroundStyle(s == current ? Palette.onAccent : Palette.ink)
                             .frame(width: 34, height: 34)
                             // Only the sura you're in is saffron (chosen); the rest are plain.

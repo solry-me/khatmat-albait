@@ -193,9 +193,12 @@ struct DeedTile: View {
                 .frame(width: 70, height: 70)
                 .frosted(radius: 18, tint: done ? Palette.palm : nil)
                 .animation(.spring(duration: 0.3), value: done)
+                // Wraps within its quarter of the row: fixed to one line, «قراءة القرآن» ran over its
+                // neighbours at large text sizes.
                 Text(Copy.LastTen.deedLong(deed))
                     .font(Typo.ui(13, .bold)).foregroundStyle(Palette.ink)
-                    .lineLimit(1).fixedSize()
+                    .lineLimit(2).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .contentShape(Rectangle())
         }
@@ -353,6 +356,7 @@ struct NightMarker: View {
         let cream = Color(hex: 0xF3EADB)
         Text(number.ar)
             .font(Typo.display(state == .tonight ? max(13, size * 0.43) : max(10.5, size * 0.44)))
+            .lineLimit(1).minimumScaleFactor(0.5)      // fixed discs on the painting
             .padding(.top, 2)
             .foregroundStyle(state == .lit ? Palette.onAccent : (state == .tonight ? cream : Color(hex: 0xC6C3BD)))
             .frame(width: size, height: size)

@@ -189,7 +189,7 @@ struct CircleDetail: View {
             Text(circle.name)
                 .font(Typo.screenTitle).foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
-                .lineLimit(1).minimumScaleFactor(0.7)
+                .lineLimit(1).minimumScaleFactor(0.5)       // shrinks rather than «…» at large sizes
                 .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
             Spacer()
             GlassIconButton(symbol: "gearshape.fill", label: Copy.Circle.settings) { settingsOpen = true }
@@ -433,7 +433,7 @@ struct FamilyDetailsSheet: View {
                 if copied {
                     Text(Copy.Circle.codeCopied).font(Typo.smallBold)
                 } else {
-                    Text(Copy.Circle.formattedCode(circle.code)).font(.system(size: 13, weight: .heavy, design: .monospaced)).tracking(2)
+                    Text(Copy.Circle.formattedCode(circle.code)).font(.system(.footnote, design: .monospaced, weight: .heavy)).tracking(2)
                 }
             }
             // Softened ink, not grey ink2 (2.9:1 on the sheet's deep foot), and a full-height target.
@@ -786,7 +786,8 @@ struct JoinCircleSheet: View {
                         get: { Copy.Circle.formattedCode(code) },
                         set: { code = String($0.uppercased().filter { !$0.isWhitespace && $0 != "-" }.prefix(8)) }
                     ), prompt: Text(Copy.Circle.codePlaceholder).foregroundStyle(Palette.placeholder)) { Text(Copy.Circle.codeLabel) }
-                        .font(.system(size: 22, weight: .bold, design: .monospaced))
+                        // Text styles (footnote 13, title2 22) so the code scales with Dynamic Type.
+                        .font(.system(.title2, design: .monospaced, weight: .bold))
                         .textInputAutocapitalization(.characters)
                         .autocorrectionDisabled()
                         .multilineTextAlignment(.center)

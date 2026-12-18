@@ -187,7 +187,7 @@ struct MushafPage: View {
                         ListCheck(kind: .done)
                         Text(Copy.Reader.marked).font(Typo.bodyBold).foregroundStyle(Color(style.ink))
                     }
-                    .frame(height: 50)
+                    .frame(minHeight: 50)       // a floor, so large text isn't squeezed
                     .transition(.scale(scale: 0.85).combined(with: .opacity))
                 } else {
                     Button(action: markRead) {
@@ -263,7 +263,7 @@ struct SuraHeader: View {
             }
             .padding(.horizontal, 16)
         }
-        .frame(height: 46)
+        .frame(minHeight: 46)       // the frame grows round the name at large text sizes
         .padding(.vertical, 6)
     }
 }
