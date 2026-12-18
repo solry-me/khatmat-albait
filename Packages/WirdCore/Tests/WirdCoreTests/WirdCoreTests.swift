@@ -7,6 +7,10 @@ final class QuranTests: XCTestCase {
     func testStructure() {
         XCTAssertEqual(q.suras.count, 114)
         XCTAssertEqual(q.sura(2).name, "البقرة")
+        // Names as the printed index spells them, not Tanzil's loose spellings (build_quran_meta.py).
+        XCTAssertEqual(q.sura(14).name, "إبراهيم")
+        XCTAssertEqual(q.sura(34).name, "سبأ")
+        XCTAssertEqual(q.sura(84).name, "الانشقاق")
         XCTAssertEqual(q.verses(onPage: 1).count, 7)
         XCTAssertEqual(q.verses(onPage: 1).first, VerseRef(1, 1))
         XCTAssertEqual(q.firstVerse(onPage: 2), VerseRef(2, 1))
