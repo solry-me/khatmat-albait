@@ -43,13 +43,15 @@ struct CompletionView: View {
                         .foregroundStyle(Palette.ink.opacity(0.8))
                         .multilineTextAlignment(.center)
                         .padding(.top, 4)
-                    HStack(spacing: 10) {
-                        Badge(text: Copy.Home.streak(model.streak), tone: .light, star: true)
+                    // The streak, and the apps opening, said in words (no pills: a saffron pill read
+                    // as a second button; Hamza, 18 Dec 2026).
+                    VStack(spacing: 4) {
+                        if model.streak > 1 { NoteLine(text: Copy.Home.streak(model.streak)) }
                         if FeatureFlags.lock && model.settings.lockEnabled && !model.lock.shieldsUp {
-                            Badge(text: Copy.Home.unlockedNote, tone: .done, icon: "lock.open.fill")
+                            NoteLine(text: Copy.Home.unlockedNote)
                         }
                     }
-                    .padding(.top, 16)
+                    .padding(.top, 14)
                     // Closure first: Home, where the door is now open. Reading on is the quiet choice.
                     Button(Copy.Reader.toHome) {
                         goHome()

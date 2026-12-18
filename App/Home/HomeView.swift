@@ -234,10 +234,11 @@ struct DayCard: View {
                           : Copy.Season.lastTenNight(tonight),
                           action: openLastTen)
             .modifier(OptionalZoomSource(id: "lastten", namespace: zoom))
+        // Said in words, no saffron pill (saffron is for what you press; Hamza, 18 Dec 2026).
         case let .preRamadan(daysLeft):
-            Badge(text: Copy.Season.preRamadan(daysLeft), tone: .light, icon: "moon.stars.fill")
+            NoteLine(text: Copy.Season.preRamadan(daysLeft), size: 14, align: .leading)
         case .eid:
-            Badge(text: "\(Copy.Season.eid(1))، \(Copy.Season.eidBody)", tone: .light, icon: "sparkles")
+            NoteLine(text: "\(Copy.Season.eid(1))، \(Copy.Season.eidBody)", size: 14, align: .leading)
         default:
             EmptyView()
         }

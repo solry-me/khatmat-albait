@@ -50,7 +50,8 @@ struct RecordView: View {
                 }
                 Spacer(minLength: 8)
                 if model.streak > 0 {
-                    Badge(text: Copy.Home.streak(model.streak), tone: .light, star: true)
+                    NoteLine(text: Copy.Home.streak(model.streak), size: 13)
+                        .padding(.top, 3)
                 }
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 6), spacing: 8) {

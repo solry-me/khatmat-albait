@@ -236,17 +236,15 @@ extension View {
 /// - `.plus`: lilac, Plus;
 /// - `.plain`: plaster, a neutral note.
 struct Badge: View {
-    enum Tone { case going, done, light, plus, plain }
+    enum Tone { case going, done, plus, plain }
 
     let text: String
     var tone: Tone = .going
     var icon: String? = nil
-    /// The streak's star instead of a symbol.
-    var star = false
 
     var body: some View {
         HStack(spacing: 5) {
-            if star { NajdiStar(size: 15) } else if let icon { Image(systemName: icon).font(.system(size: 12, weight: .bold)) }
+            if let icon { Image(systemName: icon).font(.system(size: 12, weight: .bold)) }
             Text(text).font(Typo.display(15)).padding(.top, 2)     // Baloo sits high in its line box
         }
         .foregroundStyle(foreground)
@@ -260,7 +258,6 @@ struct Badge: View {
         switch tone {
         case .going: return Palette.saffronSoft
         case .done: return Palette.palmSoft
-        case .light: return Palette.saffron
         case .plus: return Palette.lilac
         case .plain: return Palette.well
         }
@@ -269,9 +266,26 @@ struct Badge: View {
     private var foreground: Color {
         switch tone {
         case .going: return Palette.onSaffronSoft
-        case .light, .plus: return Palette.onAccent
+        case .plus: return Palette.onAccent
         case .done, .plain: return Palette.ink
         }
+    }
+}
+
+/// A fact said in words, with no pill around it: the streak under «تقبّل الله», the days before
+/// Ramadan. (The solid saffron pill with a star read as a second button beside the saffron one and
+/// as a sticker: Hamza, 18 Dec 2026, "i dont like the badge here". Saffron is for what you press.)
+struct NoteLine: View {
+    let text: String
+    var size: CGFloat = 15
+    var align: TextAlignment = .center
+
+    var body: some View {
+        Text(text)
+            .font(Typo.ui(size, .semibold))
+            .foregroundStyle(Palette.ink2)
+            .multilineTextAlignment(align)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

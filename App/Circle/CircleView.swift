@@ -92,10 +92,11 @@ struct CircleView: View {
 }
 
 /// The family's house: its majlis at the top (the cushions in a circle around the mushaf, in
-/// Home's hour), the family's name on its wall; then the shared khatmah (thirty parts in a row), the
-/// big button for your next juz (Home's main button), and the family today as a row of faces whose
-/// rings fill with today's reading, inviting as the last face. Who holds which juz, the code and the
-/// card are one tap away in the details. (Hamza, 15 Dec 2026: better layout and picture.)
+/// Home's hour), the family's name on its wall; then the shared khatmah (one bar), and the family
+/// today as a row of faces whose rings fill with today's reading, inviting as the last face. Who holds which juz, the code and the
+/// card are one tap away in the details. The big button for your next juz floats above the tab bar
+/// as Home's main button does. (Hamza, 15 Dec 2026: better layout and picture; 18 Dec: the button
+/// was squeezed between the cards.)
 struct CircleDetail: View {
     @Environment(AppModel.self) private var model
     let circle: ReadingCircle
@@ -121,12 +122,9 @@ struct CircleDetail: View {
                     }
                     VStack(spacing: 12) {
                         KhatmahCard(circle: circle, myID: myID)
-                        if let next {
-                            Button { selected = next } label: {
-                                Label(Copy.Circle.readJuzN(next.juz), systemImage: "book.closed.fill")
-                            }
-                            .buttonStyle(PrimaryButtonStyle())
-                        } else if let help, circle.juzDoneCount < 30 {
+                        // Your next juz is the floating button (below); with yours all read, the
+                        // offer to help sits here as a card.
+                        if next == nil, let help, circle.juzDoneCount < 30 {
                             HelpRow { selected = help }
                         }
                         if let error = model.circles.lastError {
@@ -150,6 +148,17 @@ struct CircleDetail: View {
             }
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
+            // Your next juz floats above the tab bar, where Home's main button is (it sat squeezed
+            // between the khatmah and the family: Hamza, 18 Dec 2026).
+            .floatingAction {
+                if let next {
+                    Button { selected = next } label: {
+                        Label(Copy.Circle.readJuzN(next.juz), systemImage: "book.closed.fill")
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .padding(.horizontal, Metrics.gutter).padding(.bottom, 14)
+                }
+            }
         }
         .sensoryFeedback(.success, trigger: circle.juzDoneCount)
         .sheet(isPresented: $settingsOpen) { HouseSettingsSheet(circleID: circle.id).paperSheet() }
