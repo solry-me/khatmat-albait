@@ -316,9 +316,15 @@ struct ListCheck: View {
 /// - `.quiet`: not lit, a soft well in the card (missed, or still to come when `later`, its number faint).
 /// - `.open`: dashed, a day you still mark yourself (a fast of Shawwal not kept yet).
 /// - `.paused`: plaster, a day the plan was paused.
-/// Today wears a saffron ring.
+/// Today wears a neutral ring (never a yellow one).
 struct DayTile: View {
     enum Mark { case done, quiet, open, paused }
+    /// The number of a day still to come. `ink3` measured 2.85:1 on the well by day, under the 3:1
+    /// a large numeral needs; this holds about 3.7:1 there and 3.3:1 lower on the deeper wash, and
+    /// stays a clear step fainter than a past day's `ink2` (4.7:1), so days to come still recede.
+    /// It is grey, not saffron or palm, so it never reads as lit or done. Night keeps `ink3`
+    /// (3.3–4.2:1 on the navy well).
+    static let laterInk = Color(light: 0x72695F, dark: 0xA3A19C)
     let number: Int
     let mark: Mark
     var today = false
@@ -331,7 +337,7 @@ struct DayTile: View {
         let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
         Text(number.ar)
             .font(Typo.display(16))
-            .foregroundStyle(mark == .done ? Palette.onAccent : (today ? Palette.ink : (later ? Palette.ink3 : Palette.ink2)))
+            .foregroundStyle(mark == .done ? Palette.onAccent : (today ? Palette.ink : (later ? Self.laterInk : Palette.ink2)))
             .padding(.top, 3)       // Baloo sits high in its line box
             .frame(width: stretch ? nil : size, height: size)
             .frame(maxWidth: stretch ? .infinity : nil)
