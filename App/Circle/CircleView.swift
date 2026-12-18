@@ -65,8 +65,9 @@ struct CircleView: View {
                             .environment(\.colorScheme, moment.dominant.isDark ? .dark : .light)
                     }
                     VStack(spacing: 0) {
+                        // Straight on the wash, so softened ink (GLASS.md), not grey ink 2.
                         Text(Copy.Circle.createBody)
-                            .font(Typo.body).foregroundStyle(Palette.ink2)
+                            .font(Typo.body).foregroundStyle(Palette.inkSoft)
                             .multilineTextAlignment(.center).lineSpacing(4)
                             .padding(.horizontal, 12)
                         Button(Copy.Circle.createButton) { creating = true }
@@ -128,7 +129,7 @@ struct CircleDetail: View {
                             HelpRow { selected = help }
                         }
                         if let error = model.circles.lastError {
-                            Text(error).font(Typo.small).foregroundStyle(Palette.ink2)
+                            Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         FamilyToday(circle: circle, myID: myID,
@@ -616,10 +617,12 @@ struct InviteCard: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 4) {
-                Text(Copy.appName).font(Typo.display(16)).foregroundStyle(Palette.saffron)
+                // Deep amber, not saffron: saffron on the card's cream is under 2:1.
+                Text(Copy.appName).font(Typo.display(16)).foregroundStyle(Palette.tabTint)
                 Text(circle.name).font(Typo.display(28)).foregroundStyle(Palette.ink)
                 if let d = circle.dedication, !d.isEmpty {
-                    Text(d).font(Typo.display(14, bold: false)).foregroundStyle(Palette.red)
+                    // Ink 2 as on the family's khatmah card (red is for errors, and was under 4:1 here).
+                    Text(d).font(Typo.display(14, bold: false)).foregroundStyle(Palette.ink2)
                 }
             }
             .padding(.vertical, 18)
@@ -726,7 +729,8 @@ struct FormField<Field: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(Typo.captionBold).foregroundStyle(Palette.ink2)
+            // Softened ink: grey ink 2 measured 3.3–4.2:1 on the sheet's wash.
+            Text(label).font(Typo.captionBold).foregroundStyle(Palette.inkSoft)
             field
         }
     }
@@ -773,7 +777,8 @@ struct JoinCircleSheet: View {
                 }
                 FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName) }
                 FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
-                if let message { Text(message).font(Typo.caption).foregroundStyle(Palette.red) }
+                // A sentence is ink (GLASS.md): red measured 2.1–2.8:1 on the sheet's wash.
+                if let message { Text(message).font(Typo.captionBold).foregroundStyle(Palette.ink) }
                 Button {
                     joining = true
                     Task {
@@ -857,7 +862,7 @@ struct HouseSettingsSheet: View {
                         .buttonStyle(.plain)
                     }
                 }
-                if let error = model.circles.lastError { Text(error).font(Typo.small).foregroundStyle(Palette.ink2) }
+                if let error = model.circles.lastError { Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft) }
             }
             .padding(24)
             .disabled(busy)
