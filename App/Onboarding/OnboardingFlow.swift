@@ -247,9 +247,10 @@ private struct StepScaffold<Content: View>: View {
             })
             if let primary {
                 Button(primary, action: onPrimary)
-                    // Waiting reads as waiting: plaster with readable ink (black on night plaster was 1.6:1).
-                    .buttonStyle(PrimaryButtonStyle(fill: primaryDisabled ? Palette.plaster : Palette.saffron,
-                                                    text: primaryDisabled ? Palette.ink2 : Palette.onAccent))
+                    // Waiting reads as waiting the app's one way: the main button fades (CONSISTENCY).
+                    // Swapping to plaster as well faded grey ink on grey, and the waiting label («بعد
+                    // قراءة السورة») is the instruction, so it must stay readable.
+                    .buttonStyle(PrimaryButtonStyle())
                     .disabled(primaryDisabled)
                     .animation(.easeInOut(duration: 0.2), value: primaryDisabled)
             }
