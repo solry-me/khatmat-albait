@@ -17,17 +17,35 @@ psql -d upgraded < <(sed 's/create role authenticated; create role anon;//' supa
 psql -d fresh -f /sql/schema.sql >/dev/null
 psql -d upgraded -f /sql/tests/fixtures/circles-before-hardening.sql >/dev/null
 psql -d upgraded -c "insert into circles(id,name,code,created_by) values('dddddddd-dddd-dddd-dddd-dddddddddddd','legacy','K7Q2MX','11111111-1111-1111-1111-111111111111'); insert into circle_members(circle_id,user_id,name) values('dddddddd-dddd-dddd-dddd-dddddddddddd','11111111-1111-1111-1111-111111111111','a');" >/dev/null
+# The old leave_circle let a creator leave without handing the house on: one such house with two
+# members left, and one empty house.
+psql -d upgraded -c "insert into circles(id,name,code,created_by) values('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee','orphaned','M3R8KQ','11111111-1111-1111-1111-111111111111'),('ffffffff-ffff-ffff-ffff-ffffffffffff','empty','P4T9WZ','11111111-1111-1111-1111-111111111111'); insert into circle_members(circle_id,user_id,name,joined_at) values('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee','33333333-3333-3333-3333-333333333333','c',now()-interval '1 day'),('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee','22222222-2222-2222-2222-222222222222','b',now());" >/dev/null
 psql -d upgraded -f /sql/migrations/20261215_harden_circles.sql >/dev/null
 # Applying twice is intentional: the live migration must be idempotent.
 psql -d upgraded -f /sql/migrations/20261215_harden_circles.sql >/dev/null
-psql -d upgraded <<'SQL' >/dev/null
+orphan_code=$(psql -d upgraded -Atc "select code from circles where id='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'")
+psql -d upgraded -f /sql/migrations/20261218_r25_security_fixes.sql >/dev/null
+psql -d upgraded -f /sql/migrations/20261218_r25_security_fixes.sql >/dev/null
+psql -d upgraded -v orphan_code="$orphan_code" <<'SQL' >/dev/null
 do $$ begin
   if not exists(select from circles where id='dddddddd-dddd-dddd-dddd-dddddddddddd' and length(code)=8)
     or not exists(select from circle_members where circle_id='dddddddd-dddd-dddd-dddd-dddddddddddd') then
     raise exception 'legacy code migration lost membership';
   end if;
 end $$;
-delete from circles where id='dddddddd-dddd-dddd-dddd-dddddddddddd';
+select set_config('test.orphan_code', :'orphan_code', false);
+do $$ begin
+  if not exists(select from circles where id='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
+                and created_by='33333333-3333-3333-3333-333333333333' and create_request_id is null
+                and code <> current_setting('test.orphan_code'))
+    or (select count(*) from circle_members where circle_id='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee') <> 2 then
+    raise exception 'absent creator not replaced by the earliest member with a new code';
+  end if;
+  if exists(select from circles where id='ffffffff-ffff-ffff-ffff-ffffffffffff') then
+    raise exception 'empty house survived';
+  end if;
+end $$;
+delete from circles where id in ('dddddddd-dddd-dddd-dddd-dddddddddddd','eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee');
 SQL
 for database in fresh upgraded; do
   psql -d "$database" -f /sql/tests/circles-test.sql > "/tmp/$container-$database.log"

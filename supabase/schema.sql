@@ -70,6 +70,30 @@ create index if not exists circle_join_attempts_user_time on public.circle_join_
 alter table public.circle_join_attempts enable row level security;
 revoke all on public.circle_join_attempts from public, anon, authenticated;
 
+-- Nobody may keep managing a house they no longer live in, and deleting an account must never
+-- cascade through a house other people still live in (same repair as
+-- migrations/20261218_r25_security_fixes.sql; a no-op on a fresh install).
+lock table public.circles, public.circle_members in share row exclusive mode;
+delete from public.circles c
+  where not exists (select 1 from public.circle_members m where m.circle_id = c.id);
+with successors as (
+  select distinct on (circle_id) circle_id, user_id
+  from public.circle_members order by circle_id, joined_at, user_id
+)
+update public.circles c
+   set created_by = s.user_id, create_request_id = null, code = public.new_circle_code()
+  from successors s
+ where c.id = s.circle_id
+   and not exists (select 1 from public.circle_members m where m.circle_id = c.id and m.user_id = c.created_by);
+alter table public.circles drop constraint if exists circles_created_by_fkey;
+alter table public.circles add constraint circles_created_by_fkey foreign key (created_by)
+  references auth.users(id) on delete restrict;
+-- The owner is always a member; checked at commit (see the migration for why).
+alter table public.circles drop constraint if exists owner_is_member;
+alter table public.circles add constraint owner_is_member foreign key (id, created_by)
+  references public.circle_members(circle_id, user_id) deferrable initially deferred;
+update public.circle_members set streak = 0 where streak <> 0;
+
 create or replace function public.is_member(c uuid) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
   select exists(select 1 from circle_members where circle_id = c and user_id = auth.uid());
@@ -118,6 +142,9 @@ returns uuid language plpgsql security definer set search_path = public, pg_temp
 declare c uuid; new_code text;
 begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
+  -- Shared with join_circle and delete_my_account: a house created during account deletion
+  -- waits for it instead of slipping past its loop.
+  perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 0));
   perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 1));
   if request_id is not null then
     select id into c from circles where created_by = auth.uid() and create_request_id = request_id;
@@ -137,6 +164,8 @@ returns uuid language plpgsql security definer set search_path = public, pg_temp
 declare c uuid; cap int; cnt int;
 begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
+  -- Shared with create_circle and delete_my_account (see there).
+  perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 0));
   perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 2));
   select count(*) into cnt from circle_join_attempts where user_id = auth.uid() and attempted_at > now() - interval '1 hour';
   if cnt >= 10 then return null; end if;
@@ -222,24 +251,32 @@ begin
     perform redistribute_juz(c);
   end if;
 end $$;
--- Deletes the caller's account: leaves every house (as leave_circle does: parts go back, the last
--- member's departure deletes the house), clears their join attempts, then removes the anonymous user.
+-- Deletes the caller's account: leaves every house (as leave_circle does: parts go back, a
+-- surviving house passes to its earliest member, the last member's departure deletes the
+-- house), clears their join attempts, then removes the anonymous user.
 -- Apple requires in-app account deletion, guest accounts included.
 create or replace function public.delete_my_account() returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare c uuid;
 begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
-  for c in select circle_id from circle_members where user_id = auth.uid() loop
+  -- The lock create_circle and join_circle take first, so neither can add a house mid-loop.
+  perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 0));
+  -- A fixed order keeps two deletions that share houses from deadlocking.
+  for c in select circle_id from circle_members where user_id = auth.uid() order by circle_id loop
     perform leave_circle(c);
   end loop;
+  -- Ownership must never carry the user delete into a house: stop instead of cascading.
+  if exists(select 1 from circles where created_by = auth.uid()) then
+    raise exception 'account still owns a house';
+  end if;
   delete from circle_join_attempts where user_id = auth.uid();
   delete from auth.users where id = auth.uid();
 end $$;
 create or replace function public.remove_member(c uuid, member uuid) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
-  perform 1 from circles where id = c and created_by = auth.uid() for update;
+  perform 1 from circles where id = c and created_by = auth.uid() and is_member(c) for update;
   if not found then raise exception 'owner only'; end if;
   if member = auth.uid() then raise exception 'use leave_circle'; end if;
   delete from circle_members where circle_id = c and user_id = member;
@@ -252,7 +289,7 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare new_code text;
 begin
   update circles set code = new_circle_code()
-    where id = c and created_by = auth.uid() returning code into new_code;
+    where id = c and created_by = auth.uid() and is_member(c) returning code into new_code;
   if not found then raise exception 'owner only'; end if;
   return new_code;
 end $$;
@@ -260,7 +297,7 @@ create or replace function public.upgrade_owned_circles() returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   -- Plus receipts cannot yet be verified server-side; this RPC only affects the caller's houses.
-  update circles set max_members = 30 where created_by = auth.uid();
+  update circles set max_members = 30 where created_by = auth.uid() and is_member(id);
 end $$;
 create or replace function my_circles() returns json
 language sql stable security definer set search_path = public, pg_temp as $$

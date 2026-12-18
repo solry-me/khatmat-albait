@@ -84,6 +84,33 @@ select pg_temp.assert(not exists(select from circle_members where user_id='33333
 select pg_temp.assert(not exists(select from circles where id=:'c3'),'own last house deleted');
 select pg_temp.assert(not exists(select from circle_join_attempts where user_id='33333333-3333-3333-3333-333333333333'),'attempts deleted');
 select pg_temp.assert(not exists(select from auth.users where id='33333333-3333-3333-3333-333333333333'),'account deleted');
+insert into auth.users values ('33333333-3333-3333-3333-333333333333');
+-- Deleting the owner's account hands a surviving house on instead of destroying it.
+select create_circle('بيت','ج',null,null,5,'dddddddd-dddd-dddd-dddd-dddddddddddd') as c4 \gset
+select code as c4code from circles where id = :'c4' \gset
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select pg_temp.assert(join_circle(:'c4code','ب') = :'c4', 'second member joins');
+-- The database refuses to cascade an owner's deletion through the house.
+do $$ begin
+  delete from auth.users where id = '33333333-3333-3333-3333-333333333333'; raise exception 'owner delete cascaded';
+exception when foreign_key_violation then null; end $$;
+-- The owner must be a member of the house.
+select set_config('test.c4', :'c4', false);
+do $$ begin
+  set constraints owner_is_member immediate;
+  update circles set created_by = '11111111-1111-1111-1111-111111111111' where id = current_setting('test.c4')::uuid;
+  raise exception 'non-member owner accepted';
+exception when foreign_key_violation then null; end $$;
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+set role authenticated;
+select delete_my_account();
+reset role;
+select pg_temp.assert(created_by = '22222222-2222-2222-2222-222222222222', 'surviving house passes on') from circles where id = :'c4';
+select pg_temp.assert((select count(*) = 30 from circle_juz where circle_id = :'c4' and user_id = '22222222-2222-2222-2222-222222222222'), 'parts return to the survivor');
+select pg_temp.assert(not exists(select from auth.users where id='33333333-3333-3333-3333-333333333333'), 'owner account deleted');
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select leave_circle(:'c4');
+select pg_temp.assert(not exists(select from circles where id = :'c4'), 'last member deletes house');
 -- The race tests in run.sh reuse this user.
 insert into auth.users values ('33333333-3333-3333-3333-333333333333');
 select 'circles assertions passed' as result;
