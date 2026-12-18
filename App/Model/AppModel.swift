@@ -116,18 +116,27 @@ final class AppModel {
     func tick() {
         lock.refresh()
         guard frozenNow == nil else { return }
+        // A short unlock that ran out while the app was open: lock again.
+        if !syncClock(), let until = lock.progress.emergencyUntil, until <= now { syncLock() }
+        // Timeout opens the apps; only "I've prayed" ticks the prayer.
+        if let pause = settings.activePause, pause.end <= now { finishPause(prayed: false) }
+    }
+
+    /// Brings `now`, and the day, prayer and season that hang on it, up to the real time. Every
+    /// action that records something calls this first: the 30-second tick alone leaves a window
+    /// just after Fajr or midnight in which a tap would be filed under the previous prayer or day.
+    /// Returns true when a boundary was crossed (the day was refreshed).
+    @discardableResult
+    private func syncClock() -> Bool {
+        guard frozenNow == nil else { return false }
         now = .now
         let newDay = clock.day(for: now)
         let calendarDay = DayKey(now, timeZone: timeZone)
         let beforeFajr = prayerTimes.map { now < $0.fajr } ?? false
-        if newDay != today || calendarDay != refreshedCalendarDay || beforeFajr != refreshedBeforeFajr {
-            refreshDay()
-            Task { await rescheduleNotifications() }
-        }
-        // A short unlock that ran out while the app was open: lock again.
-        else if let until = lock.progress.emergencyUntil, until <= now { syncLock() }
-        // Timeout opens the apps; only "I've prayed" ticks the prayer.
-        if let pause = settings.activePause, pause.end <= now { finishPause(prayed: false) }
+        guard newDay != today || calendarDay != refreshedCalendarDay || beforeFajr != refreshedBeforeFajr else { return false }
+        refreshDay()
+        Task { await rescheduleNotifications() }
+        return true
     }
 
     var clock: WirdClock {
@@ -224,6 +233,7 @@ final class AppModel {
 
     /// Lighter load: finish the khatmah a week later. Nothing already read is lost.
     func moveFinishAWeekLater() {
+        syncClock()
         guard case let .khatmah(_, _, end) = state.goal else { return }
         state.moveFinish(to: end.adding(days: 7), today: today)
         Analytics.track(.goalSet, ["goal": "khatmah", "moved": "7"])
@@ -254,6 +264,8 @@ final class AppModel {
         // A page outside the mushaf would trap in `Quran.verses(onPage:)`; nothing calls it that
         // way, but a bad bookmark or demo must not crash the app.
         guard (1...Quran.pageCount).contains(page) else { return }
+        // The page belongs to the reading day of this instant, and is stamped with it.
+        syncClock()
         let wasDone = isWirdDone
         readVerses.formUnion(quran.verses(onPage: page))
         circles.creditRead(quran.verses(onPage: page), quran: quran)
@@ -351,10 +363,13 @@ final class AppModel {
     /// Starts a prayer pause: the chosen apps lock for its length when the lock can (never shorter
     /// than iOS allows), and the length is remembered for next time.
     func startPause(minutes: Int) {
+        // One instant decides the prayer, its day and the start, so a pause begun just after
+        // Fajr is Fajr's, not last night's Isha's.
+        syncClock()
         let locks = FeatureFlags.lock && lock.canPausePrayer
         let length = locks ? max(LockShield.shortestPauseMinutes, minutes) : minutes
         settings.pauseLength = minutes
-        settings.activePause = PrayerPause(slot: currentPrayer, start: frozenNow ?? .now, minutes: length, locks: locks, day: prayerDay)
+        settings.activePause = PrayerPause(slot: currentPrayer, start: now, minutes: length, locks: locks, day: prayerDay)
         if locks { lock.startPrayerPause(minutes: length) }
         Analytics.track(.prayerPauseStarted)
     }
@@ -384,6 +399,12 @@ final class AppModel {
     }
 
     func togglePrayer(_ slot: PrayerSlot) {
+        // The row on screen belonged to `shown`. If Fajr passed since it was drawn, the tap was
+        // aimed at last night's row: let it redraw for the new day rather than log a prayer the
+        // person never saw.
+        let shown = prayerDay
+        syncClock()
+        guard prayerDay == shown else { return }
         state.togglePrayer(slot, day: prayerDay)
         // Logging removes the prayer's reminder; undoing brings it back if its time is still
         // ahead. The rebuild runs through the scheduler's serial queue, so taps can't race.
@@ -391,6 +412,10 @@ final class AppModel {
     }
 
     func toggleNightDeed(_ deed: NightDeed) {
+        // Same as a prayer: a tap on a night checklist that turned over at Fajr is not applied.
+        let shown = nightDay
+        syncClock()
+        guard nightDay == shown else { return }
         state.toggleNightDeed(deed, day: nightDay)
     }
 
@@ -399,6 +424,10 @@ final class AppModel {
     }
 
     func pauseToday() {
+        // The card said "today"; if the reading day turned since, let it redraw first.
+        let shown = today
+        syncClock()
+        guard today == shown else { return }
         if state.pausedDays.contains(today) { state.pausedDays.remove(today) } else { state.pausedDays.insert(today) }
         circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
         syncLock()
@@ -406,6 +435,7 @@ final class AppModel {
     }
 
     func setGoal(_ goal: WirdGoal) {
+        syncClock()
         state.setGoal(goal, today: today)
         Analytics.track(.goalSet, ["goal": goal.isKhatmah ? "khatmah" : "daily"])
     }
