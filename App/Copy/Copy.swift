@@ -537,6 +537,8 @@ enum Copy {
         static let followSkyHint = "يصير المظهر ليليًا بعد المغرب."
         static let wird = "القراءة"
         static let goal = "الهدف"
+        /// The goal editor's section of khatmah goals.
+        static let goalRamadan = "رمضان"
         static let resetTime = "يبدأ اليوم الجديد"
         static let resetAfterFajr = "بعد الفجر"
         static let resetMidnight = "منتصف الليل"
