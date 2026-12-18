@@ -166,25 +166,29 @@ struct VerseReader: View {
 
             // Read verses on the right (they went that way), today's pages on the left.
             HStack(spacing: 8) {
-                // The shared count badge with a chevron, as on Home's reading row: it opens the
-                // verses already read.
-                Button { showRead = true } label: {
-                    HStack(spacing: 6) {
-                        Badge(text: read == info.ayas ? Copy.Reader.suraDone : Copy.Reader.suraProgress(read, info.ayas),
-                              tone: read == info.ayas ? .done : (read > 0 ? .going : .plain))   // palm only when done
-                        if read > 0 { Chevron() }
-                    }
-                        .keyframeAnimator(initialValue: CGFloat(1), trigger: read) { view, s in
-                            view.scaleEffect(s)
-                        } keyframes: { _ in
-                            KeyframeTrack {
-                                SpringKeyframe(1.12, duration: 0.15)
-                                SpringKeyframe(1.0, duration: 0.3)
-                            }
+                // The verses already read, to put one back. It opens something, so it is a clear
+                // glass capsule with a chevron, the app's small second action (GLASS.md); it was a
+                // soft saffron count badge, which reads as a label, and saffron is for the main
+                // action. Until a verse of this sura is read there is nothing to open, and the bar
+                // in the card already says so.
+                if read > 0 {
+                    Button { showRead = true } label: {
+                        HStack(spacing: 6) {
+                            if read == info.ayas { ListCheck(kind: .done, size: 14) }
+                            Text(read == info.ayas ? Copy.Reader.suraDone : Copy.Reader.suraProgress(read, info.ayas))
+                            Chevron()
                         }
+                    }
+                    .buttonStyle(SecondaryButtonStyle(height: 36, fullWidth: false))
+                    .keyframeAnimator(initialValue: CGFloat(1), trigger: read) { view, s in
+                        view.scaleEffect(s)
+                    } keyframes: { _ in
+                        KeyframeTrack {
+                            SpringKeyframe(1.08, duration: 0.15)
+                            SpringKeyframe(1.0, duration: 0.3)
+                        }
+                    }
                 }
-                .buttonStyle(.plain)
-                .disabled(read == 0)
                 Spacer(minLength: 8)
                 // The book while today's pages are still going; once they're done, iOS's bare palm
                 // check (the seal with a tick was a badge, and ticks in badges are gone).
@@ -196,6 +200,9 @@ struct VerseReader: View {
                 }
                 .font(Typo.smallBold)
             }
+            // As tall as the capsule even before it shows, so the verses don't jump down when the
+            // first one is read.
+            .frame(minHeight: 36)
             if model.readVerses.isEmpty {
                 Label(Copy.Reader.swipeHint, systemImage: "hand.draw.fill")
                     .font(Typo.small).foregroundStyle(ink.opacity(0.6))
