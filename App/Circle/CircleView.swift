@@ -473,6 +473,12 @@ private struct FaceName: View {
             .truncationMode(.tail)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: columnWidth)
+            // In a row that scrolls, a name half out of view read as someone else («نور» for
+            // «نورة», r32): it shows only while whole. The half portrait still says "scroll".
+            // Outside a scroll view the phase is always identity, so nothing changes.
+            .scrollTransition(.animated(.easeOut(duration: 0.2)), axis: .horizontal) { content, phase in
+                content.opacity(phase.isIdentity ? 1 : 0)
+            }
     }
 }
 

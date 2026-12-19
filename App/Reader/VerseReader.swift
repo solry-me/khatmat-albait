@@ -152,14 +152,19 @@ struct VerseReader: View {
                     if typeSize.isAccessibilitySize {
                         // Keep today's pages reachable even before the first verse of this sura.
                         Button { showRead = true } label: {
+                            // The chevron beside the sura's name read as "choose a sura" (r32): it
+                            // sits by the words for where it goes, the verses read.
                             VStack(spacing: 2) {
-                                HStack(spacing: 6) {
-                                    title
+                                title
+                                location
+                                HStack(spacing: 4) {
+                                    Text(Copy.Reader.readTitle).font(Typo.captionBold)
                                     Image(systemName: "chevron.forward")
-                                        .font(.system(size: 14, weight: .bold)).foregroundStyle(cream)
+                                        .font(.system(size: 12, weight: .bold))
                                         .accessibilityHidden(true)
                                 }
-                                location
+                                .foregroundStyle(cream)
+                                .padding(.top, 2)
                             }
                             .contentShape(Rectangle())
                         }

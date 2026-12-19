@@ -219,15 +219,15 @@ struct HomeView: View {
 
     /// The date over the sky, with the streak and settings. Its ink follows the sky behind it.
     private func header(dark: Bool) -> some View {
-        HStack(alignment: .center) {
-            Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.civilToday.startDate(in: model.timeZone), tz: model.timeZone))
-                .font(Typo.display(24))
-                .foregroundStyle(Palette.ink)
-                .lineLimit(1)
-                // Shrinks further only when it would otherwise end in «…» (large text sizes).
-                .minimumScaleFactor(0.5)
-                .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
-                .accessibilityAddTraits(.isHeader)
+        let date = ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.civilToday.startDate(in: model.timeZone), tz: model.timeZone)
+        // At large text the one line shrank back to almost its default size (r32): it breaks
+        // after the weekday instead, and only shrinks if even two lines don't fit.
+        let stacked = date.range(of: " ").map { date.replacingCharacters(in: $0, with: "\n") } ?? date
+        return HStack(alignment: .center) {
+            ViewThatFits(in: .horizontal) {
+                dateTitle(date, dark: dark).lineLimit(1).fixedSize()
+                dateTitle(stacked, dark: dark).lineLimit(2).minimumScaleFactor(0.5)
+            }
             Spacer()
             // The streak and settings float on glass over the sky, as one group (GLASS.md).
             GlassGroup(spacing: 10) {
@@ -239,6 +239,14 @@ struct HomeView: View {
             }
         }
         .environment(\.colorScheme, dark ? .dark : .light)
+    }
+
+    private func dateTitle(_ text: String, dark: Bool) -> some View {
+        Text(text)
+            .font(Typo.display(24))
+            .foregroundStyle(Palette.ink)
+            .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

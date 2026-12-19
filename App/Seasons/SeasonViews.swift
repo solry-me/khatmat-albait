@@ -65,6 +65,7 @@ struct NightReminderControl: View {
 /// the du'a, on the dunes' colour carried down the page.
 struct LastTenView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let tonight: Int? = { if case let .ramadan(_, _, t?) = model.season { return t } else { return nil } }()
@@ -120,14 +121,21 @@ struct LastTenView: View {
                         NightMarker(number: n, state: n == tonight ? .tonight : (isLit(n, tonight: tonight) ? .lit : .ahead),
                                     size: size)
                             .position(x: stop.x * side, y: stop.y * side)
-                        if n == tonight {
-                            // Say which one is tonight, beside it on the path's open side.
+                        // Say which one is tonight, beside it on the side its neighbours leave
+                        // open: on later nights the next marker sat inside a label always on the
+                        // left (r32). At accessibility sizes the label is too big for the path; the
+                        // cream ring and the title already say tonight.
+                        if n == tonight && !typeSize.isAccessibilitySize {
+                            let near = [i - 1, i + 1].filter { TrailStops.all.indices.contains($0) }.map { TrailStops.all[$0].x }
+                            let leftTaken = near.contains { $0 < stop.x - 0.02 }
+                            let rightTaken = near.contains { $0 > stop.x + 0.02 }
+                            let toRight = leftTaken && !rightTaken
                             Text(Copy.LastTen.tonight)
                                 .font(Typo.ui(12, .bold)).foregroundStyle(Color(hex: 0xF3EADB))
                                 .padding(.horizontal, 8).padding(.vertical, 2)
                                 .background(Palette.night.opacity(0.72), in: Capsule())
                                 .fixedSize()
-                                .position(x: stop.x * side - size / 2 - 35, y: stop.y * side)
+                                .position(x: stop.x * side + (toRight ? 1 : -1) * (size / 2 + 35), y: stop.y * side)
                         }
                     }
                 }

@@ -33,8 +33,12 @@ enum Copy {
             let ending = n % 100
             let noun = (3...10).contains(ending) ? plural :
                 (ending < 3 ? singular : (countedSingular ?? singular))
-            return "\(n.ar) \(noun)"
+            // A no-break space: a count never ends one line with its noun on the next («٢١ |
+            // صفحة» at large text, r32).
+            return "\(n.ar)\u{00A0}\(noun)"
         }
+        /// A price (or any short figure) kept on one line: StoreKit's «٩٩ ر.س» has a plain space.
+        static func unbroken(_ s: String) -> String { s.replacingOccurrences(of: " ", with: "\u{00A0}") }
         static func pages(_ n: Int, afterPreposition: Bool = false) -> String {
             counted(n, one: "صفحة واحدة", two: afterPreposition ? "صفحتين" : "صفحتان",
                     plural: "صفحات", singular: "صفحة")
@@ -561,19 +565,21 @@ enum Copy {
         static func yearlyDetail(_ price: String, trial: String?) -> String {
             trial.map { "\(trialBadge($0))، ثم \(perYear(price))" } ?? perYear(price)
         }
-        static func perYear(_ price: String) -> String { "\(price) سنويًا" }
-        static func perMonth(_ price: String) -> String { "\(price) شهريًا" }
-        static func monthlyEquivalent(_ price: String) -> String { "أي \(price) في الشهر" }
+        // The amount, its currency and its period stay together: at large text «ثم ٩٩» ended a
+        // line with «ر.س سنويًا» lost under the fade (r32).
+        static func perYear(_ price: String) -> String { "\(Common.unbroken(price))\u{00A0}سنويًا" }
+        static func perMonth(_ price: String) -> String { "\(Common.unbroken(price))\u{00A0}شهريًا" }
+        static func monthlyEquivalent(_ price: String) -> String { "أي \(Common.unbroken(price)) في الشهر" }
         static func ctaTrial(_ duration: String) -> String { "تجربة \(duration) مجانًا" }
         static let ctaBuy = "الاشتراك الآن"
         /// The terms under the button (new wording: proofread). Apple's line is 24 hours before the
         /// renewal, as SPEC and the trial reminder say; «بيوم» was vaguer. Saying that cancelling in
         /// time costs nothing answers the "charged after I cancelled" reviews.
         static func smallPrintTrial(_ price: String, duration: String) -> String {
-            "\(duration) مجانًا، ثم \(price) سنويًا، ويتجدّد الاشتراك تلقائيًا حتى يُلغى. لا يُخصم شيء إن أُلغي من إعدادات حساب Apple قبل نهاية التجربة بما لا يقلّ عن ٢٤ ساعة."
+            "\(duration) مجانًا، ثم \(Common.unbroken(price))\u{00A0}سنويًا، ويتجدّد الاشتراك تلقائيًا حتى يُلغى. لا يُخصم شيء إن أُلغي من إعدادات حساب Apple قبل نهاية التجربة بما لا يقلّ عن ٢٤ ساعة."
         }
         static func smallPrint(_ price: String, period: String) -> String {
-            "\(price) \(period)، ويتجدّد الاشتراك تلقائيًا حتى يُلغى. يمكن الإلغاء في أي وقت من إعدادات حساب Apple، قبل التجديد بما لا يقلّ عن ٢٤ ساعة."
+            "\(Common.unbroken(price)) \(period)، ويتجدّد الاشتراك تلقائيًا حتى يُلغى. يمكن الإلغاء في أي وقت من إعدادات حساب Apple، قبل التجديد بما لا يقلّ عن ٢٤ ساعة."
         }
         static let restore = "استعادة المشتريات"
         static let nothingToRestore = "لم نجد اشتراكًا سابقًا على حساب Apple هذا."

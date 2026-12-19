@@ -183,7 +183,8 @@ struct PaywallView: View {
     private func footLink(_ title: String) -> some View {
         Text(title)
             .fixedSize(horizontal: false, vertical: typeSize.isAccessibilitySize)
-            .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
+            // 44 pt wide as well as tall: «الشروط» alone was about 34 pt on an SE (r32).
+            .frame(minWidth: 44, maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
             .contentShape(Rectangle())
     }
 
