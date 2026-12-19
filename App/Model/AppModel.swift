@@ -117,7 +117,7 @@ final class AppModel {
             }
         }
         refreshDay()
-        if demo == nil { expirePauseIfNeeded() }
+        if demo == nil, let pause = settings.activePause { beginCountdown(pause) }
         store.onTrialChanged = { [weak self] ends in
             guard let self, self.frozenNow == nil else { return }
             if self.settings.trialReminders == nil { self.settings.trialReminders = self.settings.trialEnabled }
@@ -438,19 +438,53 @@ final class AppModel {
         let locks = FeatureFlags.lock && lock.canPausePrayer
         let length = locks ? max(LockShield.shortestPauseMinutes, minutes) : minutes
         settings.pauseLength = minutes
-        settings.activePause = PrayerPause(slot: currentPrayer, start: now, minutes: length, locks: locks, day: prayerDay)
+        let pause = PrayerPause(slot: currentPrayer, start: now, minutes: length, locks: locks, day: prayerDay)
+        settings.activePause = pause
+        beginCountdown(pause)
         if locks { lock.startPrayerPause(minutes: length) }
         Analytics.track(.prayerPauseStarted)
     }
 
+    private var countdown: PauseCountdown?
+    private var expiryTask: Task<Void, Never>?
+
+    private func beginCountdown(_ pause: PrayerPause) {
+        guard frozenNow == nil else { return }
+        let timer = PauseCountdown(pause, savedEnd: settings.pauseDeadline, wallNow: Date())
+        countdown = timer
+        expiryTask = Task { [weak self] in
+            do { try await ContinuousClock().sleep(until: timer.deadline) } catch { return }
+            self?.expirePauseIfNeeded()
+        }
+        expirePauseIfNeeded()
+    }
+
+    func remainingTime(for pause: PrayerPause) -> TimeInterval {
+        guard settings.activePause == pause else { return 0 }
+        if let frozenNow { return max(0, pause.end.timeIntervalSince(frozenNow)) }
+        return countdown?.remaining() ?? 0
+    }
+
     func expirePauseIfNeeded() {
-        guard let pause = settings.activePause, pause.end <= (frozenNow ?? Date()) else { return }
+        guard let pause = settings.activePause, let countdown else { return }
+        if countdown.remaining() > 0 {
+            // A significant clock change triggers tick(). Keep a corrected deadline for relaunch.
+            let end = countdown.recoveryEnd(wallNow: Date())
+            if abs(end.timeIntervalSince(settings.pauseDeadline ?? pause.end)) > 1 {
+                settings.pauseDeadline = end
+            }
+            return
+        }
         endPause(pause, awaitingConfirmation: pause.needsConfirmation(in: state))
     }
 
     private func endPause(_ pause: PrayerPause, awaitingConfirmation: Bool) {
+        expiryTask?.cancel()
+        expiryTask = nil
+        countdown = nil
         if pause.locks { lock.endPrayerPause() }
         var updated = settings
+        updated.pauseDeadline = nil
         updated.activePause = nil
         updated.pendingPause = awaitingConfirmation ? pause : nil
         settings = updated

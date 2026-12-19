@@ -54,6 +54,7 @@ struct AppSettings: Codable, Equatable {
     var pauseLength: Int?
     var pauseMinutes: Int { pauseLength ?? 20 }
     var activePause: PrayerPause?
+    var pauseDeadline: Date?
     var pendingPause: PrayerPause?
 
     // Lock (Phase B; hidden behind FeatureFlags.lock)

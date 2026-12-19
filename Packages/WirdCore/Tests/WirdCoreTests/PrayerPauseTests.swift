@@ -2,6 +2,24 @@ import XCTest
 @testable import WirdCore
 
 final class PrayerPauseTests: XCTestCase {
+    func testWallEditsDoNotChangeElapsedTimeAndRelaunchIsClamped() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let pause = PrayerPause(slot: .dhuhr, start: start, minutes: 20, locks: false)
+        let instant = ContinuousClock.now
+        let timer = PauseCountdown(pause, savedEnd: nil, wallNow: start, instant: instant)
+        let later = instant.advanced(by: .seconds(300))
+        for shift in [-3600, 3600] {
+            let wall = start.addingTimeInterval(TimeInterval(300 + shift))
+            let corrected = timer.recoveryEnd(wallNow: wall, instant: later)
+            XCTAssertEqual(corrected.timeIntervalSince(wall), 900)
+            let restored = PauseCountdown(pause, savedEnd: corrected, wallNow: wall, instant: later)
+            XCTAssertEqual(restored.remaining(at: later), 900)
+            let cold = PauseCountdown(pause, savedEnd: nil, wallNow: wall, instant: later)
+            XCTAssertEqual(cold.remaining(at: later), shift < 0 ? 1200 : 0)
+        }
+        XCTAssertEqual(timer.remaining(at: instant.advanced(by: .seconds(1201))), 0)
+    }
+
     func testRestoredIshaRequiresConfirmationAndStaysOnTheOriginalDay() throws {
         let today = DayKey(year: 2027, month: 2, day: 20)
         let start = today.startDate(in: PrayerLocation.makkah.timeZone).addingTimeInterval(295 * 60)

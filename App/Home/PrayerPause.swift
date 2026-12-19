@@ -123,11 +123,9 @@ private struct PauseRunning: View {
     @State private var prayed = false
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            // Screenshots freeze the clock at the demo's "now".
-            let now = ScreenshotMode.screen == nil ? context.date : model.now
+        TimelineView(.animation(minimumInterval: 1)) { _ in
             let total = max(1, pause.end.timeIntervalSince(pause.start))
-            let left = model.settings.pendingPause == pause ? 0 : max(0, pause.end.timeIntervalSince(now))
+            let left = model.remainingTime(for: pause)
             let done = prayed || left <= 0
             VStack(alignment: .leading, spacing: 0) {
                 PauseHeader(title: prayed ? Copy.Home.accepted : done ? Copy.Pause.ended : Copy.Pause.activeTitle,
@@ -163,9 +161,6 @@ private struct PauseRunning: View {
                 }
             }
             .padding(.bottom, 12)
-            .onChange(of: left <= 0) { _, expired in
-                if expired { model.expirePauseIfNeeded() }
-            }
         }
         .sensoryFeedback(.success, trigger: prayed)
     }

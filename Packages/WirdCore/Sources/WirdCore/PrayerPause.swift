@@ -33,3 +33,24 @@ extension WirdState {
         return true
     }
 }
+
+/// The wall deadline is only a recovery estimate. While the process lives, elapsed time
+/// includes suspension and is independent of changes to the device clock.
+public struct PauseCountdown: Sendable {
+    public let deadline: ContinuousClock.Instant
+
+    public init(_ pause: PrayerPause, savedEnd: Date?, wallNow: Date, instant: ContinuousClock.Instant = .now) {
+        let duration = max(0, TimeInterval(pause.minutes) * 60)
+        let estimate = (savedEnd ?? pause.end).timeIntervalSince(wallNow)
+        deadline = instant.advanced(by: .seconds(min(duration, max(0, estimate))))
+    }
+
+    public func remaining(at instant: ContinuousClock.Instant = .now) -> TimeInterval {
+        let parts = instant.duration(to: deadline).components
+        return max(0, Double(parts.seconds) + Double(parts.attoseconds) / 1e18)
+    }
+
+    public func recoveryEnd(wallNow: Date, instant: ContinuousClock.Instant = .now) -> Date {
+        wallNow.addingTimeInterval(remaining(at: instant))
+    }
+}
