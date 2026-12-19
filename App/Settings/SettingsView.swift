@@ -13,6 +13,7 @@ struct SettingsView: View {
     @State private var record = false
     @State private var confirmDelete = false
     @State private var deleteResult: String?
+    @State private var restoreMessage: String?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -111,7 +112,17 @@ struct SettingsView: View {
 
                 GroupCard(title: Copy.Settings.subscription) {
                     ActionRow(symbol: "arrow.clockwise", title: Copy.Paywall.restore) {
-                        Task { await model.store.restore() }
+                        Task {
+                            await model.store.restore()
+                            if let error = model.store.lastError {
+                                restoreMessage = error
+                            } else if !model.store.hasPlus {
+                                restoreMessage = Copy.Paywall.nothingToRestore
+                            }
+                        }
+                    }
+                    .alert(restoreMessage ?? "", isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {
+                        Button(Copy.Common.ok) {}
                     }
                     DashedDivider()
                     if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
