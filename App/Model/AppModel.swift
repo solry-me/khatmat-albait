@@ -311,6 +311,8 @@ final class AppModel {
     var readerStartVerse: VerseRef?
 
     func openReaderAtBookmark() {
+        // Page mode may still hold a family jump on the same page as the bookmark.
+        readerStartVerse = nil
         openReader(at: state.nextPage)
     }
 

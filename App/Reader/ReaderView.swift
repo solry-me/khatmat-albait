@@ -68,7 +68,11 @@ struct PageReader: View {
                 model.markRead(page: old)
             }
             arrivedAt = .now
-            if let new { model.readerPage = new }
+            if let new, new != model.readerPage {
+                // A page turn supersedes the juz hint. A direct layout switch keeps it.
+                model.readerStartVerse = nil
+                model.readerPage = new
+            }
             if old != nil { model.readerFocus = true }
         }
     }
