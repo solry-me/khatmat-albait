@@ -243,7 +243,7 @@ enum Copy {
         static let suraIndex = "فهرس السور"
         static func suraProgress(_ read: Int, _ total: Int) -> String { "\(read.ar) من \(ayas(total, afterPreposition: true))" }
         static let suraDone = "تمّت السورة"
-        static let swipeHint = "تُسجَّل الآية مقروءةً بسحبها جانبًا."
+        static let swipeHint = "اسحب الآية جانبًا لتسجيل قراءتها"
         static let markVerse = "قرأتُها"
         static let unmarkVerse = "تراجُع"
         static let nextSura = "السورة التالية"

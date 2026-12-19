@@ -20,6 +20,7 @@ struct VerseReader: View {
     @State private var showIndex = false
     @State private var showRead = false
     @State private var didAppear = false
+    @State private var hasMarkedThisSession = false
     /// Suras whose basmala card has been swiped away this session (it isn't a numbered verse,
     /// so it isn't saved; it disappears for good once verse 1 is read).
     @State private var basmalaRead: Set<Int> = []
@@ -211,13 +212,6 @@ struct VerseReader: View {
             // first one is read. 44, not 36: SecondaryButtonStyle never goes under Apple's 44 pt
             // touch target.
             .frame(minHeight: 44)
-            if model.readVerses.isEmpty {
-                // Ink at 78%, as GLASS.md has for secondary text on the wash: at 60% this 11 pt line
-                // measured 4.3–4.5:1 on the calm page, at the edge of legible.
-                Label(Copy.Reader.swipeHint, systemImage: "hand.draw.fill")
-                    .font(Typo.small).foregroundStyle(ink.opacity(0.78))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
         }
         .padding(.horizontal, 16)
         .padding(.top, 6)
@@ -230,23 +224,25 @@ struct VerseReader: View {
     @ViewBuilder private func row(_ item: Item, focus: VerseRef?, basmalaCurrent: Bool) -> some View {
         switch item {
         case .basmala(let s):
-            VerseCard(number: nil, text: model.quran.displayParts(VerseRef(s, 1)).basmala ?? "", current: basmalaCurrent,
-                      night: night, fontSize: model.settings.readerFontSize, centered: true) {
+            let card = VerseCard(number: nil, text: model.quran.displayParts(VerseRef(s, 1)).basmala ?? "",
+                                 current: basmalaCurrent, night: night, fontSize: model.settings.readerFontSize, centered: true) {
                 if !basmalaCurrent { withAnimation(.easeOut(duration: 0.25)) { anchor = VerseRef(s, 1) } }
             }
-            .swipeActions(edge: .leading, allowsFullSwipe: true) { if basmalaCurrent { basmalaSwipe(s) } }
-            .swipeActions(edge: .trailing, allowsFullSwipe: true) { if basmalaCurrent { basmalaSwipe(s) } }
+            readingRow(card) { _ = basmalaRead.insert(s) }
         case .page(let p):
             PageDivider(page: p, night: night)
         case .verse(let ref):
             let isCurrent = ref == focus
-            VerseCard(number: ref.aya, text: model.quran.displayParts(ref).body, current: isCurrent, night: night,
-                      fontSize: model.settings.readerFontSize) {
+            let card = VerseCard(number: ref.aya, text: model.quran.displayParts(ref).body, current: isCurrent,
+                                 night: night, fontSize: model.settings.readerFontSize) {
                 // A tap on a waiting verse starts reading from there.
                 if !isCurrent { withAnimation(.easeOut(duration: 0.25)) { anchor = ref } }
             }
-            .swipeActions(edge: .leading, allowsFullSwipe: true) { if isCurrent { swipeButton(ref) } }
-            .swipeActions(edge: .trailing, allowsFullSwipe: true) { if isCurrent { swipeButton(ref) } }
+            readingRow(card) {
+                guard !model.readVerses.contains(ref) else { return }
+                model.toggleVerse(ref)
+                anchor = ref
+            }
         case .done:
             // The words in ink with iOS's bare palm check: no seal tick, and a sentence is never
             // coloured (GLASS.md: colour stays on ticks and the main action).
@@ -261,30 +257,36 @@ struct VerseReader: View {
         }
     }
 
-    /// Full swipe: the card flies off the screen and leaves the list.
-    private func swipeButton(_ ref: VerseRef) -> some View {
-        Button(role: .destructive) { markRead(ref) } label: {
+    /// Only the active card can be marked. Both swipe directions and VoiceOver use the same action.
+    @ViewBuilder private func readingRow(_ card: VerseCard, mark: @escaping () -> Void) -> some View {
+        if card.current {
+            let markRead: () -> Void = {
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+                    mark()
+                    hasMarkedThisSession = true
+                }
+                model.readerFocus = true
+            }
+            VStack(spacing: 6) {
+                card.accessibilityAction(named: Text(Copy.Reader.markVerse)) { markRead() }
+                if !hasMarkedThisSession {
+                    Text(Copy.Reader.swipeHint)
+                        .font(Typo.caption).foregroundStyle(ink.opacity(0.78))
+                        .accessibilityHidden(true) // The card already supplies this hint.
+                }
+            }
+            .swipeActions(edge: .leading, allowsFullSwipe: true) { swipeButton(markRead) }
+            .swipeActions(edge: .trailing, allowsFullSwipe: true) { swipeButton(markRead) }
+        } else {
+            card
+        }
+    }
+
+    private func swipeButton(_ markRead: @escaping () -> Void) -> some View {
+        Button(role: .destructive, action: markRead) {
             Label(Copy.Reader.markVerse, systemImage: "checkmark")
         }
         .tint(Palette.palm)
-    }
-
-    private func basmalaSwipe(_ s: Int) -> some View {
-        Button(role: .destructive) {
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { _ = basmalaRead.insert(s) }
-            model.readerFocus = true
-        } label: {
-            Label(Copy.Reader.markVerse, systemImage: "checkmark")
-        }
-        .tint(Palette.palm)
-    }
-
-    private func markRead(_ ref: VerseRef) {
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-            model.toggleVerse(ref)
-            anchor = ref
-        }
-        model.readerFocus = true
     }
 
     // MARK: Navigation
