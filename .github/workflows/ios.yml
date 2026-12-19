@@ -116,13 +116,16 @@ jobs:
           set -o pipefail
           xcodebuild -project BaadWirdak.xcodeproj -scheme BaadWirdak -configuration Debug \
             -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES build 2>&1 | tee build.log | xcbeautify --renderer github-actions
+            CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO \
+            build 2>&1 | tee build.log | xcbeautify --renderer github-actions
 
       - name: Save this build
         if: ${{ steps.lastbuild.outputs.cache-hit != 'true' }}
+        # Logs and the code index aren't needed to build again, and the index's many small files
+        # made unpacking the cache take 2.5 minutes.
         run: |
           python3 scripts/ci-mtimes.py save build/.input-times
-          rm -rf build/Logs
+          rm -rf build/Logs build/Index.noindex
 
       - name: Upload the build cache
         if: ${{ steps.lastbuild.outputs.cache-hit != 'true' }}
