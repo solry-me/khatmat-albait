@@ -515,6 +515,13 @@ final class AppModel {
         }
     }
 
+    /// A prayer not ticked whose time hasn't come yet on the row's day. Home asks before logging
+    /// it: a stray tap on a later prayer used to tick it and cancel its reminder.
+    func isAheadOfTime(_ slot: PrayerSlot) -> Bool {
+        guard !prayersPrayed.contains(slot), let time = prayerDayTimes?.time(slot) else { return false }
+        return time > now
+    }
+
     func togglePrayer(_ slot: PrayerSlot) {
         // The row on screen belonged to `shown`. If Fajr passed since it was drawn, the tap was
         // aimed at last night's row: let it redraw for the new day rather than log a prayer the

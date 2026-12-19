@@ -115,6 +115,10 @@ enum Copy {
         static func catchUpLighter(_ perDay: Int) -> String { "تأجيل الختمة أسبوعًا: \(Common.pages(perDay)) يوميًا" }
         static func pagesLeft(_ n: Int) -> String { "المتبقّي: \(Common.pages(n))" }
         static let wirdDone = "اكتمل وِرد اليوم"
+        /// Asked when a prayer is tapped before its time (it can still be logged, for joining prayers).
+        static func earlyPrayerTitle(_ slot: PrayerSlot) -> String { "لم يدخل وقت صلاة \(Prayer.name(slot)) بعد" }
+        static let earlyPrayerBody = "يمكن تسجيلها الآن لمن جمعها مع ما قبلها، كالمسافر."
+        static let earlyPrayerLog = "تسجيلها الآن"
         static let accepted = "تقبّل الله"
         static func pagesToday(_ n: Int) -> String { "\(Common.pages(n)) اليوم" }
         static func streak(_ n: Int) -> String {
@@ -296,12 +300,13 @@ enum Copy {
         static func members(_ n: Int, _ limit: Int) -> String { "\(n.ar) من \(limit.ar)" }
         static let nextJuz = "جزؤك التالي"
         static let readJuz = "قراءة الجزء"
-        static let markJuzRead = "قرأتُ هذا الجزء"
+        /// Says where it was read, so it can't be taken for «قراءة الجزء» above it (r26).
+        static let markJuzRead = "قرأته من المصحف الورقي"
         static let undo = "تراجُع"
         static let release = "أتركه لغيري"
         static let take = "أتولّى هذا الجزء"
         static let takeNote = "الجزء من نصيبك، والختمة للجميع."
-        static let autoNote = "يُحسب الجزء تلقائيًا عند قراءة آياته هنا، والزرّ لمن قرأه في مصحف ورقي."
+        static let autoNote = "يُحسب الجزء تلقائيًا عند قراءة آياته هنا."
         static let yours = "جزؤك"
         static func with(_ name: String) -> String { "مع \(name)" }
         static func pageRange(_ from: Int, _ to: Int) -> String { "من صفحة \(from.ar) إلى \(to.ar)" }

@@ -543,8 +543,9 @@ struct SuraIndexSheet: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            // Opens where you are, not at al-Fatiha.
-            .onAppear { proxy.scrollTo(current, anchor: .center) }
+            // Opens where you are, not at al-Fatiha: the sura before yours at the top, so the
+            // current one sits second and no half-cut row hangs under the title (r67).
+            .onAppear { proxy.scrollTo(max(1, current - 1), anchor: .top) }
             }
         }
         .environment(\.layoutDirection, .rightToLeft)

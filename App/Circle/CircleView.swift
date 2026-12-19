@@ -198,7 +198,8 @@ struct CircleDetail: View {
                 selected = nil
                 openReaderAt(page)
             }
-            .presentationDetents([.height(450)])
+            // Taller when the text is: at accessibility sizes the note fell below 450 pt (r26).
+            .presentationDetents([.height(450), .large])
             .paperSheet()
         }
         .onAppear {

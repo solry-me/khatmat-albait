@@ -487,6 +487,9 @@ struct ChunkyProgress: View {
 /// names) and says how many pages follow it; the header counts down to the next one.
 struct PrayerStrip: View {
     @Environment(AppModel.self) private var model
+    /// A prayer tapped before its time: asked first, since a stray tap used to log it (and drop
+    /// its reminder). Logging early stays possible for those who join two prayers, as travellers do.
+    @State private var early: PrayerSlot?
 
     var body: some View {
         let next = model.nextPrayer
@@ -511,7 +514,7 @@ struct PrayerStrip: View {
                                    pages: pages,
                                    prayed: model.prayersPrayed.contains(slot),
                                    isNow: isNow) {
-                            model.togglePrayer(slot)
+                            if model.isAheadOfTime(slot) { early = slot } else { model.togglePrayer(slot) }
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -519,6 +522,14 @@ struct PrayerStrip: View {
             }
         }
         .sensoryFeedback(.selection, trigger: model.prayersPrayed)
+        .confirmationDialog(early.map { Copy.Home.earlyPrayerTitle($0) } ?? "",
+                            isPresented: Binding(get: { early != nil }, set: { if !$0 { early = nil } }),
+                            titleVisibility: .visible, presenting: early) { slot in
+            Button(Copy.Home.earlyPrayerLog) { model.togglePrayer(slot) }
+            Button(Copy.Common.cancel, role: .cancel) {}
+        } message: { _ in
+            Text(Copy.Home.earlyPrayerBody)
+        }
     }
 }
 

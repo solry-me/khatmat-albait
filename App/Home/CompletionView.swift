@@ -15,6 +15,8 @@ struct CompletionView: View {
     var goHome: () -> Void = {}
 
     @State private var opened = false
+    /// The words and both buttons, measured, so the house takes only the height they leave.
+    @State private var wordsHeight: CGFloat = 280
     @Environment(\.requestReview) private var requestReview
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -24,8 +26,11 @@ struct CompletionView: View {
         GeometryReader { geo in
             VStack(spacing: 0) {
                 // The house as on Home (bottom-aligned, the sky giving way at the top), every vent lit.
+                // Up to 0.98 × width; on a short phone it gives way so «متابعة القراءة» stays on
+                // screen (on an SE it sat below the edge, r59).
+                let house = min(geo.size.width * 0.98, max(geo.size.width * 0.5, geo.size.height - wordsHeight - 12))
                 SkyPainting(moment: moment,
-                            size: CGSize(width: geo.size.width, height: geo.safeAreaInsets.top + geo.size.width * 0.98),
+                            size: CGSize(width: geo.size.width, height: geo.safeAreaInsets.top + house),
                             doorOpen: opened, lights: 5)
                     .animation(.easeInOut(duration: 1.4), value: opened)
                     .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.86),
@@ -66,6 +71,7 @@ struct CompletionView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 16)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wordsHeight = $0 }
                 .opacity(opened ? 1 : 0)
                 // The words rise into place; with Reduce Motion they only fade in.
                 .offset(y: opened || reduceMotion ? 0 : 20)
