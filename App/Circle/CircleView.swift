@@ -69,6 +69,9 @@ struct CircleView: View {
                     }
                     VStack(spacing: 0) {
                         PendingLeave()
+                        if let error = model.circles.lastError {
+                            Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft)
+                        }
                         // Straight on the wash, so softened ink (GLASS.md), not grey ink 2.
                         Text(Copy.Circle.createBody)
                             .font(Typo.body).foregroundStyle(Palette.inkSoft)
@@ -101,8 +104,10 @@ private struct PendingLeave: View {
 
     var body: some View {
         if model.circles.leaving {
-            Text(model.circles.leaveRejected ? Copy.Circle.leaveRejected : Copy.Circle.leaving)
-                .font(Typo.small).foregroundStyle(Palette.inkSoft)
+            if !model.circles.writeFailed {
+                Text(model.circles.leaveRejected ? Copy.Circle.leaveRejected : Copy.Circle.leaving)
+                    .font(Typo.small).foregroundStyle(Palette.inkSoft)
+            }
             Button(Copy.Circle.retryLeave) { Task { await model.circles.refresh() } }
                 .buttonStyle(QuietButtonStyle())
         }
@@ -943,7 +948,9 @@ struct HouseSettingsSheet: View {
         // height left it floating over an empty sheet (r56), so the sheet fits it.
         .presentationDetents(owner ? [.medium, .large] : [.height(300)])
         .confirmationDialog(Copy.Circle.leaveConfirm, isPresented: $leaving, titleVisibility: .visible) {
-            Button(Copy.Circle.leave, role: .destructive) { model.circles.leave(circleID); dismiss() }
+            Button(Copy.Circle.leave, role: .destructive) {
+                if model.circles.leave(circleID) { dismiss() }
+            }
         } message: { Text(Copy.Circle.leaveBody) }
         .confirmationDialog(Copy.Circle.rotateCode, isPresented: $rotating, titleVisibility: .visible) {
             Button(Copy.Circle.rotateCode) { perform { await model.circles.rotateCode(circleID) } }

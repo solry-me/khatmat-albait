@@ -60,6 +60,7 @@ public actor SupabaseCircles {
 
     private func store(_ data: Data) throws -> Session {
         guard let r = try? JSONDecoder().decode(AuthResponse.self, from: data) else { throw Failure.decoding }
+        guard !r.user.id.isEmpty, session == nil || session?.userID == r.user.id else { throw Failure.decoding }
         let s = Session(accessToken: r.access_token, refreshToken: r.refresh_token, userID: r.user.id,
                         expiresAt: Date().addingTimeInterval(r.expires_in - 60))
         session = s

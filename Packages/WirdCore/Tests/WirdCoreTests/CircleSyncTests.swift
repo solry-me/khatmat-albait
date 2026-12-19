@@ -73,6 +73,16 @@ final class CircleSyncTests: XCTestCase {
         XCTAssertEqual(user, "same-user")
         XCTAssertEqual(CircleHTTP.captured().first?.url?.path, "/auth/v1/token")
     }
+    func testRefreshCannotRebindPendingWorkToAnotherAccount() async throws {
+        CircleHTTP.reset(status: 200, body: """
+        {"access_token":"access","refresh_token":"refresh","expires_in":3600,"user":{"id":"other"}}
+        """)
+        let remote = client(expired: true)
+        do { _ = try await remote.userID(); XCTFail("unexpected account change") }
+        catch { XCTAssertEqual(error as? SupabaseCircles.Failure, .decoding) }
+        let retained = await remote.session
+        XCTAssertEqual(retained?.userID, "same-user")
+    }
     func testConcurrentInitialSignInIsSingleFlight() async throws {
         CircleHTTP.reset(status: 200, body: """
         {"access_token":"new-access","refresh_token":"new-refresh","expires_in":3600,"user":{"id":"new-user"}}

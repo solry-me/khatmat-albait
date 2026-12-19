@@ -31,3 +31,56 @@ struct Storage {
         try? data.write(to: url, options: .atomic)
     }
 }
+
+/// House data follows the device-only Keychain identity, outside the personal backup.
+/// Only a missing file means "no data". A locked or corrupt file must stop restoration.
+struct CircleFiles {
+    private let root: URL
+    private let directory: URL
+    private let files = FileManager.default
+    static let legacyState = ["circles", "circle-outbox", "circle-sharing", "circle-juz-ledger", "circle-report-day"]
+
+    init(storage: Storage) {
+        root = storage.directory
+        directory = root.appendingPathComponent("Circles", isDirectory: true)
+    }
+
+    func prepare() throws {
+        var folder = directory
+        try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try folder.setResourceValues(values)
+        let existing = try files.contentsOfDirectory(atPath: root.path)
+        for name in Self.legacyState + ["supabase-session", "circle-deleted-account"] {
+            let old = root.appendingPathComponent("\(name).json")
+            guard existing.contains(old.lastPathComponent) else { continue }
+            try files.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: old.path)
+            try files.moveItem(at: old, to: url(name))
+        }
+    }
+
+    private func url(_ name: String) -> URL { directory.appendingPathComponent("\(name).json") }
+
+    func read<T: Decodable>(_ type: T.Type, _ name: String) throws -> T? {
+        do { return try JSONDecoder().decode(type, from: Data(contentsOf: url(name))) }
+        catch CocoaError.fileReadNoSuchFile { return nil }
+    }
+
+    func write<T: Encodable>(_ value: T, _ name: String) throws {
+        try JSONEncoder().encode(value).write(to: url(name), options: [.atomic, .completeFileProtection])
+    }
+
+    func remove(_ name: String) throws {
+        do { try files.removeItem(at: url(name)) }
+        catch CocoaError.fileNoSuchFile, CocoaError.fileReadNoSuchFile { return }
+    }
+
+    func quarantineState() throws {
+        let existing = try files.contentsOfDirectory(atPath: directory.path)
+        // Move the snapshot last so an interrupted cleanup cannot resurrect loose data.
+        for name in Self.legacyState + ["state"] where existing.contains(url(name).lastPathComponent) {
+            try files.moveItem(at: url(name), to: url("unmatched-\(UUID().uuidString)"))
+        }
+    }
+}

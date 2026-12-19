@@ -9,7 +9,11 @@ import WirdCore
 final class CircleService {
     var circles: [ReadingCircle] = []
     var lastError: String?
-    private let storage: Storage
+    private let files: CircleFiles
+    private let project: String
+    private var unavailable = false
+    private(set) var writeFailed = false
+    private var draftID: String?
     private let demo: Bool
     private let remote: SupabaseCircles?
     private var today: String?
@@ -52,39 +56,49 @@ final class CircleService {
 
     var isRemote: Bool { remote != nil }
 
+    private struct Snapshot: Codable {
+        var version: Int
+        var project: String
+        var account: String
+        var circles: [ReadingCircle]
+        var pending: [Action]
+        var sharing: [String: String]
+        var ledger: [String: Set<VerseRef>]
+        var reportDay: String?
+
+        // Before first sign-in, only local drafts and their own queued edits are valid.
+        var draftsOnly: Bool {
+            let drafts = Set(pending.filter { $0.kind == "create" }.map(\.circleID))
+            return !drafts.isEmpty && sharing.isEmpty && circles.allSatisfy { $0.code.isEmpty && drafts.contains($0.id) }
+                && pending.allSatisfy { $0.kind == "upgrade" || drafts.contains($0.circleID) }
+        }
+    }
+
     init(storage: Storage, demo: Bool) {
-        self.storage = storage
+        let disk = CircleFiles(storage: storage)
+        files = disk
         self.demo = demo
         if demo {
+            project = "demo"
             myID = "me"
             remote = nil
-        } else if FeatureFlags.remoteCircles, let url = URL(string: Config.supabaseURL) {
-            let legacy = storage.load(SupabaseCircles.Session.self, from: "supabase-session")
-            var saved: SupabaseCircles.Session?
-            do {
-                let keychain = try CircleSessionKeychain.load()
-                if keychain == nil && legacy == nil && FileManager.default.fileExists(atPath: storage.directory.appendingPathComponent("supabase-session.json").path) {
-                    throw SupabaseCircles.Failure.decoding
-                }
-                saved = keychain ?? legacy
-                if let legacy {
-                    try CircleSessionKeychain.save(saved ?? legacy)
-                    try? FileManager.default.removeItem(at: storage.directory.appendingPathComponent("supabase-session.json"))
-                }
-            } catch {
-                // A locked/unavailable Keychain must never turn into a fresh anonymous account.
-                saved = legacy ?? SupabaseCircles.Session(accessToken: "", refreshToken: "", userID: "", expiresAt: .distantPast)
-            }
-            // The server already deleted this account, but the phone could not forget its
-            // credentials at the time (see deleteMyData). Never resume it; try forgetting again.
-            if let deleted = storage.load(String.self, from: "circle-deleted-account"), saved?.userID == deleted {
-                saved = nil
-                try? CircleSessionKeychain.delete()
-                try? FileManager.default.removeItem(at: storage.directory.appendingPathComponent("supabase-session.json"))
-            }
-            myID = saved?.userID ?? ""
-            remote = SupabaseCircles(baseURL: url, anonKey: Config.supabaseAnonKey, session: saved) { session in
-                try CircleSessionKeychain.save(session)
+            return
+        }
+        let url = FeatureFlags.remoteCircles ? URL(string: Config.supabaseURL) : nil
+        let scope = url?.absoluteString ?? "local"
+        project = scope
+        var saved: CircleSessionKeychain.Credential?
+        var failed = false
+        do {
+            try disk.prepare()
+            if url != nil { saved = try CircleSessionKeychain.restore(files: disk, project: scope) }
+        } catch {
+            failed = true
+        }
+        if let url {
+            myID = saved?.session?.userID ?? ""
+            remote = SupabaseCircles(baseURL: url, anonKey: Config.supabaseAnonKey, session: saved?.session) { session in
+                try CircleSessionKeychain.save(session, project: scope)
             }
         } else {
             let id = UserDefaults.standard.string(forKey: "memberID") ?? UUID().uuidString
@@ -92,23 +106,61 @@ final class CircleService {
             myID = id
             remote = nil
         }
-        if !demo {
-            circles = storage.load([ReadingCircle].self, from: "circles") ?? []
-            pending = storage.load([Action].self, from: "circle-outbox") ?? []
-            if remote != nil {
-                if let saved = storage.load([String: String].self, from: "circle-sharing") {
-                    sharing = saved
-                } else if !myID.isEmpty && !FileManager.default.fileExists(atPath: storage.directory.appendingPathComponent("circle-sharing.json").path) {
-                    // Upgrade only previously synced houses. Provisional houses have no code.
-                    for circle in circles where !circle.code.isEmpty && circle.members.contains(where: { $0.id == myID }) {
-                        sharing[circle.id] = myID
-                    }
-                }
-                for action in pending where action.kind == "leave" { apply(action) }
-                storage.save(sharing, as: "circle-sharing")
-            }
-            juzLedger = storage.load([String: Set<VerseRef>].self, from: "circle-juz-ledger") ?? [:]
+        draftID = saved?.draftID
+        do {
+            guard !failed else { throw SupabaseCircles.Failure.decoding }
+            try restore()
+        } catch {
+            unavailable = true
+            lastError = Copy.Circle.storageFailed
         }
+    }
+
+    private func restore() throws {
+        let state: Snapshot
+        if let saved = try files.read(Snapshot.self, "state") {
+            guard saved.version == 1 else { throw SupabaseCircles.Failure.decoding }
+            let matches = myID.isEmpty ? saved.account == draftID && saved.draftsOnly : saved.account == myID
+            guard saved.project == project, matches else {
+                try files.quarantineState()
+                if isRemote { try files.remove("supabase-session") }
+                lastError = Copy.Circle.unmatched
+                return
+            }
+            state = saved
+        } else {
+            // A roster alone can list several accounts. Require a matching sharing
+            // record, a personal draft, or the credential migrated with the loose files.
+            let houses = try files.read([ReadingCircle].self, "circles") ?? []
+            let consent = try files.read([String: String].self, "circle-sharing") ?? [:]
+            let actions = try files.read([Action].self, "circle-outbox") ?? []
+            let legacy = isRemote ? try files.read(SupabaseCircles.Session.self, "supabase-session") : nil
+            let ids = Set(houses.map(\.id))
+            let identified = !isRemote || legacy?.userID == myID || consent.values.contains(myID)
+                || houses.contains { $0.code.isEmpty && $0.ownerID == myID }
+            guard !myID.isEmpty, identified, consent.values.allSatisfy({ $0 == myID }),
+                  houses.allSatisfy({ $0.members.contains(where: { $0.id == myID }) }),
+                  actions.allSatisfy({ $0.kind == "leave" || $0.kind == "upgrade" || ids.contains($0.circleID) }) else {
+                try files.quarantineState()
+                if !houses.isEmpty || !actions.isEmpty { lastError = Copy.Circle.unmatched }
+                if isRemote { try files.remove("supabase-session") }
+                return
+            }
+            let ledger = try files.read([String: Set<VerseRef>].self, "circle-juz-ledger") ?? [:]
+            state = Snapshot(version: 1, project: project, account: myID, circles: houses,
+                             pending: actions, sharing: consent,
+                             ledger: ledger.filter { ids.contains(String($0.key.prefix { $0 != "|" })) },
+                             reportDay: try files.read(String.self, "circle-report-day"))
+            try files.write(state, "state")
+        }
+        for name in CircleFiles.legacyState { try files.remove(name) }
+        if isRemote { try files.remove("supabase-session") }
+        circles = state.circles
+        pending = state.pending
+        sharing = state.sharing
+        juzLedger = state.ledger
+        today = state.reportDay
+        for action in pending where action.kind == "leave" { apply(action) }
     }
 
     var primary: ReadingCircle? { circles.first }
@@ -119,7 +171,8 @@ final class CircleService {
     /// A change made while a sync runs (a juz finished, a page read) gets another pass, since
     /// the running one may already be past its outbox and report steps. At most three passes.
     func refresh() async {
-        guard !deleting else { return }
+        guard !unavailable, !deleting else { return }
+        if writeFailed && !save() { return }
         if let syncing { syncAgain = true; await syncing.value; return }
         guard let remote, !circles.isEmpty || !myID.isEmpty || !pending.isEmpty else { return }
         let task = Task {
@@ -128,7 +181,7 @@ final class CircleService {
                 syncAgain = false
                 passes += 1
                 await synchronize(remote)
-            } while syncAgain && passes < 3
+            } while syncAgain && !unavailable && !writeFailed && passes < 3
         }
         syncing = task
         await task.value
@@ -147,7 +200,17 @@ final class CircleService {
         var contested: [Action] = []
         var refusedLeaves: Set<String> = []
         do {
-            myID = try await remote.userID()
+            let account = try await remote.userID()
+            guard myID.isEmpty || myID == account else {
+                unavailable = true
+                lastError = Copy.Circle.storageFailed
+                return
+            }
+            if myID.isEmpty {
+                myID = account
+                draftID = nil
+                guard save() else { return }
+            }
             var memberships: Set<String>?
             while let action = pending.first(where: { !refusedLeaves.contains($0.id) }) {
                 // Queued part completions also disclose reading. A failed lookup must
@@ -184,7 +247,9 @@ final class CircleService {
                         let applied = try await remote.takeJuz(circleID: action.circleID, juz: action.juz!, expected: action.expected)
                         if !applied { contested.append(action) }
                     case "release": try await remote.releaseJuz(circleID: action.circleID, juz: action.juz!)
-                    case "leave": try await remote.leave(circleID: action.circleID)
+                    case "leave":
+                        try await remote.leave(circleID: action.circleID)
+                        forgetLedger(action.circleID)
                     case "upgrade": try await remote.upgradeOwnedCircles()
                     default: break
                     }
@@ -198,6 +263,7 @@ final class CircleService {
                     // Drop it so it can't hold back every later change; a refused creation takes
                     // its provisional house and that house's queued changes with it.
                     if action.kind == "create" {
+                        forgetLedger(action.circleID)
                         circles.removeAll { $0.id == action.circleID }
                         pending.removeAll { $0.circleID == action.circleID && $0.id != action.id }
                     }
@@ -206,17 +272,24 @@ final class CircleService {
                 pending.removeAll { $0.id == action.id }
                 save()
             }
-        } catch { failed = true }
+        } catch {
+            failed = true
+            if myID.isEmpty { lastError = writeFailed ? writeError : Copy.Circle.offline; return }
+        }
         leaveRejected = !refusedLeaves.isEmpty
         do {
             let previous = Set(sharing.keys)
-            let fetched = try await remote.myCircles(today: today)
+            let requestedDay = today
+            let fetched = try await remote.myCircles(today: requestedDay)
+            guard requestedDay == today else { syncAgain = true; return }
             // Forget removed memberships, preserving joins that finished during the fetch.
             for id in previous.subtracting(fetched.map(\.id)) {
                 sharing[id] = nil
                 lastReported[id] = nil
             }
             let provisional = circles.filter { circle in pending.contains { $0.kind == "create" && $0.circleID == circle.id } }
+            let retained = Set((fetched + provisional).map(\.id))
+            juzLedger = juzLedger.filter { retained.contains(String($0.key.prefix { $0 != "|" })) }
             circles = fetched + provisional
             for action in pending { apply(action) }
             applyReport()
@@ -240,7 +313,8 @@ final class CircleService {
             guard let slot = circles.first(where: { $0.id == action.circleID })?.khatmah.first(where: { $0.juz == action.juz }) else { return false }
             return slot.memberID != myID
         }
-        lastError = failed ? Copy.Circle.offline
+        lastError = writeFailed ? writeError
+            : failed ? Copy.Circle.offline
             : rejected ? Copy.Circle.rejected
             : (changedOwner ? Copy.Circle.takenElsewhere : nil)
     }
@@ -262,21 +336,27 @@ final class CircleService {
 
     /// A restored membership or a lost join reply needs explicit consent on this phone.
     func enableSharing(_ id: String) {
-        guard !deleting, !isLeaving(id), !myID.isEmpty, circles.contains(where: { $0.id == id }) else { return }
+        guard !unavailable, !deleting, !isLeaving(id), !myID.isEmpty, circles.contains(where: { $0.id == id }) else { return }
         sharing[id] = myID
         save()
         Task { await refresh() }
     }
 
     private func enqueue(_ action: Action) {
+        guard !unavailable, !deleting else { return }
         if remote != nil { pending.append(action) }
         apply(action)
         save()
         if remote != nil { Task { await refresh() } }
     }
 
+    private func forgetLedger(_ id: String) {
+        juzLedger = juzLedger.filter { !$0.key.hasPrefix(id + "|") }
+    }
+
     private func apply(_ action: Action) {
         if action.kind == "leave" {
+            if !isRemote { forgetLedger(action.circleID) }
             sharing[action.circleID] = nil
             lastReported[action.circleID] = nil
             circles.removeAll { $0.id == action.circleID }
@@ -302,6 +382,11 @@ final class CircleService {
     }
 
     func create(name: String, myName: String, avatar: String? = nil, dedication: String? = nil, premium: Bool = false) {
+        guard !unavailable, !deleting else { return }
+        if isRemote && myID.isEmpty && draftID == nil {
+            do { draftID = try CircleSessionKeychain.beginDraft(project: project) }
+            catch { lastError = Copy.Circle.storageFailed; return }
+        }
         // The database's limits (circles.name 60, members.name 40, dedication 80): longer input
         // would be refused for good.
         let name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
@@ -320,20 +405,24 @@ final class CircleService {
     }
 
     func join(code: String, myName: String, avatar: String?) async -> Bool {
+        guard !unavailable else { lastError = Copy.Circle.storageFailed; return false }
         guard let remote else { lastError = Copy.Circle.joinSoon; return false }
         guard !deleting else { lastError = Copy.Circle.connectionFailed; return false }
         do {
+            let account = try await remote.userID()
+            guard !deleting else { return false }
+            if myID.isEmpty {
+                myID = account
+                draftID = nil
+                guard save() else { return false }
+            }
             let id = try await remote.join(code: code.trimmingCharacters(in: .whitespacesAndNewlines),
                                            memberName: String(myName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)))
-            // A deletion that started meanwhile removes this membership; asking for the id now
-            // would sign up a fresh account behind it.
-            guard !deleting else { lastError = Copy.Circle.connectionFailed; return false }
-            myID = try await remote.userID()
             guard !deleting else { lastError = Copy.Circle.connectionFailed; return false }
             guard !isLeaving(id) else { lastError = Copy.Circle.leaving; return false }
             sharing[id] = myID
             lastReported[id] = nil
-            save()
+            guard save() else { return false }
             if let avatar { try? await remote.updateMe(circleID: id, avatar: avatar) }
             await refresh()
             Analytics.track(.circleJoined)
@@ -419,10 +508,11 @@ final class CircleService {
     }
 
     func reportProgress(day: DayKey, pages: Int, target: Int, streak: Int) {
+        let previousDay = today
         today = day.description
         desiredReport = Report(day: day.description, pages: pages, target: target)
         // Yesterday's totals must never appear as today's before the first server refresh.
-        if !demo && storage.load(String.self, from: "circle-report-day") != today {
+        if !demo && previousDay != today {
             for c in circles.indices {
                 for m in circles[c].members.indices {
                     circles[c].members[m].todayPages = 0
@@ -430,7 +520,6 @@ final class CircleService {
                 }
             }
         }
-        if !demo { storage.save(day.description, as: "circle-report-day") }
         applyReport()
         save()
         guard remote != nil, !circles.isEmpty || !pending.isEmpty else { return }
@@ -447,21 +536,32 @@ final class CircleService {
         }
     }
 
-    func leave(_ circleID: String) {
-        guard !isLeaving(circleID) else { return }
+    func leave(_ circleID: String) -> Bool {
+        guard !unavailable, !deleting else { return false }
+        if isLeaving(circleID) { return save() }
+        if !isRemote {
+            let previous = circles
+            let ledger = juzLedger
+            apply(Action(kind: "leave", circleID: circleID))
+            if save() { return true }
+            circles = previous
+            juzLedger = ledger
+            return false
+        }
         if sending?.circleID == circleID { sending?.task.cancel() }
         // Keep a pending create so its idempotent retry can recover the real id for leave.
         pending.removeAll { $0.circleID == circleID && $0.kind != "create" }
         enqueue(Action(kind: "leave", circleID: circleID))
+        return !writeFailed
     }
 
     /// Deletes what this phone put on the server (every house left, the anonymous account
     /// removed) and forgets that account: nothing is sent again until a house is created or
     /// joined. Reading, prayers and settings stay on the phone.
     /// Returns true only once the server confirms the deletion, or when this phone never had an
-    /// account. Otherwise it sets `lastError` and keeps everything, so it can be tried again.
+    /// account, and after local cleanup. Failed server requests leave the account intact.
     func deleteMyData() async -> Bool {
-        guard !deleting else { return false }
+        guard !unavailable, !deleting else { return false }
         // Set before the first wait, so no sync or join can start while this runs.
         deleting = true
         defer { deleting = false }
@@ -474,14 +574,17 @@ final class CircleService {
             catch { lastError = Copy.Settings.deleteFailed; return false }
             // The server confirmed. If the phone refuses to forget the credentials, remember
             // which account was deleted so a relaunch never resumes it.
-            let legacy = storage.directory.appendingPathComponent("supabase-session.json")
             do {
+                if let deleted { try files.write(deleted, "circle-deleted-account") }
+                try files.remove("state")
                 try CircleSessionKeychain.delete()
-                if FileManager.default.fileExists(atPath: legacy.path) { try FileManager.default.removeItem(at: legacy) }
+                try files.remove("circle-deleted-account")
             } catch {
-                if let deleted { storage.save(deleted, as: "circle-deleted-account") }
+                unavailable = true
             }
             myID = ""
+            draftID = nil
+            writeFailed = false
         }
         circles = []
         pending = []
@@ -490,9 +593,10 @@ final class CircleService {
         lastReported = [:]
         sharing = [:]
         leaveRejected = false
-        lastError = nil
+        today = nil
+        lastError = unavailable ? Copy.Circle.storageFailed : nil
         save()
-        return true
+        return !unavailable && !writeFailed
     }
     func upgradeOwnedCircles() {
         guard remote != nil, !myID.isEmpty || !pending.isEmpty else { return }
@@ -500,6 +604,7 @@ final class CircleService {
     }
 
     func removeMember(_ memberID: String, from circleID: String) async {
+        guard !unavailable, !deleting else { return }
         guard let remote else {
             if let c = circles.firstIndex(where: { $0.id == circleID }) {
                 circles[c].members.removeAll { $0.id == memberID }
@@ -512,6 +617,7 @@ final class CircleService {
     }
 
     func rotateCode(_ circleID: String) async {
+        guard !unavailable, !deleting else { return }
         guard let remote else {
             if let c = circles.firstIndex(where: { $0.id == circleID }) { circles[c].code = KhatmahSplit.makeCode(); save() }
             return
@@ -521,12 +627,24 @@ final class CircleService {
     }
 
     func inviteURL(for circle: ReadingCircle) -> URL { URL(string: "\(Config.inviteScheme)://join/\(circle.code)")! }
-    private func save() {
-        guard !demo else { return }
-        storage.save(pending, as: "circle-outbox")
-        if remote != nil { storage.save(sharing, as: "circle-sharing") }
-        storage.save(circles, as: "circles")
-        storage.save(juzLedger, as: "circle-juz-ledger")
+    private var writeError: String { leaving ? Copy.Circle.leaveNotSaved : Copy.Circle.storageFailed }
+
+    @discardableResult
+    private func save() -> Bool {
+        guard !unavailable else { return false }
+        guard !demo, let account = myID.isEmpty ? draftID : myID else { return true }
+        let state = Snapshot(version: 1, project: project, account: account, circles: circles,
+                             pending: pending, sharing: sharing, ledger: juzLedger, reportDay: today)
+        do {
+            try files.write(state, "state")
+            if writeFailed { lastError = nil }
+            writeFailed = false
+            return true
+        } catch {
+            writeFailed = true
+            lastError = writeError
+            return false
+        }
     }
 }
 
@@ -536,7 +654,54 @@ private enum CircleSessionKeychain {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "app.khatmatalbait.circles",
          kSecAttrAccount as String: "anonymous-session"]
     }
-    static func load() throws -> SupabaseCircles.Session? {
+    struct Credential: Codable {
+        let project: String
+        let session: SupabaseCircles.Session?
+        let draftID: String?
+    }
+
+    // An offline first create may trigger signup only on the device that drafted it.
+    // Add, never replace: a concurrent sign-in might already have saved a session.
+    static func beginDraft(project: String) throws -> String {
+        let id = "draft-" + UUID().uuidString
+        try store(Credential(project: project, session: nil, draftID: id), addOnly: true)
+        return id
+    }
+
+    static func restore(files: CircleFiles, project: String) throws -> Credential? {
+        let current = try load()
+        if let current, !current.project.isEmpty && current.project != project {
+            try files.quarantineState()
+            throw SupabaseCircles.Failure.decoding
+        }
+        let legacy = try files.read(SupabaseCircles.Session.self, "supabase-session")
+        if let legacy, let current, legacy.userID != current.session?.userID {
+            // A stale file must never supersede the device's Keychain.
+            try files.remove("supabase-session")
+        }
+        let saved = current ?? legacy.map { Credential(project: project, session: $0, draftID: nil) }
+        if let deleted = try files.read(String.self, "circle-deleted-account") {
+            if saved?.session?.userID == deleted {
+                try files.remove("supabase-session")
+                try files.remove("state")
+                try delete()
+                try files.remove("circle-deleted-account")
+                return nil
+            }
+            try files.remove("circle-deleted-account")
+        }
+        if let session = saved?.session {
+            guard !session.userID.isEmpty else { throw SupabaseCircles.Failure.decoding }
+            if current?.project != project {
+                try save(session, project: project)
+                guard let verified = try load(), verified.project == project,
+                      verified.session?.userID == session.userID else { throw SupabaseCircles.Failure.decoding }
+            }
+        }
+        return saved
+    }
+
+    private static func load() throws -> Credential? {
         var request = query
         request[kSecReturnData as String] = true
         request[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -544,12 +709,20 @@ private enum CircleSessionKeychain {
         let status = SecItemCopyMatching(request as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess, let data = result as? Data else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
-        return try JSONDecoder().decode(SupabaseCircles.Session.self, from: data)
+        if let stored = try? JSONDecoder().decode(Credential.self, from: data) {
+            guard (stored.session != nil) != (stored.draftID != nil) else { throw SupabaseCircles.Failure.decoding }
+            return stored
+        }
+        let legacy = try JSONDecoder().decode(SupabaseCircles.Session.self, from: data)
+        return Credential(project: "", session: legacy, draftID: nil)
     }
-    static func save(_ session: SupabaseCircles.Session) throws {
-        let attributes: [String: Any] = [kSecValueData as String: try JSONEncoder().encode(session),
+    static func save(_ session: SupabaseCircles.Session, project: String) throws {
+        try store(Credential(project: project, session: session, draftID: nil))
+    }
+    private static func store(_ stored: Credential, addOnly: Bool = false) throws {
+        let attributes: [String: Any] = [kSecValueData as String: try JSONEncoder().encode(stored),
                                         kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
-        var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        var status = addOnly ? errSecItemNotFound : SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
         if status == errSecItemNotFound {
             status = SecItemAdd(query.merging(attributes) { _, new in new } as CFDictionary, nil)
         }
