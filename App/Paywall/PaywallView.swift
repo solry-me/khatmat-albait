@@ -48,13 +48,14 @@ struct PaywallView: View {
         // At night without the moon sprite: in this short crop it would sit behind Plus's name.
         let moment: SkyMoment = night ? SkyMoment(from: .isha, to: .isha, mix: 0, sun: nil, sunWarmth: 1, moon: 0) : .still(.asr)
         GeometryReader { geo in
+            let hero = Self.heroHeight(for: geo.size.height)
             ScrollView {
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
-                        SkyPainting(moment: moment, size: CGSize(width: geo.size.width, height: Self.heroHeight), doorOpen: doorOpen)
+                        SkyPainting(moment: moment, size: CGSize(width: geo.size.width, height: hero), doorOpen: doorOpen)
                             .mask(LinearGradient(stops: [.init(color: .black, location: 0.72), .init(color: .clear, location: 1)],
                                                  startPoint: .top, endPoint: .bottom))
-                            .frame(height: Self.heroHeight)
+                            .frame(height: hero)
                             .accessibilityHidden(true)
                         header(dark: moment.dominant.isDark)
                             .padding(.top, 16)
@@ -86,7 +87,13 @@ struct PaywallView: View {
         }
     }
 
-    static let heroHeight: CGFloat = 262
+    /// The house over the headline: 262 pt on a 6.1-inch phone and up. On a short screen (an SE's
+
+    /// sheet is about 630 pt) it gives up height so both plans stay above the pinned button and
+
+    /// terms; at 262 the plans sat behind them (r59).
+
+    static func heroHeight(for height: CGFloat) -> CGFloat { min(262, max(140, height - 500)) }
 
     /// Plus's mark and name over the sky (a label: flat). The sheet closes with its handle.
     private func header(dark: Bool) -> some View {

@@ -187,7 +187,11 @@ struct HomeView: View {
         let cap = geo.size.width * 1.06 - geo.safeAreaInsets.top
         let minimum = geo.size.width * 0.62
         let growth = max(0, card - 255 - (seasonLine ? 46 : 0)) + max(0, actionHeight - 56)
-        let floor = behind ? minimum : max(minimum, base - growth)
+        // On a short phone (an SE is 667 pt) the house's usual height pushed the day card's
+        // reading row under the floating action (r59). The house gives way first, down to
+        // `minimum`, so the whole day card stays above the action even with no title peeking.
+        let fitsCard = geo.size.height - bar - card + HouseScene.overlap
+        let floor = behind ? minimum : max(minimum, min(base - growth, fitsCard))
         return max(floor, min(fill, cap))
     }
 
