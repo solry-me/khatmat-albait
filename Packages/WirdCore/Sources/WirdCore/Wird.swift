@@ -122,7 +122,7 @@ public struct DayRecord: Codable, Equatable, Sendable {
     public init(target: Int) { self.target = target }
 
     /// The wird for this day was finished (a day with a target of 0 is neither complete nor missed).
-    public var isComplete: Bool { completedAt != nil || (target > 0 && pages.count >= target) }
+    public var isComplete: Bool { target > 0 && (completedAt != nil || pages.count >= target) }
     public var progress: Double { target == 0 ? 1 : min(1, Double(pages.count) / Double(target)) }
 }
 
@@ -185,7 +185,7 @@ public struct WirdState: Codable, Equatable, Sendable {
         goal = .khatmah(count: count, start: start, end: newEnd)
         var r = days[today] ?? DayRecord(target: 0)
         r.target = WirdPlanner.target(for: goal, on: today, pagesReadBefore: goalPagesRead - r.pages.count)
-        r.completedAt = r.pages.count >= r.target ? (r.completedAt ?? Date()) : nil
+        r.completedAt = r.target > 0 && r.pages.count >= r.target ? (r.completedAt ?? Date()) : nil
         days[today] = r
     }
 
@@ -195,15 +195,13 @@ public struct WirdState: Codable, Equatable, Sendable {
         precondition((1...Quran.pageCount).contains(page))
         var r = record(for: day)
         guard !r.pages.contains(page) else { return .alreadyCounted }
+        let wasComplete = r.isComplete
         r.pages.append(page)
         goalPagesRead += 1
         nextPage = page == Quran.pageCount ? 1 : page + 1
 
-        var wirdDone = false
-        if r.completedAt == nil, r.pages.count >= r.target {
-            r.completedAt = date
-            wirdDone = true
-        }
+        let wirdDone = !wasComplete && r.isComplete
+        if wirdDone { r.completedAt = date }
         days[day] = r
 
         if page == Quran.pageCount {
