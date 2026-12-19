@@ -202,6 +202,9 @@ final class AppModel {
         refreshedBeforeFajr = beforeFajr
         season = hijri.season(on: calendarDay, beforeFajr: beforeFajr)
         if let scheduled = settings.scheduledGoal, case let .khatmah(_, start, _, _) = scheduled, today >= start {
+            // 1 Ramadan: a new khatmah from the first page, whatever the warm-up covered.
+            state.startFreshRound()
+            readVerses = []
             state.setGoal(scheduled, today: today)
             settings.scheduledGoal = nil // re-enters refreshDay once via the setter
             return
@@ -236,7 +239,7 @@ final class AppModel {
     // MARK: Today
 
     var todayRecord: DayRecord {
-        state.existingRecord(for: today) ?? DayRecord(target: WirdPlanner.target(for: state.goal, on: today, pagesReadBefore: state.goalPagesRead))
+        state.existingRecord(for: today) ?? DayRecord(target: WirdPlanner.target(for: state.goal, on: today, pagesReadBefore: state.goalPagesCovered))
     }
 
     var pagesReadToday: Int { todayRecord.pages.count }
@@ -261,7 +264,7 @@ final class AppModel {
     var catchUp: CatchUp? {
         guard !state.pausedDays.contains(today) else { return nil }
         return WirdPlanner.catchUp(for: state.goal, on: today,
-                                   pagesReadBefore: state.goalPagesRead - todayRecord.pages.count)
+                                   pagesReadBefore: state.goalPagesCovered(before: today))
     }
 
     /// Lighter load: finish the khatmah a week later. Nothing already read is lost.
@@ -273,8 +276,20 @@ final class AppModel {
         Analytics.track(.goalSet, ["goal": "khatmah", "moved": "7"])
     }
 
-    /// Pages to read after each prayer, e.g. [4,4,4,4,4].
+    /// The original full-day allocation for the onboarding preview.
     var prayerSplit: [Int] { WirdPlanner.prayerSplit(targetToday, over: settings.readingSlots) }
+
+    /// Before Fajr with a midnight reset, the row still belongs to last night's reading day.
+    var livePrayerSplit: [Int] {
+        guard settings.splitAfterPrayers, prayerDay == today, !state.pausedDays.contains(today) else {
+            return Array(repeating: 0, count: PrayerSlot.obligatory.count)
+        }
+        let left = isWirdDone ? 0 : pagesLeftToday
+        guard let times = prayerDayTimes else { return WirdPlanner.prayerSplit(left, over: settings.readingSlots) }
+        return ReminderPlanner.prayerSplit(target: targetToday, remaining: left, options: settings.reminderOptions,
+                                           day: today, times: times, nextFajr: prayerTimes(on: today.next)?.fajr,
+                                           now: now, prayed: prayersPrayed)
+    }
 
     /// Another day's prayer times with the reader's own settings (the onboarding plan made before
     /// Ramadan shows the first Ramadan day's, not today's).
@@ -310,14 +325,27 @@ final class AppModel {
         countPage(page)
     }
 
+    /// Counts a page in the personal record. Reading for the family keeps the bookmark where it was.
     private func countPage(_ page: Int, keepBookmark: Bool = false) {
         var updated = state
         let result = updated.markRead(page: page, day: today, at: now)
         if keepBookmark { updated.nextPage = state.nextPage }
         state = updated
+        handleReading(result, reachedEndWithGaps: page == Quran.pageCount && state.firstKhatmahGap != nil)
+        circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
+        syncLock()
+    }
+
+    func confirmPaperReading() {
+        syncClock()
+        let result = state.confirmPaperReading()
+        handleReading(result)
+    }
+
+    private func handleReading(_ result: MarkResult, reachedEndWithGaps: Bool = false) {
         switch result {
         case .completedWird:
-            celebration = .wird
+            if !reachedEndWithGaps { celebration = .wird }
             notifications.cancelTodayNudge(today)
             Analytics.track(.wirdCompleted, ["pages": "\(targetToday)"])
         case .completedKhatmah:
@@ -328,8 +356,6 @@ final class AppModel {
             break
         }
         if result != .alreadyCounted { Task { await rescheduleNotifications() } }
-        circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
-        syncLock()
     }
 
     /// The page the reader shows. Set before switching to the Mushaf tab.

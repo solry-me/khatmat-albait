@@ -137,7 +137,12 @@ enum Copy {
         /// Parts read out of every part in the plan: «قرأت ١٢ من ٣٠ جزءًا», or «من ٦٠» for two
         /// khatmahs, so the words match the bar under the same title.
         static func juzRead(_ done: Int, of total: Int) -> String { "قرأت \(done.ar) من \(total.ar) جزءًا" }
-        static func currentJuz(_ juz: Int) -> String { "أنت في \(Reader.juz(juz))" }
+        static func khatmahRemaining(_ pages: Int) -> String { "بقيت \(Common.pages(pages)) لإتمام الختمة" }
+        static let continueRemaining = "متابعة الصفحات المتبقية"
+        static let readOnPaper = "قرأتُها من المصحف الورقي"
+        static let confirmPaperTitle = "تأكيد قراءة كل الصفحات المتبقية من المصحف الورقي؟"
+        static let confirmPaperBody = "تُحتسب هذه الصفحات للختمة فقط، ولا تُضاف إلى وِرد اليوم."
+        static let confirmPaper = "تأكيد إتمام الختمة"
         static func continueFrom(_ name: String) -> String { "المتابعة من \(Reader.sura(name))" }
         static func afterPrayer(_ name: String) -> String { "بعد \(name)" }
         static let prayersTitle = "صلوات اليوم"
@@ -149,6 +154,7 @@ enum Copy {
         static let prayerNow = "وقتها الآن"
         static func prayerHint(prayed: Bool) -> String { prayed ? "إلغاء تسجيل الصلاة" : "تسجيل الصلاة" }
         static let afterEachPrayer = "بعد كل صلاة"
+        static let afterSelectedPrayers = "بعد الصلوات المختارة"
         static let unlockedNote = "تطبيقاتك مفتوحة الآن"
         static let lockedNote = "تطبيقاتك تنتظر إتمام وِردك"
         static let andAppsOpen = " ثم تُفتح تطبيقاتك"

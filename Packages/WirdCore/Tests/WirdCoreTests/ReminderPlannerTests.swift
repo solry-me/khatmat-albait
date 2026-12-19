@@ -37,7 +37,7 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertEqual(plan().map(\.kind), [.dhuhr, .asr, .maghrib, .isha].map { PlannedReminder.Kind.prayer($0, pages: 0) })
     }
 
-    func testPartialReadingOnlySplitsRemainingPagesAcrossFutureSelectedSlots() {
+    func testOnlyFutureSelectedAlertsIncludePagesStillOutstandingAtDelivery() {
         let day = DayKey(year: 2027, month: 2, day: 20)
         var state = WirdState(goal: .daily(pages: 20))
         for page in 1...19 { state.markRead(page: page, day: day) }
@@ -47,17 +47,47 @@ final class ReminderPlannerTests: XCTestCase {
             ReminderPlanner.plan(o, state: state, hijri: HijriCalendar(timeZone: tz),
                                  now: at(day, 17, 55, tz), days: 1).compactMap { pages($0) }
         }
-        XCTAssertEqual(amounts(), [1, 0])
+        // If the last page is still unread at Isha, its alert also offers that page.
+        XCTAssertEqual(amounts(), [1, 1])
         o.readingSlots = [.fajr, .isha]
         XCTAssertEqual(amounts(), [0, 1])
         state.togglePrayer(.isha, day: day)
         XCTAssertEqual(amounts(), [0])
     }
 
+    func testIshaTileAndReminderShareAllRemainingPagesAcrossTheAlert() throws {
+        let day = DayKey(year: 2027, month: 2, day: 20)
+        let hijri = HijriCalendar(timeZone: riyadh.timeZone)
+        let t = try XCTUnwrap(PrayerCalculator.times(on: day, at: riyadh, method: .ummAlQura, inRamadan: true))
+        var o = options(riyadh, .ummAlQura)
+        for slots in [Set(PrayerSlot.obligatory), [.fajr, .isha]] {
+            o.readingSlots = slots
+            var state = WirdState(goal: .daily(pages: 21))
+            func tiles(_ now: Date) -> [Int] {
+                ReminderPlanner.prayerSplit(target: 21, remaining: 21 - (state.days[day]?.pages.count ?? 0),
+                                             options: o, day: day, times: t, nextFajr: nil, now: now,
+                                             prayed: state.days[day]?.prayers ?? [])
+            }
+            XCTAssertEqual(tiles(t.isha).last, 21)
+            for page in 1...16 { state.markRead(page: page, day: day) }
+            XCTAssertEqual(tiles(t.maghrib), slots.count == 5 ? [5, 4, 4, 3, 2] : [11, 0, 0, 0, 5])
+            let before = tiles(t.isha)
+            XCTAssertEqual(before, slots.count == 5 ? [5, 4, 4, 4, 5] : [11, 0, 0, 0, 5])
+            let scheduled = ReminderPlanner.plan(o, state: state, hijri: hijri, now: t.maghrib, days: 1)
+            let reminder = try XCTUnwrap(scheduled.first { $0.kind == .prayer(.isha, pages: 5) })
+            XCTAssertEqual(tiles(reminder.date), before)
+            state.togglePrayer(.isha, day: day)
+            state.markRead(page: 17, day: day)
+            let after = tiles(reminder.date.addingTimeInterval(1))
+            XCTAssertEqual(after.last, 4)
+            XCTAssertEqual(after.dropLast(), before.dropLast())
+        }
+    }
+
     func testExtraPagesFinishingPlanRemoveTomorrowReadingButKeepPrayers() {
         let day = DayKey(year: 2027, month: 3, day: 7)
         var state = WirdState(goal: .khatmah(count: 1, start: day.previous, end: day.next))
-        state.goalPagesRead = 600
+        for page in 1...600 { state.markRead(page: page, day: day.previous) }
         let tz = riyadh.timeZone
         func plan() -> [PlannedReminder] {
             ReminderPlanner.plan(options(riyadh, .ummAlQura), state: state, hijri: HijriCalendar(timeZone: tz),
@@ -68,6 +98,24 @@ final class ReminderPlannerTests: XCTestCase {
         for page in 603...604 { state.markRead(page: page, day: day) }
         XCTAssertEqual(plan().count, 5)
         XCTAssertTrue(plan().allSatisfy { pages($0) == 0 })
+    }
+
+    func testRepeatedPagesKeepRemindersAndPaperLeavesTodaysWirdUntouched() {
+        let day = DayKey(year: 2027, month: 2, day: 20)
+        let tz = riyadh.timeZone
+        var state = WirdState(goal: .khatmah(count: 1, start: day.previous, end: day.next))
+        for page in 1...600 { state.markRead(page: page, day: day.previous) }
+        for page in 1...4 { state.markRead(page: page, day: day) }
+        func plan() -> [PlannedReminder] {
+            ReminderPlanner.plan(options(riyadh, .ummAlQura), state: state, hijri: HijriCalendar(timeZone: tz),
+                                 now: at(day.next, 12, 0, tz), days: 2)
+        }
+        XCTAssertEqual(state.goalPagesRead, 604)
+        XCTAssertTrue(plan().contains { $0.id == "wird-\(day.next)" })
+        state.markRead(page: 604, day: day.next)
+        XCTAssertEqual(state.confirmPaperReading(), .completedKhatmah(wirdAlsoCompleted: false))
+        XCTAssertTrue(plan().contains { $0.id == "wird-\(day.next)" })
+        XCTAssertFalse(plan().contains { $0.id == "wird-\(day.next.next)" })
     }
 
     func testPrayerAndReadingOptInsAreIndependent() {
@@ -167,7 +215,7 @@ final class ReminderPlannerTests: XCTestCase {
 
         // After-Fajr reset: the night still belongs to the 14th's reading, pages and nudge included.
         let fajrPlan = ReminderPlanner.plan(options(invercargill, .muslimWorldLeague), state: state, hijri: hijri, now: now)
-        XCTAssertEqual(pages(fajrPlan.first { $0.id == "prayer-2026-12-14-isha" }), 1)
+        XCTAssertEqual(pages(fajrPlan.first { $0.id == "prayer-2026-12-14-isha" }), 5)
         XCTAssertNotNil(fajrPlan.first { $0.id == "wird-2026-12-14" })
     }
 

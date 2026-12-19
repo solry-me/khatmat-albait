@@ -71,6 +71,39 @@ public enum ReminderPlanner {
     /// is cut short where the prayer's time is shorter (see `PrayerTimesDay.reminder`).
     public static let prayerDelay: [PrayerSlot: TimeInterval] = [.fajr: 20 * 60, .dhuhr: 20 * 60, .asr: 20 * 60, .maghrib: 10 * 60, .isha: 20 * 60]
 
+    /// Home and the notification queue use the same five amounts, in obligatory prayer order.
+    /// The current reading window lasts through the prayer, even after the alert or prayer tick.
+    /// Earlier tiles retain the original plan. A prayer logged early has no upcoming reminder.
+    public static func prayerSplit(target: Int, remaining: Int, options: ReminderOptions,
+                                   day: DayKey, times: PrayerTimesDay, nextFajr: Date?,
+                                   now: Date, prayed: Set<PrayerSlot>) -> [Int] {
+        let all = PrayerSlot.obligatory
+        guard options.splitAfterPrayers else { return Array(repeating: 0, count: all.count) }
+        var selected = options.readingSlots.intersection(all)
+        if selected.isEmpty { selected = Set(all) }
+        let current = times.current(at: now)
+        let reset = options.resetsAtFajr
+            ? nextFajr ?? WirdClock(timeZone: options.location.timeZone, resetMinute: 4 * 60).start(of: day.next)
+            : day.next.startDate(in: options.location.timeZone)
+        var live = Set<PrayerSlot>()
+        var amounts = WirdPlanner.prayerSplit(target, over: selected)
+        for (i, slot) in all.enumerated() where selected.contains(slot) {
+            if slot == current {
+                live.insert(slot)
+            } else if let start = times.time(slot), start > now {
+                amounts[i] = 0
+                guard !prayed.contains(slot),
+                      let fire = times.reminder(for: slot, delay: prayerDelay[slot] ?? 0, nextFajr: nextFajr),
+                      fire < reset else { continue }
+                live.insert(slot)
+            }
+        }
+        guard !live.isEmpty else { return amounts }
+        let split = WirdPlanner.prayerSplit(remaining, over: live)
+        for (i, slot) in all.enumerated() where live.contains(slot) { amounts[i] = split[i] }
+        return amounts
+    }
+
     /// Night N precedes Ramadan day N. Search forward from Isha in the prayer city's
     /// clock so both evening and pre-dawn choices work, even when Isha is after midnight.
     private static func nightReminder(minute: Int, evening: DayKey, isha: Date, fajr: Date,
@@ -103,12 +136,11 @@ public enum ReminderPlanner {
             let record = state.existingRecord(for: day)
             let target: Int
             if let scheduled = o.scheduledGoal, case let .khatmah(_, start, _, _) = scheduled, day >= start {
-                target = WirdPlanner.target(for: scheduled, on: day, pagesReadBefore: 0)
+                target = WirdPlanner.target(for: scheduled, on: day, pagesReadBefore: state.khatmahPages.count)
             } else {
-                if case let .khatmah(count, _, _, _) = state.goal,
-                   state.goalPagesRead >= count * Quran.pageCount { return 0 }
-                let pagesReadBefore = max(0, state.goalPagesRead - (record?.pages.count ?? 0))
-                target = record?.target ?? WirdPlanner.target(for: state.goal, on: day, pagesReadBefore: pagesReadBefore)
+                // Confirming paper reading leaves today's fixed wird untouched. Future
+                // days naturally get a zero target once the whole plan is covered.
+                target = record?.target ?? WirdPlanner.target(for: state.goal, on: day, pagesReadBefore: state.goalPagesCovered)
             }
             guard !state.pausedDays.contains(day), record?.isComplete != true else { return 0 }
             return max(0, target - (record?.pages.count ?? 0))
@@ -130,27 +162,17 @@ public enum ReminderPlanner {
             let record = state.existingRecord(for: day)
             let left = o.readingReminders ? pagesLeft(day) : 0
             if o.prayerReminders {
-                var upcoming: [(slot: PrayerSlot, fire: Date)] = []
-                var selected = o.readingSlots.intersection(PrayerSlot.obligatory)
-                if selected.isEmpty { selected = Set(PrayerSlot.obligatory) }
-                var eligible: Set<PrayerSlot> = []
-                for slot in PrayerSlot.obligatory {
+                let nextFajr = times(day.next)?.fajr
+                for (i, slot) in PrayerSlot.obligatory.enumerated() {
                     guard record?.prayers.contains(slot) != true,
-                          let fire = t.reminder(for: slot, delay: prayerDelay[slot] ?? 20 * 60,
-                                                nextFajr: times(day.next)?.fajr),
+                          let fire = t.reminder(for: slot, delay: prayerDelay[slot] ?? 0, nextFajr: nextFajr),
                           fire > now else { continue }
-                    upcoming.append((slot, fire))
-                    if o.splitAfterPrayers, left > 0, selected.contains(slot), rule.day(at: fire) == day {
-                        eligible.insert(slot)
-                    }
-                }
-                // Keep the original per-prayer plan until reading starts. Then share only the
-                // remaining pages between selected reminders still to come in this reading day.
-                let slots = record?.pages.isEmpty == false ? eligible : selected
-                let split = WirdPlanner.prayerSplit(left, over: slots)
-                let amounts = Dictionary(uniqueKeysWithValues: zip(PrayerSlot.obligatory, split))
-                for (slot, fire) in upcoming {
-                    let pages = eligible.contains(slot) ? amounts[slot] ?? 0 : 0
+                    // The app may stay closed until the alert. Project Home's split at that
+                    // prayer, not at scheduling time. Each new page rebuilds the queue.
+                    let pages = left > 0 && rule.day(at: fire) == day
+                        ? prayerSplit(target: record?.target ?? left, remaining: left, options: o, day: day,
+                                      times: t, nextFajr: nextFajr, now: fire, prayed: record?.prayers ?? [])[i]
+                        : 0
                     out.append(PlannedReminder(id: "prayer-\(day)-\(slot.rawValue)", kind: .prayer(slot, pages: pages), date: fire))
                 }
             }

@@ -123,7 +123,7 @@ struct RootView: View {
         // Apple's tab bar, floating on glass (GLASS.md). Owner's order: home, lock, family, then
         // the mushaf at the far end.
         TabView(selection: $tab) {
-            HomeView(openReader: { model.openReaderAtBookmark(); tab = .mushaf },
+            HomeView(showReader: { tab = .mushaf },
                      openSettings: { showSettings = true },
                      openFamily: { tab = .circle })
                 .tabItem { Label(AppTab.today.title, systemImage: AppTab.today.symbol) }

@@ -3,7 +3,7 @@ import WirdCore
 
 struct HomeView: View {
     @Environment(AppModel.self) private var model
-    var openReader: () -> Void
+    var showReader: () -> Void
     var openSettings: () -> Void
     var openFamily: () -> Void
     @Environment(\.timeZone) private var deviceZone
@@ -54,7 +54,7 @@ struct HomeView: View {
                                 // is going, and the family when there's someone to read with: in a
                                 // house of one the only face would be your own, which the day card
                                 // already shows (inviting lives on the Family tab).
-                                HomeKhatmahCard()
+                                HomeKhatmahCard(showReader: showReader)
                                 if let circle = model.circles.primary, circle.members.count > 1 {
                                     HomeFamilyCard(circle: circle, myID: model.circles.myID, openFamily: openFamily)
                                         .id("home-more")
@@ -106,6 +106,11 @@ struct HomeView: View {
         // After Maghrib (and at dawn) the whole Today screen turns to its night theme.
         .environment(\.colorScheme, phase.isDark ? .dark : .light)
         .animation(.easeInOut(duration: 1.2), value: phase)
+    }
+
+    private func openReader() {
+        model.openReaderAtBookmark()
+        showReader()
     }
 
     /// The day's main action, floating above the tab bar (GLASS.md).
@@ -356,54 +361,68 @@ struct CatchUpNote: View {
     }
 }
 
-/// The whole reading plan, below today's pages. Only the day card opens the reader.
+/// The whole reading plan, with a way back to any gaps after reaching the final page.
 private struct HomeKhatmahCard: View {
     @Environment(AppModel.self) private var model
+    let showReader: () -> Void
+    @State private var confirmingPaper = false
 
     var body: some View {
         let state = model.state
-        switch state.goal {
-        case let .khatmah(count, _, end, _):
-            let progress = WirdPlanner.khatmahProgress(pagesRead: state.goalPagesRead, khatmahs: count)
-            let complete = progress.isComplete
-            // The bar and the words count the same thing: every part in the plan. With two
-            // khatmahs that is sixty, so a bar a quarter full never says «١٤ من ٣٠».
-            let juz = WirdPlanner.khatmahJuz(pagesRead: state.goalPagesRead, khatmahs: count)
-            // The planned day only while it is still ahead: once the khatmah is done, or the day
-            // has gone by (the plan carries on at its pace), that date no longer means anything.
-            let finish = model.hijri.date(for: end)
-            let finishLine: String? = complete || model.today > end ? nil
-                : Copy.Home.khatmahFinish(finish.day, month: ArabicDate.monthName(finish.month))
-            card(fraction: progress.fraction,
-                 finish: finishLine,
-                 summary: complete ? Copy.Circle.completed : Copy.Home.juzRead(juz.read, of: juz.total),
-                 showBookmark: !complete)
-        case .daily:
-            // A daily goal has no finish date. The bar is how far the bookmark has come through the
-            // mushaf: at page 1 nothing is behind it yet, so the bar is empty.
-            card(fraction: Double(max(0, state.nextPage - 1)) / Double(Quran.pageCount),
-                 summary: Copy.Home.currentJuz(model.quran.juz(ofPage: state.nextPage)))
-        }
-    }
-
-    private func card(fraction: Double, finish: String? = nil, summary: String, showBookmark: Bool = true) -> some View {
+        let progress = WirdPlanner.khatmahProgress(for: state)
+        let gap = state.firstKhatmahGap
         VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(title: Copy.Home.khatmahTitle, trailing: finish)
-            KhatmahBar(fraction: fraction).padding(.top, 14)
-            HStack(spacing: 12) {
-                Text(summary).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
-                if showBookmark {
-                    Spacer(minLength: 0)
-                    let sura = model.quran.headerSura(ofPage: model.state.nextPage)
-                    // One line beside the count, even for the longest sura names.
-                    Text(Copy.Home.continueFrom(sura.name)).font(Typo.small).foregroundStyle(Palette.ink2)
-                        .lineLimit(1).minimumScaleFactor(0.8)
+            VStack(alignment: .leading, spacing: 0) {
+                SectionHeader(title: Copy.Home.khatmahTitle, trailing: finishLine(complete: progress.isComplete))
+                KhatmahBar(fraction: progress.fraction).padding(.top, 14)
+                HStack(spacing: 12) {
+                    Text(progress.isComplete ? Copy.Circle.completed : Copy.Home.juzRead(progress.juzRead, of: totalJuz))
+                        .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
+                    if !progress.isComplete && gap == nil {
+                        Spacer(minLength: 0)
+                        let sura = model.quran.headerSura(ofPage: state.nextPage)
+                        Text(Copy.Home.continueFrom(sura.name)).font(Typo.small).foregroundStyle(Palette.ink2)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                    }
                 }
+                .padding(.top, 10)
             }
-            .padding(.top, 10)
+            .accessibilityElement(children: .combine)
+            if let gap {
+                Text(Copy.Home.khatmahRemaining(Quran.pageCount - state.khatmahPages.count))
+                    .font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, 12)
+                Button(Copy.Home.continueRemaining) {
+                    model.readerStartVerse = nil
+                    model.openReader(at: gap)
+                    showReader()
+                }
+                .buttonStyle(SecondaryButtonStyle(height: 44))
+                Button(Copy.Home.readOnPaper) { confirmingPaper = true }
+                    .buttonStyle(QuietButtonStyle())
+                    .frame(maxWidth: .infinity)
+                    .confirmationDialog(Copy.Home.confirmPaperTitle, isPresented: $confirmingPaper,
+                                        titleVisibility: .visible) {
+                        Button(Copy.Home.confirmPaper) { model.confirmPaperReading() }
+                        Button(Copy.Common.cancel, role: .cancel) {}
+                    } message: {
+                        Text(Copy.Home.confirmPaperBody)
+                    }
+            }
         }
         .panel(padding: 16)
-        .accessibilityElement(children: .combine)
+    }
+
+    private var totalJuz: Int {
+        if case let .khatmah(count, _, _, _) = model.state.goal { return count * Quran.juzCount }
+        return Quran.juzCount
+    }
+
+    private func finishLine(complete: Bool) -> String? {
+        guard case let .khatmah(_, _, end, _) = model.state.goal, !complete, model.today <= end else { return nil }
+        let finish = model.hijri.date(for: end)
+        return Copy.Home.khatmahFinish(finish.day, month: ArabicDate.monthName(finish.month))
     }
 }
 
@@ -476,10 +495,18 @@ struct PrayerStrip: View {
     /// its reminder). Logging early stays possible for those who join two prayers, as travellers do.
     @State private var early: PrayerSlot?
 
+    private var title: String {
+        guard model.settings.splitAfterPrayers else { return Copy.Home.prayersTitle }
+        let selected = model.settings.readingSlots.intersection(PrayerSlot.obligatory)
+        return selected.isEmpty || selected.count == PrayerSlot.obligatory.count
+            ? Copy.Home.afterEachPrayer : Copy.Home.afterSelectedPrayers
+    }
+
     var body: some View {
         let next = model.nextPrayer
+        let split = model.livePrayerSplit
         VStack(alignment: .leading, spacing: 16) {
-            SectionHeader(title: model.settings.splitAfterPrayers ? Copy.Home.afterEachPrayer : Copy.Home.prayersTitle,
+            SectionHeader(title: title,
                           trailing: next.map { "\(Copy.Prayer.name($0.slot)) بعد \(ArabicDate.countdown(from: model.now, to: $0.time))" })
             PrayerChoices { i, slot, asRow in
                 // Only a prayer whose time has come today: before Fajr, last night's Isha
@@ -487,13 +514,9 @@ struct PrayerStrip: View {
                 let times = model.prayerDayTimes
                 let isNow = model.currentPrayer == slot
                     && (times?.time(slot).map { $0 <= model.now } ?? false)
-                // Pages follow the reading day's prayers; before Fajr under a midnight reset
-                // the row still shows last night, so it says none.
-                let pages = model.settings.splitAfterPrayers && !model.isWirdDone && model.prayerDay == model.today
-                    ? model.prayerSplit[i] : 0
                 PrayerStep(slot: slot,
                            time: times?.time(slot)?.clock(model.timeZone).arabicDigits ?? "–",
-                           pages: pages,
+                           pages: split[i],
                            prayed: model.prayersPrayed.contains(slot),
                            isNow: isNow, asRow: asRow) {
                     if model.isAheadOfTime(slot) { early = slot } else { model.togglePrayer(slot) }
@@ -573,7 +596,7 @@ struct PrayerStep: View {
             Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, isNow ? .bold : .medium))
                 .foregroundStyle(isNow ? Palette.ink : Palette.ink2)
                 .lineLimit(1).minimumScaleFactor(0.5)
-            if isNow && pages > 0 {
+            if pages > 0 {
                 Text(Copy.Common.pages(pages)).font(Typo.smallBold).foregroundStyle(Palette.ink2)
                     .lineLimit(1).minimumScaleFactor(0.5)
             }
