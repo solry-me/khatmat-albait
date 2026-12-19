@@ -145,13 +145,6 @@ struct PaywallView: View {
             } else if model.store.isLoading {
                 Text(Copy.Paywall.loading).font(Typo.body).foregroundStyle(Palette.inkSoft).padding(.top, 24)
             }
-            if trial && model.store.showsTrialReminder {
-                Toggle(Copy.Settings.trialReminder, isOn: model.reminderBinding(\.trialEnabled))
-                    .font(Typo.caption).padding(.top, 12)
-                if model.remindersDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
-                    Link(Copy.Settings.notificationSettings, destination: url).font(Typo.caption)
-                }
-            }
             if !selectedAvailable && !model.store.isLoading {
                 Button(Copy.Paywall.retry) { Task { await model.store.load(force: true) } }
                     .buttonStyle(SecondaryButtonStyle()).padding(.top, 10)
@@ -190,6 +183,14 @@ struct PaywallView: View {
             }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(purchasing || !selectedAvailable)
+
+            // The reminder is on unless switched off in Settings; said here only when it can
+            // actually arrive. A switch in the plans was squeezed against this foot (r56).
+            if trial && model.store.showsTrialReminder && model.settings.trialEnabled && model.remindersAllowed {
+                Text(Copy.Paywall.trialReminderNote).font(Typo.small).foregroundStyle(Palette.inkSoft)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 8)
+            }
 
             // A failed purchase or restore is said beside the button that was pressed: under the
             // plans it sat behind this frosted foot.

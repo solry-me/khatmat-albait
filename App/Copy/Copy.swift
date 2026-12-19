@@ -309,7 +309,7 @@ enum Copy {
         static let helpBody = "بقيت للأهل أجزاء، والمساعدة بجزء تُقرّبنا من الختمة."
         static let helpButton = "أساعد"
         static let khatmahAlmost = "الختمة تكتمل بكم."
-        static let privacy = "يرى أهل البيت اسمك وصورتك وأجزاءك، وصفحات وِردك اليوم وهدفها. صلاتك تبقى لك."  // the same pages and target go to each of your houses (zero on a paused day)
+        static let privacy = "يرى أهل البيت اسمك وأجزاءك وصفحات وِردك اليوم. صلاتك تبقى لك."  // the same pages and target go to each of your houses (zero on a paused day)
         static let houses = "بيوتي"
         static let sharingPaused = "مشاركة القراءة متوقّفة في هذا البيت."
         static let enableSharing = "مشاركة تقدّمي مع هذا البيت"
@@ -527,6 +527,8 @@ enum Copy {
         }
         static let restore = "استعادة المشتريات"
         static let nothingToRestore = "لم نجد اشتراكًا سابقًا على حساب Apple هذا."
+        /// Under the trial button, when the reminder can arrive.
+        static let trialReminderNote = "نذكّرك قبل نهاية التجربة بيومين."
         static let terms = "الشروط"
         static let privacy = "الخصوصية"
         static let cantAfford = "لا أستطيع الدفع الآن"
