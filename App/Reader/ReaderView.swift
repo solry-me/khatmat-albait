@@ -95,9 +95,10 @@ struct PageReader: View {
                         .font(Typo.caption).foregroundStyle(ink.opacity(0.78))
                 }
                 Spacer()
-                // (Not textformat.size: in Arabic it draws «عع», which reads like "٤٤".)
-                // Named for what it opens (size, layout and theme), as on the verse reader's card.
-                RoundStepButton(symbol: "textformat.size", label: Copy.Reader.settings, action: openSettings)
+                // A gear: the reading's own settings (size, layout and theme). Not textformat.size: in
+                // Arabic it draws «عع», which reads like "٤٤". Not sliders: beside the index's list
+                // they read as a second menu (owner, 19 Dec 2026: "why is there 2 menu buttons").
+                RoundStepButton(symbol: "gearshape", label: Copy.Reader.settings, action: openSettings)
             }
             // Today's reading, at a glance while turning pages.
             HStack(spacing: 10) {
