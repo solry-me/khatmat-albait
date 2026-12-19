@@ -131,7 +131,7 @@ struct SettingsView: View {
                                 subtitle: Copy.Settings.splitHint) {
                         Toggle(Copy.Settings.split, isOn: $model.settings.splitAfterPrayers).labelsHidden()
                     }
-                    if model.settings.splitAfterPrayers { prayerChips }
+                    if model.settings.splitAfterPrayers { prayerChoices }
                 }
 
                 GroupCard(title: Copy.Settings.subscription) {
@@ -246,18 +246,35 @@ struct SettingsView: View {
             .padding(.top, 22)
     }
 
-    /// Which prayers the pages follow: flat choice chips, filled when chosen.
-    private var prayerChips: some View {
+    private var prayerChoices: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(Copy.Onboarding.planWhenTitle).font(Typo.caption).foregroundStyle(Palette.ink2)
-            HStack(spacing: 6) {
-                ForEach(PrayerSlot.obligatory, id: \.self) { slot in
-                    let on = model.settings.readingSlots.contains(slot)
-                    Button {
-                        var s = model.settings.readingSlots
-                        if on { if s.count > 1 { s.remove(slot) } } else { s.insert(slot) }
-                        model.settings.readingPrayers = s.count == PrayerSlot.obligatory.count ? nil : s
-                    } label: {
+            PrayerChoices(columnSpacing: 6) { _, slot, asRow in
+                let on = model.settings.readingSlots.contains(slot)
+                let toggle = {
+                    var slots = model.settings.readingSlots
+                    if on {
+                        guard slots.count > 1 else { return }
+                        slots.remove(slot)
+                    } else {
+                        slots.insert(slot)
+                    }
+                    model.settings.readingPrayers = slots.count == PrayerSlot.obligatory.count ? nil : slots
+                }
+                if asRow {
+                    Button(action: toggle) {
+                        HStack {
+                            PrayerAllocationRow(slot: slot, title: Copy.Prayer.name(slot), pages: 0,
+                                                lit: on, titleColor: on ? Palette.ink : Palette.inkSoft)
+                            ListCheck(kind: .chosen).opacity(on ? 1 : 0)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                } else {
+                    Button(action: toggle) {
                         Text(Copy.Prayer.name(slot)).font(Typo.captionBold)
                     }
                     .buttonStyle(ChoiceChipStyle(on: on, height: 36))

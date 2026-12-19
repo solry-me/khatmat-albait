@@ -60,6 +60,7 @@ enum Copy {
         static let welcomeFree = "المصحف والتذكير وبيت العائلة مجانًا. وبلس اشتراك اختياري لأدوات إضافية."
 
         static let goalTitle = "ما هدفك؟"
+        static let goalRamadanTitle = "ختمة في رمضان أم وِرد يومي ثابت؟"
         static let goalSubtitle = "يمكنك تغييره في أي وقت."
         static let goalSubtitleFamily = "هذا وِردك الشخصي، ولكلٍّ منكم نصيبه من الختمة المشتركة."
         static let goalOneKhatmah = "ختمة واحدة في رمضان"

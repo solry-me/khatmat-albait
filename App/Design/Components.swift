@@ -698,16 +698,17 @@ struct SectionHeader: View {
     }
 }
 
-/// The five prayers in the same order and at the same text-size breakpoint on Home and in setup.
+/// The five prayers in the same order and at the same text-size breakpoint on Home, in setup and in Settings.
 struct PrayerChoices<Choice: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
+    var columnSpacing: CGFloat = 0
     @ViewBuilder var choice: (Int, PrayerSlot, Bool) -> Choice
 
     var body: some View {
         if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 12) { prayers(asRows: true) }
         } else {
-            HStack(alignment: .top, spacing: 0) { prayers(asRows: false) }
+            HStack(alignment: .top, spacing: columnSpacing) { prayers(asRows: false) }
         }
     }
 
