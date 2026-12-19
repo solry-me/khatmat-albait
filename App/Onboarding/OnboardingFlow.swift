@@ -326,6 +326,7 @@ private struct WelcomeStep: View {
             .opacity(appear ? 1 : 0)
             .offset(y: appear || reduceMotion ? 0 : 16)
         }
+        .scrollIfTooTall()
         .background(SkyBackdrop(dayFrame: .asr))
         .onAppear { withAnimation(.easeOut(duration: 0.9).delay(0.1)) { appear = true } }
     }

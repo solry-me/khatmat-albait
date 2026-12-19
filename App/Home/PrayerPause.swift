@@ -20,7 +20,7 @@ struct PrayerPauseFlow: View {
             if let pause = shown ?? model.settings.activePause {
                 PauseRunning(pause: pause, close: { dismiss() })
             } else {
-                setup
+                setup.scrollIfTooTall()
             }
         }
         .padding(.horizontal, Metrics.gutter)

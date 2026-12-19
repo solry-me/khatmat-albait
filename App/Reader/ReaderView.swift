@@ -304,6 +304,7 @@ struct ReaderSettingsSheet: View {
             Spacer(minLength: 0)
         }
         .padding(24)
+        .scrollIfTooTall()
         .environment(\.layoutDirection, .rightToLeft)
     }
 }
