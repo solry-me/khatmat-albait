@@ -134,7 +134,9 @@ final class AppModel {
 
     var timeZone: TimeZone { settings.effectiveLocation.timeZone }
     var hijri: HijriCalendar { HijriCalendar(adjustment: settings.hijriAdjustment, timeZone: timeZone) }
-    var hijriToday: HijriDate { hijri.date(for: today) }
+    var civilToday: DayKey { DayKey(now, timeZone: timeZone) }
+    var hijriToday: HijriDate { hijri.date(for: civilToday) }
+    var canStartShawwal: Bool { hijri.canStartShawwal(civil: civilToday, reading: today) }
 
     func tick() {
         lock.refresh()
@@ -515,8 +517,24 @@ final class AppModel {
 
     /// Goal options for onboarding: in or just before Ramadan, khatmahs by the end of Ramadan.
     var ramadanWindow: (start: DayKey, end: DayKey)? {
-        guard let r = hijri.currentOrNextRamadan(from: today) else { return nil }
-        let start = max(r.start, today)
-        return r.start.days(since: today) <= 45 ? (start, r.end) : nil
+        hijri.ramadanWindow(civil: civilToday, reading: today)
+    }
+
+    func chooseRamadanGoal(count: Int, warmUp: Bool = false) {
+        syncClock()
+        guard let window = ramadanWindow, ramadanKhatmahChoices.contains(count) else { return }
+        let goal = hijri.ramadanGoal(count: count, window: window)
+        if today >= window.start {
+            setGoal(goal)
+        } else {
+            if warmUp { setGoal(.daily(pages: 5)) }
+            settings.scheduledGoal = goal
+        }
+    }
+
+    func startShawwalGoal() {
+        syncClock()
+        guard canStartShawwal, state.goal.isKhatmah else { return }
+        setGoal(.daily(pages: 5))
     }
 }

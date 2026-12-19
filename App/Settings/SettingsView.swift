@@ -275,7 +275,7 @@ struct GoalEditor: View {
                     ForEach(model.ramadanKhatmahChoices, id: \.self) { n in
                         let goal = model.hijri.ramadanGoal(count: n, window: w)
                         OptionCard(title: Copy.Onboarding.khatmahsBy(n), selected: isCurrent(goal)) {
-                            if model.today >= w.start { model.setGoal(goal) } else { model.settings.scheduledGoal = goal }
+                            model.chooseRamadanGoal(count: n)
                             dismiss()
                         }
                     }

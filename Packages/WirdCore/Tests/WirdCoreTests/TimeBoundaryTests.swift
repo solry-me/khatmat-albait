@@ -17,6 +17,25 @@ final class TimeBoundaryTests: XCTestCase {
         }
     }
 
+    func testEidBeforeFajrClosesRamadanOffersButProtectsItsLastReadingDay() throws {
+        let tz = riyadh.timeZone
+        let eid = DayKey(year: 2027, month: 3, day: 9)
+        let early = eid.startDate(in: tz).addingTimeInterval(5 * 60)
+        let calendar = HijriCalendar(timeZone: tz)
+        var rule = ReadingDayRule(location: riyadh, method: .ummAlQura, resetsAtFajr: true)
+        let reading = rule.day(at: early)
+        XCTAssertEqual(reading, eid.previous)
+        XCTAssertEqual(calendar.season(on: eid, beforeFajr: true), .eid(day: 1))
+        XCTAssertEqual(calendar.date(for: reading).month, HijriDate.ramadan)
+        XCTAssertNil(calendar.ramadanWindow(civil: eid, reading: reading))
+        XCTAssertFalse(calendar.canStartShawwal(civil: eid, reading: reading))
+        let times = try XCTUnwrap(PrayerCalculator.times(on: eid, at: riyadh, method: .ummAlQura))
+        XCTAssertTrue(calendar.canStartShawwal(civil: eid, reading: rule.day(at: times.fajr)))
+        rule.resetsAtFajr = false
+        XCTAssertTrue(calendar.canStartShawwal(civil: eid, reading: rule.day(at: early)))
+        XCTAssertEqual(calendar.ramadanWindow(civil: eid.previous, reading: eid.previous)?.end, eid.previous)
+    }
+
     func testNightKeepsOneRecordThroughMidnightAndChangesAtFajr() throws {
         let evening = DayKey(year: 2027, month: 3, day: 5)
         let tz = riyadh.timeZone

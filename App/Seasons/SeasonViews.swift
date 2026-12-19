@@ -415,7 +415,7 @@ struct ShawwalCard: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            if model.state.goal.isKhatmah {
+            if model.state.goal.isKhatmah, model.canStartShawwal {
                 // The offer's title and its line read as one: they sat 14 pt apart, as far as the
                 // fasts above. The line is softened ink: grey ink 2 measured 4.4:1 here, where the
                 // card floats over the deeper foot of the wash.
@@ -427,7 +427,7 @@ struct ShawwalCard: View {
                 .padding(.top, 4)
                 // Secondary: the screen's one primary action floats above the tab bar, and a second
                 // saffron button right under it read as the offer's own (r44 review).
-                Button(Copy.Shawwal.continueButton) { model.setGoal(.daily(pages: 5)) }
+                Button(Copy.Shawwal.continueButton) { model.startShawwalGoal() }
                     .buttonStyle(SecondaryButtonStyle())
             }
         }

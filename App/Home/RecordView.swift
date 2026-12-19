@@ -36,7 +36,7 @@ struct RecordView: View {
 
     /// This Hijri month: a display panel. Only lit days draw the eye, so it needs no legend.
     private var month: some View {
-        let h = model.hijriToday
+        let h = model.hijri.date(for: model.today)
         let length = model.hijri.monthLength(year: h.year, month: h.month)
         let first = model.today.adding(days: 1 - h.day)
         let days = (0..<length).map { first.adding(days: $0) }

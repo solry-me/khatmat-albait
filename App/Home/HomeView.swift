@@ -171,7 +171,7 @@ struct HomeView: View {
     /// The date over the sky, with the streak and settings. Its ink follows the sky behind it.
     private func header(dark: Bool) -> some View {
         HStack(alignment: .center) {
-            Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.today.startDate(in: model.timeZone), tz: model.timeZone))
+            Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.civilToday.startDate(in: model.timeZone), tz: model.timeZone))
                 .font(Typo.display(24))
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
