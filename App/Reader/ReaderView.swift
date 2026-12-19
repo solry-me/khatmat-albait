@@ -101,17 +101,22 @@ struct PageReader: View {
             }
             // Today's reading, at a glance while turning pages.
             HStack(spacing: 10) {
-                Text(Copy.Home.wirdLabel).font(Typo.smallBold).foregroundStyle(ink.opacity(0.7))
-                ChunkyProgress(value: model.todayRecord.progress, fill: done ? Palette.palm : Palette.saffron)
-                    .scaleEffect(y: 0.8)
-                Group {
-                    if done {
-                        // Deep palm: day palm is too faint for an 11 pt mark on the pale page.
-                        Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.palmDeep)
-                            .accessibilityHidden(true)
-                    }
-                    Text(Copy.Reader.todayCounter(model.pagesReadToday, model.targetToday))
+                if model.targetToday == 0 {
+                    Text(model.pagesReadToday > 0 ? Copy.Home.pagesToday(model.pagesReadToday) : Copy.Home.noWirdToday)
                         .font(Typo.smallBold).foregroundStyle(ink.opacity(0.8))
+                } else {
+                    Text(Copy.Home.wirdLabel).font(Typo.smallBold).foregroundStyle(ink.opacity(0.7))
+                    ChunkyProgress(value: model.todayRecord.progress, fill: done ? Palette.palm : Palette.saffron)
+                        .scaleEffect(y: 0.8)
+                    Group {
+                        if done {
+                            // Deep palm: day palm is too faint for an 11 pt mark on the pale page.
+                            Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.palmDeep)
+                                .accessibilityHidden(true)
+                        }
+                        Text(Copy.Reader.todayCounter(model.pagesReadToday, model.targetToday))
+                            .font(Typo.smallBold).foregroundStyle(ink.opacity(0.8))
+                    }
                 }
             }
             .animation(.spring(response: 0.4), value: model.pagesReadToday)
