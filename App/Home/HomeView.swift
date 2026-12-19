@@ -476,7 +476,7 @@ private struct HomeFamilyCard: View {
         Button(action: openFamily) {
             VStack(alignment: .leading, spacing: 12) {
                 let name = Text(circle.name).font(Typo.display(17)).foregroundStyle(Palette.ink)
-                let count = Copy.Circle.todaySummary(circle).map {
+                let count = Copy.Circle.todaySummary(circle, myID: myID).map {
                     Text($0).font(Typo.captionBold).foregroundStyle(Palette.ink2)
                 }
                 ViewThatFits(in: .horizontal) {

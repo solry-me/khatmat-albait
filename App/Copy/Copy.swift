@@ -97,7 +97,7 @@ enum Copy {
         static let plusPaidHeader = "بلس"
         static let startFree = "البدء مجانًا"
         /// The quiet choice beside «البدء مجانًا»: named for Plus, so the two never both say free.
-        static func tryPlus(_ duration: String) -> String { "تجربة بلس \(duration)" }
+        static func tryPlus(_ duration: String) -> String { "تجربة بلس لمدة \(duration)" }
         static let notifyAllow = "تفعيل التذكير"
     }
 
@@ -141,9 +141,9 @@ enum Copy {
         /// khatmahs, so the words match the bar under the same title.
         static func juzRead(_ done: Int, of total: Int) -> String { "قرأت \(done.ar) من \(total.ar) جزءًا" }
         static func khatmahRemaining(_ pages: Int) -> String { "بقيت \(Common.pages(pages)) لإتمام الختمة" }
-        static let continueRemaining = "متابعة الصفحات المتبقية"
+        static let continueRemaining = "متابعة الصفحات المتبقّية"
         static let readOnPaper = "قرأتُها من المصحف الورقي"
-        static let confirmPaperTitle = "تأكيد قراءة كل الصفحات المتبقية من المصحف الورقي؟"
+        static let confirmPaperTitle = "هل قُرئت كل الصفحات المتبقّية من المصحف الورقي؟"
         static let confirmPaperBody = "تُحتسب هذه الصفحات للختمة فقط، ولا تُضاف إلى وِرد اليوم."
         static let confirmPaper = "تأكيد إتمام الختمة"
         static func continueFrom(_ name: String) -> String { "المتابعة من \(Reader.sura(name))" }
@@ -230,7 +230,8 @@ enum Copy {
         static let tab = "المصحف"
         static func page(_ n: Int) -> String { "صفحة \(n.ar)" }
         static func juz(_ n: Int) -> String { "الجزء \(n.ar)" }
-        static func familyPart(_ n: Int) -> String { "\(juz(n)) من ختمة البيت" }
+        /// «ختمة البيت» is the app's name; the house's khatmah is «الختمة المشتركة» (r30).
+        static func familyPart(_ n: Int) -> String { "\(juz(n)) من الختمة المشتركة" }
         static let versesDone = "تمّت قراءة الآيات"
         static let partDone = "تمّ الجزء"
         static func sura(_ name: String) -> String { "سورة \(name)" }
@@ -298,7 +299,8 @@ enum Copy {
         static let namePlaceholder = "مثلًا: عائلة أبي خالد"
         static let yourNameLabel = "اسمك كما يراه أهلك"
         static let yourName = "اسمك"
-        static let yourNameHint = "يكفي اسم أو لقب يعرفه أهل البيت."
+        /// Under an empty name: says the button waits for it, kindly.
+        static let yourNameHint = "نحتاج اسمًا أو لقبًا يعرفه أهل البيت."
         static let dedicationLabel = "إهداء الختمة (اختياري)"
         static let dedicationPlaceholder = "مثلًا: لروح الوالد رحمه الله"
         static let shareCard = "مشاركة بطاقة البيت"
@@ -318,9 +320,10 @@ enum Copy {
         static let readJuz = "قراءة الجزء"
         /// Says where it was read, so it can't be taken for «قراءة الجزء» above it (r26).
         static let markJuzRead = "قرأته من المصحف الورقي"
-        static let reviewParts = "مراجعة أجزائي"
-        static let finishRoundTitle = "بهذا تكتمل الختمة"
-        static let confirmPaper = "تسجيلها"
+        /// «مراجعة» reads as revising memorised parts in a Quran app; this is the list of them.
+        static let reviewParts = "أجزاؤك"
+        static let finishRoundTitle = "بهذا الجزء تكتمل الختمة المشتركة"
+        static let confirmPaper = "تأكيد إتمام الختمة"
         static let undo = "تراجُع"
         static let release = "أتركه لغيري"
         static let take = "أتولّى هذا الجزء"
@@ -385,15 +388,20 @@ enum Copy {
             if parts.count == 1 { return read > 0 ? "\(list)، قُرئ" : list }
             return "\(list)، قُرئ منها \(read.ar)"
         }
-        static func todaySummary(_ circle: ReadingCircle) -> String? {
-            let total = circle.members.filter { $0.todayTarget > 0 }.count
-            guard total > 0 else { return nil }
+        /// Out of everyone except oneself on a day without a goal. A relative's zero can't say why
+        /// (not opened yet, or a day off), so it still counts: counting only reported goals made
+        /// one early reader «١ من ١», as if the whole house were done (r30). One's own day off is
+        /// known here and isn't counted against the house (r27).
+        static func todaySummary(_ circle: ReadingCircle, myID: String) -> String? {
+            guard circle.members.contains(where: { $0.todayTarget > 0 }) else { return nil }
+            let total = circle.members.filter { $0.todayTarget > 0 || $0.id != myID }.count
             // A noun, not «أتمّ»: the same for everyone. The total counts only those with a goal
             // today, so a day without one (Shawwal, a pause) never reads as falling behind.
             return "إتمام وِرد اليوم: \(Home.progress(circle.doneTodayCount, total))"
         }
         static func todayStatus(_ member: CircleMember) -> String {
-            guard member.todayTarget > 0 else { return "لا توجد بيانات لليوم" }
+            // Passive and true for both cases a zero covers (not opened yet today; no goal today).
+            guard member.todayTarget > 0 else { return "لم يُسجَّل شيء اليوم" }
             return member.isDoneToday ? doneToday : todayProgress(member.todayPages, member.todayTarget)
         }
         static let doneToday = "اكتمل وِرد اليوم"
@@ -427,7 +435,7 @@ enum Copy {
         static let daysDone = "أيام إتمام الوِرد"
         static let pages = "صفحات قرأتها"
         static let khatmahs = "ختمات"
-        static let noKhatmahYet = "لم تكتمل بعد"
+        static let noKhatmahYet = "لا ختمة بعد"
         static let unlock = "سجلّك الكامل مع بلس"
         static let unlockDetail = "أطول مواظبة والصفحات والختمات"
     }
@@ -557,10 +565,10 @@ enum Copy {
         /// renewal, as SPEC and the trial reminder say; «بيوم» was vaguer. Saying that cancelling in
         /// time costs nothing answers the "charged after I cancelled" reviews.
         static func smallPrintTrial(_ price: String, duration: String) -> String {
-            "\(duration) مجانًا، ثم \(price) سنويًا، ويتجدّد الاشتراك تلقائيًا حتى يُلغى. لا يُخصم شيء إن أُلغي من إعدادات حساب Apple قبل نهاية التجربة بما لا يقل عن ٢٤ ساعة."
+            "\(duration) مجانًا، ثم \(price) سنويًا، ويتجدّد الاشتراك تلقائيًا حتى يُلغى. لا يُخصم شيء إن أُلغي من إعدادات حساب Apple قبل نهاية التجربة بما لا يقلّ عن ٢٤ ساعة."
         }
         static func smallPrint(_ price: String, period: String) -> String {
-            "\(price) \(period)، ويتجدّد الاشتراك تلقائيًا حتى يُلغى. يمكن الإلغاء في أي وقت من إعدادات حساب Apple، قبل التجديد بما لا يقل عن ٢٤ ساعة."
+            "\(price) \(period)، ويتجدّد الاشتراك تلقائيًا حتى يُلغى. يمكن الإلغاء في أي وقت من إعدادات حساب Apple، قبل التجديد بما لا يقلّ عن ٢٤ ساعة."
         }
         static let restore = "استعادة المشتريات"
         static let nothingToRestore = "لم نجد اشتراكًا سابقًا على حساب Apple هذا."
@@ -573,7 +581,6 @@ enum Copy {
         static let cantAffordBody = "إن كان الاشتراك صعبًا الآن، فبلس مجاني على هذا الجوال، بلا دفع ولا موعد انتهاء. لا نسأل عن السبب ولا نطلب إثباتًا."
         static let cantAffordButton = "تفعيل بلس مجانًا"
         static let cantAffordThanks = "تمّ التفعيل. نسأل الله أن ينفع به."
-        static let active = "بلس مفعّل، جزاكم الله خيرًا"
     }
 
     enum Settings {
@@ -692,8 +699,8 @@ enum Copy {
 // MARK: Onboarding v2 (after studying Sukoon's flow; see design/research/sukoon-onboarding.md)
 
 extension Copy.Common {
-    static func hours(_ n: Int) -> String {
-        counted(n, one: "ساعة واحدة", two: "ساعتان", plural: "ساعات", singular: "ساعة")
+    static func hours(_ n: Int, oblique: Bool = false) -> String {
+        counted(n, one: "ساعة واحدة", two: oblique ? "ساعتين" : "ساعتان", plural: "ساعات", singular: "ساعة")
     }
     static func minutes(_ n: Int, oblique: Bool = false) -> String {
         counted(n, one: "دقيقة واحدة", two: oblique ? "دقيقتين" : "دقيقتان", plural: "دقائق", singular: "دقيقة")
@@ -778,7 +785,7 @@ extension Copy.Onboarding {
     /// Neutral at any hour count: «١٨٪ فقط» became «٧٠٪ فقط» at one hour, right after the phone
     /// step praised a light user (r29).
     static func costRamadan(_ minutes: Int, hours: Int) -> String {
-        "وختمة رمضان تحتاج نحو \(Copy.Common.minutes(minutes, oblique: true)) يوميًا، من \(Copy.Common.hours(hours)) على الجوال."
+        "وختمة رمضان تحتاج نحو \(Copy.Common.minutes(minutes, oblique: true)) يوميًا، من أصل \(Copy.Common.hours(hours, oblique: true)) يوميًا على الجوال."
     }
     static let costNote = "بحساب دقيقتين للصفحة تقريبًا."
     static let costHope = "وهذا ما سنفعله معًا."
@@ -830,5 +837,5 @@ extension Copy.Onboarding {
 
 extension Copy.Notify {
     static let trialTitle = "بقي يومان على نهاية تجربة بلس"
-    static let trialBody = "لإيقاف التجديد، يمكن إلغاء الاشتراك من إعدادات حساب Apple قبل نهاية التجربة بما لا يقل عن ٢٤ ساعة."
+    static let trialBody = "لإيقاف التجديد، يمكن إلغاء الاشتراك من إعدادات حساب Apple قبل نهاية التجربة بما لا يقلّ عن ٢٤ ساعة."
 }

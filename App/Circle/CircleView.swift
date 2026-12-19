@@ -355,7 +355,7 @@ struct FamilyToday: View {
                 }
                 .buttonStyle(.plain)
             }
-            if let summary = Copy.Circle.todaySummary(circle) {
+            if let summary = Copy.Circle.todaySummary(circle, myID: myID) {
                 Text(summary).font(Typo.small).foregroundStyle(Palette.ink2)
             }
             // The trailing seat stays on the left in RTL. Only the portraits can scroll.
