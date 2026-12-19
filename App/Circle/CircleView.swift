@@ -395,7 +395,7 @@ struct FamilyToday: View {
     @ViewBuilder private func faces(fill: Bool, width: CGFloat? = nil) -> some View {
         ForEach(Array(circle.members.enumerated()), id: \.element.id) { i, m in
             Button(action: openDetails) {
-                FaceRing(member: m, index: i, label: m.id == myID ? Copy.Circle.you : m.name)
+                FaceRing(member: m, index: i, label: m.id == myID ? Copy.Circle.you : m.name, hidesCutName: !fill)
             }
             .buttonStyle(FlatPressStyle())
             .frame(width: width)
@@ -409,6 +409,8 @@ struct FaceRing: View {
     let member: CircleMember
     let index: Int
     let label: String
+    /// Only in the family row's own sideways scroll (see FaceName).
+    var hidesCutName = false
 
     var body: some View {
         VStack(spacing: 8) {
@@ -429,7 +431,7 @@ struct FaceRing: View {
             }
             .frame(width: 49, height: 49)
             .padding(.vertical, 2)
-            FaceName(text: label)
+            FaceName(text: label, hidesWhenCut: hidesCutName)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -464,6 +466,7 @@ private struct FaceName: View {
     @ScaledMetric(relativeTo: .body) private var columnWidth: CGFloat = 56
     let text: String
     var color: Color = Palette.ink
+    var hidesWhenCut = false
 
     var body: some View {
         Text(text).font(Typo.ui(12, .bold)).foregroundStyle(color)
@@ -473,13 +476,25 @@ private struct FaceName: View {
             .truncationMode(.tail)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: columnWidth)
-            // In a row that scrolls, a name half out of view read as someone else («نور» for
-            // «نورة», r32): it shows only while whole. The half portrait still says "scroll".
-            // Outside a scroll view the phase is always identity, so nothing changes.
-            // «visible(0.95)»: the default threshold counted a name cut in half as visible (r32).
-            .scrollTransition(.animated(.easeOut(duration: 0.2)).threshold(.visible(0.95)), axis: .horizontal) { content, phase in
-                content.opacity(phase.isIdentity ? 1 : 0)
+            .modifier(CutNameFade(active: hidesWhenCut))
+    }
+}
+
+/// In the family row's sideways scroll, a name half out of view read as someone else («نور» for
+/// «نورة», r32): it shows only while (almost) whole; the half portrait still says "scroll". Only
+/// there: a scroll transition follows the nearest scroll view of any direction, and on Home's
+/// page it hid every name in the family card near the floating button.
+private struct CutNameFade: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content.scrollTransition(.animated(.easeOut(duration: 0.2)).threshold(.visible(0.95)), axis: .horizontal) { view, phase in
+                view.opacity(phase.isIdentity ? 1 : 0)
             }
+        } else {
+            content
+        }
     }
 }
 
