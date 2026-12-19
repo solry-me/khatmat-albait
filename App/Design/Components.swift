@@ -512,7 +512,18 @@ struct ActionRow: View {
     }
 }
 
-/// The row that offers Plus, wherever it's offered: the same tile, the same chevron.
+/// Text with the word «بلس» in Plus's own colour: Plus is marked by its name, not a glyph. A lilac
+/// "+" tile stood for it, but a plus sign says "add" (owner, 19 Dec 2026: "whats that dumb plus sign").
+func plusNamed(_ string: String) -> Text {
+    var line = AttributedString(string)
+    if let plus = line.range(of: Copy.Paywall.plusShort) {
+        line[plus].swiftUI.foregroundColor = Palette.lilacInk
+    }
+    return Text(line)
+}
+
+/// The row that offers Plus, wherever it's offered: its name with «بلس» in lilac, a line under it,
+/// and the chevron. It stands in a card of its own, so it needs no icon tile.
 struct PlusRow: View {
     let title: String
     var subtitle: String? = nil
@@ -520,7 +531,19 @@ struct PlusRow: View {
 
     var body: some View {
         Button(action: action) {
-            ListRow(symbol: "plus", color: Palette.lilac, title: title, subtitle: subtitle) { Chevron() }
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    plusNamed(title).font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                    if let subtitle, !subtitle.isEmpty {
+                        Text(subtitle).font(Typo.caption).foregroundStyle(Palette.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 8)
+                Chevron()
+            }
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

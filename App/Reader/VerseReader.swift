@@ -160,7 +160,9 @@ struct VerseReader: View {
                     }
                     Spacer(minLength: 0)
                     // Text size and layout: the reading's own settings, not the app's (Home's gear).
-                    SuraCardTile(symbol: "slider.horizontal.3", label: Copy.Reader.settings, night: night, action: openSettings)
+                    // «Aa»: the reading's look (text size, layout). Sliders beside the index's list read as two
+                    // menus (owner, 19 Dec 2026: "why is there 2 menu buttons").
+                    SuraCardTile(symbol: "textformat.size", label: Copy.Reader.settings, night: night, action: openSettings)
                 }
                 SlimProgress(value: Double(read) / Double(info.ayas))
             }

@@ -99,11 +99,10 @@ struct PaywallView: View {
 
     static func heroHeight(for height: CGFloat) -> CGFloat { min(262, max(140, height - 500)) }
 
-    /// Plus's mark and name over the sky (a label: flat). The sheet closes with its handle.
+    /// Plus's name over the sky, «بلس» in its colour (a label: flat). The sheet closes with its handle.
     private func header(dark: Bool) -> some View {
         HStack(spacing: 10) {
-            IconTile(symbol: "plus", color: Palette.lilac, size: 32)
-            Text(Copy.Paywall.title).font(Typo.display(18)).foregroundStyle(Palette.ink)
+            plusNamed(Copy.Paywall.title).font(Typo.display(18)).foregroundStyle(Palette.ink)
                 .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
             Spacer(minLength: 8)
         }
