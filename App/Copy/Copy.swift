@@ -243,7 +243,11 @@ enum Copy {
         static let suraIndex = "فهرس السور"
         static func suraProgress(_ read: Int, _ total: Int) -> String { "\(read.ar) من \(ayas(total, afterPreposition: true))" }
         static let suraDone = "تمّت السورة"
-        static let swipeHint = "اسحب الآية جانبًا لتسجيل قراءتها"
+        // Passive, so it speaks to everyone alike (no masculine «اسحب»).
+        static let swipeHint = "تُسجَّل قراءة الآية بسحبها جانبًا"
+        static let swipeHintBasmala = "تُخفى البسملة بسحبها جانبًا"
+        /// VoiceOver: a sideways swipe moves focus there, so the hint names the action instead.
+        static let markVerseVoiceOverHint = "تُسجَّل قراءتها بإجراء «قرأتُها»."
         static let markVerse = "قرأتُها"
         static let unmarkVerse = "تراجُع"
         static let nextSura = "السورة التالية"
@@ -283,6 +287,7 @@ enum Copy {
         static let namePlaceholder = "مثلًا: عائلة أبي خالد"
         static let yourNameLabel = "اسمك كما يراه أهلك"
         static let yourName = "اسمك"
+        static let yourNameHint = "يكفي اسم أو لقب يعرفه أهل البيت."
         static let dedicationLabel = "إهداء الختمة (اختياري)"
         static let dedicationPlaceholder = "مثلًا: لروح الوالد رحمه الله"
         static let shareCard = "مشاركة بطاقة البيت"
@@ -486,13 +491,13 @@ enum Copy {
         static func headlineTrial(_ duration: String) -> String { "\(duration) من بلس مجانًا" }
         /// What Plus adds, as three short columns (two lines each).
         static let featureApps = "قفل التطبيقات\nبلا حدود"
-        static let featureHouse = "بيت يتّسع\nلثلاثين شخصًا"
+        static let featureHouse = "بيت لثلاثين شخصًا\nبدل عشرة"
         static let featureRecord = "سجلّ القراءة\nالكامل"
         /// The yearly plan against twelve months, rounded down.
         static func saving(_ percent: Int) -> String { "توفير \(percent.ar)٪" }
         static let headline = "أدوات تعينك على الثبات"
         static let benefitApps = "قفل عدد غير محدود من التطبيقات"
-        static let benefitCircles = "بيت يتّسع لثلاثين شخصًا"
+        static let benefitCircles = "بيت يتّسع لثلاثين شخصًا بدل عشرة"
         static let benefitStats = "سجلّ القراءة الكامل"
         static let perYearUnit = "/ سنة"
         static let perMonthUnit = "/ شهر"

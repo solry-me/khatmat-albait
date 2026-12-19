@@ -182,50 +182,65 @@ private struct PauseRunning: View {
             .accessibilityLabel(done ? (prayed ? Copy.Pause.logged(pause.slot) : Copy.Pause.ended) : "\(Copy.Pause.untilEnd) \(clock(left))")
     }
 
-    /// The three steps as outlined pills, after Sukoon's: a coloured number dot and the word. They
-    /// are labels (outline, no raised edge). The one for now is tinted; ones the clock has passed
-    /// fade. A timer can't know anyone made wudu, so nothing is done until «أنهيت صلاتي»
-    /// (elapsed = infinity) fills all three palm.
+    /// The three steps as one quiet line of words, in order: «هدوء ‹ وضوء ‹ صلاة». They were three
+    /// capsules with number dots, after Sukoon's, but capsules read as buttons, and only the clock
+    /// moves them (r27 review). The step of now is full ink and a size up; the others recede. A
+    /// timer can't know anyone made wudu, so nothing is done until «أنهيت صلاتي» (elapsed =
+    /// infinity) puts iOS's bare palm check before each word.
     private func steps(elapsed: TimeInterval) -> some View {
-        let current = elapsed.isInfinite ? 3 : (elapsed < 60 ? 0 : (elapsed < 5 * 60 ? 1 : 2))
-        return HStack(spacing: 8) {
+        let finished = elapsed.isInfinite
+        let current = finished ? 3 : (elapsed < 60 ? 0 : (elapsed < 5 * 60 ? 1 : 2))
+        return ViewThatFits(in: .horizontal) {
+            stepLine(current: current, finished: finished, axis: .horizontal)
+            stepLine(current: current, finished: finished, axis: .vertical)    // the largest text
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Copy.Pause.steps.joined(separator: "، "))
+        // The step of now only differs to the eye; VoiceOver says which it is.
+        .accessibilityValue(finished ? "" : Copy.Pause.stepNow(Copy.Pause.steps[current]))
+    }
+
+    private func stepLine(current: Int, finished: Bool, axis: Axis) -> some View {
+        let layout = axis == .horizontal ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 6))
+        return layout {
             ForEach(0..<3, id: \.self) { i in
-                // Neutral numbers at full contrast; the stage of now is saffron, and once finished
-                // all three fill palm (no ticks).
-                let lit = elapsed.isInfinite || i == current
-                HStack(spacing: 7) {
-                    ZStack {
-                        Circle().fill(elapsed.isInfinite ? Palette.palm : (i == current ? Palette.saffron : Palette.well))
-                        Text((i + 1).ar).font(Typo.ui(13, .bold))
-                            .foregroundStyle(lit ? Palette.onAccent : Palette.ink)
-                    }
-                    .frame(width: 26, height: 26)
-                    Text(Copy.Pause.steps[i])
-                        .font(Typo.ui(15, .bold))
-                        .foregroundStyle(i < current && !elapsed.isInfinite ? Palette.ink2 : Palette.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                if i > 0 && axis == .horizontal {
+                    // Points the way the words are read (left in Arabic).
+                    Image(systemName: "chevron.forward")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Palette.inkSoft)
                 }
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: 46)       // grows with large text
-                .background {
-                    if i == current { Capsule().fill(Palette.saffronSoft.opacity(0.85)) } else { Capsule().fill(.ultraThinMaterial) }
+                HStack(spacing: 5) {
+                    if finished { ListCheck(kind: .done, size: 13) }
+                    Text(Copy.Pause.steps[i])
+                        .font(i == current ? Typo.ui(19, .bold) : Typo.ui(15, .regular))
+                        .foregroundStyle(i == current || finished ? Palette.ink : Palette.inkSoft)
+                        .fixedSize()
                 }
             }
         }
-        .accessibilityElement(children: .combine)
-        // The step of now is only tinted to the eye; VoiceOver says which it is.
-        .accessibilityValue(elapsed.isInfinite ? "" : Copy.Pause.stepNow(Copy.Pause.steps[current]))
+        .animation(.easeOut(duration: 0.3), value: current)
     }
 
-    /// Status, with a lock: the one badge (a label, so flat). Palm once the apps are open again.
+    /// Status, with a lock: a plain line, not a pill, so nothing beside the one button looks
+    /// pressable. Palm once the apps are open again.
     private func status(done: Bool) -> some View {
         let open = !model.lock.shieldsUp
         // After the pause the day's lock may still hold them: say why.
-        return Badge(text: open ? Copy.Pause.appsOpen
-                     : (done ? Copy.Pause.lockedUntilReading : Copy.Pause.locked(model.lock.chosenCount)),
-              tone: open ? .done : .plain, icon: open ? "lock.open.fill" : "lock.fill")
-            .frame(maxWidth: .infinity)
+        let text = open ? Copy.Pause.appsOpen
+            : (done ? Copy.Pause.lockedUntilReading : Copy.Pause.locked(model.lock.chosenCount))
+        return HStack(spacing: 6) {
+            Image(systemName: open ? "lock.open.fill" : "lock.fill")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(open ? Palette.palmDeep : Palette.inkSoft)
+                .accessibilityHidden(true)
+            Text(text).font(Typo.caption).foregroundStyle(Palette.ink)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 
     private func clock(_ t: TimeInterval) -> String {

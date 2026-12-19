@@ -789,21 +789,26 @@ struct CreateCircleSheet: View {
     @State private var dedication = ""
     @State private var avatar: AvatarKind = .son
 
+    private var trimmedName: String { myName.trimmingCharacters(in: .whitespacesAndNewlines) }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 ScreenHeader(title: Copy.Circle.createTitle).padding(.bottom, 4)
                 FormField(label: Copy.Circle.nameLabel) { FieldBox(placeholder: Copy.Circle.namePlaceholder, text: $name) }
                 FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName) }
+                if trimmedName.isEmpty { NameHint() }
                 FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
                 FormField(label: Copy.Circle.dedicationLabel) { FieldBox(placeholder: Copy.Circle.dedicationPlaceholder, text: $dedication) }
                 Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
                 Button(Copy.Circle.createButton) {
-                    let display = myName.isEmpty ? model.settings.displayName : myName
-                    if !myName.isEmpty { model.settings.displayName = myName }
+                    // The family sees this name. «أنت» is only ever the local label for oneself,
+                    // so a blank name can't be sent as one (the button waits for a name).
+                    let display = trimmedName
+                    model.settings.displayName = display
                     model.settings.avatar = avatar.rawValue
                     model.circles.create(name: name.isEmpty ? Copy.Circle.defaultName : name,
-                                         myName: display.isEmpty ? Copy.Circle.you : display,
+                                         myName: display,
                                          avatar: avatar.rawValue,
                                          dedication: dedication.isEmpty ? nil : dedication,
                                          premium: model.isPremium)
@@ -811,6 +816,7 @@ struct CreateCircleSheet: View {
                     dismiss()
                 }
                 .buttonStyle(PrimaryButtonStyle())
+                .disabled(trimmedName.isEmpty)
                 .padding(.top, 8)
             }
             .padding(24)
@@ -824,6 +830,15 @@ struct CreateCircleSheet: View {
         }
     }
 
+}
+
+/// Under an empty name field: why the main button waits, said once and quietly.
+private struct NameHint: View {
+    var body: some View {
+        Text(Copy.Circle.yourNameHint).font(Typo.small).foregroundStyle(Palette.inkSoft)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, -6)
+    }
 }
 
 /// A form field's name above it: it stays while you type, unlike a placeholder.
@@ -864,6 +879,8 @@ struct JoinCircleSheet: View {
     @State private var joining = false
     @State private var message: String?
 
+    private var trimmedName: String { myName.trimmingCharacters(in: .whitespacesAndNewlines) }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -883,6 +900,7 @@ struct JoinCircleSheet: View {
                         .environment(\.layoutDirection, .leftToRight)
                 }
                 FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName) }
+                if trimmedName.isEmpty { NameHint() }
                 FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
                 Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
                 // A sentence is ink (GLASS.md): red measured 2.1–2.8:1 on the sheet's wash.
@@ -890,12 +908,12 @@ struct JoinCircleSheet: View {
                 Button {
                     joining = true
                     Task {
-                        let name = myName.trimmingCharacters(in: .whitespaces)
-                        let ok = await model.circles.join(code: code, myName: name.isEmpty ? Copy.Circle.you : name,
-                                                          avatar: avatar.rawValue)
+                        // The family sees this name; «أنت» stays the local label for oneself.
+                        let name = trimmedName
+                        let ok = await model.circles.join(code: code, myName: name, avatar: avatar.rawValue)
                         joining = false
                         if ok {
-                            if !name.isEmpty { model.settings.displayName = name }
+                            model.settings.displayName = name
                             model.settings.avatar = avatar.rawValue
                             model.circles.reportProgress(day: model.today, pages: model.pagesReadToday,
                                                          target: model.state.pausedDays.contains(model.today) ? 0 : model.targetToday, streak: 0)
@@ -909,7 +927,7 @@ struct JoinCircleSheet: View {
                     if joining { ProgressView().tint(Palette.onAccent) } else { Text(Copy.Circle.joinAction) }
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(code.count != 8)
+                .disabled(code.count != 8 || trimmedName.isEmpty)
                 .padding(.top, 6)
             }
             .padding(24)

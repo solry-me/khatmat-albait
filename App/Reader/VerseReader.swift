@@ -291,7 +291,8 @@ struct VerseReader: View {
             VStack(spacing: 6) {
                 card.accessibilityAction(named: Text(Copy.Reader.markVerse)) { markRead() }
                 if !hasMarkedThisSession {
-                    Text(Copy.Reader.swipeHint)
+                    // The basmala isn't a verse: swiping only puts it away, and adds nothing.
+                    Text(card.number == nil ? Copy.Reader.swipeHintBasmala : Copy.Reader.swipeHint)
                         .font(Typo.caption).foregroundStyle(ink.opacity(0.78))
                         .accessibilityHidden(true) // The card already supplies this hint.
                 }
@@ -429,7 +430,7 @@ struct VerseCard: View {
         .onTapGesture(perform: tap)
         .animation(.easeOut(duration: 0.3), value: current)
         .accessibilityElement(children: .combine)
-        .accessibilityHint(current ? Copy.Reader.swipeHint : "")
+        .accessibilityHint(current ? Copy.Reader.markVerseVoiceOverHint : "")
     }
 
     private func verseNumber(_ number: Int) -> some View {
