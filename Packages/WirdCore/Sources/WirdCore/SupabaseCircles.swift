@@ -92,10 +92,10 @@ public actor SupabaseCircles {
 
     /// - Parameter today: my wird day; members who haven't reported for it show 0 pages.
     public func myCircles(today: String? = nil) async throws -> [ReadingCircle] {
-        let data = try await rpc("my_circles", [:])
+        let data = try await rpc("my_circles", today.map { ["viewer_day": $0] } ?? [:])
         if String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) == "null" { return [] }
-        let circles = try Self.decodeCircles(data, today: today)
         guard let uid = session?.userID, !uid.isEmpty else { throw Failure.decoding }
+        let circles = try Self.decodeCircles(data, today: today, userID: uid)
         return circles.filter { circle in circle.members.contains { $0.id == uid } }
     }
 
@@ -209,31 +209,36 @@ public actor SupabaseCircles {
         let dedication: String?
         let code: String
         let created_by: String?
+        let my_member_id: String?
         let khatmahs_completed: Int
         let members: [MemberDTO]?
         let juz: [JuzDTO]?
     }
     private struct MemberDTO: Decodable {
-        let id: String; let name: String; let day: String
-        let today_pages: Int; let today_target: Int; let streak: Int
+        let id: String; let name: String; let day: String? // Older responses only.
+        let today_pages: Int; let today_target: Int
         let avatar: String?
     }
     private struct JuzDTO: Decodable { let juz: Int; let user_id: String?; let done: Bool }
 
     /// - Parameter today: members whose `day` isn't today show 0 pages (they haven't opened the app yet).
-    public static func decodeCircles(_ data: Data, today: String? = nil) throws -> [ReadingCircle] {
+    public static func decodeCircles(_ data: Data, today: String? = nil, userID: String? = nil) throws -> [ReadingCircle] {
         guard let dtos = try? JSONDecoder().decode([CircleDTO].self, from: data) else { throw Failure.decoding }
         return dtos.map { c in
+            // Use our local identity for self comparisons. Other IDs stay house-specific.
+            func localID(_ id: String) -> String {
+                id == c.my_member_id ? (userID ?? id) : id
+            }
             let members = (c.members ?? []).map { m in
-                let current = today == nil || m.day == today
-                return CircleMember(id: m.id, name: m.name, todayPages: current ? m.today_pages : 0,
-                                    todayTarget: m.today_target, streak: m.streak, avatar: m.avatar)
+                let current = m.day == nil || today == nil || m.day == today
+                return CircleMember(id: localID(m.id), name: m.name, todayPages: current && m.today_target > 0 ? m.today_pages : 0,
+                                    todayTarget: current ? m.today_target : 0, streak: 0, avatar: m.avatar)
             }
             var circle = ReadingCircle(id: c.id, name: c.name, code: c.code, members: members,
-                                       khatmah: (c.juz ?? []).map { JuzSlot(juz: $0.juz, memberID: $0.user_id, done: $0.done) },
+                                       khatmah: (c.juz ?? []).map { JuzSlot(juz: $0.juz, memberID: $0.user_id.map(localID), done: $0.done) },
                                        khatmahsCompleted: c.khatmahs_completed)
             circle.dedication = c.dedication
-            circle.ownerID = c.created_by
+            circle.ownerID = c.created_by.map(localID)
             return circle
         }
     }

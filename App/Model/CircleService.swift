@@ -423,7 +423,12 @@ final class CircleService {
         desiredReport = Report(day: day.description, pages: pages, target: target)
         // Yesterday's totals must never appear as today's before the first server refresh.
         if !demo && storage.load(String.self, from: "circle-report-day") != today {
-            for c in circles.indices { for m in circles[c].members.indices { circles[c].members[m].todayPages = 0 } }
+            for c in circles.indices {
+                for m in circles[c].members.indices {
+                    circles[c].members[m].todayPages = 0
+                    circles[c].members[m].todayTarget = 0
+                }
+            }
         }
         if !demo { storage.save(day.description, as: "circle-report-day") }
         applyReport()

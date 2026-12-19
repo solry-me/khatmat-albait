@@ -108,6 +108,24 @@ final class CircleSyncTests: XCTestCase {
         let empty = try await remote.myCircles()
         XCTAssertTrue(empty.isEmpty)
     }
+    func testRosterUsesHouseIDsAndOnlyMapsSelf() async throws {
+        CircleHTTP.reset(status: 200, body: """
+        [{"id":"house","name":"one","code":"K7Q2MXAF","khatmahs_completed":0,
+          "my_member_id":"mine","created_by":"mine",
+          "members":[{"id":"mine","name":"a","today_pages":4,"today_target":5},
+                     {"id":"other","name":"b","today_pages":0,"today_target":0}],
+          "juz":[{"juz":1,"user_id":"mine","done":true},{"juz":2,"user_id":"other","done":false}]}]
+        """)
+        let houses = try await client().myCircles(today: "2027-02-19")
+        let house = try XCTUnwrap(houses.first)
+        XCTAssertEqual(house.members.map(\.id), ["same-user", "other"])
+        XCTAssertEqual(house.ownerID, "same-user")
+        XCTAssertEqual(house.khatmah.map(\.memberID), ["same-user", "other"])
+        XCTAssertEqual(house.members.first?.todayPages, 4)
+        XCTAssertEqual(house.members.first?.streak, 0)
+        let body = try XCTUnwrap(CircleHTTP.captured().first?.httpBody)
+        XCTAssertEqual(try JSONDecoder().decode([String: String].self, from: body), ["viewer_day": "2027-02-19"])
+    }
     func testMembershipWritesUseOnlyTheCreatedOrJoinedHouse() async throws {
         let remote = client()
         let first = UUID().uuidString.lowercased()

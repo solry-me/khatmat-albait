@@ -2,8 +2,7 @@
 -- Run once in the Supabase SQL editor. Then enable "Anonymous sign-ins" under
 -- Authentication → Providers, and put the project URL + anon key in App/Model/AppSettings.swift (Config).
 --
--- Privacy: only a display name and today's page count are shared, and only with the people in
--- the same circle. No email, no location, no reading history.
+-- Shared rosters use house-specific IDs and show progress for the viewer’s current day.
 
 create table if not exists circles (
   id uuid primary key default gen_random_uuid(),
@@ -94,6 +93,10 @@ alter table public.circles add constraint owner_is_member foreign key (id, creat
   references public.circle_members(circle_id, user_id) deferrable initially deferred;
 update public.circle_members set streak = 0 where streak <> 0;
 
+-- A different, opaque roster identifier for every membership, including re-joins.
+alter table public.circle_members add column if not exists member_id uuid not null default gen_random_uuid();
+create unique index if not exists circle_member_id on public.circle_members(member_id);
+
 create or replace function public.is_member(c uuid) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
   select exists(select 1 from circle_members where circle_id = c and user_id = auth.uid());
@@ -101,7 +104,6 @@ $$;
 -- Members can read shared data in their circles; writes go through the functions below,
 -- except updating your own progress row.
 create policy "read own circles" on circles for select using (is_member(id));
-create policy "read members" on circle_members for select using (is_member(circle_id));
 create policy "read juz" on circle_juz for select using (is_member(circle_id));
 create policy "update own progress" on circle_members for update
   using (user_id = auth.uid()) with check (user_id = auth.uid());
@@ -217,7 +219,10 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   perform 1 from circles where id = c for update;
   if not is_member(c) then raise exception 'not a member'; end if;
-  update circle_juz set user_id = auth.uid() where circle_id = c and juz = j and not done and user_id is not distinct from expected;
+  update circle_juz set user_id = auth.uid() where circle_id = c and juz = j and not done and (
+    (user_id is null and expected is null) or
+    user_id = (select m.user_id from public.circle_members m where m.circle_id = c and m.member_id = expected)
+  );
   return found;
 end $$;
 create or replace function public.take_juz(c uuid, j int) returns void
@@ -225,7 +230,9 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare owner_id uuid;
 begin
   perform 1 from circles where id = c for update;
-  select user_id into owner_id from circle_juz where circle_id = c and juz = j;
+  select m.member_id into owner_id from public.circle_juz z
+    left join public.circle_members m on m.circle_id = z.circle_id and m.user_id = z.user_id
+    where z.circle_id = c and z.juz = j;
   perform take_juz(c, j, owner_id);
 end $$;
 create or replace function public.release_juz(c uuid, j int) returns void
@@ -276,15 +283,16 @@ begin
 end $$;
 create or replace function public.remove_member(c uuid, member uuid) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
+declare removed uuid;
 begin
   perform 1 from circles where id = c and created_by = auth.uid() and is_member(c) for update;
   if not found then raise exception 'owner only'; end if;
-  if member = auth.uid() then raise exception 'use leave_circle'; end if;
-  delete from circle_members where circle_id = c and user_id = member;
+  delete from public.circle_members where circle_id = c and member_id = member returning user_id into removed;
   if not found then return; end if;
+  if removed = auth.uid() then raise exception 'use leave_circle'; end if;
   -- Expire saved invites under the same row lock, only on an actual removal.
   update circles set code = new_circle_code() where id = c;
-  update circle_juz set user_id = null where circle_id = c and user_id = member;
+  update circle_juz set user_id = null where circle_id = c and user_id = removed;
   perform redistribute_juz(c);
 end $$;
 create or replace function public.rotate_code(c uuid) returns text
@@ -302,33 +310,48 @@ begin
   -- Plus receipts cannot yet be verified server-side; this RPC only affects the caller's houses.
   update circles set max_members = 30 where created_by = auth.uid() and is_member(id);
 end $$;
-create or replace function my_circles() returns json
+-- Only a day currently possible somewhere on Earth can be a viewer's wird day.
+-- The reset can fall after midnight, so the previous local date is possible too.
+drop function if exists public.my_circles();
+create or replace function public.my_circles(viewer_day date default null) returns json
 language sql stable security definer set search_path = public, pg_temp as $$
+  with visible_day as (
+    select to_char(viewer_day, 'YYYY-MM-DD') as day
+    where viewer_day between (now() at time zone 'UTC' - interval '12 hours')::date - 1
+                         and (now() at time zone 'UTC' + interval '14 hours')::date
+  )
   select coalesce(json_agg(json_build_object(
-    'created_by', c.created_by, 'id', c.id, 'name', c.name, 'dedication', c.dedication, 'code', c.code,
-    'max_members', c.max_members, 'khatmahs_completed', c.khatmahs_completed,
-    'members', (select json_agg(json_build_object('id', m.user_id, 'name', m.name, 'avatar', m.avatar, 'day', m.day,
-                  'today_pages', m.today_pages, 'today_target', m.today_target, 'streak', m.streak)
-                  order by m.joined_at) from circle_members m where m.circle_id = c.id),
-    'juz', (select json_agg(json_build_object('juz', j.juz, 'user_id', j.user_id, 'done', j.done) order by j.juz)
-            from circle_juz j where j.circle_id = c.id)
+    'created_by', owner.member_id, 'my_member_id', me.member_id,
+    'id', c.id, 'name', c.name, 'dedication', c.dedication, 'code', c.code,
+    'khatmahs_completed', c.khatmahs_completed,
+    'members', (select json_agg(json_build_object('id', m.member_id, 'name', m.name, 'avatar', m.avatar,
+                  'today_pages', case when v.day is not null and m.today_target > 0 then m.today_pages else 0 end,
+                  'today_target', case when v.day is not null then m.today_target else 0 end)
+                  order by m.joined_at, m.member_id)
+                from public.circle_members m left join visible_day v on v.day = m.day
+                where m.circle_id = c.id),
+    'juz', (select json_agg(json_build_object('juz', j.juz, 'user_id', a.member_id, 'done', j.done) order by j.juz)
+            from public.circle_juz j left join public.circle_members a
+              on a.circle_id = j.circle_id and a.user_id = j.user_id where j.circle_id = c.id)
   ) order by c.created_at), '[]'::json)
-  from circles c where is_member(c.id);
+  from public.circle_members me join public.circles c on c.id = me.circle_id
+    join public.circle_members owner on owner.circle_id = c.id and owner.user_id = c.created_by
+  where me.user_id = auth.uid();
 $$;
 
--- Table-level UPDATE overrides column restrictions, so revoke it before granting columns.
+-- PATCH filters need these two columns, and only on the caller's own rows.
+revoke select on public.circles, public.circle_members, public.circle_juz from public, anon, authenticated;
+grant select (circle_id, user_id) on public.circle_members to authenticated;
+drop policy if exists "read members" on public.circle_members;
+create policy "read members" on public.circle_members for select using (user_id = auth.uid());
+
 revoke update on public.circle_members from public, anon, authenticated;
--- Creation retry tokens are private to create_circle, including after a transfer.
-revoke select on public.circles from public, anon, authenticated;
-grant select (id, name, dedication, code, max_members, khatmahs_completed, created_by, created_at)
-  on public.circles to authenticated;
-grant select on public.circle_members, public.circle_juz to authenticated;
 grant update(avatar, day, today_pages, today_target, updated_at) on public.circle_members to authenticated;
 revoke execute on all functions in schema public from public, anon;
 revoke execute on function public.redistribute_juz(uuid), public.new_circle_code() from authenticated;
 grant execute on function public.is_member(uuid), public.create_circle(text,text,text,text,integer,uuid), public.join_circle(text,text),
   public.set_juz_done(uuid,integer,boolean,integer), public.toggle_juz(uuid,integer), public.take_juz(uuid,integer),
-  public.take_juz(uuid,integer,uuid), public.release_juz(uuid,integer), public.leave_circle(uuid), public.my_circles(),
+  public.take_juz(uuid,integer,uuid), public.release_juz(uuid,integer), public.leave_circle(uuid), public.my_circles(date),
   public.remove_member(uuid,uuid), public.rotate_code(uuid), public.upgrade_owned_circles(),
   public.delete_my_account() to authenticated;
 commit;

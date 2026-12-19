@@ -5,6 +5,7 @@ set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 select create_circle('ختمة العائلة','أ','CLIENTCODE',null,100,'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') as cid \gset
 select pg_temp.assert(create_circle('ختمة العائلة','أ','OTHER',null,5,'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') = :'cid', 'idempotent create');
 select pg_temp.assert(max_members = 30 and length(code) = 8 and code !~ '[01ILO]', 'server code and cap') from circles where id = :'cid';
+select member_id as owner_member from circle_members where circle_id=:'cid' and user_id=auth.uid() \gset
 select code as code from circles where id = :'cid' \gset
 set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 select pg_temp.assert(join_circle(lower(:'code'),'ب') = :'cid', 'join');
@@ -12,19 +13,34 @@ select pg_temp.assert((select count(*) = 15 from circle_juz where circle_id = :'
 select pg_temp.assert(set_juz_done(:'cid',16,true,0), 'set own');
 select pg_temp.assert(set_juz_done(:'cid',16,true,0), 'retry idempotent');
 select pg_temp.assert(not set_juz_done(:'cid',1,true,0), 'cannot set others');
-select pg_temp.assert(take_juz(:'cid',1,'11111111-1111-1111-1111-111111111111'), 'compare and take');
-select pg_temp.assert(not take_juz(:'cid',1,'11111111-1111-1111-1111-111111111111'), 'stale take refused');
+select pg_temp.assert(take_juz(:'cid',1,:'owner_member'), 'compare and take');
+select pg_temp.assert(not take_juz(:'cid',1,:'owner_member'), 'stale take refused');
 select join_circle(:'code','ب');
 select pg_temp.assert(user_id = auth.uid(),'rejoin preserves allocation') from circle_juz where circle_id = :'cid' and juz = 1;
 select release_juz(:'cid',17);
 select pg_temp.assert(user_id is null,'release') from circle_juz where circle_id = :'cid' and juz = 17;
 -- Real role permissions, not merely RLS tested as a superuser.
 set role authenticated;
-select pg_temp.assert((select count(id)=1 from circles where id=:'cid'),'member can still read house');
+select pg_temp.assert((select count(*)=1 and bool_and(user_id=auth.uid()) from circle_members where circle_id=:'cid'),'only own PATCH filters visible');
+select pg_temp.assert(not has_any_column_privilege('authenticated','public.circles','select')
+  and not has_any_column_privilege('authenticated','public.circle_juz','select'),'no raw house or part reads');
+do $$ begin
+  perform day, streak, joined_at from circle_members; raise exception 'raw roster readable';
+exception when insufficient_privilege then null; end $$;
 do $$ begin
   perform create_request_id from circles; raise exception 'creation token readable';
 exception when insufficient_privilege then null; end $$;
-update circle_members set day='2027-02-19', today_pages=12, today_target=20, avatar='mama', updated_at=now() where circle_id=:'cid' and user_id=auth.uid();
+update circle_members set day=to_char(current_date,'YYYY-MM-DD'), today_pages=12, today_target=20, avatar='mama', updated_at=now() where circle_id=:'cid' and user_id=auth.uid();
+select pg_temp.assert(my_circles(current_date)::text !~ '(11111111-1111|22222222-2222|streak|"day"|max_members|joined_at|updated_at|create_request_id)', 'no account ids or extra fields');
+select pg_temp.assert(exists(select from json_array_elements(my_circles(current_date)->0->'members') m
+  where m->>'id'=my_circles()->0->>'my_member_id' and m->>'today_pages'='12' and m->>'today_target'='20'), 'own report visible');
+select pg_temp.assert(not exists(select from json_array_elements(my_circles(current_date - 1)->0->'members') m
+  where m->>'today_pages'<>'0' or m->>'today_target'<>'0'), 'wrong day hides both totals');
+update circle_members set today_target=0 where circle_id=:'cid' and user_id=auth.uid();
+select pg_temp.assert(my_circles(current_date)::text not like '%"today_pages" : 12%', 'pause hides pages');
+update circle_members set day='2001-01-01',today_target=20 where circle_id=:'cid' and user_id=auth.uid();
+select pg_temp.assert(not exists(select from json_array_elements(my_circles('2001-01-01')->0->'members') m
+  where m->>'today_pages'<>'0' or m->>'today_target'<>'0'), 'cannot request historical reports');
 do $$ begin
   update circle_members set joined_at=now(); raise exception 'unrestricted joined_at';
 exception when insufficient_privilege then null; end $$;
@@ -45,7 +61,7 @@ set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 select leave_circle(:'cid');
 select pg_temp.assert(user_id = '22222222-2222-2222-2222-222222222222','outsider leave does not redistribute') from circle_juz where circle_id=:'cid' and juz=1;
 set role authenticated;
-select pg_temp.assert((select count(*) = 0 from circles),'outsider cannot read');
+select pg_temp.assert(json_array_length(my_circles())=0,'outsider cannot read');
 reset role;
 do $$ declare i int; begin for i in 1..10 loop perform pg_temp.assert(join_circle('MISSING','ج') is null,'miss null'); end loop; end $$;
 select pg_temp.assert(join_circle(:'code','ج') is null,'10 per hour even for correct code');
@@ -54,15 +70,16 @@ update circle_join_attempts set attempted_at=now()-interval '2 hours' where user
 select pg_temp.assert(join_circle(:'code','ج') = :'cid','rate window expires');
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 select pg_temp.assert(rotate_code(:'cid') <> :'code','owner rotation');
-select pg_temp.assert(my_circles()->0->>'created_by'=auth.uid()::text,'owner in payload');
+select pg_temp.assert(my_circles()->0->>'created_by'=:'owner_member','owner in payload');
+select member_id as third from circle_members where circle_id=:'cid' and user_id='33333333-3333-3333-3333-333333333333' \gset
 select code as before_removal from circles where id=:'cid' \gset
 set role authenticated;
-select remove_member(:'cid','33333333-3333-3333-3333-333333333333');
+select remove_member(:'cid',:'third');
 reset role;
 select pg_temp.assert(not exists(select from circle_members where circle_id=:'cid' and user_id='33333333-3333-3333-3333-333333333333'),'owner removes');
 select code as after_removal from circles where id=:'cid' \gset
 select pg_temp.assert(:'before_removal' <> :'after_removal', 'removal expires invites');
-select remove_member(:'cid','33333333-3333-3333-3333-333333333333');
+select remove_member(:'cid',:'third');
 select pg_temp.assert(code=:'after_removal','retry does not rotate again') from circles where id=:'cid';
 set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 select pg_temp.assert(join_circle(:'before_removal','ج') is null,'old invite cannot readmit removed member');
@@ -94,6 +111,7 @@ reset role;
 set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 select pg_temp.assert((select created_by=auth.uid() and create_request_id is null from circles where id=:'cid'),'owner transfers without token');
 select pg_temp.assert(create_circle('ثان','ب',null,null,5,'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') = :'own_house','successor retry still finds original house');
+select pg_temp.assert(count(distinct member_id)=2,'membership IDs differ by house') from circle_members where user_id=auth.uid();
 select leave_circle(:'own_house');
 select leave_circle(:'cid');
 select pg_temp.assert(not exists(select from circles where id=:'cid'),'last member deletes house');

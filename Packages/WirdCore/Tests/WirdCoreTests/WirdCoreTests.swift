@@ -376,6 +376,8 @@ final class CircleTests: XCTestCase {
         XCTAssertEqual(circles[0].dedication, "ختمة لروح الوالد")
         XCTAssertEqual(circles[0].members[0].todayPages, 12)
         XCTAssertEqual(circles[0].members[1].todayPages, 0) // yesterday's progress doesn't count today
+        XCTAssertEqual(circles[0].members[1].todayTarget, 0)
+        XCTAssertEqual(circles[0].members[0].streak, 0)
         XCTAssertEqual(circles[0].khatmah[1].memberID, nil)
         XCTAssertEqual(try SupabaseCircles.decodeCircles(Data("[]".utf8)).count, 0)
     }
