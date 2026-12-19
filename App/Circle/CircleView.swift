@@ -6,6 +6,7 @@ struct CircleView: View {
     @Environment(\.colorScheme) private var systemScheme
     @Binding var pendingJoinCode: String?
     var openReaderAt: (Int) -> Void = { _ in }
+    @State private var selectedHouse: String?
     @State private var creating = false
     @State private var joining = false
 
@@ -14,8 +15,9 @@ struct CircleView: View {
         let moment = model.skyMoment(system: systemScheme)
         NavigationStack {
             Group {
-                if let circle = model.circles.primary {
-                    CircleDetail(circle: circle, moment: moment, openReaderAt: openReaderAt)
+                if let circle = model.circles.circles.first(where: { $0.id == selectedHouse }) ?? model.circles.primary {
+                    CircleDetail(circle: circle, moment: moment, openReaderAt: openReaderAt, selectedHouse: $selectedHouse)
+                        .id(circle.id)
                 } else {
                     emptyState(moment: moment)
                 }
@@ -66,6 +68,7 @@ struct CircleView: View {
                             .environment(\.colorScheme, moment.dominant.isDark ? .dark : .light)
                     }
                     VStack(spacing: 0) {
+                        PendingLeave()
                         // Straight on the wash, so softened ink (GLASS.md), not grey ink 2.
                         Text(Copy.Circle.createBody)
                             .font(Typo.body).foregroundStyle(Palette.inkSoft)
@@ -93,6 +96,19 @@ struct CircleView: View {
     }
 }
 
+private struct PendingLeave: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if model.circles.leaving {
+            Text(model.circles.leaveRejected ? Copy.Circle.leaveRejected : Copy.Circle.leaving)
+                .font(Typo.small).foregroundStyle(Palette.inkSoft)
+            Button(Copy.Circle.retryLeave) { Task { await model.circles.refresh() } }
+                .buttonStyle(QuietButtonStyle())
+        }
+    }
+}
+
 /// The family's house: its majlis at the top (the cushions in a circle around the mushaf, in
 /// Home's hour), the family's name on its wall; then the shared khatmah (one bar), and the family
 /// today as a row of faces whose rings fill with today's reading, inviting as the last face. Who holds which juz, the code and the
@@ -104,6 +120,7 @@ struct CircleDetail: View {
     let circle: ReadingCircle
     let moment: SkyMoment
     var openReaderAt: (Int) -> Void
+    @Binding var selectedHouse: String?
     @State private var selected: JuzSlot?
     @State private var settingsOpen = false
     @State private var detailsOpen = false
@@ -123,6 +140,12 @@ struct CircleDetail: View {
                             .padding(.horizontal, Metrics.gutter)
                     }
                     VStack(spacing: 12) {
+                        PendingLeave()
+                        if !circle.code.isEmpty && !model.circles.sharesProgress(circle.id) {
+                            Text(Copy.Circle.sharingPaused).font(Typo.small).foregroundStyle(Palette.inkSoft)
+                            Button(Copy.Circle.enableSharing) { model.circles.enableSharing(circle.id) }
+                                .buttonStyle(SecondaryButtonStyle())
+                        }
                         KhatmahCard(circle: circle, myID: myID)
                         // Your next juz is the floating button (below); with yours all read, the
                         // offer to help sits here as a card.
@@ -192,6 +215,13 @@ struct CircleDetail: View {
                 .lineLimit(1).minimumScaleFactor(0.5)       // shrinks rather than «…» at large sizes
                 .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
             Spacer()
+            if model.circles.circles.count > 1 {
+                Menu(Copy.Circle.houses) {
+                    ForEach(model.circles.circles) { house in
+                        Button(house.name) { selectedHouse = house.id }
+                    }
+                }
+            }
             GlassIconButton(symbol: "gearshape.fill", label: Copy.Circle.settings) { settingsOpen = true }
         }
         .environment(\.colorScheme, dark ? .dark : .light)
@@ -604,7 +634,9 @@ struct JuzSheet: View {
                 }
             }
             Spacer(minLength: 0)
-            if live.khatmahsCompleted != (openedRound ?? circle.khatmahsCompleted) {
+            if !live.code.isEmpty && !model.circles.sharesProgress(live.id) {
+                Text(Copy.Circle.sharingPaused).font(Typo.small).foregroundStyle(Palette.inkSoft)
+            } else if live.khatmahsCompleted != (openedRound ?? circle.khatmahsCompleted) {
                 Text(Copy.Circle.completed).font(Typo.bodyBold).foregroundStyle(Palette.ink)
             } else if slot.memberID == me {
                 if slot.done {
@@ -733,6 +765,7 @@ struct CreateCircleSheet: View {
                 FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName) }
                 FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
                 FormField(label: Copy.Circle.dedicationLabel) { FieldBox(placeholder: Copy.Circle.dedicationPlaceholder, text: $dedication) }
+                Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
                 Button(Copy.Circle.createButton) {
                     let display = myName.isEmpty ? model.settings.displayName : myName
                     if !myName.isEmpty { model.settings.displayName = myName }
@@ -817,6 +850,7 @@ struct JoinCircleSheet: View {
                 }
                 FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName) }
                 FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
+                Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
                 // A sentence is ink (GLASS.md): red measured 2.1–2.8:1 on the sheet's wash.
                 if let message { Text(message).font(Typo.captionBold).foregroundStyle(Palette.ink) }
                 Button {
@@ -842,7 +876,6 @@ struct JoinCircleSheet: View {
                 .buttonStyle(PrimaryButtonStyle())
                 .disabled(code.filter { !$0.isWhitespace && $0 != "-" }.count < 8 || joining)
                 .padding(.top, 6)
-                Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
             }
             .padding(24)
         }
@@ -918,7 +951,7 @@ struct HouseSettingsSheet: View {
             if let member = removing {
                 Button(Copy.Circle.remove, role: .destructive) { perform { await model.circles.removeMember(member.id, from: circleID) } }
             }
-        }
+        } message: { Text(Copy.Circle.removeBody) }
     }
 
     private func perform(_ work: @escaping @MainActor () async -> Void) {

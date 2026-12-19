@@ -304,7 +304,13 @@ enum Copy {
         static let helpBody = "بقيت أجزاء عند الأهل، والمساعدة بجزء تُقرّب الختمة."
         static let helpButton = "أساعد"
         static let khatmahAlmost = "الختمة تكتمل بكم."
-        static let privacy = "يرى أهل البيت أجزاءك وصفحات وِردك اليوم فقط. صلاتك وأيام الإيقاف تبقى لك."  // the details sheet shows today's pages and target, not just "done"
+        static let privacy = "يرى أهل كل بيت اسمك وصورتك الرمزية وأجزاءك. عدد صفحات اليوم والهدف مشتركان بين بيوتك، والهدف صفر يوم الإيقاف."
+        static let houses = "بيوتي"
+        static let sharingPaused = "مشاركة القراءة متوقفة في هذا البيت."
+        static let enableSharing = "مشاركة تقدّمي مع هذا البيت"
+        static let leaving = "توقفت المشاركة. ستكتمل المغادرة عند الاتصال."
+        static let leaveRejected = "توقفت المشاركة وتعذّرت المغادرة."
+        static let retryLeave = "إعادة محاولة المغادرة"
 
         static let defaultName = "ختمة العائلة"
         static let avatarTitle = "صورتك في البيت"
@@ -320,6 +326,7 @@ enum Copy {
         static let leaveBody = "تصير أجزاؤك عند بقية أهل البيت. يلزم الرمز للعودة."
         static let remove = "إزالة من البيت"
         static func removeConfirm(_ name: String) -> String { "إزالة \(name) من البيت؟" }
+        static let removeBody = "يتغيّر رمز البيت وتُلغى الدعوات السابقة."
         static let rotateCode = "تغيير رمز البيت"
         static let rotateBody = "يتوقف الرمز السابق عن العمل."
         static let connectionFailed = "تعذّر الاتصال الآن. المحاولة لاحقًا."
@@ -538,6 +545,8 @@ enum Copy {
         static let deleteConfirmBody = "يُحذف الاسم والتقدّم من كل البيوت، وتعود الأجزاء إلى أهلها، ويُحذف الحساب المجهول. القراءة على الجوال تبقى، ولا يمكن التراجع عن الحذف."
         static let deleteConfirm = "حذف"
         static let deleted = "حُذفت البيانات من الخادم."
+        /// Shown when the server did not confirm: nothing was deleted, nothing was forgotten.
+        static let deleteFailed = "لم تُحذف البيانات بعد، فقد تعذّر الوصول إلى الخادم. يُرجى المحاولة مرة أخرى عند توفّر الاتصال."
         static let version = "الإصدار"
         static let prayer = "الصلاة"
         static let method = "طريقة الحساب"
