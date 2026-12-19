@@ -335,6 +335,9 @@ struct FamilyToday: View {
     let myID: String
     let inviteText: String?
     var openDetails: () -> Void
+    /// One face's column (FaceName's width), so a scrolling row has an even pitch.
+    @ScaledMetric(relativeTo: .body) private var column: CGFloat = 56
+    @State private var scrollWidth: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -360,10 +363,11 @@ struct FamilyToday: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .top, spacing: 4) { faces(fill: true) }
                     ScrollView(.horizontal) {
-                        HStack(alignment: .top, spacing: 8) { faces(fill: false) }
+                        HStack(alignment: .top, spacing: peekSpacing) { faces(fill: false, width: column) }
                             .padding(.horizontal, 2)
                     }
                     .scrollIndicators(.hidden)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { scrollWidth = $0 }
                 }
                 if let inviteText {
                     ShareLink(item: inviteText) { InviteFace() }
@@ -377,12 +381,24 @@ struct FamilyToday: View {
         .panel(padding: 16)
     }
 
-    @ViewBuilder private func faces(fill: Bool) -> some View {
+    /// Spacing that leaves half of the next face showing at the row's edge, so a row that scrolls
+    /// looks like one: nine faces once filled the width exactly, five whole and four out of sight
+    /// with nothing to say so (r27). At least 4 pt between faces.
+    private var peekSpacing: CGFloat {
+        let width = scrollWidth - 4                     // the row's own padding
+        guard width > column * 2 else { return 8 }
+        let room = width - column / 2
+        let whole = max(1, (room / (column + 4)).rounded(.down))
+        return max(4, (room - whole * column) / whole)
+    }
+
+    @ViewBuilder private func faces(fill: Bool, width: CGFloat? = nil) -> some View {
         ForEach(Array(circle.members.enumerated()), id: \.element.id) { i, m in
             Button(action: openDetails) {
                 FaceRing(member: m, index: i, label: m.id == myID ? Copy.Circle.you : m.name)
             }
             .buttonStyle(FlatPressStyle())
+            .frame(width: width)
             .frame(maxWidth: fill ? .infinity : nil)
         }
     }
