@@ -55,6 +55,17 @@ update public.circle_members set streak = 0 where streak <> 0;
 alter table public.circle_members add column if not exists member_id uuid not null default gen_random_uuid();
 create unique index if not exists circle_member_id on public.circle_members(member_id);
 
+-- Count completed creations even if the creator immediately leaves the house.
+create table if not exists public.circle_creations (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.circle_creations enable row level security;
+revoke all on public.circle_creations from public, anon, authenticated;
+create index if not exists circle_creations_user_time on public.circle_creations(user_id, created_at);
+create index if not exists circle_creations_time on public.circle_creations(created_at);
+create index if not exists circle_join_attempts_time on public.circle_join_attempts(attempted_at);
+
 -- Invite codes are generated on the server. The legacy invite_code argument is ignored.
 create or replace function public.create_circle(circle_name text, member_name text, invite_code text default null,
   dedication text default null, max_members int default 5, request_id uuid default null)
@@ -70,6 +81,17 @@ begin
     select id into c from circles where created_by = auth.uid() and create_request_id = request_id;
     if found then return c; end if;
   end if;
+  -- The same account lock protects both checks. A retry above costs nothing.
+  -- Inheritance is never blocked, even if it takes an owner over the Plus ceiling.
+  if (select count(*) from public.circles where created_by = auth.uid()) >= 10 then
+    raise exception 'house limit';
+  end if;
+  if (select count(*) from public.circle_creations
+      where user_id = auth.uid() and created_at > now() - interval '1 hour') >= 10 then
+    raise exception 'creation rate limit';
+  end if;
+  delete from public.circle_creations where created_at <= now() - interval '1 hour';
+  insert into public.circle_creations(user_id) values(auth.uid());
   new_code := new_circle_code();
   -- Plus receipts cannot yet be verified server-side. Never accept a cap above 30.
   insert into circles(name, dedication, code, max_members, created_by, create_request_id)
@@ -89,9 +111,14 @@ begin
   perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 2));
   select count(*) into cnt from circle_join_attempts where user_id = auth.uid() and attempted_at > now() - interval '1 hour';
   if cnt >= 10 then return null; end if;
-  -- Nobody's attempts outlive the hour they count for (the privacy policy says so).
+  -- Expired rows are pruned on the next eligible attempt.
   delete from circle_join_attempts where attempted_at <= now() - interval '1 hour';
   insert into circle_join_attempts(user_id) values(auth.uid());
+  -- Count malformed guesses too. A constraint error would roll back the attempt.
+  if member_name is null or char_length(member_name) not between 1 and 40
+     or member_name !~ '[^[:space:]]' or invite_code is null or octet_length(invite_code) > 64 then
+    return null;
+  end if;
   select id, max_members into c, cap from circles where code = upper(regexp_replace(invite_code, '[[:space:]-]', '', 'g')) for update;
   if c is null then return null; end if;
   if is_member(c) then

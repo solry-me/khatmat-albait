@@ -63,7 +63,9 @@ select pg_temp.assert(user_id = '22222222-2222-2222-2222-222222222222','outsider
 set role authenticated;
 select pg_temp.assert(json_array_length(my_circles())=0,'outsider cannot read');
 reset role;
-do $$ declare i int; begin for i in 1..10 loop perform pg_temp.assert(join_circle('MISSING','ج') is null,'miss null'); end loop; end $$;
+select pg_temp.assert(join_circle(:'code',repeat('a',41)) is null,'long name counted as miss');
+select pg_temp.assert(join_circle(:'code',null) is null,'null name counted as miss');
+do $$ declare i int; begin for i in 1..8 loop perform pg_temp.assert(join_circle('MISSING','ج') is null,'miss null'); end loop; end $$;
 select pg_temp.assert(join_circle(:'code','ج') is null,'10 per hour even for correct code');
 select pg_temp.assert(count(*)=10,'miss attempts survive') from circle_join_attempts where user_id=auth.uid();
 update circle_join_attempts set attempted_at=now()-interval '2 hours' where user_id=auth.uid();
@@ -155,6 +157,26 @@ set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 select leave_circle(:'other_house');
 select leave_circle(:'c4');
 select pg_temp.assert(not exists(select from circles where id = :'c4'), 'last member deletes house');
+select pg_temp.assert(not exists(select from circle_creations where user_id='33333333-3333-3333-3333-333333333333'),'deletion clears creation budget');
 -- The race tests in run.sh reuse this user.
 insert into auth.users values ('33333333-3333-3333-3333-333333333333');
+begin;
+set request.jwt.claim.sub='33333333-3333-3333-3333-333333333333';
+set local role authenticated;
+select pg_temp.assert(not has_table_privilege('authenticated','public.circle_creations','select,insert,update,delete'),'private creation budget');
+select create_circle('first','c',null,null,5,'cccccccc-cccc-cccc-cccc-cccccccccccc') as first_house \gset
+select create_circle('more','c') from generate_series(1,9);
+select pg_temp.assert(create_circle('first','c',null,null,5,'cccccccc-cccc-cccc-cccc-cccccccccccc')=:'first_house','retry works at quota');
+do $$ begin
+  perform create_circle('excess','c'); raise exception 'ownership quota bypass';
+exception when others then if sqlerrm <> 'house limit' then raise; end if; end $$;
+select leave_circle(:'first_house');
+do $$ begin
+  perform create_circle('excess','c'); raise exception 'creation quota bypass';
+exception when others then if sqlerrm <> 'creation rate limit' then raise; end if; end $$;
+reset role;
+select pg_temp.assert(count(*)=10,'retries are free') from circle_creations where user_id=auth.uid();
+update circle_creations set created_at=now()-interval '2 hours' where user_id=auth.uid();
+select pg_temp.assert(create_circle('next','c') is not null,'creation budget resets');
+rollback;
 select 'circles assertions passed' as result;
