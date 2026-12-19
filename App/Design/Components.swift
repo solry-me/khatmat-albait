@@ -309,7 +309,7 @@ struct Badge: View {
 
 /// A fact said in words, with no pill around it: the streak under «تقبّل الله», the days before
 /// Ramadan. (The solid saffron pill with a star read as a second button beside the saffron one and
-/// as a sticker: Hamza, 18 Dec 2026, "i dont like the badge here". Saffron is for what you press.)
+/// as a sticker: the owner, 18 Dec 2026, "i dont like the badge here". Saffron is for what you press.)
 struct NoteLine: View {
     let text: String
     var size: CGFloat = 15
@@ -328,7 +328,7 @@ struct NoteLine: View {
 }
 
 /// The check of a list row, as in iOS's own lists: a bare checkmark at the row's end, never a
-/// badge in a circle (Hamza, 17 Dec 2026: "i hate the green circle tick fundamentally"). `.done` is
+/// badge in a circle (owner, 17 Dec 2026: "i hate the green circle tick fundamentally"). `.done` is
 /// palm (a sura read, a member's reading), `.chosen` is the deep saffron of the tab bar (the city,
 /// an option, a plan, what Plus includes). Tiles never carry it: a tile fills when done
 /// (`DeedTile`), a prayer's sky lights up (`PrayerStep`), a face's ring closes (`FaceRing`).
@@ -390,7 +390,7 @@ struct DayTile: View {
             .overlay {
                 if today {
                     // Today stands apart even when it's done: a neutral control-edge ring, never a
-                    // yellow one (Hamza rejects yellow outlines, 18 Dec 2026).
+                    // yellow one (the owner rejects yellow outlines, 18 Dec 2026).
                     shape.strokeBorder(Palette.controlEdge, lineWidth: 2.5)
                 } else if mark == .open {
                     shape.strokeBorder(Palette.controlEdge, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
@@ -606,7 +606,7 @@ extension OptionCard where Icon == EmptyView {
 }
 
 /// Options are frosted cards; the chosen one's frost turns saffron and its check shows. No ring:
-/// a yellow outline on a card is what Hamza keeps rejecting (18 Dec 2026).
+/// a yellow outline on a card is what the owner keeps rejecting (18 Dec 2026).
 struct OptionBackground: ViewModifier {
     let selected: Bool
     func body(content: Content) -> some View {

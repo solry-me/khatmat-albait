@@ -43,7 +43,7 @@ struct RoundStepButton: View {
 // MARK: Sheets
 
 extension View {
-    /// Every sheet: the handle at the top, and it closes by swiping down; there's no ✕ (Hamza,
+    /// Every sheet: the handle at the top, and it closes by swiping down; there's no ✕ (owner,
     /// 16 Dec 2026). Its face is the sky backdrop (the hour's light, blurred), so a sheet is one
     /// more pane of the same glass; a sheet that's always at night passes its colour (Last Ten).
     /// On iOS 26 the corners are the system's, concentric with the screen.

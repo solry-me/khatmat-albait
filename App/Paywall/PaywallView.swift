@@ -230,7 +230,7 @@ struct PaywallView: View {
     }
 
     /// A plan is a choice like any other: the shared option face and tick (OptionBackground). Its
-    /// facts are plain text, never pills (Hamza, 18 Dec 2026: no solid saffron badges): the yearly
+    /// facts are plain text, never pills (owner, 18 Dec 2026: no solid saffron badges): the yearly
     /// plan's trial and saving under its name, and what it comes to a month under its price, smaller
     /// than the price actually billed.
     private func planCard(_ p: Plan, title: String, note: String?, price: String, per: String, equivalent: String?) -> some View {

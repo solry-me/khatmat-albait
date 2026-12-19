@@ -1072,7 +1072,7 @@ private struct NotifyStep: View {
     }
 }
 
-/// «نجهّز خطتك…» then «خطة حمزة جاهزة»: the house windows light one by one while each part of
+/// «نجهّز خطتك…» then «خطة عبدالله جاهزة»: the house windows light one by one while each part of
 /// the plan is ticked off, then the plan itself with today's real times.
 private struct ReadyStep: View {
     @Environment(AppModel.self) private var model
@@ -1114,7 +1114,7 @@ private struct ReadyStep: View {
                 Text(Copy.Onboarding.building(name)).font(Typo.display(24)).foregroundStyle(Palette.ink)
                 VStack(alignment: .leading, spacing: 10) {
                     // Each part gets iOS's bare check as it's ready, never a tick in a circle
-                    // (Hamza, 17 Dec 2026); the part still to come waits in faint ink.
+                    // (owner, 17 Dec 2026); the part still to come waits in faint ink.
                     ForEach(Array(checklist.enumerated()), id: \.offset) { i, item in
                         HStack(spacing: 10) {
                             ListCheck(kind: .done).opacity(i < ticked ? 1 : 0)

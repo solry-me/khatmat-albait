@@ -1,6 +1,6 @@
 # Illustration brief v5: the family house is the same house as the Today door (gpt-image via Codex)
 
-Hamza noticed the family-house painting doesn't match the Today painting:
+The owner noticed the family-house painting doesn't match the Today painting:
 - The roofline peaks differ: the Today wall has big triangular merlons, the house has small stepped ones.
 - The windows look like they come from another app: gabled tops and flat teal shutters, nothing like the painted Najdi door.
 

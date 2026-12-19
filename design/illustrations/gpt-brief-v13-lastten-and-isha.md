@@ -1,6 +1,6 @@
 # Brief v13: a simple Last Ten painting (three tries), and Home's house at night made consistent
 
-Hamza, 11 Dec 2026, on the lantern paintings: "chill with it a bit… they don't even look good with AI generation. We want something simple, aesthetic and symbolic in a way that's not overdoing it." On Home at night: "what's wrong with the home illustration at night having that 1 window segment lit and the others are not. This is the type of attention to detail I'm looking for."
+The owner, 11 Dec 2026, on the lantern paintings: "chill with it a bit… they don't even look good with AI generation. We want something simple, aesthetic and symbolic in a way that's not overdoing it." On Home at night: "what's wrong with the home illustration at night having that 1 window segment lit and the others are not. This is the type of attention to detail I'm looking for."
 
 Use the built-in image generation tool. Open every image after you make it and check it against its rules.
 

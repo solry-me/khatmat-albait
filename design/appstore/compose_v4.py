@@ -4,7 +4,7 @@ floating over them in glass and a headline in the painted sky.
 
 v3 (compose.py, Dec 7) drew a code gradient panorama, sticker icons and a phone with a hard ink
 edge, and its captions still described the retired window wall. Since 16 Dec the app is Liquid
-Glass over paintings (design/GLASS.md), and Hamza called stretched code gradients cheap, so each
+Glass over paintings (design/GLASS.md), and the owner called stretched code gradients cheap, so each
 frame is now a real painting at the hour its screen shows: the day runs Fajr to the Last Ten
 nights across the six frames.
 
@@ -14,7 +14,7 @@ nights across the six frames.
 (ScreenshotMode.shipping), which show the lock only if it ships: screenshot builds always show the lock
 (its tab, «وتُفتح تطبيقاتك» on Home) for design review, and until Family Controls is granted
 (FeatureFlags.lockEntitled) the store must not show it. Text is shaped with Raqm (PIL) in
-the app's fonts. Headlines reuse the app's own wording where possible; Hamza proofreads them like
+the app's fonts. Headlines reuse the app's own wording where possible; the owner proofreads them like
 the app text.
 """
 import os, sys

@@ -1,6 +1,6 @@
 # v28: inside the family's majlis (a roofed room), not a courtyard facade
 
-Hamza, 18 Dec 2026, on the v26 courtyard: "i still dont get the logic of this". A flat, front-on
+The owner, 18 Dec 2026, on the v26 courtyard: "i still dont get the logic of this". A flat, front-on
 view of a wall with doors and columns reads as standing outside another building, however correct
 the courtyard is: nothing in a frontal elevation shows that we are enclosed. He asked for "the
 inside version of the house in the home screen" and then "why does the inside of our house not have

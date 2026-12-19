@@ -113,7 +113,7 @@ private struct PendingLeave: View {
 /// Home's hour), the family's name on its wall; then the shared khatmah (one bar), and the family
 /// today as a row of faces whose rings fill with today's reading, inviting as the last face. Who holds which juz, the code and the
 /// card are one tap away in the details. The big button for your next juz floats above the tab bar
-/// as Home's main button does. (Hamza, 15 Dec 2026: better layout and picture; 18 Dec: the button
+/// as Home's main button does. (owner, 15 Dec 2026: better layout and picture; 18 Dec: the button
 /// was squeezed between the cards.)
 struct CircleDetail: View {
     @Environment(AppModel.self) private var model
@@ -174,7 +174,7 @@ struct CircleDetail: View {
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
             // Your next juz floats above the tab bar, where Home's main button is (it sat squeezed
-            // between the khatmah and the family: Hamza, 18 Dec 2026).
+            // between the khatmah and the family: the owner, 18 Dec 2026).
             .floatingAction {
                 if let next {
                     Button { selected = next } label: {
@@ -250,7 +250,7 @@ private struct HelpRow: View {
 
 /// The shared khatmah, a display: its name and dedication, one bar of how much is read, and under it
 /// how many parts are read and which are yours. (Thirty pills, yours outlined in saffron, were too
-/// many marks to read: Hamza, 17 Dec 2026. Who holds which part is in the details.)
+/// many marks to read: the owner, 17 Dec 2026. Who holds which part is in the details.)
 struct KhatmahCard: View {
     let circle: ReadingCircle
     let myID: String
@@ -715,7 +715,7 @@ struct InviteCard: View {
 }
 
 /// Choosing your picture. The chosen one stands on soft saffron frost, as a chosen OptionCard
-/// does, its name in full ink and bold. It used to wear a saffron ring, the yellow outline Hamza
+/// does, its name in full ink and bold. It used to wear a saffron ring, the yellow outline the owner
 /// rejected on every card and tile (18 Dec 2026). The others' names are softened ink, which holds
 /// 4.5:1 on the sheet's wash (grey ink 2 measured 3.9:1).
 struct AvatarPicker: View {

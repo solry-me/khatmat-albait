@@ -53,7 +53,7 @@ enum Palette {
     // «ختمة البيت» v3: clean cream pages, near-black ink and 2pt outlines with hard shadows,
     // muted earthy Najdi-door accents (mustard, brick, slate, sage).
     //
-    // Night (v5, 17 Dec 2026, design/DARK.md): moonlit navy glass. Hamza disliked v4's dusty slate
+    // Night (v5, 17 Dec 2026, design/DARK.md): moonlit navy glass. The owner disliked v4's dusty slate
     // ("I don't like the color palette"); of four palettes shot side by side (slate, neutral glass,
     // midnight blue, warm umber) midnight blue won, pulled to about 216° so it never turns violet.
     // The page is the night sky of the paintings; the cards are frosted navy over it; the text is

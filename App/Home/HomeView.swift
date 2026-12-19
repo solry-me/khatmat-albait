@@ -278,7 +278,7 @@ struct DayCard: View {
                           : Copy.Season.lastTenNight(tonight),
                           action: openLastTen)
             .modifier(OptionalZoomSource(id: "lastten", namespace: zoom))
-        // Said in words, no saffron pill (saffron is for what you press; Hamza, 18 Dec 2026).
+        // Said in words, no saffron pill (saffron is for what you press; the owner, 18 Dec 2026).
         case let .preRamadan(daysLeft):
             NoteLine(text: Copy.Season.preRamadan(daysLeft), size: 14, align: .leading)
         case .eid:
@@ -300,7 +300,7 @@ private struct OptionalZoomSource: ViewModifier {
 
 /// Shown under the day card when a khatmah has fallen behind: the new numbers, said kindly, and
 /// one way to make it lighter. A frosted card with readable text and a real button (it was a
-/// dashed see-through note with small text and a small blue link; Hamza, 17 Dec 2026, on Home's
+/// dashed see-through note with small text and a small blue link; the owner, 17 Dec 2026, on Home's
 /// bottom: "needs work in terms of accessibility"). Never red.
 struct CatchUpNote: View {
     @Environment(AppModel.self) private var model
@@ -515,7 +515,7 @@ struct PrayerStep: View {
             Button(action: action) {
                 // The prayer's own sky, a small painting in the card. It lights up once prayed; a
                 // prayer not prayed yet is faded, as onboarding shows a prayer not chosen. No ring and
-                // no badge (Hamza, 17 Dec 2026: the corner tick and the yellow ring looked bad). The
+                // no badge (owner, 17 Dec 2026: the corner tick and the yellow ring looked bad). The
                 // prayer of now is the one with its name in full ink and its pages under it. The
                 // glass rim stays clear over a faded sky: a pane waiting for its light.
                 PrayerSky(slot: slot, side: 54)

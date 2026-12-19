@@ -4,7 +4,7 @@
 
 Which shared piece does each job (headers, panels, counts, ticks, days, options) is in `CONSISTENCY.md`.
 
-Sukoon's cards and labels look alike, so you can't always tell what's clickable (Hamza, 8 Dec 2026). Then the same raised look got overused here: "these should just be flat buttons". So:
+Sukoon's cards and labels look alike, so you can't always tell what's clickable (owner, 8 Dec 2026). Then the same raised look got overused here: "these should just be flat buttons". So:
 
 **The raised look (an ink edge underneath) is for the few things that act:**
 - the main button on a screen;

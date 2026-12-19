@@ -3,7 +3,7 @@ import WirdCore
 
 // ┌──────────────────────────────────────────────────────────────────────────┐
 // │ كل نصوص التطبيق في ملف واحد — للمراجعة اللغوية بسهولة.                    │
-// │ All app text lives here so Hamza can proofread it in one place.          │
+// │ All app text lives here so the owner can proofread it in one place.      │
 // │ Religious text (du'a, dhikr) must be copied word for word with a source. │
 // │ Wording is gender-neutral (verbal nouns, first person, unvowelled ك):     │
 // │ reviewers complain when apps only ever address men.                      │
@@ -154,7 +154,7 @@ enum Copy {
     }
 
     /// «وقفة للصلاة»: the pray button, the pause's length, the pause itself, and its end.
-    /// New: Hamza proofreads.
+    /// New: the owner proofreads.
     enum Pause {
         static let title = "وقفة للصلاة"
         static func subtitle(_ slot: PrayerSlot?) -> String {
@@ -361,7 +361,7 @@ enum Copy {
             "اليوم \(pages.ar) من \(Common.pages(target, afterPreposition: true))"
         }
         /// nil name = me.
-        // The family tab (Hamza, 15 Dec 2026: better layout and picture).
+        // The family tab (owner, 15 Dec 2026: better layout and picture).
         static func juzReadSummary(_ done: Int) -> String { "قُرئ \(juzDone(done))" }
         /// Your own parts, under the khatmah's bar: «أجزاؤك ٢٦–٣٠», «جزؤك ٤» or a list.
         static func myParts(_ parts: [Int]) -> String {
@@ -422,7 +422,7 @@ enum Copy {
 
     enum Shawwal {
         static let sixTitle = "صيام الستّ من شوّال"
-        /// One of the six boxes, for VoiceOver. New: Hamza proofreads.
+        /// One of the six boxes, for VoiceOver. New: the owner proofreads.
         static func fast(_ n: Int) -> String { "يوم الصيام \(n.ar) من \(6.ar)" }
         static let continueTitle = "الاستمرار بعد رمضان"
         static let continueBody = "وِرد أخف يحفظ العادة: ٥ صفحات يوميًا، أي صفحة بعد كل صلاة."

@@ -1,6 +1,6 @@
 # Brief v21: the family painting, made from Home's own painting
 
-Hamza (17 Dec 2026) on v20's majlis: "Illustration is too detailed relative to the others. Make sure everything is consistent. Also it has a different geometry and perspective [from] the one in home... You have to really be critical."
+The owner (17 Dec 2026) on v20's majlis: "Illustration is too detailed relative to the others. Make sure everything is consistent. Also it has a different geometry and perspective [from] the one in home... You have to really be critical."
 
 He's right. Side by side with Home's house (`design/illustrations/gpt/v10/aligned/house-asr.png`):
 

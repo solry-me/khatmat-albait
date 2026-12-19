@@ -1,6 +1,6 @@
 # v26: the courtyard of a house, not the foot of a wall
 
-Hamza, 17 Dec 2026: "why does the inside of our house in family not have a roof". v25 (`gpt/v25/`) was
+The owner, 17 Dec 2026: "why does the inside of our house in family not have a roof". v25 (`gpt/v25/`) was
 Home's street wall mirrored. Its doors, bolts and vents were logical, but the result is one long wall
 with sky above it and nothing roofed anywhere, so it reads as standing in a street, not inside a home.
 
@@ -25,7 +25,7 @@ side has few openings, for privacy). v26 shows exactly that.
 - The towers' upper parts are **rooms**: each has **one small window with closed wooden shutters**,
   high up. Closed shutters show no light either way.
 - **No triangle vents on this side** (they belong to the street side; a hole into a room would read
-  as a light source, which is what Hamza objected to).
+  as a light source, which is what the owner objected to).
 - The family's Qur'an circle sits on the **open courtyard floor**, between the two doors, so both
   doorways stay clear.
 - At night the only warm light is the **small lantern on the rug** beside the mushaf.

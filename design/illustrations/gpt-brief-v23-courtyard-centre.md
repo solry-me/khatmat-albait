@@ -1,6 +1,6 @@
 # Brief v23: give the courtyard a centre
 
-Hamza (17 Dec 2026) on v21's courtyard: "The family version is supposed to be the inside version of the house in the home screen. Just work on the centre, it looks a bit bland."
+The owner (17 Dec 2026) on v21's courtyard: "The family version is supposed to be the inside version of the house in the home screen. Just work on the centre, it looks a bit bland."
 
 He's right. Side by side with Home's house (`design/illustrations/gpt/v10/aligned/house-asr.png`), Home has **rhythm**: two towers step up above the wall line, each with its own door, pegs and vents. The courtyard (`design/illustrations/gpt/v21/courtyard-asr-b.png`) is one long flat wall with an empty floor and a tiny rug, so the middle of the picture has nothing to rest the eye on.
 

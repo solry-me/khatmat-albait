@@ -1,6 +1,6 @@
 # Brief v16: the four night deeds of the Last Ten, as small paintings
 
-Hamza (15 Dec 2026) liked the new Last Ten trail, but said the deed list ("قيام الليل، قراءة القرآن، الدعاء، الصدقة" with plain tick circles) needs pictures. On Home, each prayer is a small square painting with its name under it and a green tick once prayed; the deeds will use the same kind of tile. Each painting must say its deed at a glance when shown at about 80×80 points with rounded corners.
+The owner (15 Dec 2026) liked the new Last Ten trail, but said the deed list ("قيام الليل، قراءة القرآن، الدعاء، الصدقة" with plain tick circles) needs pictures. On Home, each prayer is a small square painting with its name under it and a green tick once prayed; the deeds will use the same kind of tile. Each painting must say its deed at a glance when shown at about 80×80 points with rounded corners.
 
 Use the built-in image generation tool to **generate** the paintings below. Look at each result and check it against the rules.
 

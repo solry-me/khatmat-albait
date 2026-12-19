@@ -7,7 +7,7 @@ Arabic tagline: **«جوالك يفتح بعد وِردك»**
 - **What it is:** a daily wird and prayer habit app that people use all year. Ramadan is the launch campaign and a special mode inside the app, not the whole product.
 - **Launch:** live on the App Store by **20 January 2027**. Ramadan starts **8 February 2027**, and Eid is around 9 March.
 
-Written 6 December 2026. Hamza proofreads all Arabic text. His dad or Hamza checks all religious text.
+Written 6 December 2026. The owner proofreads all Arabic text and has all religious text checked.
 
 ---
 
@@ -57,7 +57,7 @@ Everything here runs on your own iPhone using Xcode's free account.
 
 ---
 
-## 3. Screens and Arabic text (Hamza to proofread)
+## 3. Screens and Arabic text (the owner to proofread)
 
 Write in plain, warm Arabic that every Arab understands. Keep dialect for marketing only.
 

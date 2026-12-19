@@ -1,6 +1,6 @@
 import Foundation
 
-/// Arabic text the extensions show (they can't see the app's Copy). Hamza proofreads this with
+/// Arabic text the extensions show (they can't see the app's Copy). The owner proofreads this with
 /// the rest of the copy.
 enum LockText {
     static let appName = "ختمة البيت"

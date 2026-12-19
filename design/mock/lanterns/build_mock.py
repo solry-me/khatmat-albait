@@ -189,10 +189,10 @@ def home(phase, M, strap_home):
     chains = [20, 44, 28, 44, 20]
     if night:
         gs = [1, 1, 1, 0, 0.625]; pill = 4; pill_text = "بعد العشاء"; read, total = "١٥", "٢١"; time = "٩:١٢"
-        greet = "مساء الخير، حمزة"
+        greet = "مساء الخير، عبدالله"
     else:
         gs = [1, 0.44, 0, 0, 0]; pill = 1; pill_text = "بعد الظهر"; read, total = "٦", "٢١"; time = "١:٣٠"
-        greet = "مساء الخير، حمزة"
+        greet = "مساء الخير، عبدالله"
     h = [status_bar(t, time)]
     h.append(f'<img src="{sky}" style="position:absolute;left:0;top:0;width:402px;height:603px">')
     h.append(f'<div style="position:absolute;left:0;top:370px;width:402px;height:233px;background:linear-gradient({t["page"]}00,{t["page"]} 30%)"></div>')
@@ -243,7 +243,7 @@ def home(phase, M, strap_home):
 
 
 FAMILY = [  # (juz range, avatar, name)
-    (range(1, 6), "baba", "أبو خالد"), (range(6, 11), "mama", "أم خالد"), (range(11, 16), "son", "حمزة"),
+    (range(1, 6), "baba", "أبو خالد"), (range(6, 11), "mama", "أم خالد"), (range(11, 16), "son", "عبدالله"),
     (range(16, 21), "daughter", "سارة"), (range(21, 25), "jadd", "الجدّ"), (range(25, 29), "jaddah", "الجدّة"),
 ]
 DONE = set(range(1, 6)) | {6, 7, 8, 9, 11, 12, 16, 17, 18}

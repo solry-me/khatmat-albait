@@ -28,7 +28,7 @@ struct LastTenButton: View {
 /// The last ten nights page, always in the night theme: a trail. The painting is a night path
 /// through the dunes to the Eid crescent; the ten nights stand on it, lit as their deeds are done,
 /// tonight ringed. The painted path itself lights up, warm, as far as the nights are kept, and
-/// fades out towards the night still to do (Hamza, 17 Dec 2026: the path lit, not a line drawn
+/// fades out towards the night still to do (owner, 17 Dec 2026: the path lit, not a line drawn
 /// over it). Tonight's title sits in the sky under the sheet's handle. Then tonight's deeds and
 /// the du'a, on the dunes' colour carried down the page.
 struct LastTenView: View {
@@ -170,7 +170,7 @@ struct LastTenView: View {
 
 /// One of tonight's deeds: its icon (a prayer rug, the mushaf, raised palms, a hand giving coins)
 /// on a frosted tile, its name under it; the whole tile and its name are one button. Done, the tile
-/// fills palm like a Control Centre toggle, no tick (Hamza, 17 Dec 2026: the corner tick looked bad).
+/// fills palm like a Control Centre toggle, no tick (owner, 17 Dec 2026: the corner tick looked bad).
 struct DeedTile: View {
     let deed: NightDeed
     let done: Bool
@@ -317,7 +317,7 @@ struct TrailLight: View, Animatable {
 
 /// The page under the trail painting: the dunes' own blue-grey carried down the page, deepening to
 /// the night, so the sheet is one scene from the sky to its foot as the other screens are over
-/// their sky (Hamza, 17 Dec 2026: "make this screen have a gradient downwards like the others").
+/// their sky (owner, 17 Dec 2026: "make this screen have a gradient downwards like the others").
 struct DuneWash: View {
     let side: CGFloat
     static let dune = Color(hex: 0x36384A)

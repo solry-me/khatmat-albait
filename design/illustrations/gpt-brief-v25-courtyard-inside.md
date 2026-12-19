@@ -1,6 +1,6 @@
 # v25: the courtyard as the inside of Home's own wall
 
-v24 (`gpt/v24/`) fixed what Hamza named on 17 Dec 2026: two doors side by side, an open door, and
+v24 (`gpt/v24/`) fixed what the owner named on 17 Dec 2026: two doors side by side, an open door, and
 vents glowing although we stand inside. A logic review then found more:
 
 - the family sat right in front of the only gate, so anyone coming in would walk onto them;

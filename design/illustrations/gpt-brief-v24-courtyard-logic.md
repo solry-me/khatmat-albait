@@ -1,6 +1,6 @@
 # v24: the courtyard has to make sense as a place
 
-Hamza, 17 Dec 2026, on v23 (`gpt/v23/courtyard-*-e.png`):
+The owner, 17 Dec 2026, on v23 (`gpt/v23/courtyard-*-e.png`):
 
 > why is there a door beside another door. Second of all the door is open, that's stupid. Third the
 > perspective is supposed to be from the inside of the house, so how can light come from windows.

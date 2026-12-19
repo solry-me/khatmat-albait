@@ -1,6 +1,6 @@
 # Brief v19: the night deeds as sticker icons
 
-Hamza (16 Dec 2026), on the Last Ten page: the four deed paintings "look off", because it's "the only screen with illustrations like that instead of icons". The deeds now use the app's own **sticker icon set**, the same set as the onboarding icons. Reading the Qur'an reuses `icon-mushaf.png`. Three new icons are needed.
+The owner (16 Dec 2026), on the Last Ten page: the four deed paintings "look off", because it's "the only screen with illustrations like that instead of icons". The deeds now use the app's own **sticker icon set**, the same set as the onboarding icons. Reading the Qur'an reuses `icon-mushaf.png`. Three new icons are needed.
 
 Use the built-in image generation tool to **generate** them. Look at each result and check it against the rules.
 

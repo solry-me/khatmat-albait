@@ -299,7 +299,7 @@ def feather_to_black(img, inner=0.62):
 
 def lastten_scene():
     """v15: the Last Ten as a trail (`gpt/v15/lastten-trail-a.png`): a night path through the dunes
-    to the Eid crescent. The app places the ten nights on the path (Hamza, 15 Dec 2026: a mushaf
+    to the Eid crescent. The app places the ten nights on the path (owner, 15 Dec 2026: a mushaf
     on a wall "looks dumb"; he asked for a trail of progression)."""
     path = os.path.join(GPT, "v15", "lastten-trail-a.png")
     if os.path.exists(path):
@@ -311,7 +311,7 @@ def lastten_light(img):
     """The trail painting twice: moonlit, its path a little dimmer and cooler than painted, so the
     way ahead reads as not walked yet; and lit, the same path glowing with warm lamplight (whiter
     along its middle, spilling a little onto the sand). The app shows the lit one along the path
-    only as far as the nights are kept, fading out towards the night still to do (Hamza, 17 Dec
+    only as far as the nights are kept, fading out towards the night still to do (owner, 17 Dec
     2026: "the trail light up with a gradient towards the last incompleted day", not a line drawn
     over it). Both are the same painting, so the light sits exactly on the painted path."""
     import cv2
@@ -349,7 +349,7 @@ def majlis_scene():
     """The family tab's painting, built under the `scene-majlis-*` names the app reads, one frame
     per prayer. History: v17 (a flat orange courtyard) and v20 (a rich 3/4 majlis) were rejected
     for not matching Home's painting; v21-v26 painted the house's courtyard from Home's own frames
-    (one wall, then towers and doors, then v26's roofed gallery on mud columns). Hamza, 18 Dec 2026,
+    (one wall, then towers and doors, then v26's roofed gallery on mud columns). the owner, 18 Dec 2026,
     on v26: "i still dont get the logic of this": a front-on facade reads as standing outside
     another building, however correct the courtyard is.
     v28 (gpt-brief-v28-majlis-inside.md) is inside the majlis: the roof over us (the tamarisk beams
@@ -389,7 +389,7 @@ def main():
     majlis_scene()
     # The v16 deed paintings were retired on 16 Dec 2026 for sticker icons (icon-deed-*, built
     # with the other icon-* files below).
-    # The family house front, its 30 window sprites, its door and its plaster are retired (Hamza,
+    # The family house front, its 30 window sprites, its door and its plaster are retired (owner,
     # 15 Dec 2026): the family tab draws Home's own house (SkyPainting).
     for n in sorted(os.listdir(GPT)):
         if n.startswith("icon-") and n.endswith(".png"):

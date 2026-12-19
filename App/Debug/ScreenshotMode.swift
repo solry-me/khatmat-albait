@@ -127,7 +127,7 @@ struct DemoScenario {
 
         var settings = AppSettings()
         settings.onboardingDone = !screen.hasPrefix("onboarding")
-        settings.displayName = "حمزة"
+        settings.displayName = "عبدالله"
         settings.lockEnabled = screen != "lock-off"
         if screen == "reader-dark" { settings.readerTheme = .night }      // the mushaf's own night page
         settings.cantAffordGranted = screen.contains("-plus")      // "record-plus": the Plus record
@@ -144,7 +144,7 @@ struct DemoScenario {
         settings.location = riyadh
 
         let me = "me"
-        let names = [(me, "حمزة", 12, 20, 11, "son"), ("m2", "أم خالد", 20, 20, 12, "mama"), ("m3", "أبو خالد", 20, 20, 9, "baba"),
+        let names = [(me, "عبدالله", 12, 20, 11, "son"), ("m2", "أم خالد", 20, 20, 12, "mama"), ("m3", "أبو خالد", 20, 20, 9, "baba"),
                      ("m4", "نورة", 7, 20, 4, "daughter"), ("m5", "جدّي", 0, 20, 12, "jadd")]
         let members = names.map { CircleMember(id: $0.0, name: $0.1, todayPages: $0.2, todayTarget: $0.3, streak: $0.4, avatar: $0.5) }
         var khatmah = KhatmahSplit.assign(memberIDs: members.map(\.id))

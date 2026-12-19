@@ -5,11 +5,11 @@ at the top through the horizon's glow to the light on the walls. The app stretch
 screen and cross-fades between neighbouring prayers.
 
 v1 blurred the painting itself, and the doors and walls left blotchy smudges in the middle of the
-screen; Hamza, 17 Dec 2026: "the blur effect looks so bad like that".
+screen; the owner, 17 Dec 2026: "the blur effect looks so bad like that".
 
 Those row gradients are the night washes. By day they went from the hour's colour to the cream page
 and read as a cheap gradient, while the night ones (the colour of the hour falling to dark) felt
-immersive (Hamza, 17 Dec 2026). So the day has its own washes (`backdrop-day-*`) built the way
+immersive (owner, 17 Dec 2026). So the day has its own washes (`backdrop-day-*`) built the way
 light falls: luminous at the top where the sky is, a soft glow on the sun's side, and deeper,
 richer colour of the same hour towards the bottom, never fading to cream. Cards float on them as
 they do at night. The app lays a fine grain over them (`grain`, tiled) so they read as painted,

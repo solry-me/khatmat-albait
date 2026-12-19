@@ -10,7 +10,7 @@ has a headline in the sky, the phone with a crisp ink edge and hard shadow, and 
 
 Usage: python3 -I design/appstore/compose.py <shots-dir> <out-dir>
 Renders HTML with headless Chrome in Docker (zenika/alpine-chrome) using the app's fonts.
-Headlines reuse the app's own wording where possible; Hamza proofreads them like the app text.
+Headlines reuse the app's own wording where possible; the owner proofreads them like the app text.
 """
 import os, shutil, subprocess, sys
 

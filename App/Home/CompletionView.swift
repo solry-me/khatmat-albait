@@ -45,7 +45,7 @@ struct CompletionView: View {
                         .multilineTextAlignment(.center)
                         .padding(.top, 4)
                     // The streak, and the apps opening, said in words (no pills: a saffron pill read
-                    // as a second button; Hamza, 18 Dec 2026).
+                    // as a second button; the owner, 18 Dec 2026).
                     VStack(spacing: 4) {
                         if model.streak > 1 { NoteLine(text: Copy.Home.streak(model.streak), color: Palette.ink.opacity(0.8)) }
                         if FeatureFlags.lock && model.settings.lockEnabled && !model.lock.shieldsUp {

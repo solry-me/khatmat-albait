@@ -2,7 +2,7 @@
 
 ## v5, 17 Dec 2026: moonlit navy glass
 
-Hamza, 17 Dec 2026: "I wish you can change the dark theme, I don't like the color palette for it." He loves the night backdrop's immersive gradients, so the surfaces changed, not the sky.
+The owner, 17 Dec 2026: "I wish you can change the dark theme, I don't like the color palette for it." He loves the night backdrop's immersive gradients, so the surfaces changed, not the sky.
 
 Four palettes were shot side by side on Home, Family, Settings and Last Ten (`preview/r41` in the private folder): A, v4's slate (below); B, neutral charcoal glass; C, midnight blue; D, warm umber. A Codex critique ranked C, B, A, D. C is the most immersive, because the painting's sky flows into the cards. A read dusty and opaque, with a washed-out green. B was clean but could be any finance app. D's brown clashed with the moonlit sky. C was then pulled from about 224° to about 216°, so it can never read violet (the v3 complaint below).
 
@@ -21,7 +21,7 @@ Four palettes were shot side by side on Home, Family, Settings and Last Ten (`pr
 The rest of this file is the v4 history.
 
 
-Hamza, 11 Dec 2026: "the dark theme looks really bad, it needs a complete revamp. DO your research and run it through some critiques."
+The owner, 11 Dec 2026: "the dark theme looks really bad, it needs a complete revamp. DO your research and run it through some critiques."
 
 The night theme is not optional polish. Home turns to it by itself after Maghrib, so every user sees it every evening of Ramadan (Taraweeh, suhoor). It has to be as good as the day.
 

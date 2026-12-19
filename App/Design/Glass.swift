@@ -154,13 +154,13 @@ struct GlassPressStyle: ButtonStyle {
     }
 }
 
-/// The app's backdrop (Hamza, 16 Dec 2026: "make everything take the glassy look, something like
+/// The app's backdrop (owner, 16 Dec 2026: "make everything take the glassy look, something like
 /// Revolut, while keeping the core identity"). Revolut floats frosted cards on a rich wallpaper;
 /// ours is the house's sky at this very hour, as a clean gradient of its light (orange at Asr,
 /// lilac at dawn, deep blue at night) behind every screen. The cards are frosted glass over it, so
 /// the whole app carries the light of the prayer instead of a colour that means nothing. Its foot
 /// softens into the page, so the floating action and the tab bar stand on calm ground and keep
-/// their contrast (Hamza, 17 Dec 2026: the bottom section "needs work in terms of accessibility").
+/// their contrast (owner, 17 Dec 2026: the bottom section "needs work in terms of accessibility").
 struct SkyBackdrop: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
@@ -186,7 +186,7 @@ struct SkyBackdrop: View {
         // Each prayer's light, stretched to the screen and blended between neighbouring prayers as
         // the house is (scripts/build_backdrops.py; nothing is blurred on the phone). At night: the
         // painting's own colours falling to dark. By day: luminous at the top, deeper towards the
-        // bottom, with a fine grain, never fading to cream (Hamza, 17 Dec 2026: the day gradient
+        // bottom, with a fine grain, never fading to cream (owner, 17 Dec 2026: the day gradient
         // read cheap beside the immersive night). Long reading (`calm`) keeps a pale page.
         let veiled = night || calm
         Color.clear
@@ -257,7 +257,7 @@ extension View {
 
 /// A pane of glass over a small painting (the prayers' skies): the painting is clipped to the tile
 /// and a bright rim catches the light along its top-left edge, fainter round to the bottom-right,
-/// with a soft sheen just inside, like the edge of an iOS 26 icon (Hamza, 17 Dec 2026: "these
+/// with a soft sheen just inside, like the edge of an iOS 26 icon (owner, 17 Dec 2026: "these
 /// illustration cards, the glass ring over them"). Put it after any fade, so the glass stays clear
 /// over a painting that isn't lit yet.
 struct GlassRim: ViewModifier {

@@ -1,6 +1,6 @@
 # Brief v15: the Last Ten as a trail (replaces the mushaf on the parapet)
 
-Hamza (15 Dec 2026): putting a mushaf on a wall "looks so dumb". He asked for **a trail for progression** instead: the last ten nights of Ramadan as a path you walk night by night.
+The owner (15 Dec 2026): putting a mushaf on a wall "looks so dumb". He asked for **a trail for progression** instead: the last ten nights of Ramadan as a path you walk night by night.
 
 Use the built-in image generation tool to **generate** two new paintings, A and B. Look at each result and check it against the rules below.
 

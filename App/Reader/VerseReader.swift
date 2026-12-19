@@ -398,7 +398,7 @@ struct VerseCard: View {
         .frosted(radius: 22, tint: fill.opacity(night ? 0.55 : 0.66))
         // Frosted glass over the calm sky (GLASS.md), more milk than other cards: it holds the
         // Quran. Read, not pressed. The current verse is its filled number and full ink, never a
-        // yellow outline (Hamza, 18 Dec 2026: "idk whats with you and the yellow outline on the cards").
+        // yellow outline (owner, 18 Dec 2026: "idk whats with you and the yellow outline on the cards").
         .contentShape(Rectangle())
         .onTapGesture(perform: tap)
         .animation(.easeOut(duration: 0.3), value: current)

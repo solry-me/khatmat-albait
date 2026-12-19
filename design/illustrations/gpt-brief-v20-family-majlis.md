@@ -1,6 +1,6 @@
 # Brief v20: the family tab's painting, inside the majlis
 
-Hamza (17 Dec 2026), on the family tab's courtyard (v17): "that illustration is horrible". It is one flat orange: the sky, wall and ground are all the same hue, the contrast is low, and the rug floats with nothing around it. It is far below Home's house and the completion screen's majlis.
+The owner (17 Dec 2026), on the family tab's courtyard (v17): "that illustration is horrible". It is one flat orange: the sky, wall and ground are all the same hue, the contrast is low, and the rug floats with nothing around it. It is far below Home's house and the completion screen's majlis.
 
 The family tab needs a painting as rich as `design/illustrations/gpt/v18/door-open-edit.png`, the majlis seen through the open door. **Now we are inside that majlis**: the room where the family sits together to read, with its cushions waiting in a circle around the mushaf. It says "our family's Qur'an circle" (حلقة أهل البيت).
 

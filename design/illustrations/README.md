@@ -1,6 +1,6 @@
 # Illustrations
 
-**The current set is in `gpt/`.** It was made with OpenAI's gpt-image through Codex, on Hamza's paid ChatGPT plan, from the brief in `gpt-brief.md`. To regenerate:
+**The current set is in `gpt/`.** It was made with OpenAI's gpt-image through Codex, on the owner's paid ChatGPT plan, from the brief in `gpt-brief.md`. To regenerate:
 
 ```
 CODEX_HOME=~/.codex-images codex exec --skip-git-repo-check "Follow the brief in design/illustrations/gpt-brief.md ..."

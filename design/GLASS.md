@@ -1,6 +1,6 @@
 # Liquid Glass: how the app looks from Dec 2026
 
-Hamza, 16 Dec 2026: "I think the app will look better using Apple's Liquid Glass design philosophy. I wanna move away from how Sukoon does it, I feel like we're just copying them too much. The illustrations can stay the same; I even think we can do some cool stuff with them."
+The owner, 16 Dec 2026: "I think the app will look better using Apple's Liquid Glass design philosophy. I wanna move away from how Sukoon does it, I feel like we're just copying them too much. The illustrations can stay the same; I even think we can do some cool stuff with them."
 
 This file replaces the sticker language («نجد» v3: ink outlines, hard steps, raised tiles, the paper tray), which came from Sukoon. The paintings, the colour meanings and the words stay. The research behind it:
 - Apple's guidance: HIG Materials, Color, Buttons, Tab bars, Toolbars, Sheets and Scroll views; *Adopting Liquid Glass*; *Applying Liquid Glass to custom views*.
@@ -8,13 +8,13 @@ This file replaces the sticker language («نجد» v3: ink outlines, hard steps
 - WWDC26: *Communicate your brand identity on iOS*, *Principles of great design*, *What's new in SwiftUI*.
 - Codex's survey of apps that did this well: `research/glass-research-codex.md`.
 
-## Glass everywhere, over the sky of the hour (Hamza, 16 Dec 2026)
+## Glass everywhere, over the sky of the hour (owner, 16 Dec 2026)
 
-After the first pass Hamza asked: *"make everything take the glassy look. Something like Revolut while keeping the core identity."* Revolut floats frosted cards and pills on a rich coloured wallpaper. Ours means something:
+After the first pass the owner asked: *"make everything take the glassy look. Something like Revolut while keeping the core identity."* Revolut floats frosted cards and pills on a rich coloured wallpaper. Ours means something:
 
 - **The backdrop is the sky of this hour** (`SkyBackdrop`, built by `scripts/build_backdrops.py`), behind every screen and sheet, blending between prayers as the house does. Nothing is blurred on the phone, so it costs nothing as the sky moves.
-  - **At night** it is the painting's own colours falling to dark: lilac at dawn, ember at sunset, deep blue at Isha. Hamza loves these: "more immersive".
-  - **By day** it is built the way light falls (`backdrop-day-*`): luminous at the top with a soft glow on the sun's side, deepening to a richer colour of the same hour at the bottom (Asr: pale gold to rose terracotta), with a fine grain (`grain`) so it reads painted. It **never fades to cream**: Hamza, 17 Dec 2026, the old day wash (the hour's colour fading to the cream page) looked "a very cheap gradient". On the deeper foot, the cream cards float and the gold button stands off it, as on the night screens.
+  - **At night** it is the painting's own colours falling to dark: lilac at dawn, ember at sunset, deep blue at Isha. The owner loves these: "more immersive".
+  - **By day** it is built the way light falls (`backdrop-day-*`): luminous at the top with a soft glow on the sun's side, deepening to a richer colour of the same hour at the bottom (Asr: pale gold to rose terracotta), with a fine grain (`grain`) so it reads painted. It **never fades to cream**: the owner, 17 Dec 2026, the old day wash (the hour's colour fading to the cream page) looked "a very cheap gradient". On the deeper foot, the cream cards float and the gold button stands off it, as on the night screens.
   - The mushaf and long forms (`calm`) keep a pale page over the sky.
 - **Every content surface is frosted glass** (`FrostedCard` / `.frosted()`): cards, panels, options, fields, verse cards and deed tiles. Each is a standard material with a little milk (`Palette.frost`) and a bright rim along its top (`rimTop` → `rimBottom`). A tint stains the milk when it means something (the reader's teal, a chosen option's saffron, the lock's state).
 - **Controls stay real Liquid Glass**: the tab bar, buttons, header controls and chips.
@@ -27,7 +27,7 @@ Small wells inside a card (a neutral icon tile, a quiet day, a track) are see-th
 
 - **On the sky wash or a frosted card, secondary text is softened ink, not grey.** Grey `ink2` sank to 2.2–2.7:1 into the orange wash, so screen subtitles are `ink` at 78%. `ink3` is darker by day. Small text needs 4.5:1, and meaningful marks (a tracker's empty slot, a chevron) need 3:1.
 - **Sentences are ink.** Palm means done and red means an error, so an encouraging or next-step line in palm or red reads wrong. Colour stays on badges, ticks and the main action.
-- **"Now" wears no ring.** The current verse is its filled saffron number and full ink; the prayer of now is its name in full ink and its pages (Hamza, 17 Dec 2026: the yellow ring with the tick looked bad; 18 Dec: "idk whats with you and the yellow outline on the cards"). `nowRing` is gone.
+- **"Now" wears no ring.** The current verse is its filled saffron number and full ink; the prayer of now is its name in full ink and its pages (owner, 17 Dec 2026: the yellow ring with the tick looked bad; 18 Dec: "idk whats with you and the yellow outline on the cards"). `nowRing` is gone.
 - **Secondary text straight on the wash is `inkSoft`** (ink at 80% by day). The day wash deepens towards the bottom, where grey `ink2` sank to 2.5:1; `inkSoft` holds 4.5:1 there. Text-only buttons under the main action are full ink. `ink2`/`ink3` stay for text on cards.
 - **A glyph on glass over a coloured card takes the card's deep colour** (the reader's teal card: deep-teal glyphs). The glass reads pale there, so cream glyphs failed.
 - **A state drawn on content must match the truth**: an app shows its padlock only while the shield holds.

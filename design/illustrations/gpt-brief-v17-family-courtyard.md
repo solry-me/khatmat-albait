@@ -1,6 +1,6 @@
 # Brief v17: the family tab's own painting, the courtyard where the family reads
 
-Hamza (15 Dec 2026) said the family screen could be better "in terms of layout and illustration". Right now it reuses Home's house front. The family tab needs its own picture: **inside the same house, the courtyard (الحوش) where the family sits together to read**: a circle of floor cushions around a mushaf on its stand. It says "our family's Qur'an circle" (حلقة).
+The owner (15 Dec 2026) said the family screen could be better "in terms of layout and illustration". Right now it reuses Home's house front. The family tab needs its own picture: **inside the same house, the courtyard (الحوش) where the family sits together to read**: a circle of floor cushions around a mushaf on its stand. It says "our family's Qur'an circle" (حلقة).
 
 Use the built-in image generation tool to **generate** frame A, then make frame B by **editing A** so that only the light and the sky change.
 

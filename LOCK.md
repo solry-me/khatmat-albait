@@ -28,7 +28,7 @@ Your chosen apps stay locked each day until today's reading is done. The code is
 
 **The switch:** `FeatureFlags.lockEntitled` in `App/Model/AppSettings.swift`. While it's `false`, the app makes no Screen Time calls, and the lock screens only appear in screenshot builds, running on a simulated lock.
 
-## What's left: Apple's permission (Hamza)
+## What's left: Apple's permission (the owner)
 1. **Join the Apple Developer Program** (US$99 a year). You need it anyway to publish.
 2. **Register the App Group** `group.app.khatmatalbait` in the developer portal (Identifiers → App Groups). Then add it to these four identifiers:
    - `app.khatmatalbait.ios`

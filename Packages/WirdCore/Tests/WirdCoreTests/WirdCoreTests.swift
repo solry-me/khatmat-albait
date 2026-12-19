@@ -367,7 +367,7 @@ final class CircleTests: XCTestCase {
     func testDecodeCirclesFromSupabase() throws {
         let json = """
         [{"id":"c1","name":"عائلة","dedication":"ختمة لروح الوالد","code":"K7Q2MX","max_members":5,"khatmahs_completed":1,
-          "members":[{"id":"u1","name":"حمزة","day":"2027-02-19","today_pages":12,"today_target":20,"streak":11},
+          "members":[{"id":"u1","name":"عبدالله","day":"2027-02-19","today_pages":12,"today_target":20,"streak":11},
                      {"id":"u2","name":"نورة","day":"2027-02-18","today_pages":20,"today_target":20,"streak":4}],
           "juz":[{"juz":1,"user_id":"u1","done":true},{"juz":2,"user_id":null,"done":false}]}]
         """
