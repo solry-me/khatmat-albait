@@ -50,6 +50,9 @@ struct SettingsView: View {
                             Text(Copy.Settings.resetMidnight).tag(AppSettings.ResetRule.midnight)
                         }
                         .labelsHidden()
+                        // The choice keeps its words whole; the row's title wraps instead. At large text
+                        // «بعد الفجر» broke mid-word and the row spilled into the next (r63).
+                        .fixedSize()
                     }
                     DashedDivider()
                     ListRow(symbol: "pause.fill", title: Copy.Settings.pauseToday,

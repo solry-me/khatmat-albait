@@ -691,10 +691,13 @@ private struct PlanStep: View {
                                     .glassRim(radius: 15)
                                 // Straight on the wash, so softened ink: ink 2 measured 3.6:1 under the
                                 // skies and ink 3 less. The faded sky says a prayer is off.
+                                // One line each, shrinking to the column at large text sizes, where
+                                // the five page counts ran together (r63).
                                 Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, .bold)).foregroundStyle(on ? Palette.ink : Palette.inkSoft)
+                                    .lineLimit(1).minimumScaleFactor(0.5)
                                 Text(on && split[i] > 0 ? Copy.Common.pages(split[i]) : " ")
                                     .font(Typo.ui(12, .medium)).foregroundStyle(Palette.inkSoft)
-                                    .lineLimit(1).minimumScaleFactor(0.8)
+                                    .lineLimit(1).minimumScaleFactor(0.5)
                                     .contentTransition(.numericText())
                             }
                         }
