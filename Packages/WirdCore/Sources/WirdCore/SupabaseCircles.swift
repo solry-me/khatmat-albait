@@ -92,7 +92,15 @@ public actor SupabaseCircles {
 
     /// - Parameter today: my wird day; members who haven't reported for it show 0 pages.
     public func myCircles(today: String? = nil) async throws -> [ReadingCircle] {
-        let data = try await rpc("my_circles", today.map { ["viewer_day": $0] } ?? [:])
+        let data: Data
+        if let today {
+            do { data = try await rpc("my_circles", ["viewer_day": today]) }
+            // A server not yet migrated only knows my_circles(): ask it that way. Its full member
+            // ids and streaks still decode; only the trimming waits for the migration.
+            catch Failure.http(404, _) { data = try await rpc("my_circles", [:]) }
+        } else {
+            data = try await rpc("my_circles", [:])
+        }
         if String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) == "null" { return [] }
         guard let uid = session?.userID, !uid.isEmpty else { throw Failure.decoding }
         let circles = try Self.decodeCircles(data, today: today, userID: uid)

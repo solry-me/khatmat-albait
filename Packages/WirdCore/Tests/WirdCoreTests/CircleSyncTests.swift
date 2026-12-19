@@ -158,6 +158,16 @@ final class CircleSyncTests: XCTestCase {
         do { _ = try await remote.create(name: "house", memberName: "me", dedication: nil, maxMembers: 5); XCTFail("expected UUID") }
         catch { XCTAssertEqual(error as? SupabaseCircles.Failure, .decoding) }
     }
+    func testAServerNotYetMigratedIsAskedTheOldWay() async throws {
+        CircleHTTP.reset(status: 404, body: #"{"code":"PGRST202"}"#)
+        let remote = client()
+        do { _ = try await remote.myCircles(today: "2027-02-19"); XCTFail("both asks fail here") }
+        catch { XCTAssertEqual(error as? SupabaseCircles.Failure, .http(404, #"{"code":"PGRST202"}"#)) }
+        let bodies = CircleHTTP.captured().compactMap { $0.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } }
+        XCTAssertEqual(bodies.count, 2, "the new ask, then the old one")
+        XCTAssertEqual(bodies.first?["viewer_day"] as? String, "2027-02-19")
+        XCTAssertNil(bodies.last?["viewer_day"])
+    }
     func testDeletionNeverSignsUpAndRefusesUnreadableCredentials() async throws {
         CircleHTTP.reset(status: 200, body: "")
         let none = try await client(saved: false).deleteExistingAccount()
