@@ -9,7 +9,7 @@ create table if not exists public.circles (
   name text not null check (char_length(name) between 1 and 60),
   dedication text check (char_length(dedication) <= 80),        -- e.g. «ختمة لروح الوالد»
   code text not null unique check (code ~ '^[A-HJ-NP-Z2-9]{8,16}$'),
-  max_members int not null default 5 check (max_members between 2 and 30),
+  max_members int not null default 10 check (max_members between 2 and 30),
   khatmahs_completed int not null default 0,
   created_by uuid not null references auth.users(id) on delete cascade,
   created_at timestamptz not null default now()
@@ -171,7 +171,7 @@ create index if not exists circle_join_attempts_time on public.circle_join_attem
 -- Invite codes are generated on the server. The legacy invite_code argument is ignored.
 drop function if exists public.create_circle(text, text, text, text, integer);
 create or replace function public.create_circle(circle_name text, member_name text, invite_code text default null,
-  dedication text default null, max_members int default 5, request_id uuid default null)
+  dedication text default null, max_members int default 10, request_id uuid default null)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare c uuid; new_code text;
 begin

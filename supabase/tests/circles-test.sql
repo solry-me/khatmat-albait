@@ -106,7 +106,7 @@ select pg_temp.assert(join_circle(:'before_removal','ج') is null,'old invite ca
 select pg_temp.assert(join_circle(:'after_removal','ج') = :'cid','new invite permits readmission');
 select leave_circle(:'cid');
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
-update circles set max_members=5 where id=:'cid';
+update circles set max_members=10 where id=:'cid';
 select upgrade_owned_circles();
 select pg_temp.assert(max_members=30,'Plus raises existing cap') from circles where id=:'cid';
 -- Complete and reset; retry from the previous round must not mark the new round.

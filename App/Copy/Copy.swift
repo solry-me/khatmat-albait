@@ -92,8 +92,8 @@ enum Copy {
         static let plusFreeHeader = "مجاني دائمًا"
         /// What stays free: one short sentence, then its limits in a quieter line.
         static let plusFreeLead = "المصحف وخطة القراءة والتذكير وبيت العائلة مجانًا دائمًا."
-        static let plusFreeLimits = "بيت يتّسع لـ٥ أشخاص، والعشر الأواخر وشوّال."
-        static let plusFreeLimitsWithLock = "قفل حتى ٣ تطبيقات، وبيت يتّسع لـ٥ أشخاص، والعشر الأواخر وشوّال."
+        static let plusFreeLimits = "بيت يتّسع لعشرة أشخاص، والعشر الأواخر وشوّال."
+        static let plusFreeLimitsWithLock = "قفل حتى ٣ تطبيقات، وبيت يتّسع لعشرة أشخاص، والعشر الأواخر وشوّال."
         static let plusPaidHeader = "بلس"
         static let startFree = "البدء مجانًا"
         static let notifyAllow = "تفعيل التذكير"

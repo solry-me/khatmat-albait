@@ -31,6 +31,8 @@ psql -d upgraded -c "$unrelated update circle_members set day='legacy' where cir
 orphan_code=$(psql -d upgraded -Atc "select code from circles where id='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'")
 psql -d upgraded -f /sql/migrations/20261218_r25_security_fixes.sql >/dev/null
 psql -d upgraded -f /sql/migrations/20261218_r25_security_fixes.sql >/dev/null
+psql -d upgraded -f /sql/migrations/20261220_free_house_ten.sql >/dev/null
+psql -d upgraded -f /sql/migrations/20261220_free_house_ten.sql >/dev/null
 psql -d upgraded -v orphan_code="$orphan_code" <<'SQL' >/dev/null
 do $$ begin
   if not exists(select from circles where id='dddddddd-dddd-dddd-dddd-dddddddddddd' and length(code)=8)

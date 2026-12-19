@@ -164,7 +164,7 @@ final class CircleService {
     }
 
     var primary: ReadingCircle? { circles.first }
-    static func memberLimit(premium: Bool) -> Int { premium ? 30 : 5 }
+    static func memberLimit(premium: Bool) -> Int { premium ? 30 : 10 }
     static func circleLimit(premium: Bool) -> Int { premium ? 10 : 1 }
 
     /// One sync at a time: flush the outbox, fetch, then overlay anything still unsent.
@@ -222,7 +222,7 @@ final class CircleService {
                     switch action.kind {
                     case "create":
                         let id = try await remote.create(name: action.name!, memberName: action.memberName!, dedication: action.dedication,
-                                                         maxMembers: action.limit ?? 5, requestID: action.id)
+                                                         maxMembers: action.limit ?? Self.memberLimit(premium: false), requestID: action.id)
                         memberships = nil
                         for i in pending.indices where pending[i].circleID == action.circleID { pending[i].circleID = id }
                         // Reading counted before the house reached the server moves to its real id.
