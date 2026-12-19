@@ -1,5 +1,13 @@
 # The app lock: everything is built, only Apple's permission is left
 
+> **Building with or without the lock (19 Dec 2026).** The committed `BaadWirdak.xcodeproj` is
+> generated from `project.yml`, which leaves the three lock extensions and the Family Controls
+> entitlement out: without Apple's Family Controls *distribution* approval, an App Store build
+> carrying them can't be signed. Once Apple approves, set `FeatureFlags.lockEntitled = true` and
+> generate from `project.lock.yml` (`xcodegen --spec project.lock.yml`, or
+> `scripts/gen-project.sh lock`), which reproduces the full project exactly.
+
+
 Your chosen apps stay locked each day until today's reading is done. The code is complete and part of the build. It doesn't run yet because Apple has to grant the **Family Controls** permission first.
 
 ## What's built
