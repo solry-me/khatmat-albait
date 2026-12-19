@@ -113,6 +113,17 @@ final class PrayerWindowReminderTests: XCTestCase {
         }
     }
 
+    func testIshaStartingAfterFajrHasNoReminderWindow() throws {
+        // Farther north, Umm al-Qura's fixed 90 minutes can exceed the whole night.
+        let coast = PrayerLocation(latitude: 65.32, longitude: 25.38, timeZoneID: "Europe/Helsinki", countryCode: "FI", cityName: nil)
+        let day = DayKey(year: 2027, month: 6, day: 20)
+        let t = try XCTUnwrap(PrayerCalculator.times(on: day, at: coast, method: .ummAlQura))
+        let next = try XCTUnwrap(PrayerCalculator.times(on: day.next, at: coast, method: .ummAlQura))
+        XCTAssertGreaterThanOrEqual(t.isha, next.fajr)
+        XCTAssertNil(t.reminder(for: .isha, delay: 20 * 60, nextFajr: next.fajr))
+        XCTAssertNil(t.reminder(for: .isha, delay: 20 * 60, nextFajr: t.isha))
+    }
+
     func testOrdinaryDayKeepsTheSpaceAfterTheAdhan() throws {
         let t = try XCTUnwrap(PrayerCalculator.times(on: DayKey(year: 2027, month: 2, day: 20), at: riyadh, method: .ummAlQura))
         XCTAssertEqual(t.reminder(for: .dhuhr, delay: 20 * 60, nextFajr: nil), t.dhuhr.addingTimeInterval(20 * 60))
