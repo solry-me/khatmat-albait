@@ -277,15 +277,23 @@ struct KhatmahCard: View {
                 Text(d).font(Typo.caption).foregroundStyle(Palette.ink2).padding(.top, 2)
             }
             JuzBar(circle: circle, myID: myID, showsFinished: finished).padding(.top, 14)
-            HStack(spacing: 12) {
-                Text(finished ? Copy.Circle.completed : Copy.Circle.juzReadSummary(circle.juzDoneCount))
-                    .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
-                Spacer(minLength: 0)
-                let mine = circle.khatmah.filter { $0.memberID == myID }.map(\.juz).sorted()
-                if !mine.isEmpty {
-                    Text(Copy.Circle.myParts(mine)).font(Typo.small).foregroundStyle(Palette.ink2)
-                        .lineLimit(1).minimumScaleFactor(0.8)
+            let summary = Text(finished ? Copy.Circle.completed : Copy.Circle.juzReadSummary(circle.juzDoneCount))
+                .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
+            let mine = circle.khatmah.filter { $0.memberID == myID }.map(\.juz).sorted()
+            let parts = Text(Copy.Circle.myParts(mine)).font(Typo.small).foregroundStyle(Palette.ink2)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    summary.fixedSize()
+                    if !mine.isEmpty {
+                        Spacer(minLength: 0)
+                        parts.fixedSize()
+                    }
                 }
+                VStack(alignment: .leading, spacing: 4) {
+                    summary
+                    if !mine.isEmpty { parts }
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.top, 10)
         }

@@ -418,18 +418,24 @@ private struct HomeFamilyCard: View {
     var body: some View {
         Button(action: openFamily) {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(circle.name).font(Typo.display(17)).foregroundStyle(Palette.ink)
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                    Spacer(minLength: 8)
-                    // The count stays whole; a long house name gives way first.
-                    HStack(spacing: 6) {
-                        Text(Copy.Home.circleSummary(circle.doneTodayCount, circle.members.count))
-                            .font(Typo.captionBold).foregroundStyle(Palette.ink2)
-                            .fixedSize()
+                let name = Text(circle.name).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                let count = Text(Copy.Home.circleSummary(circle.doneTodayCount, circle.members.count))
+                    .font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        name.fixedSize()
+                        Spacer(minLength: 0)
+                        count.fixedSize()
                         Chevron()
                     }
-                    .layoutPriority(1)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            name.fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                            Chevron()
+                        }
+                        count.fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 members
             }
