@@ -151,12 +151,40 @@ final class WirdStateTests: XCTestCase {
 
     func testTheLastPageIsAKhatmahEvenBeforeTheWirdIsDone() {
         var s = WirdState(goal: .daily(pages: 5))
+        // The mushaf read over earlier days, the last page today.
+        for p in 1..<604 { s.markRead(page: p, day: d0.adding(days: -1 - p / 20)) }
         XCTAssertEqual(s.markRead(page: 604, day: d0), .completedKhatmah(wirdAlsoCompleted: false))
         XCTAssertEqual(s.khatmahsCompleted, 1)
         XCTAssertEqual(s.nextPage, 1)
+        XCTAssertTrue(s.khatmahPages.isEmpty, "the next khatmah starts from nothing")
         for p in 1...4 { s.markRead(page: p, day: d0) }
         XCTAssertTrue(s.days[d0]!.isComplete)
         XCTAssertEqual(s.khatmahsCompleted, 1)
+    }
+
+    func testTheLastPageAloneIsNotAKhatmah() {
+        var s = WirdState(goal: .daily(pages: 5))
+        // Juz Amma read on its own, An-Nas last.
+        for p in 582..<604 { s.markRead(page: p, day: d0) }
+        XCTAssertEqual(s.markRead(page: 604, day: d0), .counted)
+        XCTAssertEqual(s.khatmahsCompleted, 0)
+        XCTAssertEqual(s.nextPage, 1, "the bookmark still follows the last page read")
+        // Most of the mushaf, the last page on another day: now it is one.
+        for p in 1..<582 { s.markRead(page: p, day: d0.adding(days: -1 - p / 20)) }
+        XCTAssertEqual(s.markRead(page: 604, day: d0.next), .completedKhatmah(wirdAlsoCompleted: false))
+        XCTAssertEqual(s.khatmahsCompleted, 1)
+    }
+
+    func testStateSavedBeforeKhatmahPagesStillLoads() throws {
+        var saved = WirdState(goal: .daily(pages: 5))
+        saved.khatmahsCompleted = 2
+        saved.markRead(page: 12, day: d0)
+        // As written before the field existed: the same JSON without its key.
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(saved)) as? [String: Any])
+        XCTAssertNotNil(json.removeValue(forKey: "khatmahPagesStore"))
+        let s = try JSONDecoder().decode(WirdState.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(s.khatmahsCompleted, 2)
+        XCTAssertTrue(s.khatmahPages.isEmpty)
     }
 
     func testTodaysTargetIsFixedWhenTheDayIsFirstOpened() {

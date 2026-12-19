@@ -148,6 +148,16 @@ public struct WirdState: Codable, Equatable, Sendable {
     public var pausedDays: Set<DayKey> = []
     /// Six fasts of Shawwal, per Hijri year: indices 0..<6 that are done.
     public var shawwalFasts: [Int: Set<Int>] = [:]
+    /// Pages read since the last khatmah. Optional so state saved before it existed still loads
+    /// (it then starts empty).
+    private var khatmahPagesStore: Set<Int>?
+    public var khatmahPages: Set<Int> { khatmahPagesStore ?? [] }
+
+    /// Reading the last page completes a khatmah only once this much of the mushaf has been read
+    /// since the previous one. The last page is An-Nas: read on its own (the short suras, Juz
+    /// Amma, a peek) it must not be celebrated as a whole khatmah. A tenth is left as slack for
+    /// pages read from a paper mushaf.
+    public static let khatmahMinimumPages = Quran.pageCount * 9 / 10
 
     public init(goal: WirdGoal) { self.goal = goal }
 
@@ -204,10 +214,14 @@ public struct WirdState: Codable, Equatable, Sendable {
         if wirdDone { r.completedAt = date }
         days[day] = r
 
-        if page == Quran.pageCount {
+        var read = khatmahPagesStore ?? []
+        read.insert(page)
+        if page == Quran.pageCount && read.count >= Self.khatmahMinimumPages {
             khatmahsCompleted += 1
+            khatmahPagesStore = []
             return .completedKhatmah(wirdAlsoCompleted: wirdDone)
         }
+        khatmahPagesStore = read
         return wirdDone ? .completedWird : .counted
     }
 

@@ -239,6 +239,7 @@ final class StateTests: XCTestCase {
 
     func testKhatmahWraps() {
         var s = WirdState(goal: .daily(pages: 2))
+        for p in 1..<603 { s.markRead(page: p, day: d1.adding(days: -1 - p / 20)) }
         XCTAssertEqual(s.markRead(page: 603, day: d1), .counted)
         XCTAssertEqual(s.markRead(page: 604, day: d1), .completedKhatmah(wirdAlsoCompleted: true))
         XCTAssertEqual(s.nextPage, 1)
