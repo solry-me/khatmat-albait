@@ -146,7 +146,10 @@ struct RootView: View {
         .tabBarShrinksOnScroll()
         .sensoryFeedback(.selection, trigger: tab)
         .sheet(isPresented: $showSettings) { SettingsView().paperSheet() }
-        .onChange(of: tab) { _, _ in model.readerFocus = false }
+        .onChange(of: tab) { previous, _ in
+            model.readerFocus = false
+            if previous == .mushaf, model.readerPart != nil { model.openReaderAtBookmark() }
+        }
         .onChange(of: windowStyle, initial: true) { _, style in
             for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
                 for window in scene.windows { window.overrideUserInterfaceStyle = style }
@@ -191,6 +194,11 @@ struct RootView: View {
         switch screen {
         case "reader", "reader-dark", "reader-settings", "reader-index", "reader-verses":
             model.openReaderAtBookmark(); tab = .mushaf
+        case "reader-family":
+            if let house = model.circles.circles.first {
+                model.openReader(at: model.prepareFamilyReading(juz: 4, in: house))
+                tab = .mushaf
+            }
         case "reader-sura": model.openReader(at: 562); tab = .mushaf      // start of Al-Mulk, nothing read yet
         case let s where s.hasPrefix("circle") || s.hasPrefix("juz"): tab = .circle
         case let s where s.hasPrefix("lock"): tab = .lock

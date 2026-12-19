@@ -712,10 +712,7 @@ struct JuzSheet: View {
                 } else {
                     // Three real buttons, strongest first: read it, say it's read, give it back.
                     Button(Copy.Circle.readJuz) {
-                        // At the juz's own first verse: juz 7 begins on the last line of page 121,
-                        // and opening at the top of that page put five verses of juz 6 first.
-                        model.readerStartVerse = model.quran.firstVerse(ofJuz: juz)
-                        read(pages.lowerBound)
+                        read(model.prepareFamilyReading(juz: juz, in: live))
                     }
                     .buttonStyle(PrimaryButtonStyle())
                     Button(Copy.Circle.markJuzRead) { markPaper() }
