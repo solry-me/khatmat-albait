@@ -119,8 +119,8 @@ private struct PendingLeave: View {
 }
 
 /// The family's house: its majlis at the top (the cushions in a circle around the mushaf, in
-/// Home's hour), the family's name on its wall; then the shared khatmah (one bar), and the family
-/// today as a row of faces whose rings fill with today's reading, inviting as the last face. Who holds which juz, the code and the
+/// Home's hour), the family's name on its wall, the shared khatmah and the family today. The
+/// faces come first when space is tight, inviting as the last face. Who holds which juz, the code and the
 /// card are one tap away in the details. The big button for your next juz floats above the tab bar
 /// as Home's main button does. (owner, 15 Dec 2026: better layout and picture; 18 Dec: the button
 /// was squeezed between the cards.)
@@ -133,12 +133,22 @@ struct CircleDetail: View {
     @State private var selected: JuzSlot?
     @State private var settingsOpen = false
     @State private var detailsOpen = false
+    @State private var heightThroughCards: CGFloat = 0
+    @State private var actionHeight: CGFloat = 0
 
     var body: some View {
         let myID = model.circles.myID
         let next = model.circles.nextJuz(in: circle)
         let help = circle.khatmah.first { !$0.done && $0.memberID != myID }
+        let family = FamilyToday(circle: circle, myID: myID,
+                                 inviteText: circle.code.isEmpty ? nil
+                                     : Copy.Circle.inviteMessage(code: circle.code, link: model.circles.inviteURL(for: circle).absoluteString),
+                                 openDetails: { detailsOpen = true })
         GeometryReader { geo in
+            // The majlis extends behind the status bar. The action (including its bottom gap)
+            // takes room only while there's a juz to read.
+            let available = geo.size.height + geo.safeAreaInsets.top - (next == nil ? 0 : actionHeight)
+            let familyFirst = heightThroughCards > available
             ScrollView {
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
@@ -155,6 +165,7 @@ struct CircleDetail: View {
                             Button(Copy.Circle.enableSharing) { model.circles.enableSharing(circle.id) }
                                 .buttonStyle(SecondaryButtonStyle())
                         }
+                        if familyFirst { family }
                         KhatmahCard(circle: circle, myID: myID)
                         // Your next juz is the floating button (below); with yours all read, the
                         // offer to help sits here as a card.
@@ -165,20 +176,20 @@ struct CircleDetail: View {
                             Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        FamilyToday(circle: circle, myID: myID,
-                                    inviteText: circle.code.isEmpty ? nil
-                                        : Copy.Circle.inviteMessage(code: circle.code, link: model.circles.inviteURL(for: circle).absoluteString),
-                                    openDetails: { detailsOpen = true })
-                        Text(Copy.Circle.privacy)
-                            .font(Typo.small).foregroundStyle(Palette.inkSoft)
-                            .frame(maxWidth: .infinity)
-                            .multilineTextAlignment(.center)
-                            .padding(.top, 4)
+                        if !familyFirst { family }
                     }
                     .padding(.top, -HouseScene.overlap)
                     .padding(.horizontal, Metrics.gutter)
-                    .padding(.bottom, 24)
                 }
+                // This height includes any notices and offer to help, and is independent of card order.
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heightThroughCards = $0 }
+                Text(Copy.Circle.privacy)
+                    .font(Typo.small).foregroundStyle(Palette.inkSoft)
+                    .frame(maxWidth: .infinity)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, Metrics.gutter)
+                    .padding(.top, 16)
+                    .padding(.bottom, 24)
             }
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
@@ -191,6 +202,7 @@ struct CircleDetail: View {
                     }
                     .buttonStyle(PrimaryButtonStyle())
                     .padding(.horizontal, Metrics.gutter).padding(.bottom, 14)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionHeight = $0 }
                 }
             }
         }
