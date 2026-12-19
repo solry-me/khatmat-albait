@@ -17,8 +17,11 @@ struct PrayerPauseFlow: View {
 
     var body: some View {
         Group {
-            if let pause = shown ?? model.settings.activePause {
-                PauseRunning(pause: pause, close: { dismiss() })
+            if let pause = shown ?? model.settings.activePause ?? model.settings.pendingPause {
+                PauseRunning(pause: pause, close: {
+                    model.dismissConfirmation(of: pause)
+                    dismiss()
+                })
             } else {
                 setup
             }
@@ -28,7 +31,7 @@ struct PrayerPauseFlow: View {
         .background(SkyBackdrop())
         .onAppear {
             minutes = model.settings.pauseMinutes
-            shown = model.settings.activePause
+            shown = model.settings.activePause ?? model.settings.pendingPause
         }
     }
 
@@ -124,11 +127,11 @@ private struct PauseRunning: View {
             // Screenshots freeze the clock at the demo's "now".
             let now = ScreenshotMode.screen == nil ? context.date : model.now
             let total = max(1, pause.end.timeIntervalSince(pause.start))
-            let left = max(0, pause.end.timeIntervalSince(now))
+            let left = model.settings.pendingPause == pause ? 0 : max(0, pause.end.timeIntervalSince(now))
             let done = prayed || left <= 0
             VStack(alignment: .leading, spacing: 0) {
                 PauseHeader(title: prayed ? Copy.Home.accepted : done ? Copy.Pause.ended : Copy.Pause.activeTitle,
-                            subtitle: prayed ? Copy.Pause.logged(pause.slot) : Copy.Pause.subtitle(pause.slot),
+                            subtitle: prayed ? Copy.Pause.logged(pause.slot) : subtitle,
                             close: close)
                 // The clock, steps and status as one group, centred between the header and the button.
                 // Timeout leaves the prayer step unticked.
@@ -153,14 +156,25 @@ private struct PauseRunning: View {
                         Label(Copy.Pause.finish, systemImage: "checkmark")
                     }
                     .buttonStyle(PrimaryButtonStyle())
+                    if model.settings.pendingPause == pause {
+                        Button(Copy.Pause.dismissConfirmation, action: close)
+                            .buttonStyle(QuietButtonStyle())
+                    }
                 }
             }
             .padding(.bottom, 12)
             .onChange(of: left <= 0) { _, expired in
-                if expired { model.finishPause(prayed: false) }
+                if expired { model.expirePauseIfNeeded() }
             }
         }
         .sensoryFeedback(.success, trigger: prayed)
+    }
+
+    private var subtitle: String {
+        let title = Copy.Pause.subtitle(pause.slot)
+        guard let day = pause.day, day != model.prayerDay else { return title }
+        let date = ArabicDate.weekdayAndHijri(model.hijri.date(for: day), gregorian: day.startDate(in: model.timeZone), tz: model.timeZone)
+        return Copy.Pause.dated(title, date: date)
     }
 
     /// The countdown (display only): a square as wide as the page allows, smaller on short phones.

@@ -117,6 +117,7 @@ final class AppModel {
             }
         }
         refreshDay()
+        if demo == nil { expirePauseIfNeeded() }
         store.onTrialChanged = { [weak self] ends in
             guard let self, self.frozenNow == nil else { return }
             if self.settings.trialReminders == nil { self.settings.trialReminders = self.settings.trialEnabled }
@@ -144,7 +145,7 @@ final class AppModel {
         // A short unlock that ran out while the app was open: lock again.
         if !syncClock(), let until = lock.progress.emergencyUntil, until <= now { syncLock() }
         // Timeout opens the apps; only "I've prayed" ticks the prayer.
-        if let pause = settings.activePause, pause.end <= now { finishPause(prayed: false) }
+        expirePauseIfNeeded()
     }
 
     /// Brings `now`, and the day, prayer and season that hang on it, up to the real time. Every
@@ -433,6 +434,7 @@ final class AppModel {
         // One instant decides the prayer, its day and the start, so a pause begun just after
         // Fajr is Fajr's, not last night's Isha's.
         syncClock()
+        guard settings.activePause == nil, settings.pendingPause == nil else { return }
         let locks = FeatureFlags.lock && lock.canPausePrayer
         let length = locks ? max(LockShield.shortestPauseMinutes, minutes) : minutes
         settings.pauseLength = minutes
@@ -441,27 +443,32 @@ final class AppModel {
         Analytics.track(.prayerPauseStarted)
     }
 
-    /// Ends the pause and opens the apps. Only an explicit confirmation records the prayer.
-    func finishPause(prayed: Bool) {
-        guard let pause = settings.activePause else { return }
-        if prayed { recordPrayer(of: pause) }
+    func expirePauseIfNeeded() {
+        guard let pause = settings.activePause, pause.end <= (frozenNow ?? Date()) else { return }
+        endPause(pause, awaitingConfirmation: pause.needsConfirmation(in: state))
+    }
+
+    private func endPause(_ pause: PrayerPause, awaitingConfirmation: Bool) {
         if pause.locks { lock.endPrayerPause() }
-        settings.activePause = nil
-        syncLock()
+        var updated = settings
+        updated.activePause = nil
+        updated.pendingPause = awaitingConfirmation ? pause : nil
+        settings = updated
     }
 
-    /// "I've prayed" after the time ran out: the pause has already ended and opened the apps,
-    /// but the prayer it was for can still be ticked.
+    func dismissConfirmation(of pause: PrayerPause) {
+        if settings.pendingPause == pause { settings.pendingPause = nil }
+    }
+
     func confirmPrayer(of pause: PrayerPause) {
-        if settings.activePause == pause { finishPause(prayed: true) } else { recordPrayer(of: pause) }
-    }
-
-    private func recordPrayer(of pause: PrayerPause) {
-        let day = pause.day ?? prayerDay
-        if let slot = pause.slot, state.existingRecord(for: day)?.prayers.contains(slot) != true {
-            state.togglePrayer(slot, day: day)
-            // The prayer is logged, so its pending reminder must go.
+        guard settings.activePause == pause || settings.pendingPause == pause else { return }
+        if state.confirmPrayer(of: pause, fallbackDay: prayerDay) {
             Task { await rescheduleNotifications() }
+        }
+        if settings.activePause == pause {
+            endPause(pause, awaitingConfirmation: false)
+        } else {
+            dismissConfirmation(of: pause)
         }
     }
 
@@ -473,6 +480,9 @@ final class AppModel {
         syncClock()
         guard prayerDay == shown else { return }
         state.togglePrayer(slot, day: prayerDay)
+        if let pending = settings.pendingPause, pending.day == prayerDay, pending.slot == slot {
+            dismissConfirmation(of: pending)
+        }
         // Logging removes the prayer's reminder; undoing brings it back if its time is still
         // ahead. The rebuild runs through the scheduler's serial queue, so taps can't race.
         Task { await rescheduleNotifications() }

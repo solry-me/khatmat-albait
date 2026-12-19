@@ -98,12 +98,15 @@ struct HomeView: View {
         // Sukoon's pray button); once it's ticked, or between sunrise and Dhuhr,
         // back to the reading while pages are left. Words only: the old hands
         // glyph read as clapping. The hourglass stays while a pause runs.
-        let pausing = model.settings.activePause != nil
+        let pending = model.settings.pendingPause
+        let pausing = model.settings.activePause != nil || pending != nil
         let slot = model.currentPrayer.flatMap { model.prayersPrayed.contains($0) ? nil : $0 }
         let readNext = !pausing && slot == nil && model.targetToday > 0 && !model.isWirdDone
             && !model.state.pausedDays.contains(model.today)
         Button { if readNext { openReader() } else { showPause = true } } label: {
-            if pausing {
+            if let slot = pending?.slot {
+                Label(Copy.Pause.confirm(slot), systemImage: "checkmark.circle")
+            } else if pausing {
                 Label(Copy.Pause.running, systemImage: "hourglass")
             } else if readNext {
                 Text(Copy.Reader.keepReading)

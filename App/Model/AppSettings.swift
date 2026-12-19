@@ -54,6 +54,7 @@ struct AppSettings: Codable, Equatable {
     var pauseLength: Int?
     var pauseMinutes: Int { pauseLength ?? 20 }
     var activePause: PrayerPause?
+    var pendingPause: PrayerPause?
 
     // Lock (Phase B; hidden behind FeatureFlags.lock)
     var lockEnabled = false
@@ -82,18 +83,6 @@ struct AppSettings: Codable, Equatable {
     }
 
     var effectiveLocation: PrayerLocation { location ?? .makkah }
-}
-
-/// A prayer pause in progress: which prayer (nil between sunrise and Dhuhr), when it started, how
-/// long it lasts, and whether the chosen apps are locked during it.
-struct PrayerPause: Codable, Equatable {
-    var slot: PrayerSlot?
-    var start: Date
-    var minutes: Int
-    var locks: Bool
-    /// The wird day at the start; optional so pauses saved before this field still decode.
-    var day: DayKey? = nil
-    var end: Date { start.addingTimeInterval(TimeInterval(minutes * 60)) }
 }
 
 struct OnboardingAnswers: Codable, Equatable {

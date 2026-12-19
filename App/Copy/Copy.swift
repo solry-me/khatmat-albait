@@ -162,6 +162,9 @@ enum Copy {
         static func button(_ slot: PrayerSlot?) -> String {
             slot.map { "وقفة لصلاة \(Prayer.name($0))" } ?? title
         }
+        static func dated(_ title: String, date: String) -> String { "\(title) · \(date)" }
+        static func confirm(_ slot: PrayerSlot) -> String { "تأكيد صلاة \(Prayer.name(slot))" }
+        static let dismissConfirmation = "إغلاق بلا تسجيل"
         static let running = "وقفتك مستمرة"
         static let howLong = "كم تطول الوقفة؟"
         static let howLongLocks = "تبقى تطبيقاتك مقفلة طوالها"
