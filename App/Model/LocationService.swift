@@ -3,7 +3,7 @@ import Foundation
 import Observation
 import WirdCore
 
-/// One-shot "where am I" for prayer times. Only the city-level result is kept.
+/// One-shot "where am I" for prayer times. Round before sending coordinates to Apple.
 @MainActor
 @Observable
 final class LocationService: NSObject, CLLocationManagerDelegate {
@@ -54,10 +54,13 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         Task { @MainActor in
             guard manager === self.manager, self.geocoder == nil else { return }
             guard let location = locations.last else { self.finish(nil, from: manager); return }
+            let latitude = PrayerLocation.roundedCoordinate(location.coordinate.latitude)
+            let longitude = PrayerLocation.roundedCoordinate(location.coordinate.longitude)
+            let coarse = CLLocation(latitude: latitude, longitude: longitude)
             let geocoder = CLGeocoder()
             self.geocoder = geocoder
-            let place = try? await geocoder.reverseGeocodeLocation(location, preferredLocale: Locale(identifier: "ar")).first
-            let fix = PrayerLocation.deviceFix(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
+            let place = try? await geocoder.reverseGeocodeLocation(coarse, preferredLocale: Locale(identifier: "ar")).first
+            let fix = PrayerLocation.deviceFix(latitude: latitude, longitude: longitude,
                                                zone: place?.timeZone, countryCode: place?.isoCountryCode,
                                                cityName: place?.locality ?? place?.administrativeArea)
             self.finish(fix, from: manager)

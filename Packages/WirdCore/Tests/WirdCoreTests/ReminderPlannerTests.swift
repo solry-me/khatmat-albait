@@ -316,6 +316,21 @@ final class DateLineTests: XCTestCase {
 }
 
 final class PrayerLocationTests: XCTestCase {
+    func testPrayerCoordinatesRoundBeforeStorageIncludingOlderSaves() throws {
+        let zone = try XCTUnwrap(TimeZone(identifier: "Pacific/Auckland"))
+        let fix = try XCTUnwrap(PrayerLocation.deviceFix(latitude: -45.8767, longitude: 170.5028,
+                                                     zone: zone, countryCode: "NZ", cityName: "Dunedin"))
+        XCTAssertEqual(fix.latitude, -45.88)
+        XCTAssertEqual(fix.longitude, 170.50)
+        XCTAssertEqual(fix.roundedForStorage, fix)
+        let old = PrayerLocation(latitude: -45.8767, longitude: 170.5028, timeZoneID: zone.identifier,
+                                 countryCode: "NZ", cityName: "Dunedin").roundedForStorage
+        XCTAssertEqual(old.latitude, fix.latitude)
+        XCTAssertEqual(old.longitude, fix.longitude)
+        XCTAssertNil(old.deviceDerived)
+        XCTAssertEqual(old.cityName, fix.cityName)
+    }
+
     func testOnlyVerifiedDeviceLocationsOfferTravelRefresh() throws {
         let london = try XCTUnwrap(TimeZone(identifier: "Europe/London"))
         let city = PrayerLocation.makkah

@@ -50,6 +50,7 @@ final class AppModel {
             let oldOptions = settingsValue.reminderOptions
             let old = hijri
             settingsValue = newValue
+            settingsValue.location = newValue.location?.roundedForStorage
             let rebuild = trialChanged || oldOptions != newValue.reminderOptions || old.adjustment != hijri.adjustment
             if rebuild { now = frozenNow ?? .now }
             if old.adjustment != hijri.adjustment {
@@ -98,7 +99,13 @@ final class AppModel {
             verses.formUnion(quran.verses(onPage: demo.state.nextPage).prefix(3))
             self.readVersesValue = verses
         } else {
-            self.settingsValue = storage.load(AppSettings.self, from: "settings") ?? AppSettings()
+            var saved = storage.load(AppSettings.self, from: "settings") ?? AppSettings()
+            // Old saves can predate the deviceDerived flag.
+            if let location = saved.location, location != location.roundedForStorage {
+                saved.location = location.roundedForStorage
+                storage.save(saved, as: "settings")
+            }
+            self.settingsValue = saved
             self.stateValue = storage.load(WirdState.self, from: "wird") ?? AppModel.defaultState()
             self.readVersesValue = storage.load(Set<VerseRef>.self, from: "verses") ?? []
             self.frozenNow = nil

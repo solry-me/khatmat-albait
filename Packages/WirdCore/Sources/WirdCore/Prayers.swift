@@ -126,6 +126,18 @@ public struct PrayerLocation: Codable, Equatable, Sendable {
         deviceDerived == true && timeZone.identifier != zone.identifier
     }
 
+    /// Use the same 0.01° grid for the geocoder and for saved prayer settings.
+    public static func roundedCoordinate(_ degrees: Double) -> Double {
+        (degrees * 100).rounded() / 100
+    }
+
+    public var roundedForStorage: PrayerLocation {
+        var result = self
+        result.latitude = Self.roundedCoordinate(latitude)
+        result.longitude = Self.roundedCoordinate(longitude)
+        return result
+    }
+
     /// The coordinate, zone and country must come from the same fix.
     public static func deviceFix(latitude: Double, longitude: Double, zone: TimeZone?,
                                  countryCode: String?, cityName: String?) -> PrayerLocation? {
@@ -133,7 +145,7 @@ public struct PrayerLocation: Codable, Equatable, Sendable {
         var location = PrayerLocation(latitude: latitude, longitude: longitude, timeZoneID: zone.identifier,
                                       countryCode: countryCode, cityName: cityName)
         location.deviceDerived = true
-        return location
+        return location.roundedForStorage
     }
 
     public init(latitude: Double, longitude: Double, timeZoneID: String, countryCode: String?, cityName: String?) {
