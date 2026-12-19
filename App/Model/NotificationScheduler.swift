@@ -12,8 +12,11 @@ final class NotificationScheduler {
     private var revision = 0
     private var scheduleTask: Task<Void, Never>?
 
-    func requestPermission() async -> Bool {
-        (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+    func authorization(request: Bool = false) async -> UNAuthorizationStatus {
+        let status = await center.notificationSettings().authorizationStatus
+        guard request, status == .notDetermined else { return status }
+        _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
+        return await center.notificationSettings().authorizationStatus
     }
 
     func reschedule(settings: AppSettings, state: WirdState, hijri: HijriCalendar) async {
@@ -55,7 +58,7 @@ final class NotificationScheduler {
             requests.append(request(planned.id, content, at: planned.date, tz: location.timeZone))
         }
         // Two days before expiry: ahead of Apple's 24-hour cancellation deadline.
-        if let ends = settings.trialEndsAt, ends.addingTimeInterval(-48 * 3600) > .now {
+        if settings.trialEnabled, let ends = settings.trialEndsAt, ends.addingTimeInterval(-48 * 3600) > .now {
             let content = UNMutableNotificationContent()
             content.title = Copy.Notify.trialTitle
             content.body = Copy.Notify.trialBody

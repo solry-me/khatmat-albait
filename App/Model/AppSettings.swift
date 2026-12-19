@@ -16,7 +16,18 @@ struct AppSettings: Codable, Equatable {
     var method: PrayerMethod?          // nil = automatic from the country
     var hanafiAsr = false
     var hijriAdjustment = 0
-    var prayerReminders = true
+    var prayerReminders = false
+    // Optional for saves from before reminder types had separate switches.
+    var readingReminders: Bool? = false
+    var trialReminders: Bool? = false
+    var readingEnabled: Bool {
+        get { readingReminders ?? true }
+        set { readingReminders = newValue }
+    }
+    var trialEnabled: Bool {
+        get { trialReminders ?? (trialEndsAt != nil) }
+        set { trialReminders = newValue }
+    }
     var splitAfterPrayers = true       // «٤ صفحات بعد كل صلاة»
     /// The prayers the person reads after (nil = all five). Pages are split over these.
     var readingPrayers: Set<PrayerSlot>?
@@ -50,7 +61,7 @@ struct AppSettings: Codable, Equatable {
 
     // Premium
     var cantAffordGranted = false
-    /// When a free trial started here ends; a reminder goes out the day before.
+    /// When a free trial started here ends; a reminder can go out two days before.
     var trialEndsAt: Date?
 
     // Onboarding answers (kept on the phone; only coarse buckets go to analytics)
@@ -62,7 +73,8 @@ struct AppSettings: Codable, Equatable {
         ReminderOptions(location: effectiveLocation, method: effectiveMethod,
                         hanafiAsr: hanafiAsr, prayerReminders: prayerReminders,
                         splitAfterPrayers: splitAfterPrayers, readingSlots: readingSlots,
-                        scheduledGoal: scheduledGoal, resetsAtFajr: resetRule == .afterFajr)
+                        scheduledGoal: scheduledGoal, resetsAtFajr: resetRule == .afterFajr,
+                        readingReminders: readingEnabled)
     }
 
     var effectiveMethod: PrayerMethod {

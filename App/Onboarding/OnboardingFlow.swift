@@ -1010,12 +1010,17 @@ private struct NotifyStep: View {
                      primary: Copy.Onboarding.notifyAllow, secondary: Copy.Common.later,
                      onPrimary: {
                          Task {
-                             let allowed = await model.notifications.requestPermission()
-                             await model.rescheduleNotifications()
-                             next(allowed)
+                             await model.updateNotificationPermission(request: true)
+                             model.settings.prayerReminders = true
+                             model.settings.readingEnabled = true
+                             next(model.remindersAllowed)
                          }
                      },
-                     onSecondary: { next(false) }) {
+                     onSecondary: {
+                         model.settings.prayerReminders = false
+                         model.settings.readingEnabled = false
+                         next(false)
+                     }) {
             VStack(spacing: 10) {
                 let i = model.prayerSplit.firstIndex { $0 > 0 } ?? 2
                 let slot = PrayerSlot.obligatory[i]

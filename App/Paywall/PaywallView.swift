@@ -145,6 +145,13 @@ struct PaywallView: View {
             } else if model.store.isLoading {
                 Text(Copy.Paywall.loading).font(Typo.body).foregroundStyle(Palette.inkSoft).padding(.top, 24)
             }
+            if trial && model.store.showsTrialReminder {
+                Toggle(Copy.Settings.trialReminder, isOn: model.reminderBinding(\.trialEnabled))
+                    .font(Typo.caption).padding(.top, 12)
+                if model.remindersDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                    Link(Copy.Settings.notificationSettings, destination: url).font(Typo.caption)
+                }
+            }
             if !selectedAvailable && !model.store.isLoading {
                 Button(Copy.Paywall.retry) { Task { await model.store.load(force: true) } }
                     .buttonStyle(SecondaryButtonStyle()).padding(.top, 10)

@@ -85,10 +85,14 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 model.tick()
-                Task { await model.rescheduleNotifications() }
+                Task {
+                    await model.updateNotificationPermission()
+                    await model.rescheduleNotifications()
+                }
                 Task { await model.circles.refresh() }
             }
         }
+        .task { await model.updateNotificationPermission() }
         .task { await model.store.load() }
         // The clock runs on its own: a slow App Store answer must not hold "now" at launch time.
         .task {

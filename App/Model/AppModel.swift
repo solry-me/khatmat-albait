@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import UserNotifications
 import WirdCore
 
 /// The app's single source of truth: reading state, settings, today's prayer times and season.
@@ -45,10 +46,11 @@ final class AppModel {
         set {
             guard newValue != settingsValue else { return }
             if newValue.cantAffordGranted && !settingsValue.cantAffordGranted { circles.upgradeOwnedCircles() }
+            let trialChanged = newValue.trialEnabled != settingsValue.trialEnabled
             let oldOptions = settingsValue.reminderOptions
             let old = hijri
             settingsValue = newValue
-            let rebuild = oldOptions != newValue.reminderOptions || old.adjustment != hijri.adjustment
+            let rebuild = trialChanged || oldOptions != newValue.reminderOptions || old.adjustment != hijri.adjustment
             if rebuild { now = frozenNow ?? .now }
             if old.adjustment != hijri.adjustment {
                 // Do this before refreshDay can activate a plan on its old start date.
@@ -117,9 +119,8 @@ final class AppModel {
         refreshDay()
         store.onTrialChanged = { [weak self] ends in
             guard let self, self.frozenNow == nil else { return }
-            let changed = self.settings.trialEndsAt != ends
+            if self.settings.trialReminders == nil { self.settings.trialReminders = self.settings.trialEnabled }
             self.settings.trialEndsAt = ends
-            if ends != nil && changed { _ = await self.notifications.requestPermission() }
             await self.rescheduleNotifications()
             if self.isPremium { self.circles.upgradeOwnedCircles() }
         }
@@ -368,6 +369,36 @@ final class AppModel {
     private func refreshAndReschedule() {
         refreshDay()
         Task { await rescheduleNotifications() }
+    }
+
+    private(set) var notificationStatus: UNAuthorizationStatus = .notDetermined
+    var remindersAllowed: Bool {
+        frozenNow != nil || notificationStatus == .authorized || notificationStatus == .provisional
+    }
+    var remindersDenied: Bool { notificationStatus == .denied }
+
+    func updateNotificationPermission(request: Bool = false) async {
+        guard frozenNow == nil else { return }
+        let status = await notifications.authorization()
+        // Old installs saved the default prayer switch even when onboarding was deferred.
+        if settings.readingReminders == nil {
+            var migrated = settings
+            migrated.readingEnabled = status == .authorized || status == .provisional
+            if !migrated.readingEnabled { migrated.prayerReminders = false }
+            settings = migrated
+        }
+        notificationStatus = request ? await notifications.authorization(request: true) : status
+    }
+
+    func reminderBinding(_ key: WritableKeyPath<AppSettings, Bool>) -> Binding<Bool> {
+        Binding(get: { self.remindersAllowed && self.settings[keyPath: key] }, set: { enabled in
+            Task {
+                if enabled { await self.updateNotificationPermission(request: true) }
+                self.settings[keyPath: key] = enabled
+                // A previously denied preference may already be true.
+                if enabled { await self.rescheduleNotifications() }
+            }
+        })
     }
 
     func rescheduleNotifications() async {

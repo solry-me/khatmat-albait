@@ -89,7 +89,18 @@ struct SettingsView: View {
                     DashedDivider()
                     ListRow(symbol: "bell.fill", title: Copy.Settings.reminders,
                                 subtitle: Copy.Settings.remindersHint) {
-                        Toggle(Copy.Settings.reminders, isOn: $model.settings.prayerReminders).labelsHidden()
+                        Toggle(Copy.Settings.reminders, isOn: model.reminderBinding(\.prayerReminders)).labelsHidden()
+                    }
+                    DashedDivider()
+                    ListRow(symbol: "book.fill", title: Copy.Settings.readingReminders,
+                            subtitle: Copy.Settings.readingRemindersHint) {
+                        Toggle(Copy.Settings.readingReminders, isOn: model.reminderBinding(\.readingEnabled)).labelsHidden()
+                    }
+                    if model.remindersDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                        DashedDivider()
+                        Link(destination: url) {
+                            ListRow(symbol: "gear", title: Copy.Settings.notificationSettings) { OutArrow() }
+                        }
                     }
                     // Home's sky follows the prayer times, so it lives with them, not under «القراءة»
                     // (whose line promises the goal, the record and when the day starts). Kept apart
@@ -110,6 +121,12 @@ struct SettingsView: View {
                 }
 
                 GroupCard(title: Copy.Settings.subscription) {
+                    if model.settings.trialEndsAt != nil {
+                        ListRow(symbol: "bell.fill", title: Copy.Settings.trialReminder) {
+                            Toggle(Copy.Settings.trialReminder, isOn: model.reminderBinding(\.trialEnabled)).labelsHidden()
+                        }
+                        DashedDivider()
+                    }
                     ActionRow(symbol: "arrow.clockwise", title: Copy.Paywall.restore) {
                         Task { await model.store.restore() }
                     }

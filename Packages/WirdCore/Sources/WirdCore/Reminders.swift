@@ -44,13 +44,16 @@ public struct ReminderOptions: Equatable, Sendable {
     public var method: PrayerMethod
     public var hanafiAsr: Bool
     public var prayerReminders: Bool
+    public var readingReminders: Bool
     public var splitAfterPrayers: Bool
     public var readingSlots: Set<PrayerSlot>
     public var scheduledGoal: WirdGoal?
     public var resetsAtFajr: Bool
 
     public init(location: PrayerLocation, method: PrayerMethod, hanafiAsr: Bool, prayerReminders: Bool,
-                splitAfterPrayers: Bool, readingSlots: Set<PrayerSlot>, scheduledGoal: WirdGoal?, resetsAtFajr: Bool) {
+                splitAfterPrayers: Bool, readingSlots: Set<PrayerSlot>, scheduledGoal: WirdGoal?, resetsAtFajr: Bool,
+                readingReminders: Bool = true) {
+        self.readingReminders = readingReminders
         self.location = location; self.method = method; self.hanafiAsr = hanafiAsr
         self.prayerReminders = prayerReminders; self.splitAfterPrayers = splitAfterPrayers
         self.readingSlots = readingSlots; self.scheduledGoal = scheduledGoal; self.resetsAtFajr = resetsAtFajr
@@ -102,7 +105,7 @@ public enum ReminderPlanner {
             guard let t = times(day) else { continue }
             // The prayer record of `day` owns its five prayers, Isha after midnight included.
             let record = state.existingRecord(for: day)
-            let left = pagesLeft(day)
+            let left = o.readingReminders ? pagesLeft(day) : 0
             if o.prayerReminders {
                 var upcoming: [(slot: PrayerSlot, fire: Date)] = []
                 var selected = o.readingSlots.intersection(PrayerSlot.obligatory)

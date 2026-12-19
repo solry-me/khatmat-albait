@@ -70,6 +70,23 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertTrue(plan().allSatisfy { pages($0) == 0 })
     }
 
+    func testPrayerAndReadingOptInsAreIndependent() {
+        let day = DayKey(year: 2027, month: 2, day: 20)
+        let tz = riyadh.timeZone
+        var o = options(riyadh, .ummAlQura)
+        func plan() -> [PlannedReminder] {
+            ReminderPlanner.plan(o, state: WirdState(goal: .daily(pages: 5)), hijri: HijriCalendar(timeZone: tz),
+                                 now: at(day, 4, 0, tz), days: 1)
+        }
+        o.readingReminders = false
+        XCTAssertEqual(plan().count, 5)
+        XCTAssertTrue(plan().allSatisfy { pages($0) == 0 })
+        o.prayerReminders = false
+        XCTAssertTrue(plan().isEmpty)
+        o.readingReminders = true
+        XCTAssertEqual(plan().map(\.kind), [.wird])
+    }
+
     // H5: a prayer already logged is not announced, even right after a fresh rebuild.
     func testLoggedPrayerIsNotScheduled() {
         let day = DayKey(year: 2027, month: 2, day: 20)
