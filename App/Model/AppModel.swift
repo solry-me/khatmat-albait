@@ -469,6 +469,9 @@ final class AppModel {
 
     /// Goal options for onboarding: in or just before Ramadan, khatmahs by the end of Ramadan.
     var ramadanWindow: (start: DayKey, end: DayKey)? {
+        // Between midnight and the first Fajr of Eid the old reading day is still open,
+        // but it is too late to start a new Ramadan plan.
+        if case .eid = season { return nil }
         guard let r = hijri.currentOrNextRamadan(from: today) else { return nil }
         let start = max(r.start, today)
         return r.start.days(since: today) <= 45 ? (start, r.end) : nil

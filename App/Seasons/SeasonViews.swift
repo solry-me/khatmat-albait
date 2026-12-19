@@ -415,7 +415,8 @@ struct ShawwalCard: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            if model.state.goal.isKhatmah {
+            // Eid starts at midnight, but a Fajr reset can still own Ramadan's final record.
+            if model.hijriToday.month == HijriDate.shawwal && model.state.goal.isKhatmah {
                 // The offer's title and its line read as one: they sat 14 pt apart, as far as the
                 // fasts above. The line is softened ink: grey ink 2 measured 4.4:1 here, where the
                 // card floats over the deeper foot of the wash.
