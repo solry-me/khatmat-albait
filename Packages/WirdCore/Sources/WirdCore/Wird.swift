@@ -127,7 +127,7 @@ public struct DayRecord: Codable, Equatable, Sendable {
     public init(target: Int) { self.target = target }
 
     /// The wird for this day was finished (a day with a target of 0 is neither complete nor missed).
-    public var isComplete: Bool { completedAt != nil || (target > 0 && pages.count >= target) }
+    public var isComplete: Bool { target > 0 && (completedAt != nil || pages.count >= target) }
     public var progress: Double { target == 0 ? 1 : min(1, Double(pages.count) / Double(target)) }
 }
 
@@ -179,7 +179,7 @@ public struct WirdState: Codable, Equatable, Sendable {
         var today_ = days[today] ?? DayRecord(target: 0)
         today_.target = WirdPlanner.target(for: goal, on: today, pagesReadBefore: 0)
         goalPagesRead = today_.pages.count
-        if today_.pages.count < today_.target { today_.completedAt = nil }
+        if today_.target <= 0 || today_.pages.count < today_.target { today_.completedAt = nil }
         days[today] = today_
     }
 
@@ -209,7 +209,7 @@ public struct WirdState: Codable, Equatable, Sendable {
         goal = updated
         var r = days[today] ?? DayRecord(target: 0)
         r.target = WirdPlanner.target(for: goal, on: today, pagesReadBefore: goalPagesRead - r.pages.count)
-        r.completedAt = r.pages.count >= r.target ? (r.completedAt ?? Date()) : nil
+        r.completedAt = r.target > 0 && r.pages.count >= r.target ? (r.completedAt ?? Date()) : nil
         days[today] = r
     }
 
@@ -224,7 +224,7 @@ public struct WirdState: Codable, Equatable, Sendable {
         nextPage = page == Quran.pageCount ? 1 : page + 1
 
         var wirdDone = false
-        if r.completedAt == nil, r.pages.count >= r.target {
+        if r.target > 0, r.completedAt == nil, r.pages.count >= r.target {
             r.completedAt = date
             wirdDone = true
         }
@@ -266,12 +266,9 @@ public struct WirdState: Codable, Equatable, Sendable {
         var guardDays = 0
         while guardDays < 5000 {
             guardDays += 1
-            if days[day]?.isComplete ?? false {
+            if !pausedDays.contains(day), days[day]?.target != 0 {
+                guard days[day]?.isComplete == true else { break }
                 count += 1
-            } else if pausedDays.contains(day) || days[day]?.target == 0 {
-                // bridges the streak without adding to it
-            } else {
-                break
             }
             day = day.previous
         }
@@ -285,10 +282,9 @@ public struct WirdState: Codable, Equatable, Sendable {
         var best = 0, current = 0
         var day = first
         while day <= last {
-            if let r = days[day], r.isComplete {
-                current += 1; best = max(best, current)
-            } else if !pausedDays.contains(day), days[day]?.target != 0 {
-                current = 0
+            if !pausedDays.contains(day), days[day]?.target != 0 {
+                current = days[day]?.isComplete == true ? current + 1 : 0
+                best = max(best, current)
             }
             day = day.next
         }
