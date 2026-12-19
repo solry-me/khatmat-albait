@@ -419,13 +419,14 @@ private struct HomeFamilyCard: View {
         Button(action: openFamily) {
             VStack(alignment: .leading, spacing: 12) {
                 let name = Text(circle.name).font(Typo.display(17)).foregroundStyle(Palette.ink)
-                let count = Text(Copy.Home.circleSummary(circle.doneTodayCount, circle.members.count))
-                    .font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                let count = Copy.Circle.todaySummary(circle).map {
+                    Text($0).font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                }
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         name.fixedSize()
                         Spacer(minLength: 0)
-                        count.fixedSize()
+                        if let count { count.fixedSize() }
                         Chevron()
                     }
                     VStack(alignment: .leading, spacing: 4) {
@@ -434,7 +435,7 @@ private struct HomeFamilyCard: View {
                             Spacer(minLength: 0)
                             Chevron()
                         }
-                        count.fixedSize(horizontal: false, vertical: true)
+                        if let count { count.fixedSize(horizontal: false, vertical: true) }
                     }
                 }
                 members
