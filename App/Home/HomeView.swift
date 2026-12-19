@@ -29,8 +29,10 @@ struct HomeView: View {
                             // The house in the light of the real hour, edge to edge behind the status bar
                             // and the date. It blends through the five prayer frames as the day goes on.
                             ZStack(alignment: .top) {
-                                HouseScene(moment: moment, doorOpen: model.isWirdDone, lights: model.litVents)
-                                    .frame(height: geo.safeAreaInsets.top + heroHeight(geo))
+                                let band = heroHeight(geo)
+                                HouseScene(moment: Self.sky(moment, band: band, width: geo.size.width),
+                                           doorOpen: model.isWirdDone, lights: model.litVents)
+                                    .frame(height: geo.safeAreaInsets.top + band)
                                 header(dark: moment.dominant.isDark)
                                     .padding(.top, geo.safeAreaInsets.top + 6)
                                     .padding(.horizontal, Metrics.gutter)
@@ -155,6 +157,15 @@ struct HomeView: View {
             }
             await wait(2.6)
         }
+    }
+
+    /// The moon rides high in the painting. On a short band (an SE, or a catch-up day) it landed
+    /// on the date (r60), so there it is left out, as the paywall's short crop does at night.
+    private static func sky(_ moment: SkyMoment, band: CGFloat, width: CGFloat) -> SkyMoment {
+        guard band < width * 0.8 else { return moment }
+        var shorter = moment
+        shorter.moon = 0
+        return shorter
     }
 
     /// The house fills the room the day card and the floating action leave, a little more than
