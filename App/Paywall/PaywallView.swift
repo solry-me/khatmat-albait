@@ -58,9 +58,13 @@ struct PaywallView: View {
                                                  startPoint: .top, endPoint: .bottom))
                             .frame(height: hero)
                             .accessibilityHidden(true)
-                        header(dark: moment.dominant.isDark)
-                            .padding(.top, 16)
-                            .padding(.horizontal, Metrics.gutter)
+                        // A short hero (an SE) is all wall and doors, no sky: the name sat over a door
+                        // and «بلس» on the plaster (r27 SE). The headline below already says «بلس».
+                        if hero >= 200 {
+                            header(dark: moment.dominant.isDark)
+                                .padding(.top, 16)
+                                .padding(.horizontal, Metrics.gutter)
+                        }
                     }
                     content.padding(.top, -30).padding(.horizontal, Metrics.gutter)
                     if typeSize.isAccessibilitySize { purchaseSection }
