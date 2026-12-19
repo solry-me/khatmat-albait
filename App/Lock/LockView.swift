@@ -9,6 +9,7 @@ import WirdCore
 struct LockView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var systemScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     var openReader: () -> Void
     @State private var picking = false
     @State private var draft = FamilyActivitySelection()
@@ -150,7 +151,7 @@ struct LockView: View {
     private var appsCard: some View {
         let lock = model.lock
         let count = lock.chosenCount
-        // How many picks the row below draws (apps first, then categories, four at most; sites
+        // How many picks the grid below draws (apps first, then categories, four at most; sites
         // have no icon). The count is said only when some picks aren't drawn.
         let shown = lock.live
             ? min(4, lock.selection.applicationTokens.count) + min(max(0, 4 - lock.selection.applicationTokens.count), lock.selection.categoryTokens.count)
@@ -166,10 +167,11 @@ struct LockView: View {
                 // under it already show the three of the usual set).
                 if count > shown { NoteLine(text: Copy.Lock.chosen(count), size: 13) }
             }
-            if count > 0 {
-                // As Sukoon shows them: each app's own icon with a small lock on its corner, and
-                // its name. On a phone iOS supplies both; the screenshot demo uses stand-ins.
-                HStack(alignment: .top, spacing: 14) {
+            if shown > 0 {
+                // Sites have no icon. Divide the card between just the visible picks.
+                let columns = typeSize.isAccessibilitySize ? min(2, shown) : shown
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: columns),
+                          spacing: 16) {
                     if lock.live {
                         ForEach(Array(lock.selection.applicationTokens.prefix(4)), id: \.self) { token in
                             LockedApp(locked: lock.shieldsUp) { Label(token).labelStyle(.iconOnly).scaleEffect(1.9) } name: { Label(token).labelStyle(.titleOnly) }
@@ -184,7 +186,6 @@ struct LockView: View {
                             LockedApp(locked: lock.shieldsUp) { Image(app.0).resizable() } name: { Text(verbatim: app.1) }
                         }
                     }
-                    Spacer(minLength: 0)
                 }
             }
             Button {
@@ -283,20 +284,22 @@ private struct LockedApp<Icon: View, Name: View>: View {
                 .overlay(face.strokeBorder(Color.black.opacity(0.08), lineWidth: 1))
                 .overlay(alignment: .topLeading) {
                     if locked {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(Palette.ink)
-                        .frame(width: 22, height: 22)
-                        .background(Palette.card, in: Circle())
-                        .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
-                        .offset(x: -7, y: -7)
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(Palette.ink)
+                            .frame(width: 22, height: 22)
+                            .background(Palette.card, in: Circle())
+                            .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+                            .offset(x: -7, y: -7)
                     }
                 }
+                // Keep the padlock at the icon's upper left regardless of the name's script.
+                .environment(\.layoutDirection, .leftToRight)
             name
                 .font(Typo.small).foregroundStyle(Palette.ink2)
-                .lineLimit(1).minimumScaleFactor(0.8)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(width: 66)
-        .environment(\.layoutDirection, .leftToRight)      // app names are Latin
+        .frame(maxWidth: .infinity)
     }
 }
