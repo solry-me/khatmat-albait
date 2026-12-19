@@ -96,7 +96,7 @@ struct HomeView: View {
                 // Home was still measuring its cards, a sheet was sometimes dropped (r56, r57).
                 guard let screen = ScreenshotMode.screen,
                       ["lastten", "record", "pause"].contains(where: { screen.hasPrefix($0) }) else { return }
-                try? await Task.sleep(for: .milliseconds(900))
+                try? await Task.sleep(for: .milliseconds(1800))
                 guard !Task.isCancelled else { return }
                 if screen.hasPrefix("lastten") { showLastTen = true }
                 if screen.hasPrefix("record") { showRecord = true }

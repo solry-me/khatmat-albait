@@ -180,7 +180,7 @@ struct RootView: View {
     /// then) was sometimes dropped on the CI runner (r56, r57), so it opens a moment later.
     private func presentLater(_ show: @escaping () -> Void) {
         Task {
-            try? await Task.sleep(for: .milliseconds(900))
+            try? await Task.sleep(for: .milliseconds(1800))
             show()
         }
     }
