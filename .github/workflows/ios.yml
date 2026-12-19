@@ -9,6 +9,16 @@ on:
         description: "Space-separated screens to capture (see App/Debug/ScreenshotMode.swift)"
         required: false
         default: "home reader circle paywall onboarding-welcome onboarding-plan lastten settings home@dark reader@dark"
+      device:
+        description: "pro: the usual 6.3-inch iPhone Pro; small: the smallest iPhone installed (SE, mini or e); max: a Pro Max"
+        type: choice
+        options: [pro, small, max]
+        default: pro
+      text_size:
+        description: "Dynamic Type size for the shots (simctl content_size), e.g. extra-extra-extra-large or accessibility-large"
+        type: choice
+        options: [default, extra-large, extra-extra-extra-large, accessibility-medium, accessibility-large, accessibility-extra-extra-extra-large]
+        default: default
       core_tests:
         description: "Also run WirdCore tests on macOS"
         type: boolean
@@ -40,25 +50,38 @@ jobs:
 
       - name: Pick a simulator
         id: sim
+        env:
+          DEVICE: ${{ inputs.device || 'pro' }}
+          TEXT_SIZE: ${{ inputs.text_size || 'default' }}
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c '
-          import json,sys
+          import json,os,re,sys
           d=json.load(sys.stdin)["devices"]
+          want=os.environ.get("DEVICE","pro")
           best=None
           for rt,devs in d.items():
               if "iOS" not in rt: continue
               for x in devs:
-                  if not x["name"].startswith("iPhone"): continue
-                  # A numbered iPhone Pro (not Max) first, so every run shoots the same 6.3" screen
-                  # (1206x2622); among those the newest runtime. Odd models (Duo, Air, e) only if
-                  # nothing else is installed.
-                  import re
-                  pro=bool(re.fullmatch(r"iPhone \d+ Pro", x["name"]))
-                  score=(pro, rt, x["name"])
-                  if best is None or score>best[0]: best=(score,x["udid"],x["name"],rt)
+                  name=x["name"]
+                  if not name.startswith("iPhone"): continue
+                  if want=="small":
+                      # The smallest screen first: SE (4.7"), then mini, then the e models.
+                      fit=3 if "SE" in name else 2 if "mini" in name else 1 if re.fullmatch(r"iPhone \d+e", name) else 0
+                  elif want=="max":
+                      fit=1 if re.fullmatch(r"iPhone \d+ Pro Max", name) else 0
+                  else:
+                      # A numbered iPhone Pro (not Max) first, so every run shoots the same 6.3"
+                      # screen (1206x2622); among those the newest runtime. Odd models (Duo, Air,
+                      # e) only if nothing else is installed.
+                      fit=1 if re.fullmatch(r"iPhone \d+ Pro", name) else 0
+                  score=(fit, rt, name)
+                  if best is None or score>best[0]: best=(score,x["udid"],name,rt)
           print(best[1]); print(best[2]+" / "+best[3], file=sys.stderr)')
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
           xcrun simctl boot "$UDID" || true
+          if [ "$TEXT_SIZE" != "default" ]; then
+            xcrun simctl ui "$UDID" content_size "$TEXT_SIZE" || echo "::warning::could not set text size $TEXT_SIZE"
+          fi
 
       - name: Build
         run: |
