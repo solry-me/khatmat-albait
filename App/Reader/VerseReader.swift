@@ -536,6 +536,7 @@ struct SuraIndexSheet: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(s == current ? .isSelected : [])
+                .accessibilityValue(read == info.ayas ? Copy.Reader.suraDone : "")
                 .listRowBackground(Color.clear)
                 .id(s)
             }
