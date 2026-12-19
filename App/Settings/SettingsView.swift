@@ -8,6 +8,8 @@ import WirdCore
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var paywall = false
+    @State private var locator = LocationService()
+    @State private var locating = false
     @State private var cityPicker = false
     @State private var goalSheet = false
     @State private var record = false
@@ -66,9 +68,20 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                     DashedDivider()
+                    ActionRow(symbol: "location.circle", title: locating ? Copy.Settings.locating : Copy.Onboarding.useMyLocation) {
+                        guard !locating else { return }
+                        locating = true
+                        Task {
+                            let fix = await locator.locate()
+                            locating = false
+                            if let fix { model.settings.location = fix } else { cityPicker = true }
+                        }
+                    }
+                    .disabled(locating)
+                    DashedDivider()
                     ListRow(symbol: "clock.fill", title: Copy.Settings.method) {
                         Picker(Copy.Settings.method, selection: $model.settings.method) {
-                            Text(verbatim: "\(Copy.Settings.automatic) (\(Copy.Prayer.method(PrayerMethod.forCountry(model.settings.location?.countryCode))))")
+                            Text(verbatim: "\(Copy.Settings.automatic) (\(Copy.Prayer.method(model.settings.effectiveLocation.automaticMethod)))")
                                 .tag(PrayerMethod?.none)
                             ForEach(PrayerMethod.allCases, id: \.self) { m in
                                 Text(Copy.Prayer.method(m)).tag(PrayerMethod?.some(m))

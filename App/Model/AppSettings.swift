@@ -78,7 +78,7 @@ struct AppSettings: Codable, Equatable {
     }
 
     var effectiveMethod: PrayerMethod {
-        method ?? PrayerMethod.forCountry(location?.countryCode ?? Locale.current.region?.identifier)
+        method ?? effectiveLocation.automaticMethod
     }
 
     var effectiveLocation: PrayerLocation { location ?? .makkah }

@@ -113,6 +113,24 @@ public struct PrayerLocation: Codable, Equatable, Sendable {
     public var timeZoneID: String
     public var countryCode: String?
     public var cityName: String?
+    /// Missing on older saves. Only offer to refresh a known device fix, never a pinned city.
+    public var deviceDerived: Bool?
+
+    public var automaticMethod: PrayerMethod { PrayerMethod.forCountry(countryCode) }
+
+    public func needsRefresh(in zone: TimeZone) -> Bool {
+        deviceDerived == true && timeZone.identifier != zone.identifier
+    }
+
+    /// The coordinate, zone and country must come from the same fix.
+    public static func deviceFix(latitude: Double, longitude: Double, zone: TimeZone?,
+                                 countryCode: String?, cityName: String?) -> PrayerLocation? {
+        guard let zone, let countryCode, !countryCode.isEmpty else { return nil }
+        var location = PrayerLocation(latitude: latitude, longitude: longitude, timeZoneID: zone.identifier,
+                                      countryCode: countryCode, cityName: cityName)
+        location.deviceDerived = true
+        return location
+    }
 
     public init(latitude: Double, longitude: Double, timeZoneID: String, countryCode: String?, cityName: String?) {
         self.latitude = latitude; self.longitude = longitude

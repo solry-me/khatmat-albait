@@ -260,3 +260,23 @@ final class DateLineTests: XCTestCase {
         try assertOnLocalDay(riyadh, DayKey(year: 2027, month: 2, day: 20), .ummAlQura)
     }
 }
+
+final class PrayerLocationTests: XCTestCase {
+    func testOnlyVerifiedDeviceLocationsOfferTravelRefresh() throws {
+        let london = try XCTUnwrap(TimeZone(identifier: "Europe/London"))
+        let city = PrayerLocation.makkah
+        XCTAssertEqual(city.automaticMethod, .ummAlQura)
+        XCTAssertFalse(city.needsRefresh(in: london))
+        func locate(_ zone: TimeZone?, _ country: String?) -> PrayerLocation? {
+            PrayerLocation.deviceFix(latitude: city.latitude, longitude: city.longitude, zone: zone,
+                                     countryCode: country, cityName: nil)
+        }
+        XCTAssertNil(locate(nil, "SA"))
+        XCTAssertNil(locate(city.timeZone, nil))
+        let fix = try XCTUnwrap(locate(city.timeZone, "SA"))
+        let saved = try JSONDecoder().decode(PrayerLocation.self, from: JSONEncoder().encode(fix))
+        XCTAssertTrue(saved.needsRefresh(in: london))
+        XCTAssertFalse(saved.needsRefresh(in: city.timeZone))
+        XCTAssertEqual(saved.automaticMethod, .ummAlQura)
+    }
+}

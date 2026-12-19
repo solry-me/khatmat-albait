@@ -545,6 +545,8 @@ enum Copy {
         static let asrHanafi = "العصر بالمذهب الحنفي"
         static let hijriAdjust = "تعديل التاريخ الهجري"
         static let location = "المدينة"
+        static let locationChanged = "تغيّرت المنطقة الزمنية. تحديث موقع الصلاة من الإعدادات"
+        static let locating = "جارٍ تحديد الموقع…"
         static let reminders = "تذكير الصلوات"
         static let readingReminders = "تذكير الوِرد"
         static let readingRemindersHint = "عدد الصفحات مع تذكير الصلاة وتذكير مسائي عند بقاء صفحات"

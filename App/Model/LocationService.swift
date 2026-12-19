@@ -22,10 +22,9 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         }
         guard let location else { return nil }
         let placemark = try? await CLGeocoder().reverseGeocodeLocation(location, preferredLocale: Locale(identifier: "ar")).first
-        return PrayerLocation(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
-                              timeZoneID: (placemark?.timeZone ?? .current).identifier,
-                              countryCode: placemark?.isoCountryCode,
-                              cityName: placemark?.locality ?? placemark?.administrativeArea)
+        return PrayerLocation.deviceFix(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
+                                        zone: placemark?.timeZone, countryCode: placemark?.isoCountryCode,
+                                        cityName: placemark?.locality ?? placemark?.administrativeArea)
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {

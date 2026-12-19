@@ -6,6 +6,7 @@ struct HomeView: View {
     var openReader: () -> Void
     var openSettings: () -> Void
     var openFamily: () -> Void
+    @Environment(\.timeZone) private var deviceZone
     @State private var showLastTen = false
     @State private var showRecord = false
     @State private var showPause = false
@@ -33,6 +34,10 @@ struct HomeView: View {
                             }
                             VStack(spacing: 16) {
                                 DayCard(openReader: openReader, openLastTen: { showLastTen = true }, zoom: zoom)
+                                if model.settings.effectiveLocation.needsRefresh(in: deviceZone) {
+                                    Button(Copy.Settings.locationChanged, action: openSettings)
+                                        .buttonStyle(SecondaryButtonStyle())
+                                }
                                 // Behind on the khatmah: a dashed note under the day card (the button
                                 // floats above the tab bar, the same place every day).
                                 if !model.isWirdDone, let catchUp = model.catchUp {
