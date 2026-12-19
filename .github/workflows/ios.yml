@@ -99,6 +99,8 @@ jobs:
           swift test 2>&1 | tee test.log | tail -5 || { grep -E "error:|failed|XCTAssert" test.log | head -60; exit 1; }
 
       - name: Screenshots
+        env:
+          TEXT_SIZE: ${{ inputs.text_size || 'default' }}
         run: |
           UDID=${{ steps.sim.outputs.udid }}
           APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
@@ -134,6 +136,8 @@ jobs:
             fi
             xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot "$name" > /dev/null
             sleep 4
+            # Large text launches slowly on the Intel runner: shots showed the home screen (r62).
+            if [ "$TEXT_SIZE" != "default" ]; then sleep 6; fi
             # Screens that open a sheet over a tab need longer: on the Intel runner the sheet was
             # often not up yet after 4 s, and the shot showed the tab under it.
             case "$name" in
