@@ -643,25 +643,36 @@ private struct ChangesStep: View {
 
 private struct GoalStep: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Binding var choice: GoalChoice
     /// Family or invited: say this is one's own reading, apart from the house's shared khatmah.
     var forFamily = false
     var next: () -> Void
 
     var body: some View {
-        StepScaffold(title: Copy.Onboarding.goalTitle,
-                     subtitle: forFamily ? Copy.Onboarding.goalSubtitleFamily : Copy.Onboarding.goalSubtitle,
-                     primary: Copy.Common.next, onPrimary: next) {
-            VStack(spacing: 10) {
-                if let window = model.ramadanWindow {
-                    let days = window.end.days(since: window.start) + 1
-                    ForEach(model.ramadanKhatmahChoices, id: \.self) { n in
-                        option(title: Copy.Onboarding.khatmahsBy(n),
-                               detail: Copy.Onboarding.planLine(WirdPlanner.pagesPerDay(khatmahs: n, days: days)),
-                               selected: choice == .khatmahs(n)) { choice = .khatmahs(n) }
+        let showBothGoals = typeSize.isAccessibilitySize && model.ramadanWindow != nil
+        ScrollViewReader { proxy in
+            StepScaffold(title: showBothGoals ? Copy.Onboarding.goalRamadanTitle : Copy.Onboarding.goalTitle,
+                         subtitle: forFamily ? Copy.Onboarding.goalSubtitleFamily : Copy.Onboarding.goalSubtitle,
+                         primary: Copy.Common.next, onPrimary: next) {
+                VStack(spacing: 10) {
+                    if let window = model.ramadanWindow {
+                        let days = window.end.days(since: window.start) + 1
+                        ForEach(model.ramadanKhatmahChoices, id: \.self) { n in
+                            option(title: Copy.Onboarding.khatmahsBy(n),
+                                   detail: Copy.Onboarding.planLine(WirdPlanner.pagesPerDay(khatmahs: n, days: days)),
+                                   selected: choice == .khatmahs(n)) { choice = .khatmahs(n) }
+                        }
                     }
+                    dailyOption.id("daily")
                 }
-                dailyOption
+            }
+            .onChange(of: choice, initial: true) { _, selected in
+                switch selected {
+                case .khatmahs(let n): proxy.scrollTo(n)
+                // Include the amounts and keep the bottom row above the footer fade.
+                case .daily: proxy.scrollTo("daily", anchor: .center)
+                }
             }
         }
     }
@@ -673,18 +684,29 @@ private struct GoalStep: View {
                 choice = .daily(selectedPages ?? 5)
             }
             if selectedPages != nil {
-                HStack(spacing: 8) {
-                    ForEach([2, 5, 10, 20], id: \.self) { p in
-                        Button { choice = .daily(p) } label: {
-                            Text(Copy.Common.pages(p)).font(Typo.captionBold)
-                        }
-                        .buttonStyle(ChoiceChipStyle(on: selectedPages == p, height: 40))
+                VStack(spacing: 8) {
+                    if typeSize.isAccessibilitySize {
+                        amounts([2, 5])
+                        amounts([10, 20])
+                    } else {
+                        amounts([2, 5, 10, 20])
                     }
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .animation(.easeInOut(duration: 0.2), value: selectedPages)
+    }
+
+    private func amounts(_ pages: [Int]) -> some View {
+        HStack(spacing: 8) {
+            ForEach(pages, id: \.self) { p in
+                Button { choice = .daily(p) } label: {
+                    Text(Copy.Common.pages(p)).font(Typo.captionBold)
+                }
+                .buttonStyle(ChoiceChipStyle(on: choice == .daily(p), height: 40))
+            }
+        }
     }
 
     private func option(title: String, detail: String, selected: Bool, action: @escaping () -> Void) -> some View {

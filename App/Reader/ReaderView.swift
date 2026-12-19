@@ -153,6 +153,7 @@ extension AppSettings {
 }
 
 struct MushafPage: View {
+    @ScaledMetric(relativeTo: .body) private var bodyScale: CGFloat = 1
     let page: Int
     let night: Bool
     let fontSize: Double
@@ -161,7 +162,8 @@ struct MushafPage: View {
 
     var body: some View {
         let model = QuranPageModel(page: page)
-        let style = QuranTextStyle(fontSize: fontSize,
+        // Scale only the UIKit run. Typo.quran already scales the basmala relative to body.
+        let style = QuranTextStyle(fontSize: CGFloat(fontSize) * bodyScale,
                                    ink: night ? Palette.pageNightInk : Palette.pageInk,
                                    marker: night ? Palette.markerNight : Palette.markerPaper)
         let gold = Color(night ? Palette.markerNight : Palette.markerPaper)

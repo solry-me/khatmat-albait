@@ -64,6 +64,7 @@ struct QuranVersesText: UIViewRepresentable {
 
     func updateUIView(_ label: UILabel, context: Context) {
         label.attributedText = attributed()
+        label.invalidateIntrinsicContentSize()
         label.accessibilityLabel = refs.map { quran.displayParts($0).body }.joined(separator: " ")
     }
 
