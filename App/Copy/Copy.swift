@@ -376,7 +376,9 @@ enum Copy {
         static func todaySummary(_ circle: ReadingCircle) -> String? {
             let total = circle.members.filter { $0.todayTarget > 0 }.count
             guard total > 0 else { return nil }
-            return "أتمّ \(Home.progress(circle.doneTodayCount, total)) وِردهم اليوم"
+            // A noun, not «أتمّ»: the same for everyone. The total counts only those with a goal
+            // today, so a day without one (Shawwal, a pause) never reads as falling behind.
+            return "إتمام وِرد اليوم: \(Home.progress(circle.doneTodayCount, total))"
         }
         static func todayStatus(_ member: CircleMember) -> String {
             guard member.todayTarget > 0 else { return "لا توجد بيانات لليوم" }
