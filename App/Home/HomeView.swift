@@ -89,10 +89,16 @@ struct HomeView: View {
             .sheet(isPresented: $showRecord) { RecordView().presentationDetents([.large]).paperSheet().zooms(from: "record", in: zoom) }
             .fullScreenCover(isPresented: $showPause) { PrayerPauseFlow().zooms(from: "pause", in: zoom) }
             .task { if ScreenshotMode.screen == "motion" { await playMotionDemo() } }
-            .onAppear {
-                if ScreenshotMode.screen?.hasPrefix("lastten") == true { showLastTen = true }
-                if ScreenshotMode.screen?.hasPrefix("record") == true { showRecord = true }
-                if ScreenshotMode.screen?.hasPrefix("pause") == true { showPause = true }
+            .task {
+                // Screenshot mode opens these once the first layout has settled: asked for while
+                // Home was still measuring its cards, a sheet was sometimes dropped (r56, r57).
+                guard let screen = ScreenshotMode.screen,
+                      ["lastten", "record", "pause"].contains(where: { screen.hasPrefix($0) }) else { return }
+                try? await Task.sleep(for: .milliseconds(900))
+                guard !Task.isCancelled else { return }
+                if screen.hasPrefix("lastten") { showLastTen = true }
+                if screen.hasPrefix("record") { showRecord = true }
+                if screen.hasPrefix("pause") { showPause = true }
             }
         }
         // After Maghrib (and at dawn) the whole Today screen turns to its night theme.

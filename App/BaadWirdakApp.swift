@@ -176,6 +176,15 @@ struct RootView: View {
         }
     }
 
+    /// Screenshot mode only: a sheet asked for during the first layout (Home measures its cards
+    /// then) was sometimes dropped on the CI runner (r56, r57), so it opens a moment later.
+    private func presentLater(_ show: @escaping () -> Void) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(900))
+            show()
+        }
+    }
+
     private func applyScreenshotRoute() {
         guard let screen = ScreenshotMode.screen else { return }
         switch screen {
@@ -184,8 +193,8 @@ struct RootView: View {
         case "reader-sura": model.openReader(at: 562); tab = .mushaf      // start of Al-Mulk, nothing read yet
         case let s where s.hasPrefix("circle") || s.hasPrefix("juz"): tab = .circle
         case let s where s.hasPrefix("lock"): tab = .lock
-        case let s where s.hasPrefix("settings"): showSettings = true
-        case "paywall", "paywall-night", "paywall-cantafford": paywall = true
+        case let s where s.hasPrefix("settings"): presentLater { showSettings = true }
+        case "paywall", "paywall-night", "paywall-cantafford": presentLater { paywall = true }
         case "completion": model.celebration = .wird
         default: tab = .today
         }
