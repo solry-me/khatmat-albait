@@ -53,6 +53,7 @@ struct HomeView: View {
                                     // The week's delay caught the plan up: the note goes, but its
                                     // undo stays for a few seconds.
                                     FinishMovedNote()
+                                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { catchUpHeight = $0 }
                                 }
                                 // Today's pages are only part of the story. Show how the whole khatmah
                                 // is going, and the family when there's someone to read with: in a
@@ -189,7 +190,8 @@ struct HomeView: View {
         let card = dayCardHeight ?? (255 + seasonEstimate)
         let bar = actionHeight + 28
         // Keep the shorter band on catch-up days.
-        let behind = !model.isWirdDone && model.catchUp != nil
+        // The few seconds of «أُجّلت الختمة أسبوعًا» count too: its undo sat under the action.
+        let behind = !model.isWirdDone && (model.catchUp != nil || model.finishMovedAt != nil)
         // Eid and Shawwal keep the usual band. Their fasts card now comes after the khatmah and
         // family cards, so it can't start in view, and shrinking the house for it (190 pt, down to
         // the floor) only lifted the family card, a button, under the floating action. In r51,
