@@ -98,7 +98,7 @@ create or replace function public.is_member(c uuid) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
   select exists(select 1 from circle_members where circle_id = c and user_id = auth.uid());
 $$;
--- Members can read everything in their circles; writes go through the functions below,
+-- Members can read shared data in their circles; writes go through the functions below,
 -- except updating your own progress row.
 create policy "read own circles" on circles for select using (is_member(id));
 create policy "read members" on circle_members for select using (is_member(circle_id));
@@ -245,8 +245,9 @@ begin
     delete from circles where id = c;
   else
     update circle_juz set user_id = null where circle_id = c and user_id = auth.uid();
-    -- Transfer management if the creator leaves.
-    update circles set created_by = (select user_id from circle_members where circle_id = c order by joined_at, user_id limit 1)
+    -- The retry token belongs to the original creator. The successor may already use it.
+    update circles set create_request_id = null,
+      created_by = (select user_id from circle_members where circle_id = c order by joined_at, user_id limit 1)
       where id = c and created_by = auth.uid();
     perform redistribute_juz(c);
   end if;
@@ -317,7 +318,11 @@ $$;
 
 -- Table-level UPDATE overrides column restrictions, so revoke it before granting columns.
 revoke update on public.circle_members from public, anon, authenticated;
-grant select on public.circles, public.circle_members, public.circle_juz to authenticated;
+-- Creation retry tokens are private to create_circle, including after a transfer.
+revoke select on public.circles from public, anon, authenticated;
+grant select (id, name, dedication, code, max_members, khatmahs_completed, created_by, created_at)
+  on public.circles to authenticated;
+grant select on public.circle_members, public.circle_juz to authenticated;
 grant update(avatar, day, today_pages, today_target, updated_at) on public.circle_members to authenticated;
 revoke execute on all functions in schema public from public, anon;
 revoke execute on function public.redistribute_juz(uuid), public.new_circle_code() from authenticated;

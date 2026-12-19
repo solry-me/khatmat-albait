@@ -101,6 +101,24 @@ begin
   return c;
 end $$;
 
+create or replace function public.leave_circle(c uuid) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform 1 from circles where id = c for update;
+  delete from circle_members where circle_id = c and user_id = auth.uid();
+  if not found then return; end if;
+  if not exists(select 1 from circle_members where circle_id = c) then
+    delete from circles where id = c;
+  else
+    update circle_juz set user_id = null where circle_id = c and user_id = auth.uid();
+    -- The retry token belongs to the original creator. The successor may already use it.
+    update circles set create_request_id = null,
+      created_by = (select user_id from circle_members where circle_id = c order by joined_at, user_id limit 1)
+      where id = c and created_by = auth.uid();
+    perform redistribute_juz(c);
+  end if;
+end $$;
+
 -- Deletes the caller's account: leaves every house (as leave_circle does: parts go back, a
 -- surviving house passes to its earliest member, the last member's departure deletes the
 -- house), clears their join attempts, then removes the anonymous user.
@@ -155,12 +173,17 @@ begin
   update circles set max_members = 30 where created_by = auth.uid() and is_member(id);
 end $$;
 
+-- Creation retry tokens are private to create_circle, including after a transfer.
+revoke select on public.circles from public, anon, authenticated;
+grant select (id, name, dedication, code, max_members, khatmahs_completed, created_by, created_at)
+  on public.circles to authenticated;
+
 -- create or replace keeps existing grants, but a project that never got delete_my_account
 -- creates it here with PostgreSQL's default PUBLIC execute, so restate every grant exactly.
 revoke execute on function public.create_circle(text,text,text,text,integer,uuid), public.join_circle(text,text),
-  public.delete_my_account(), public.remove_member(uuid,uuid), public.rotate_code(uuid),
+  public.leave_circle(uuid), public.delete_my_account(), public.remove_member(uuid,uuid), public.rotate_code(uuid),
   public.upgrade_owned_circles() from public, anon;
 grant execute on function public.create_circle(text,text,text,text,integer,uuid), public.join_circle(text,text),
-  public.delete_my_account(), public.remove_member(uuid,uuid), public.rotate_code(uuid),
+  public.leave_circle(uuid), public.delete_my_account(), public.remove_member(uuid,uuid), public.rotate_code(uuid),
   public.upgrade_owned_circles() to authenticated;
 commit;
