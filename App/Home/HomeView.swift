@@ -49,6 +49,10 @@ struct HomeView: View {
                                 if !model.isWirdDone, let catchUp = model.catchUp {
                                     CatchUpNote(info: catchUp)
                                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { catchUpHeight = $0 }
+                                } else if model.finishMovedAt != nil {
+                                    // The week's delay caught the plan up: the note goes, but its
+                                    // undo stays for a few seconds.
+                                    FinishMovedNote()
                                 }
                                 // Today's pages are only part of the story. Show how the whole khatmah
                                 // is going, and the family when there's someone to read with: in a
@@ -345,19 +349,51 @@ struct CatchUpNote: View {
             Text(Copy.Home.catchUpTitle(info.perDay, info.daysLeft))
                 .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            Button {
-                withAnimation(.spring(response: 0.4)) { model.moveFinishAWeekLater() }
-            } label: {
-                Text(Copy.Home.catchUpLighter(info.perDayIfExtended))
-                    .font(Typo.ui(14, .bold))
-                    // Two lines at large text sizes rather than «…».
-                    .lineLimit(2).minimumScaleFactor(0.8)
+            if model.finishMovedAt != nil {
+                FinishMovedLine()
+            } else {
+                Button {
+                    withAnimation(.spring(response: 0.4)) { model.moveFinishAWeekLater() }
+                } label: {
+                    Text(Copy.Home.catchUpLighter(info.perDayIfExtended))
+                        .font(Typo.ui(14, .bold))
+                        // Two lines at large text sizes rather than «…».
+                        .lineLimit(2).minimumScaleFactor(0.8)
+                }
+                .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
             }
-            .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .frosted(radius: Metrics.cardRadius)
+    }
+}
+
+/// «أُجّلت الختمة أسبوعًا» with its undo, for the few seconds after the tap.
+private struct FinishMovedLine: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(Copy.Home.finishMoved).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Button(Copy.Circle.undo) {
+                withAnimation(.spring(response: 0.4)) { model.undoFinishMove() }
+            }
+            .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
+        }
+    }
+}
+
+/// When the delay caught the plan up and the catch-up note has gone.
+private struct FinishMovedNote: View {
+    var body: some View {
+        FinishMovedLine()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .frosted(radius: Metrics.cardRadius)
+            .transition(.opacity)
     }
 }
 

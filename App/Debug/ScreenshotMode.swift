@@ -100,17 +100,19 @@ struct DemoScenario {
         var state = WirdState(goal: .khatmah(count: 1, start: start, end: end))
         var page = 1
         var d = start
+        // "home-moved": the behind days, just after «تأجيل الختمة أسبوعًا» (its undo showing).
+        let behind = screen == "home-behind" || screen == "home-moved"
         while d < day {
             let target = state.record(for: d).target
             // "home-behind": a few busy days with nothing read, to show the catch-up note.
             // The record reads the same days as Home: a missed day there alone made its streak say
             // seven while Home's header and the completion said eleven in the same set of shots.
-            let skipped = screen == "home-behind" && (4...7).contains(d.days(since: start))
+            let skipped = behind && (4...7).contains(d.days(since: start))
             if !skipped { for _ in 0..<target { state.markRead(page: page, day: d); page += 1 } }
             d = d.next
         }
         if screen != "preramadan" && !screen.hasPrefix("shawwal") && !screen.hasPrefix("onboarding") {
-            for _ in 0..<(screen == "home-behind" ? 4 : readToday) { state.markRead(page: page, day: day); page += 1 }
+            for _ in 0..<(behind ? 4 : readToday) { state.markRead(page: page, day: day); page += 1 }
             // Only prayers whose time has come are logged (Riyadh, 19 Feb 2027: 5:06, 12:07, 3:24 pm, 5:50 pm).
             let mins = hour * 60 + minute
             for (slot, at) in [(PrayerSlot.fajr, 5 * 60 + 6), (.dhuhr, 12 * 60 + 7), (.asr, 15 * 60 + 24), (.maghrib, 17 * 60 + 50)]

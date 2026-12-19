@@ -239,6 +239,19 @@ final class WirdStateTests: XCTestCase {
         XCTAssertEqual(s.markRead(page: 1, day: d0, coversNewRound: true), .alreadyCounted)
     }
 
+    func testPostponingAWeekCanBeUndone() {
+        // Home's «تراجُع» after «تأجيل الختمة أسبوعًا» moves the finish back exactly (r29).
+        let goal = WirdGoal.khatmah(count: 1, start: d0, end: d0.adding(days: 28), deadline: .ramadan(year: 1448, extraDays: 0))
+        var s = WirdState(goal: goal)
+        for page in 1...40 { s.markRead(page: page, day: d0) }
+        let target = s.record(for: d0.next).target
+        s.extendFinish(days: 7, today: d0.next)
+        XCTAssertLessThan(s.record(for: d0.next).target, target)
+        s.extendFinish(days: -7, today: d0.next)
+        XCTAssertEqual(s.goal, goal)
+        XCTAssertEqual(s.record(for: d0.next).target, target)
+    }
+
     func testRamadanStartsAFreshRoundAfterTheWarmUp() {
         var s = WirdState(goal: .daily(pages: 5))
         for page in 1...95 { s.markRead(page: page, day: d0) }

@@ -274,6 +274,24 @@ final class AppModel {
         state.extendFinish(days: 7, today: today)
         refreshAndReschedule()
         Analytics.track(.goalSet, ["goal": "khatmah", "moved": "7"])
+        // One tap changed the plan: Home offers «تراجُع» for a few seconds (r29).
+        let stamp = Date.now
+        finishMovedAt = stamp
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            if self?.finishMovedAt == stamp { self?.finishMovedAt = nil }
+        }
+    }
+
+    /// Set for a few seconds after «تأجيل الختمة أسبوعًا», while Home offers to undo it.
+    private(set) var finishMovedAt: Date?
+
+    func undoFinishMove() {
+        syncClock()
+        guard finishMovedAt != nil, state.goal.isKhatmah else { return }
+        finishMovedAt = nil
+        state.extendFinish(days: -7, today: today)
+        refreshAndReschedule()
+        Analytics.track(.goalSet, ["goal": "khatmah", "moved": "0"])
     }
 
     /// The original full-day allocation for the onboarding preview.
