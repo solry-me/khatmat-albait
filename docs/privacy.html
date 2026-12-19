@@ -55,7 +55,7 @@
 <p><strong>الموقع:</strong> عند اختيار «تحديد موقعي» يُطلب الموقع من iOS مرة واحدة لحساب أوقات الصلاة، وقد يكون دقيقًا. نقرّب الإحداثيات إلى منزلتين عشريتين قبل إرسالها إلى خدمة Apple لمعرفة اسم المدينة. تُحفظ الإحداثيات المقرّبة واسم المدينة على الجوال ولا تصلنا، ويحلّ محلّها أي اختيار لاحق. ويمكن اختيار المدينة من القائمة بدل ذلك، وإيقاف إذن الموقع من إعدادات الجوال.</p>
 <p><strong>قفل التطبيقات (عند توفّره):</strong> يُختار ما يُقفل عبر «مدة استخدام الجهاز» من Apple. لا يرى التطبيق أسماء التطبيقات المختارة ولا يرسلها، ويبقى الاختيار على الجوال.</p>
 <p><strong>التذكيرات:</strong> إشعارات محلية يجدولها الجوال نفسه، دون خادم.</p>
-<p><strong>سجلّ التشخيص:</strong> قد يسجّل التطبيق أحداثًا تشخيصية على الجوال نفسه، ولا يرسلها إلينا ولا إلى أي جهة إحصاءات.</p>
+<p><strong>سجلّ التشخيص:</strong> تُسجَّل أحداث الاستخدام على الجهاز في نُسخ التطوير فقط، ولا تُرسَل إلينا أو إلى أي جهة إحصاءات.</p>
 
 <h2>البيت (المجموعة العائلية)</h2>
 <p>هذا الجزء وحده يتصل بخادمنا. عند محاولة إنشاء بيت أو الانضمام إليه يُنشأ حساب مجهول لدى Supabase، مزوّد الاستضافة (SERVER_REGION)، أو يُستأنف الحساب السابق: معرّف عشوائي دون بريد أو رقم. يُحفظ المعرّف وبيانات الدخول في سلسلة المفاتيح على الجوال، ويستمرّ التحديث ما دام الحساب قائمًا.</p>
@@ -109,7 +109,7 @@
 <p><strong>Location:</strong> if you choose "use my location", iOS is asked for your location once to work out prayer times, and the location it returns may be precise. The app rounds coordinates to two decimal places before sending them to Apple to find your city's name. The rounded coordinates and city are saved on your phone and never reach us; choosing another city replaces them. You can pick your city from a list instead, and turn location access off in your phone's settings.</p>
 <p><strong>App lock (when available):</strong> the apps to lock are chosen through Apple's Screen Time. The app cannot see their names and does not send them anywhere; your selection stays on your phone.</p>
 <p><strong>Reminders:</strong> local notifications scheduled by your phone itself, with no server.</p>
-<p><strong>Diagnostics:</strong> the app may record diagnostic events on the phone itself. It does not send them to us or to any analytics provider.</p>
+<p><strong>Diagnostics:</strong> only debug builds log usage events on the device. The app does not send these events to us or to any analytics provider.</p>
 
 <h2>Houses (family groups)</h2>
 <p>This is the only part that talks to our server. When you try to create or join a house, Supabase, our hosting provider (SERVER_REGION), creates a pseudonymous account or resumes your earlier one: a random identifier with no email or phone number. Your phone's keychain stores the identifier and its sign-in credentials, and syncing continues while the account exists.</p>

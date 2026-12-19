@@ -1,8 +1,9 @@
 import Foundation
+#if DEBUG
 import os
+#endif
 
-/// Events from SPEC.md §5. Prints to the console for now; TelemetryDeck (free tier) gets
-/// plugged in here once there's an app ID, without touching any screen.
+/// Debug-only diagnostics for the events in SPEC.md §5.
 enum AnalyticsEvent: String {
     case onboardingDone = "onboarding_done"
     case goalSet = "goal_set"
@@ -20,11 +21,15 @@ enum AnalyticsEvent: String {
 }
 
 enum Analytics {
+    #if DEBUG
     private static let log = Logger(subsystem: "app.khatmatalbait", category: "analytics")
+    #endif
     static var enabled = true
 
     static func track(_ event: AnalyticsEvent, _ properties: [String: String] = [:]) {
+        #if DEBUG
         guard enabled else { return }
-        log.info("event \(event.rawValue, privacy: .public) \(properties.description, privacy: .private)")
+        log.info("event \(event.rawValue, privacy: .private) \(properties.description, privacy: .private)")
+        #endif
     }
 }
