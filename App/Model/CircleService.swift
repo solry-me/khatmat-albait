@@ -17,12 +17,17 @@ final class CircleService {
     @ObservationIgnored private var syncing: Task<Void, Never>?
     /// Set when something changed while a sync was running, so it runs once more.
     @ObservationIgnored private var syncAgain = false
-    @ObservationIgnored private var pending: [Action] = []
+    private var pending: [Action] = []
+    private(set) var leaveRejected = false
+    var leaving: Bool { pending.contains { $0.kind == "leave" } }
+    /// House -> account that confirmed joining or creating it on this phone.
+    private var sharing: [String: String] = [:]
+    @ObservationIgnored private var sending: (circleID: String, task: Task<Void, Error>)?
     /// Verses of each assigned juz read for the family in its current round, keyed
     /// "circle|round|juz". Personal khatmah history never counts toward a family window.
     @ObservationIgnored private var juzLedger: [String: Set<VerseRef>] = [:]
     @ObservationIgnored private var desiredReport: Report?
-    @ObservationIgnored private var lastReported: Report?
+    @ObservationIgnored private var lastReported: [String: Report] = [:]
     /// True while the account is being deleted. Syncs and joins hold off, so nothing can sign
     /// in again or recreate on the server what the deletion is removing.
     @ObservationIgnored private var deleting = false
@@ -90,6 +95,18 @@ final class CircleService {
         if !demo {
             circles = storage.load([ReadingCircle].self, from: "circles") ?? []
             pending = storage.load([Action].self, from: "circle-outbox") ?? []
+            if remote != nil {
+                if let saved = storage.load([String: String].self, from: "circle-sharing") {
+                    sharing = saved
+                } else if !myID.isEmpty && !FileManager.default.fileExists(atPath: storage.directory.appendingPathComponent("circle-sharing.json").path) {
+                    // Upgrade only previously synced houses. Provisional houses have no code.
+                    for circle in circles where !circle.code.isEmpty && circle.members.contains(where: { $0.id == myID }) {
+                        sharing[circle.id] = myID
+                    }
+                }
+                for action in pending where action.kind == "leave" { apply(action) }
+                storage.save(sharing, as: "circle-sharing")
+            }
             juzLedger = storage.load([String: Set<VerseRef>].self, from: "circle-juz-ledger") ?? [:]
         }
     }
@@ -128,14 +145,22 @@ final class CircleService {
         var failed = false
         var rejected = false
         var contested: [Action] = []
+        var refusedLeaves: Set<String> = []
         do {
             myID = try await remote.userID()
-            while let action = pending.first {
+            var memberships: Set<String>?
+            while let action = pending.first(where: { !refusedLeaves.contains($0.id) }) {
+                // Queued part completions also disclose reading. A failed lookup must
+                // leave the action queued, even when the lookup returned a 4xx.
+                if action.kind == "set", memberships == nil {
+                    memberships = Set(try await remote.myCircles().map(\.id))
+                }
                 do {
                     switch action.kind {
                     case "create":
                         let id = try await remote.create(name: action.name!, memberName: action.memberName!, dedication: action.dedication,
                                                          maxMembers: action.limit ?? 5, requestID: action.id)
+                        memberships = nil
                         for i in pending.indices where pending[i].circleID == action.circleID { pending[i].circleID = id }
                         // Reading counted before the house reached the server moves to its real id.
                         for key in juzLedger.keys where key.hasPrefix(action.circleID + "|") {
@@ -144,10 +169,17 @@ final class CircleService {
                         if let i = circles.firstIndex(where: { $0.id == action.circleID }) {
                             circles[i] = ReadingCircle(id: id, name: action.name!, code: "", members: [], khatmah: [])
                         }
-                        // Avatar failure is cosmetic; do not duplicate the creation or block the outbox.
-                        if let avatar = action.avatar { try? await remote.updateMe(avatar: avatar) }
+                        // A leave may have arrived while the provisional id was being replaced.
+                        if !isLeaving(id) {
+                            sharing[id] = myID
+                            if let avatar = action.avatar { try? await remote.updateMe(circleID: id, avatar: avatar) }
+                        }
                     case "set":
-                        try await remote.setJuzDone(circleID: action.circleID, juz: action.juz!, done: action.done!, khatmah: action.round!)
+                        if memberships?.contains(action.circleID) == true, sharesProgress(action.circleID) {
+                            try await sendProgress(to: action.circleID) {
+                                try await remote.setJuzDone(circleID: action.circleID, juz: action.juz!, done: action.done!, khatmah: action.round!)
+                            }
+                        }
                     case "take":
                         let applied = try await remote.takeJuz(circleID: action.circleID, juz: action.juz!, expected: action.expected)
                         if !applied { contested.append(action) }
@@ -157,6 +189,12 @@ final class CircleService {
                     default: break
                     }
                 } catch SupabaseCircles.Failure.http(let status, _) where Self.isPermanent(status) {
+                    // A leave is also the durable exclusion. Keep retrying it without
+                    // blocking unrelated houses or spinning on this rejection.
+                    if action.kind == "leave" {
+                        refusedLeaves.insert(action.id)
+                        continue
+                    }
                     // Drop it so it can't hold back every later change; a refused creation takes
                     // its provisional house and that house's queued changes with it.
                     if action.kind == "create" {
@@ -169,19 +207,34 @@ final class CircleService {
                 save()
             }
         } catch { failed = true }
-        if let report = desiredReport, report != lastReported, !myID.isEmpty {
-            do {
-                try await remote.reportProgress(day: report.day, pages: report.pages, target: report.target, streak: 0)
-                lastReported = report // only a successful response suppresses a retry
-            } catch { failed = true }
-        }
+        leaveRejected = !refusedLeaves.isEmpty
         do {
+            let previous = Set(sharing.keys)
             let fetched = try await remote.myCircles(today: today)
+            // Forget removed memberships, preserving joins that finished during the fetch.
+            for id in previous.subtracting(fetched.map(\.id)) {
+                sharing[id] = nil
+                lastReported[id] = nil
+            }
             let provisional = circles.filter { circle in pending.contains { $0.kind == "create" && $0.circleID == circle.id } }
             circles = fetched + provisional
             for action in pending { apply(action) }
             applyReport()
             save()
+
+            // Only this fresh response can confirm membership. Recheck consent after
+            // every await, since leave() may run during the fetch or another PATCH.
+            for circle in fetched {
+                guard !deleting, sharesProgress(circle.id),
+                      let report = desiredReport, lastReported[circle.id] != report else { continue }
+                do {
+                    try await sendProgress(to: circle.id) {
+                        try await remote.reportProgress(circleID: circle.id, day: report.day, pages: report.pages,
+                                                        target: report.target, streak: 0)
+                    }
+                    if sharesProgress(circle.id) { lastReported[circle.id] = report }
+                } catch { failed = true }
+            }
         } catch { failed = true }
         let changedOwner = contested.contains { action in
             guard let slot = circles.first(where: { $0.id == action.circleID })?.khatmah.first(where: { $0.juz == action.juz }) else { return false }
@@ -192,6 +245,29 @@ final class CircleService {
             : (changedOwner ? Copy.Circle.takenElsewhere : nil)
     }
 
+    private func sendProgress(to id: String, _ work: @escaping @MainActor () async throws -> Void) async throws {
+        let task = Task { try await work() }
+        sending = (id, task)
+        defer { sending = nil }
+        try await task.value
+    }
+
+    private func isLeaving(_ id: String) -> Bool {
+        pending.contains { $0.kind == "leave" && $0.circleID == id }
+    }
+
+    func sharesProgress(_ id: String) -> Bool {
+        remote == nil || (!myID.isEmpty && sharing[id] == myID && !isLeaving(id))
+    }
+
+    /// A restored membership or a lost join reply needs explicit consent on this phone.
+    func enableSharing(_ id: String) {
+        guard !deleting, !isLeaving(id), !myID.isEmpty, circles.contains(where: { $0.id == id }) else { return }
+        sharing[id] = myID
+        save()
+        Task { await refresh() }
+    }
+
     private func enqueue(_ action: Action) {
         if remote != nil { pending.append(action) }
         apply(action)
@@ -200,7 +276,12 @@ final class CircleService {
     }
 
     private func apply(_ action: Action) {
-        if action.kind == "leave" { circles.removeAll { $0.id == action.circleID }; return }
+        if action.kind == "leave" {
+            sharing[action.circleID] = nil
+            lastReported[action.circleID] = nil
+            circles.removeAll { $0.id == action.circleID }
+            return
+        }
         guard let c = circles.firstIndex(where: { $0.id == action.circleID }),
               let juz = action.juz, let j = circles[c].khatmah.firstIndex(where: { $0.juz == juz }) else { return }
         switch action.kind {
@@ -242,14 +323,18 @@ final class CircleService {
         guard let remote else { lastError = Copy.Circle.joinSoon; return false }
         guard !deleting else { lastError = Copy.Circle.connectionFailed; return false }
         do {
-            try await remote.join(code: code.trimmingCharacters(in: .whitespacesAndNewlines),
-                                  memberName: String(myName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)))
+            let id = try await remote.join(code: code.trimmingCharacters(in: .whitespacesAndNewlines),
+                                           memberName: String(myName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)))
             // A deletion that started meanwhile removes this membership; asking for the id now
             // would sign up a fresh account behind it.
             guard !deleting else { lastError = Copy.Circle.connectionFailed; return false }
             myID = try await remote.userID()
-            if let avatar { try? await remote.updateMe(avatar: avatar) }
-            lastReported = nil
+            guard !deleting else { lastError = Copy.Circle.connectionFailed; return false }
+            guard !isLeaving(id) else { lastError = Copy.Circle.leaving; return false }
+            sharing[id] = myID
+            lastReported[id] = nil
+            save()
+            if let avatar { try? await remote.updateMe(circleID: id, avatar: avatar) }
             await refresh()
             Analytics.track(.circleJoined)
             return true
@@ -275,7 +360,7 @@ final class CircleService {
     /// its window is done. Only reading done while the juz was yours counts.
     func creditRead(_ verses: [VerseRef], quran: Quran) {
         var changed = false
-        for circle in circles {
+        for circle in circles where circle.code.isEmpty || sharesProgress(circle.id) {
             let round = circle.khatmahsCompleted
             // Forget earlier rounds of this house.
             for key in juzLedger.keys where key.hasPrefix(circle.id + "|") && !key.hasPrefix("\(circle.id)|\(round)|") {
@@ -343,13 +428,13 @@ final class CircleService {
         if !demo { storage.save(day.description, as: "circle-report-day") }
         applyReport()
         save()
-        guard remote != nil, !circles.isEmpty || !myID.isEmpty else { return }
+        guard remote != nil, !circles.isEmpty || !pending.isEmpty else { return }
         Task { await refresh() }
     }
 
     private func applyReport() {
         guard let report = desiredReport else { return }
-        for c in circles.indices {
+        for c in circles.indices where circles[c].code.isEmpty || sharesProgress(circles[c].id) {
             if let m = circles[c].members.firstIndex(where: { $0.id == myID }) {
                 circles[c].members[m].todayPages = report.pages
                 circles[c].members[m].todayTarget = report.target
@@ -357,7 +442,13 @@ final class CircleService {
         }
     }
 
-    func leave(_ circleID: String) { enqueue(Action(kind: "leave", circleID: circleID)) }
+    func leave(_ circleID: String) {
+        guard !isLeaving(circleID) else { return }
+        if sending?.circleID == circleID { sending?.task.cancel() }
+        // Keep a pending create so its idempotent retry can recover the real id for leave.
+        pending.removeAll { $0.circleID == circleID && $0.kind != "create" }
+        enqueue(Action(kind: "leave", circleID: circleID))
+    }
 
     /// Deletes what this phone put on the server (every house left, the anonymous account
     /// removed) and forgets that account: nothing is sent again until a house is created or
@@ -391,7 +482,9 @@ final class CircleService {
         pending = []
         juzLedger = [:]
         desiredReport = nil
-        lastReported = nil
+        lastReported = [:]
+        sharing = [:]
+        leaveRejected = false
         lastError = nil
         save()
         return true
@@ -425,8 +518,9 @@ final class CircleService {
     func inviteURL(for circle: ReadingCircle) -> URL { URL(string: "\(Config.inviteScheme)://join/\(circle.code)")! }
     private func save() {
         guard !demo else { return }
-        storage.save(circles, as: "circles")
         storage.save(pending, as: "circle-outbox")
+        if remote != nil { storage.save(sharing, as: "circle-sharing") }
+        storage.save(circles, as: "circles")
         storage.save(juzLedger, as: "circle-juz-ledger")
     }
 }

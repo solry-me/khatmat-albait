@@ -94,15 +94,26 @@ public actor SupabaseCircles {
     public func myCircles(today: String? = nil) async throws -> [ReadingCircle] {
         let data = try await rpc("my_circles", [:])
         if String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) == "null" { return [] }
-        return try Self.decodeCircles(data, today: today)
+        let circles = try Self.decodeCircles(data, today: today)
+        guard let uid = session?.userID, !uid.isEmpty else { throw Failure.decoding }
+        return circles.filter { circle in circle.members.contains { $0.id == uid } }
     }
 
-    /// Sets my illustrated avatar in every circle I'm in (RLS only allows my own rows).
-    public func updateMe(avatar: String?) async throws {
+    private func updateMembership(circleID: String, fields: [String: Any]) async throws {
         let uid = try await userID()
         _ = try await send(path: "rest/v1/circle_members", method: "PATCH",
-                           query: [URLQueryItem(name: "user_id", value: "eq.\(uid)")],
-                           body: ["avatar": avatar.map { $0 as Any } ?? NSNull()])
+                           query: [URLQueryItem(name: "user_id", value: "eq.\(uid)"),
+                                   URLQueryItem(name: "circle_id", value: "eq.\(circleID)")],
+                           body: fields)
+    }
+
+    public func updateMe(circleID: String, avatar: String?) async throws {
+        try await updateMembership(circleID: circleID, fields: ["avatar": avatar.map { $0 as Any } ?? NSNull()])
+    }
+
+    private static func circleID(_ data: Data) throws -> String {
+        guard let id = try? JSONDecoder().decode(UUID.self, from: data) else { throw Failure.decoding }
+        return id.uuidString.lowercased() // match the UUID strings in my_circles
     }
 
     @discardableResult
@@ -110,14 +121,15 @@ public actor SupabaseCircles {
         var args: [String: Any] = ["circle_name": name, "member_name": memberName, "invite_code": code, "max_members": maxMembers, "request_id": requestID]
         if let dedication { args["dedication"] = dedication }
         let data = try await rpc("create_circle", args)
-        return String(decoding: data, as: UTF8.self).trimmingCharacters(in: CharacterSet(charactersIn: "\" \n"))
+        return try Self.circleID(data)
     }
 
-    public func join(code: String, memberName: String) async throws {
+    public func join(code: String, memberName: String) async throws -> String {
         let data = try await rpc("join_circle", ["invite_code": code.uppercased().filter { !$0.isWhitespace && $0 != "-" }, "member_name": memberName])
         if String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) == "null" {
             throw Failure.codeNotFound
         }
+        return try Self.circleID(data)
     }
 
     public func toggleJuz(circleID: String, juz: Int) async throws {
@@ -182,13 +194,11 @@ public actor SupabaseCircles {
         return saved.userID
     }
 
-    /// Updates this user's row in every circle (RLS only allows your own row).
-    public func reportProgress(day: String, pages: Int, target: Int, streak: Int) async throws {
-        let uid = try await userID()
-        _ = try await send(path: "rest/v1/circle_members", method: "PATCH",
-                           query: [URLQueryItem(name: "user_id", value: "eq.\(uid)")],
-                           body: ["day": day, "today_pages": pages, "today_target": target,
-                                  "updated_at": ISO8601DateFormatter().string(from: Date())])
+    public func reportProgress(circleID: String, day: String, pages: Int, target: Int, streak: Int) async throws {
+        try await updateMembership(circleID: circleID, fields: [
+            "day": day, "today_pages": pages, "today_target": target,
+            "updated_at": ISO8601DateFormatter().string(from: Date())
+        ])
     }
 
     // MARK: Decoding
@@ -244,6 +254,8 @@ public actor SupabaseCircles {
         let token = auth ? try await validSession().accessToken : anonKey
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         if let body { request.httpBody = try JSONSerialization.data(withJSONObject: body) }
+        // Leaving a house can cancel a write while it waits for authentication.
+        try Task.checkCancellation()
         let (data, response) = try await urlSession.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else { throw Failure.http(status, String(decoding: data, as: UTF8.self)) }

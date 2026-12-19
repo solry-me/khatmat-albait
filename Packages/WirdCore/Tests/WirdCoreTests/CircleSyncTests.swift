@@ -87,11 +87,58 @@ final class CircleSyncTests: XCTestCase {
     }
     func testNullJoinFailsAndNormalizesPastedCode() async throws {
         CircleHTTP.reset(status: 200, body: "null")
-        do { try await client().join(code: "k7q2 - mxaf", memberName: "me"); XCTFail("null is a miss") }
+        do { _ = try await client().join(code: "k7q2 - mxaf", memberName: "me"); XCTFail("null is a miss") }
         catch { XCTAssertEqual(error as? SupabaseCircles.Failure, .codeNotFound) }
         let body = try XCTUnwrap(CircleHTTP.captured().first?.httpBody)
         let args = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
         XCTAssertEqual(args["invite_code"], "K7Q2MXAF")
+    }
+    func testSavedSessionAloneDoesNotConfirmMembership() async throws {
+        let remote = client()
+        CircleHTTP.reset(status: 200, body: """
+        [{"id":"missing","name":"one","code":"K7Q2MXAF","khatmahs_completed":0},
+         {"id":"other","name":"two","code":"K7Q2MXAG","khatmahs_completed":0,
+          "members":[{"id":"other-user","name":"a","day":"","today_pages":0,"today_target":0,"streak":0}]},
+         {"id":"mine","name":"three","code":"K7Q2MXAH","khatmahs_completed":0,
+          "members":[{"id":"same-user","name":"b","day":"","today_pages":0,"today_target":0,"streak":0}]}]
+        """)
+        let houses = try await remote.myCircles()
+        XCTAssertEqual(houses.map(\.id), ["mine"])
+        CircleHTTP.reset(status: 200, body: "[]")
+        let empty = try await remote.myCircles()
+        XCTAssertTrue(empty.isEmpty)
+    }
+    func testMembershipWritesUseOnlyTheCreatedOrJoinedHouse() async throws {
+        let remote = client()
+        let first = UUID().uuidString.lowercased()
+        let second = UUID().uuidString.lowercased()
+        CircleHTTP.reset(status: 200, body: "\"\(first)\"")
+        let created = try await remote.create(name: "house", memberName: "me", dedication: nil, maxMembers: 5)
+        XCTAssertEqual(created, first)
+        CircleHTTP.reset(status: 200, body: "\"\(second)\"\n")
+        let joined = try await remote.join(code: "K7Q2MXAF", memberName: "me")
+        XCTAssertEqual(joined, second)
+        CircleHTTP.reset(status: 204, body: "")
+        try await remote.updateMe(circleID: created, avatar: "mama")
+        try await remote.reportProgress(circleID: joined, day: "2027-02-19", pages: 7, target: 10, streak: 0)
+        let requests = CircleHTTP.captured()
+        XCTAssertEqual(requests.count, 2)
+        for (request, id) in zip(requests, [first, second]) {
+            XCTAssertEqual(request.httpMethod, "PATCH")
+            let url = try XCTUnwrap(request.url)
+            XCTAssertEqual(url.path, "/rest/v1/circle_members")
+            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+            XCTAssertEqual(query, [URLQueryItem(name: "user_id", value: "eq.same-user"),
+                                   URLQueryItem(name: "circle_id", value: "eq.\(id)")])
+        }
+    }
+    func testMalformedMembershipRepliesFailClosed() async throws {
+        CircleHTTP.reset(status: 200, body: #""invalid""#)
+        let remote = client()
+        do { _ = try await remote.join(code: "K7Q2MXAF", memberName: "me"); XCTFail("expected UUID") }
+        catch { XCTAssertEqual(error as? SupabaseCircles.Failure, .decoding) }
+        do { _ = try await remote.create(name: "house", memberName: "me", dedication: nil, maxMembers: 5); XCTFail("expected UUID") }
+        catch { XCTAssertEqual(error as? SupabaseCircles.Failure, .decoding) }
     }
     func testDeletionNeverSignsUpAndRefusesUnreadableCredentials() async throws {
         CircleHTTP.reset(status: 200, body: "")
@@ -116,7 +163,7 @@ final class CircleSyncTests: XCTestCase {
     func testProgressSendsNoStreakAndCompletionTargetsRound() async throws {
         CircleHTTP.reset(status: 200, body: "true")
         let remote = client()
-        try await remote.reportProgress(day: "2027-02-19", pages: 0, target: 0, streak: 90)
+        try await remote.reportProgress(circleID: "circle", day: "2027-02-19", pages: 0, target: 0, streak: 90)
         try await remote.setJuzDone(circleID: "circle", juz: 30, done: true, khatmah: 4)
         let requests = CircleHTTP.captured()
         let report = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(requests[0].httpBody)) as? [String: Any])
