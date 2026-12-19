@@ -3,7 +3,8 @@ import WirdCore
 
 /// «الإعدادات», after Sukoon's grouped cards: each group is a card with a title and a line under
 /// it, and each row has a flat icon tile, a name, a hint and one control. Rows that open something
-/// end with ‹ (inside the app) or ↖ (outside it); switches are switches. See design/PRESSABLE.md.
+/// end with ‹ (inside the app) or ↖ (outside it); switches are switches; a row that acts in place
+/// is an `ActionRow` (its name in colour, red when it deletes). See design/CONSISTENCY.md.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var paywall = false
@@ -109,10 +110,9 @@ struct SettingsView: View {
                 }
 
                 GroupCard(title: Copy.Settings.subscription) {
-                    Button { Task { await model.store.restore() } } label: {
-                        ListRow(symbol: "arrow.clockwise", title: Copy.Paywall.restore) { EmptyView() }
+                    ActionRow(symbol: "arrow.clockwise", title: Copy.Paywall.restore) {
+                        Task { await model.store.restore() }
                     }
-                    .buttonStyle(.plain)
                     DashedDivider()
                     if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
                         Link(destination: url) {
@@ -132,11 +132,8 @@ struct SettingsView: View {
                         ListRow(symbol: "hand.raised.fill", title: Copy.Paywall.privacy) { OutArrow() }
                     }
                     DashedDivider()
-                    Button { confirmDelete = true } label: {
-                        ListRow(symbol: "trash.fill", title: Copy.Settings.deleteData,
-                                subtitle: Copy.Settings.deleteDataHint) { EmptyView() }
-                    }
-                    .buttonStyle(.plain)
+                    ActionRow(symbol: "trash.fill", title: Copy.Settings.deleteData,
+                              subtitle: Copy.Settings.deleteDataHint, role: .destructive) { confirmDelete = true }
                 }
                 .confirmationDialog(Copy.Settings.deleteConfirmTitle, isPresented: $confirmDelete, titleVisibility: .visible) {
                     Button(Copy.Settings.deleteConfirm, role: .destructive) {

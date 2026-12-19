@@ -343,8 +343,7 @@ struct FaceRing: View {
                 Avatar(name: member.name, colorIndex: index, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 40, ring: nil)
             }
             .frame(width: 49, height: 49)
-            Text(label).font(Typo.ui(12, .bold)).foregroundStyle(Palette.ink)
-                .lineLimit(1).minimumScaleFactor(0.85).frame(maxWidth: 56)
+            FaceName(text: label)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -363,13 +362,32 @@ private struct InviteFace: View {
                 .frame(width: 42, height: 42)
                 .overlay(Circle().strokeBorder(Palette.controlEdge, style: StrokeStyle(lineWidth: 2, dash: [4, 4])))
                 .frame(width: 52, height: 52)
-            Text(Copy.Circle.inviteShort).font(Typo.ui(12, .bold)).foregroundStyle(Palette.ink2)
-                .lineLimit(1).minimumScaleFactor(0.85).frame(maxWidth: 56)
+            FaceName(text: Copy.Circle.inviteShort, color: Palette.ink2)
         }
         // One element with the full words: a label on the bare stack reached each child, so the
         // glyph and «دعوة» were read as two.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Copy.Circle.invite)
+    }
+}
+
+/// The name under a face. On one line, long names («عبد الرحمن», «أم عبد الله») were cut off at
+/// 56 pt. Now a name breaks at its space onto a second line, centred, so it is read whole; only a
+/// single word too long for the column shrinks a little and then ends in an ellipsis. The column
+/// keeps its 56 pt, so six faces still share the row; only the row grows a line taller, and the
+/// faces stay level because the row aligns their tops.
+private struct FaceName: View {
+    let text: String
+    var color: Color = Palette.ink
+
+    var body: some View {
+        Text(text).font(Typo.ui(12, .bold)).foregroundStyle(color)
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .minimumScaleFactor(0.8)
+            .truncationMode(.tail)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 56)
     }
 }
 
@@ -858,10 +876,7 @@ struct HouseSettingsSheet: View {
                     // a lone full-width button on an empty sheet.
                     if owner {
                         GroupCard {
-                            Button { rotating = true } label: {
-                                ListRow(symbol: "arrow.triangle.2.circlepath", title: Copy.Circle.rotateCode) { EmptyView() }
-                            }
-                            .buttonStyle(.plain)
+                            ActionRow(symbol: "arrow.triangle.2.circlepath", title: Copy.Circle.rotateCode) { rotating = true }
                         }
                         let others = circle.members.filter { $0.id != model.circles.myID }
                         if !others.isEmpty {
@@ -870,18 +885,17 @@ struct HouseSettingsSheet: View {
                                     ListRow(title: member.name) {
                                         Avatar(name: member.name, colorIndex: 0, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 36, ring: nil)
                                     } trailing: {
-                                        Button(Copy.Circle.remove) { removing = member }
-                                            .buttonStyle(QuietButtonStyle())
+                                        // Red words: it removes someone (and asks first).
+                                        Button(Copy.Circle.remove, role: .destructive) { removing = member }
+                                            .buttonStyle(QuietButtonStyle(color: Palette.redInk))
                                     }
                                 }
                             }
                         }
                     }
                     GroupCard {
-                        Button { leaving = true } label: {
-                            ListRow(symbol: "rectangle.portrait.and.arrow.right", title: Copy.Circle.leave) { EmptyView() }
-                        }
-                        .buttonStyle(.plain)
+                        ActionRow(symbol: "rectangle.portrait.and.arrow.right", title: Copy.Circle.leave,
+                                  role: .destructive) { leaving = true }
                     }
                 }
                 if let error = model.circles.lastError { Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft) }
