@@ -24,7 +24,7 @@ enum LockText {
     }
     static let shieldBody = "هذا اختيارك، وتُفتح تطبيقاتك بعد إتمام وِرد اليوم."
     static let openReader = "فتح المصحف"
-    static func emergency(_ left: Int) -> String { "فتح مؤقت لـ٥ دقائق · المتبقّي اليوم: \(digits(left))" }
+    static func emergency(_ left: Int) -> String { "فتح مؤقت لمدة ٥ دقائق · المتبقّي اليوم: \(digits(left))" }
 
     /// The lock screen during a prayer pause.
     static let pauseTitle = "وقت الصلاة"

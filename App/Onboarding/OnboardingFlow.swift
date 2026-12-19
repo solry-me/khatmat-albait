@@ -43,7 +43,10 @@ struct OnboardingFlow: View {
         let steps: [Step]
         switch intent {
         case .join: steps = [.welcome, .goal, .plan, .location, .notify, .lock, .ready, .plus]
-        case .me, .family: steps = Step.allCases
+        case .me, .family:
+            // The phone hours and what they cost only for those who said the phone takes their
+            // time: everyone else skipped past two screens about someone else (r29).
+            steps = answers.obstacles.contains("phone") ? Step.allCases : Step.allCases.filter { $0 != .phone && $0 != .cost }
         }
         // The lock step appears once the lock exists (FeatureFlags.lock).
         return FeatureFlags.lock ? steps : steps.filter { $0 != .lock }
@@ -171,7 +174,8 @@ struct OnboardingFlow: View {
             "path": intent == .join ? "join" : (intent == .family ? "family" : "me"),
             "hope": answers.hope ?? "none",
             "obstacles": answers.obstacles.sorted().joined(separator: ","),
-            "phone": answers.phoneHours <= 2 ? "0-2" : (answers.phoneHours <= 5 ? "3-5" : "6+"),
+            "phone": !answers.obstacles.contains("phone") ? "not-asked"
+                : (answers.phoneHours <= 2 ? "0-2" : (answers.phoneHours <= 5 ? "3-5" : "6+")),
         ])
     }
 }
@@ -559,16 +563,14 @@ private struct CostStep: View {
 
     var body: some View {
         let minutes = ramadanPages * 2
-        let percent = max(1, Int((Double(minutes) * 100 / (Double(hours) * 60)).rounded()))
         StepScaffold(title: Copy.Onboarding.costTitle, subtitle: Copy.Onboarding.costSubtitle,
                      primary: Copy.Onboarding.showMeHow, onPrimary: next) {
             VStack(alignment: .leading, spacing: 12) {
                 stat("icon-phone", "iphone", Copy.Common.hours(hours * 7), Copy.Onboarding.costWeek)
-                stat("icon-calendar-gap", "calendar", Copy.Common.days(Int((Double(hours) * 365 / 24).rounded())), Copy.Onboarding.costYear)
                 stat("icon-mushaf", "book.closed.fill", nil, Copy.Onboarding.costKhatm(khatmDays))
                 // A display like the three above it: saffron is for what you press, so the soft
                 // saffron box it sat in claimed a meaning it hasn't.
-                Text(Copy.Onboarding.costRamadan(minutes, percent))
+                Text(Copy.Onboarding.costRamadan(minutes, hours: hours))
                     .font(Typo.bodyBold).foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1230,7 +1232,7 @@ private struct PlusStep: View {
 
     var body: some View {
         StepScaffold(title: Copy.Onboarding.plusTitle,
-                     primary: Copy.Onboarding.startFree, secondary: model.store.offersTrial ? Copy.Paywall.ctaTrial(model.store.trialLength) : Copy.Paywall.ctaBuy,
+                     primary: Copy.Onboarding.startFree, secondary: model.store.offersTrial ? Copy.Onboarding.tryPlus(model.store.trialLength) : Copy.Paywall.ctaBuy,
                      onPrimary: done, onSecondary: { paywall = true }) {
             VStack(alignment: .leading, spacing: 14) {
                 // Free, said in one sentence; the choice here is between the two, not a feature table.

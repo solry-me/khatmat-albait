@@ -96,6 +96,8 @@ enum Copy {
         static let plusFreeLimitsWithLock = "قفل حتى ٣ تطبيقات، وبيت يتّسع لعشرة أشخاص، والعشر الأواخر وشوّال."
         static let plusPaidHeader = "بلس"
         static let startFree = "البدء مجانًا"
+        /// The quiet choice beside «البدء مجانًا»: named for Plus, so the two never both say free.
+        static func tryPlus(_ duration: String) -> String { "تجربة بلس \(duration)" }
         static let notifyAllow = "تفعيل التذكير"
     }
 
@@ -424,6 +426,7 @@ enum Copy {
         static let daysDone = "أيام إتمام الوِرد"
         static let pages = "صفحات قرأتها"
         static let khatmahs = "ختمات"
+        static let noKhatmahYet = "لم تكتمل بعد"
         static let unlock = "سجلّك الكامل مع بلس"
         static let unlockDetail = "أطول مواظبة والصفحات والختمات"
     }
@@ -553,10 +556,10 @@ enum Copy {
         /// renewal, as SPEC and the trial reminder say; «بيوم» was vaguer. Saying that cancelling in
         /// time costs nothing answers the "charged after I cancelled" reviews.
         static func smallPrintTrial(_ price: String, duration: String) -> String {
-            "\(duration) مجانًا، ثم \(price) سنويًا، ويتجدّد الاشتراك تلقائيًا حتى يُلغى. لا يُخصم شيء إن أُلغي من إعدادات حساب Apple قبل نهاية التجربة بـ٢٤ ساعة على الأقل."
+            "\(duration) مجانًا، ثم \(price) سنويًا، ويتجدّد الاشتراك تلقائيًا حتى يُلغى. لا يُخصم شيء إن أُلغي من إعدادات حساب Apple قبل نهاية التجربة بما لا يقل عن ٢٤ ساعة."
         }
         static func smallPrint(_ price: String, period: String) -> String {
-            "\(price) \(period)، ويتجدّد الاشتراك تلقائيًا حتى يُلغى. يمكن الإلغاء في أي وقت من إعدادات حساب Apple، قبل التجديد بـ٢٤ ساعة على الأقل."
+            "\(price) \(period)، ويتجدّد الاشتراك تلقائيًا حتى يُلغى. يمكن الإلغاء في أي وقت من إعدادات حساب Apple، قبل التجديد بما لا يقل عن ٢٤ ساعة."
         }
         static let restore = "استعادة المشتريات"
         static let nothingToRestore = "لم نجد اشتراكًا سابقًا على حساب Apple هذا."
@@ -566,10 +569,10 @@ enum Copy {
         static let privacy = "الخصوصية"
         static let cantAfford = "لا أستطيع الدفع الآن"
         static let cantAffordTitle = "بلس مجانًا لك"
-        static let cantAffordBody = "إن كان الاشتراك صعبًا عليك الآن، فهو لك مجانًا. لا نسأل عن السبب ولا نطلب إثباتًا."
+        static let cantAffordBody = "إن كان الاشتراك صعبًا الآن، فبلس مجاني على هذا الجوال، بلا دفع ولا موعد انتهاء. لا نسأل عن السبب ولا نطلب إثباتًا."
         static let cantAffordButton = "تفعيل بلس مجانًا"
-        static let cantAffordThanks = "تمّ التفعيل. نسأل الله أن ينفعك به."
-        static let active = "بلس مفعّل — جزاك الله خيرًا"
+        static let cantAffordThanks = "تمّ التفعيل. نسأل الله أن ينفع به."
+        static let active = "بلس مفعّل، جزاكم الله خيرًا"
     }
 
     enum Settings {
@@ -672,14 +675,14 @@ enum Copy {
         static let chooseApps = "اختيار التطبيقات"
         static let changeApps = "تعديل الاختيار"
         static func freeLimit(_ n: Int) -> String { "يمكن قفل حتى \(Common.counted(n, one: "تطبيق واحد", two: "تطبيقين", plural: "تطبيقات", singular: "تطبيق", countedSingular: "تطبيقًا")) مجانًا، ومع بلس بلا حدّ." }
-        static let shortButton = "فتح مؤقت لـ٥ دقائق"
+        static let shortButton = "فتح مؤقت لمدة ٥ دقائق"
         static let resetTitle = "يبدأ القفل كل يوم"
         static let resetBody = "مع بداية يوم القراءة الجديد."
         static let privacy = "قائمة التطبيقات تبقى على جوالك ولا تصلنا."
         // Onboarding step.
         static let stepTitle = "تطبيقاتك تنتظر إتمام وِردك"
         static let stepSubtitle = "تبقى تطبيقاتك المُلهية المختارة مقفلة كل يوم حتى يكتمل وِردك."
-        static let stepPoints = ["التطبيقات المختارة فقط", "المكالمات لا تُقفل أبدًا", "فتح مؤقت لـ٥ دقائق عند الحاجة", "اختيار التطبيقات يبقى على جوالك"]
+        static let stepPoints = ["التطبيقات المختارة فقط", "المكالمات لا تُقفل أبدًا", "فتح مؤقت لمدة ٥ دقائق عند الحاجة", "اختيار التطبيقات يبقى على جوالك"]
         static let stepNote = "تطلب Apple الإذن مرتين، ثم يأتي اختيار التطبيقات."
         static let stepPrimary = "تفعيل القفل"
     }
@@ -762,7 +765,6 @@ extension Copy.Onboarding {
     static let costTitle = "وقتك، بالأرقام"
     static let costSubtitle = "حسبناه من جوابك."
     static let costWeek = "كل أسبوع"
-    static let costYear = "في السنة"
     /// "in N days" with the genitive dual: في يوم واحد / في يومين / في ٥ أيام.
     static func inDays(_ days: Int) -> String {
         switch days {
@@ -772,11 +774,13 @@ extension Copy.Onboarding {
         }
     }
     static func costKhatm(_ days: Int) -> String { "هذا الوقت يكفي لختم القرآن كاملًا في نحو \(inDays(days))، بقراءة متأنية." }
-    static func costRamadan(_ minutes: Int, _ percent: Int) -> String {
-        "وتحتاج ختمة رمضان إلى نحو \(Copy.Common.minutes(minutes, oblique: true)) يوميًا، أي \(percent.ar)٪ فقط من وقتك على الجوال."
+    /// Neutral at any hour count: «١٨٪ فقط» became «٧٠٪ فقط» at one hour, right after the phone
+    /// step praised a light user (r29).
+    static func costRamadan(_ minutes: Int, hours: Int) -> String {
+        "وختمة رمضان تحتاج نحو \(Copy.Common.minutes(minutes, oblique: true)) يوميًا، من \(Copy.Common.hours(hours)) على الجوال."
     }
     static let costNote = "بحساب دقيقتين للصفحة تقريبًا."
-    static let costHope = "لم يفت الأوان. وهذا ما سنفعله معًا."
+    static let costHope = "وهذا ما سنفعله معًا."
     static let costShare = "مشاركة"
     static func costShareText(_ h: Int, _ days: Int) -> String {
         "وقتي على الجوال: \(Copy.Common.hours(h)) يوميًا. بهذا الوقت يمكنني ختم القرآن في \(inDays(days)). أجرّب «ختمة البيت» في رمضان."
@@ -825,5 +829,5 @@ extension Copy.Onboarding {
 
 extension Copy.Notify {
     static let trialTitle = "بقي يومان على نهاية تجربة بلس"
-    static let trialBody = "لإيقاف التجديد، يمكن إلغاء الاشتراك من إعدادات حساب Apple قبل نهاية التجربة بـ٢٤ ساعة على الأقل."
+    static let trialBody = "لإيقاف التجديد، يمكن إلغاء الاشتراك من إعدادات حساب Apple قبل نهاية التجربة بما لا يقل عن ٢٤ ساعة."
 }

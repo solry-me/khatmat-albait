@@ -76,16 +76,24 @@ struct RecordView: View {
     /// Plus: the totals, as plain numbers in one display panel.
     private var totals: some View {
         let s = model.state
-        let items: [(label: String, value: String)] = [
-            (Copy.Record.longest, Copy.Common.days(s.longestStreak())),
-            (Copy.Record.daysDone, s.days.values.filter(\.isComplete).count.ar),
-            (Copy.Record.pages, s.days.values.reduce(0) { $0 + $1.pages.count }.ar),
-            (Copy.Record.khatmahs, s.khatmahsCompleted.ar),
-        ]
+        // The header already says today's streak: the longest only shows when it is a different
+        // number, days done are out of the days so far, and no khatmah yet is said in words (a
+        // lone «٠» read as a dot): r29.
+        let longest = s.longestStreak()
+        let tracked = s.days.values.filter { $0.target > 0 }.count
+        let done = s.days.values.filter(\.isComplete).count
+        var items: [(label: String, value: String)] = []
+        if longest > model.streak { items.append((Copy.Record.longest, Copy.Common.days(longest))) }
+        items.append((Copy.Record.daysDone, tracked > done ? Copy.Home.progress(done, tracked) : done.ar))
+        items.append((Copy.Record.pages, s.days.values.reduce(0) { $0 + $1.pages.count }.ar))
+        items.append((Copy.Record.khatmahs, s.khatmahsCompleted > 0 ? s.khatmahsCompleted.ar : Copy.Record.noKhatmahYet))
         return LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 18) {
             ForEach(items, id: \.label) { item in
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(item.value).font(Typo.display(24)).foregroundStyle(Palette.ink)
+                    // A number large; words (no khatmah yet) at body size.
+                    let isNumber = item.value != Copy.Record.noKhatmahYet
+                    Text(item.value).font(isNumber ? Typo.display(24) : Typo.bodyBold).foregroundStyle(Palette.ink)
+                        .frame(minHeight: isNumber ? nil : 34, alignment: .bottomLeading)
                     Text(item.label).font(Typo.caption).foregroundStyle(Palette.ink2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

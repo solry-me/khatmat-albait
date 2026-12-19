@@ -206,10 +206,11 @@ private struct PauseRunning: View {
         return layout {
             ForEach(0..<3, id: \.self) { i in
                 if i > 0 && axis == .horizontal {
-                    // Points the way the words are read (left in Arabic).
-                    Image(systemName: "chevron.forward")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Palette.inkSoft)
+                    // A middle dot, not a chevron: the chevron is the app's sign for "opens
+                    // something", and the steps turned into links again (r29). Order is the
+                    // reading order; the step of now is the larger word.
+                    Text(verbatim: "·").font(Typo.ui(15, .bold)).foregroundStyle(Palette.inkSoft)
+                        .accessibilityHidden(true)
                 }
                 HStack(spacing: 5) {
                     if finished { ListCheck(kind: .done, size: 13) }

@@ -233,13 +233,9 @@ struct LockView: View {
             Segments(options: [(AppSettings.ResetRule.afterFajr, Copy.Settings.resetAfterFajr),
                                (.midnight, Copy.Settings.resetMidnight)],
                      selection: $model.settings.resetRule)
-            Toggle(isOn: Binding(get: { model.state.pausedDays.contains(model.today) }, set: { _ in model.pauseToday() })) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Copy.Settings.pauseToday).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                    Text(Copy.Settings.pauseHint(khatmah: model.state.goal.isKhatmah, lock: model.settings.lockEnabled)).font(Typo.small).foregroundStyle(Palette.ink2)
-                }
-            }
-            .toggleStyle(SwitchStyle(showsLabel: true))
+            // «إيقاف اليوم» lives in Settings only: here it sat under the lock's own switch,
+            // looked the same and read as "stop the lock today", while it pauses the reading
+            // day (r29). The short opening card above is the way out for a moment.
         }
         .sticker(padding: 16, radius: Metrics.cardRadius, lift: 4)
     }

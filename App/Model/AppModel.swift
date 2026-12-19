@@ -286,9 +286,16 @@ final class AppModel {
         }
         let left = isWirdDone ? 0 : pagesLeftToday
         guard let times = prayerDayTimes else { return WirdPlanner.prayerSplit(left, over: settings.readingSlots) }
-        return ReminderPlanner.prayerSplit(target: targetToday, remaining: left, options: settings.reminderOptions,
-                                           day: today, times: times, nextFajr: prayerTimes(on: today.next)?.fajr,
-                                           now: now, prayed: prayersPrayed)
+        let split = ReminderPlanner.prayerSplit(target: targetToday, remaining: left, options: settings.reminderOptions,
+                                                day: today, times: times, nextFajr: prayerTimes(on: today.next)?.fajr,
+                                                now: now, prayed: prayersPrayed)
+        // A prayer already past shows no count: its planned pages and what is left today never
+        // added up (٥+٥+٧+٧+٧ beside «المتبقّي: ٢١», r29). The tiles of now and later share
+        // what is left, so the row always sums to the day's remainder.
+        return zip(PrayerSlot.obligatory, split).map { slot, pages in
+            guard slot != currentPrayer, let start = times.time(slot), start <= now else { return pages }
+            return 0
+        }
     }
 
     /// Another day's prayer times with the reader's own settings (the onboarding plan made before
