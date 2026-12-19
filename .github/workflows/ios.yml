@@ -107,6 +107,9 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           xcrun simctl install "$UDID" "$APP"
+          # The app writes tmp/screenshot-ready once its screen (and any sheet) is up
+          # (ScreenshotMode.markReady); each shot waits for it instead of guessing a delay.
+          READY="$(xcrun simctl get_app_container "$UDID" app.khatmatalbait.ios data)/tmp/screenshot-ready"
           mkdir -p shots
           # The first launch after install is slow; warm it up so the first shot isn't blank.
           # 25 s: on the Intel runner the first two shots after a 10 s warm-up still caught the
@@ -134,15 +137,12 @@ jobs:
               xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
               continue
             fi
+            rm -f "$READY"
             xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot "$name" > /dev/null
-            sleep 4
-            # Large text launches slowly on the Intel runner: shots showed the home screen (r62).
-            if [ "$TEXT_SIZE" != "default" ]; then sleep 6; fi
-            # Screens that open a sheet over a tab need longer: on the Intel runner the sheet was
-            # often not up yet after 4 s, and the shot showed the tab under it.
-            case "$name" in
-              paywall*|settings*|reader-index|reader-settings|circle-details|circle-create|circle-join|circle-settings|lastten*|record*|juz*|pause*|completion) sleep 4 ;;
-            esac
+            waited=0
+            while [ ! -f "$READY" ] && [ $waited -lt 30 ]; do sleep 1; waited=$((waited + 1)); done
+            [ -f "$READY" ] || echo "::warning::$s never reported ready (waited ${waited}s)"
+            sleep 1
             out="shots/${s/@/-}.png"
             xcrun simctl io "$UDID" screenshot "$out" > /dev/null
             # Still on the plain launch screen (a tiny PNG)? Give it longer, then relaunch once.

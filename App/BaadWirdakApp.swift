@@ -199,5 +199,10 @@ struct RootView: View {
         case "completion": model.celebration = .wird
         default: tab = .today
         }
+        // Sheets open 1.8 s after this and take about half a second more to settle.
+        Task {
+            try? await Task.sleep(for: .milliseconds(3000))
+            ScreenshotMode.markReady()
+        }
     }
 }

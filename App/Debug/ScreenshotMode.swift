@@ -13,6 +13,13 @@ enum ScreenshotMode {
     /// granted (FeatureFlags.lockEntitled).
     static var shipping: Bool { raw?.hasSuffix(shipSuffix) ?? false }
 
+    /// CI waits for this file before taking the shot (.github/workflows/ios.yml): launches on
+    /// the Intel runner vary by several seconds, so fixed sleeps caught sheets not yet open (r70).
+    static func markReady() {
+        guard screen != nil else { return }
+        try? Data().write(to: FileManager.default.temporaryDirectory.appendingPathComponent("screenshot-ready"))
+    }
+
     private static let shipSuffix = "+ship"
     private static var raw: String? {
         let args = ProcessInfo.processInfo.arguments
