@@ -108,11 +108,14 @@ struct PageReader: View {
             }
             // Today's reading, at a glance while turning pages.
             HStack(spacing: 10) {
-                if model.targetToday == 0 {
-                    Text(model.pagesReadToday > 0 ? Copy.Home.pagesToday(model.pagesReadToday) : Copy.Home.noWirdToday)
+                if model.shownTargetToday == 0 {
+                    Text(model.pagesReadToday > 0 ? Copy.Home.pagesToday(model.pagesReadToday)
+                         : (model.isPausedToday ? Copy.Home.restToday : Copy.Home.noWirdToday))
                         .font(Typo.smallBold).foregroundStyle(ink.opacity(0.8))
                 } else {
-                    Text(Copy.Home.wirdLabel).font(Typo.smallBold).foregroundStyle(ink.opacity(0.7))
+                    // Reading a family part: this count is still the personal day's (r31).
+                    Text(model.readerPart != nil ? Copy.Reader.personalLabel : Copy.Home.wirdLabel)
+                        .font(Typo.smallBold).foregroundStyle(ink.opacity(0.7))
                     ReadingProgressBar(fraction: model.todayRecord.progress, fill: done ? Palette.palm : Palette.saffron, height: 14)
                         .environment(\.colorScheme, night ? .dark : .light)
                         .scaleEffect(y: 0.8)

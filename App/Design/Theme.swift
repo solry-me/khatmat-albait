@@ -120,7 +120,9 @@ enum Palette {
     static let palmDeep = Color(light: 0x2F6E4B, dark: 0x80C5A1)
     static let lilac = Color(light: 0x8E7BB8, dark: 0xB3A3D0)
     /// Plus's colour as text (the word «بلس» in the paywall's headline): deep enough to read on paper.
-    static let lilacInk = Color(light: 0x6F5A9E, dark: 0xB3A3D0)
+    /// Deepened from 6F5A9E, which measured 4.3–4.6:1 as a small name on the warm washes of
+    /// Settings and the record (r31); this holds about 5.5:1 there and is still Plus's lilac.
+    static let lilacInk = Color(light: 0x5E4A8E, dark: 0xB3A3D0)
     static let sky = Color(light: 0x9CC3D2, dark: 0x93B5C3)
     /// Glass (GLASS.md, after Revolut's look): the milk in a frosted card over the sky backdrop.
     static let frost = Color(light: 0xFFFCF5, 0.42, dark: 0x22324C, 0.5)

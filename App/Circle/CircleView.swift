@@ -355,7 +355,7 @@ struct FamilyToday: View {
                 }
                 .buttonStyle(.plain)
             }
-            if let summary = Copy.Circle.todaySummary(circle, myID: myID) {
+            if let summary = Copy.Circle.todaySummary(circle) {
                 Text(summary).font(Typo.small).foregroundStyle(Palette.ink2)
             }
             // The trailing seat stays on the left in RTL. Only the portraits can scroll.
@@ -630,9 +630,10 @@ struct MemberRow: View {
                 Text(Copy.Circle.memberParts(parts.map(\.juz), read: read)).font(Typo.caption).foregroundStyle(Palette.ink2)
                 if !parts.isEmpty {
                     HStack(spacing: 2) {
-                        ForEach(0..<parts.count, id: \.self) { k in
-                            Capsule().fill(k < read ? Palette.palmDeep : Palette.progressTrack)
-                                .frame(height: k < read ? 5 : 3)
+                        // Each part's own state: the first N lit whenever N were done (r31).
+                        ForEach(parts) { slot in
+                            Capsule().fill(slot.done ? Palette.palmDeep : Palette.progressTrack)
+                                .frame(height: slot.done ? 5 : 3)
                         }
                     }
                     .frame(width: CGFloat(min(parts.count, 10)) * 14)

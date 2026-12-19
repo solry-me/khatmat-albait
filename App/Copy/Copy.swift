@@ -57,7 +57,7 @@ enum Copy {
 
         static let goalTitle = "ما هدفك؟"
         static let goalSubtitle = "يمكنك تغييره في أي وقت."
-        static let goalSubtitleFamily = "هذا وِردك الشخصي، ولكلٍّ منكم نصيبه من ختمة البيت."
+        static let goalSubtitleFamily = "هذا وِردك الشخصي، ولكلٍّ منكم نصيبه من الختمة المشتركة."
         static let goalOneKhatmah = "ختمة واحدة في رمضان"
         static let goalTwoKhatmahs = "ختمتان"
         static let goalThreeKhatmahs = "ثلاث ختمات"
@@ -134,6 +134,7 @@ enum Copy {
         static let startToday = "نبدأ اليوم"
         /// A day with no pages set (no goal yet, or a goal already finished).
         static let noWirdToday = "لا وِرد محدّد اليوم"
+        static let restToday = "استراحة من الوِرد اليوم"
         static let pausedToday = "اليوم استراحة من الوِرد، ومواظبتك محفوظة"
         static let khatmahTitle = "ختمتك"
         static func khatmahFinish(_ day: Int, month: String) -> String { "موعد الختمة: \(day.ar) \(month)" }
@@ -271,6 +272,9 @@ enum Copy {
         static let layoutPages = "صفحات المصحف"
         static let settings = "إعدادات القراءة"
         static func todayPages(_ read: Int, _ target: Int) -> String { "اليوم \(read.ar) من \(Common.pages(target, afterPreposition: true))" }
+        /// While reading a family part: the count beside it is still the personal day's (r31).
+        static func personalToday(_ read: Int, _ target: Int) -> String { "الوِرد الشخصي: \(read.ar) من \(Common.pages(target, afterPreposition: true))" }
+        static let personalLabel = "الوِرد الشخصي"
         static let readTitle = "الآيات المقروءة"
         static let readHint = "سحب الآية جانبًا يُلغي علامة القراءة."
     }
@@ -388,16 +392,17 @@ enum Copy {
             if parts.count == 1 { return read > 0 ? "\(list)، قُرئ" : list }
             return "\(list)، قُرئ منها \(read.ar)"
         }
-        /// Out of everyone except oneself on a day without a goal. A relative's zero can't say why
-        /// (not opened yet, or a day off), so it still counts: counting only reported goals made
-        /// one early reader «١ من ١», as if the whole house were done (r30). One's own day off is
-        /// known here and isn't counted against the house (r27).
-        static func todaySummary(_ circle: ReadingCircle, myID: String) -> String? {
-            guard circle.members.contains(where: { $0.todayTarget > 0 }) else { return nil }
-            let total = circle.members.filter { $0.todayTarget > 0 || $0.id != myID }.count
-            // A noun, not «أتمّ»: the same for everyone. The total counts only those with a goal
-            // today, so a day without one (Shawwal, a pause) never reads as falling behind.
-            return "إتمام وِرد اليوم: \(Home.progress(circle.doneTodayCount, total))"
+        /// The same on every phone (r31: excluding only the viewer's day off made two relatives
+        /// see different totals). «٢ من ٥» only when everyone has a goal today; when anyone's
+        /// is unknown or off (not opened yet, a day off, Shawwal), just how many have finished,
+        /// so a gap never reads as falling behind and one early reader is never «١ من ١».
+        static func todaySummary(_ circle: ReadingCircle) -> String? {
+            let done = circle.doneTodayCount
+            guard circle.members.allSatisfy({ $0.todayTarget > 0 }) else {
+                return done > 0 ? "إتمام وِرد اليوم: \(Common.people(done))" : nil
+            }
+            // A noun, not «أتمّ»: the same for everyone.
+            return "إتمام وِرد اليوم: \(Home.progress(done, circle.members.count))"
         }
         static func todayStatus(_ member: CircleMember) -> String {
             // Passive and true for both cases a zero covers (not opened yet today; no goal today).
@@ -592,8 +597,17 @@ enum Copy {
         static let splitHint = "صفحات الوِرد موزّعة على الصلوات"
         static let noAdjustment = "بلا تعديل"
         static let manageSubscription = "إدارة الاشتراك"
+        static func khatmahCount(_ n: Int) -> String {
+            Common.counted(n, one: "ختمة واحدة", two: "ختمتان", plural: "ختمات", singular: "ختمة")
+        }
+        static func khatmahsUntil(_ n: Int, day: Int, month: String) -> String { "\(khatmahCount(n)) حتى \(day.ar) \(month)" }
+        static func warmUpThen(pages: Int, khatmahs n: Int) -> String {
+            "\(Common.pages(pages)) يوميًا حتى رمضان، ثم \(khatmahCount(n))"
+        }
         static let yourData = "بياناتك"
-        static let yourDataHint = "القراءة والإعدادات على الجوال، والبيت وحده على الخادم"
+        /// Says what really goes to the server: the house and today's pages and goal, which the
+        /// family sees (r31).
+        static let yourDataHint = "سجلّ القراءة والإعدادات على الجوال. بيانات البيت وتقدّم اليوم على الخادم."
         static let deleteData = "حذف بياناتي من الخادم"
         static let deleteDataHint = "الخروج من كل البيوت وحذف الحساب المجهول"
         static let deleteConfirmTitle = "حذف البيانات من الخادم؟"
@@ -672,7 +686,8 @@ enum Copy {
         static let noAppsBody = "التطبيقات مفتوحة. يبدأ القفل باختيار التطبيقات من البطاقة أدناه."
         static let pausedTitle = "القفل متوقّف اليوم"
         static let pausedBody = "التطبيقات مفتوحة اليوم، ويعود القفل مع يوم القراءة الجديد."
-        static let resumeToday = "إعادة القفل اليوم"
+        /// Resuming brings back today's pages as well as the lock, so it says both (r31).
+        static let resumeToday = "استئناف الوِرد والقفل"
         static let prayerTitle = "مقفلة لوقفة الصلاة"
         static let prayerBody = "تبقى التطبيقات مقفلة حتى نهاية الوقفة، ولو اكتمل وِرد اليوم."
         static let selectionTooLarge = "الحدّ المجاني ٣ اختيارات. يمكن تقليل العدد أو المتابعة دون القفل."
@@ -725,7 +740,8 @@ extension Copy.Onboarding {
     static let whoMeLine = "وِردي اليومي وختمتي"
     static let whoMeBody = "خطة تناسب وقتك، وتذكير لطيف بعد كل صلاة."
     static let whoFamily = "لي ولأهلي"
-    static let whoFamilyLine = "ختمة البيت"
+    /// «ختمة البيت» is the app's name; the house's khatmah is «الختمة المشتركة» everywhere (r31).
+    static let whoFamilyLine = "ختمة مشتركة"
     // Not "a window lights up with each part": the window wall was retired (the majlis shows the circle).
     static let whoFamilyBody = "نوزّع الأجزاء الثلاثين بينكم، وتكتمل الختمة بقراءة الجميع."
 

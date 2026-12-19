@@ -476,7 +476,7 @@ private struct HomeFamilyCard: View {
         Button(action: openFamily) {
             VStack(alignment: .leading, spacing: 12) {
                 let name = Text(circle.name).font(Typo.display(17)).foregroundStyle(Palette.ink)
-                let count = Copy.Circle.todaySummary(circle, myID: myID).map {
+                let count = Copy.Circle.todaySummary(circle).map {
                     Text($0).font(Typo.captionBold).foregroundStyle(Palette.ink2)
                 }
                 ViewThatFits(in: .horizontal) {
@@ -639,5 +639,9 @@ struct PrayerStep: View {
                     .lineLimit(1).minimumScaleFactor(0.5)
             }
         }
+        // The name and pages answer a tap too, as in setup and in the row layout: only the
+        // picture did, and at Isha the pale name stood out more than the faded sky (r31).
+        .contentShape(Rectangle())
+        .onTapGesture(perform: action)
     }
 }

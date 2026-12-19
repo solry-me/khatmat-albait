@@ -267,10 +267,18 @@ struct SettingsView: View {
         .padding(.vertical, 8)
     }
 
+    /// What Home and the plan say: before Ramadan the warm-up and then the khatmah; a khatmah
+    /// with its real finish day, so a week's delay into Shawwal shows here too (r31).
     private var goalDescription: String {
+        if let scheduled = model.settings.scheduledGoal, case let .khatmah(n, _, _, _) = scheduled,
+           case let .daily(p) = model.state.goal {
+            return Copy.Settings.warmUpThen(pages: p, khatmahs: n)
+        }
         switch model.state.goal {
         case .daily(let p): return Copy.Onboarding.planLine(p)
-        case .khatmah(let n, _, _, _): return Copy.Onboarding.khatmahsBy(n)
+        case let .khatmah(n, _, end, _):
+            let finish = model.hijri.date(for: end)
+            return Copy.Settings.khatmahsUntil(n, day: finish.day, month: ArabicDate.monthName(finish.month))
         }
     }
 }

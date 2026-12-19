@@ -80,7 +80,8 @@ struct RecordView: View {
         // number, days done are out of the days so far, and no khatmah yet is said in words (a
         // lone «٠» read as a dot): r29.
         let longest = s.longestStreak()
-        let tracked = s.days.values.filter { $0.target > 0 }.count
+        // Days with a goal, not counting a paused day left unfinished (it was a rest, r31).
+        let tracked = s.days.filter { $0.value.isComplete || ($0.value.target > 0 && !s.pausedDays.contains($0.key)) }.count
         let done = s.days.values.filter(\.isComplete).count
         var items: [(label: String, value: String)] = []
         if longest > model.streak { items.append((Copy.Record.longest, Copy.Common.days(longest))) }

@@ -244,6 +244,9 @@ final class AppModel {
 
     var pagesReadToday: Int { todayRecord.pages.count }
     var targetToday: Int { todayRecord.target }
+    /// The goal the reader shows: none on a paused day, which Home already calls a rest (r31).
+    var shownTargetToday: Int { state.pausedDays.contains(today) ? 0 : targetToday }
+    var isPausedToday: Bool { state.pausedDays.contains(today) }
     var pagesLeftToday: Int { max(0, targetToday - pagesReadToday) }
     var isWirdDone: Bool { todayRecord.isComplete }
     /// How many of the house's five vent clusters are lit at night: today's reading in fifths,
@@ -274,9 +277,11 @@ final class AppModel {
         state.extendFinish(days: 7, today: today)
         refreshAndReschedule()
         Analytics.track(.goalSet, ["goal": "khatmah", "moved": "7"])
-        // One tap changed the plan: Home offers «تراجُع» for a few seconds (r29).
+        // One tap changed the plan: Home offers «تراجُع» for a few seconds (r29), for this
+        // plan only: a goal chosen meanwhile must not lose a week (r31).
         let stamp = Date.now
         finishMovedAt = stamp
+        postponedGoal = state.goal
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
             if self?.finishMovedAt == stamp { self?.finishMovedAt = nil }
         }
@@ -284,11 +289,12 @@ final class AppModel {
 
     /// Set for a few seconds after «تأجيل الختمة أسبوعًا», while Home offers to undo it.
     private(set) var finishMovedAt: Date?
+    @ObservationIgnored private var postponedGoal: WirdGoal?
 
     func undoFinishMove() {
         syncClock()
-        guard finishMovedAt != nil, state.goal.isKhatmah else { return }
-        finishMovedAt = nil
+        defer { finishMovedAt = nil; postponedGoal = nil }
+        guard finishMovedAt != nil, let postponed = postponedGoal, state.goal == postponed else { return }
         state.extendFinish(days: -7, today: today)
         refreshAndReschedule()
         Analytics.track(.goalSet, ["goal": "khatmah", "moved": "0"])
@@ -696,6 +702,7 @@ final class AppModel {
 
     func setGoal(_ goal: WirdGoal) {
         syncClock()
+        finishMovedAt = nil                     // a new plan has nothing to undo
         state.setGoal(goal, today: today)
         refreshAndReschedule()
         Analytics.track(.goalSet, ["goal": goal.isKhatmah ? "khatmah" : "daily"])

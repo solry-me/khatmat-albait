@@ -377,8 +377,12 @@ private struct DailyPageCount: View {
             Image(systemName: model.isWirdDone ? "checkmark" : "book.fill")
                 .foregroundStyle(model.isWirdDone ? Palette.palmDeep : ink.opacity(0.7))
                 .accessibilityHidden(true)      // the words say it
-            Text(model.targetToday > 0 ? Copy.Reader.todayPages(model.pagesReadToday, model.targetToday)
-                 : model.pagesReadToday > 0 ? Copy.Home.pagesToday(model.pagesReadToday) : Copy.Home.noWirdToday)
+            let target = model.shownTargetToday
+            Text(target > 0
+                 ? (model.readerPart != nil ? Copy.Reader.personalToday(model.pagesReadToday, target)
+                                            : Copy.Reader.todayPages(model.pagesReadToday, target))
+                 : model.pagesReadToday > 0 ? Copy.Home.pagesToday(model.pagesReadToday)
+                 : (model.isPausedToday ? Copy.Home.restToday : Copy.Home.noWirdToday))
                 .foregroundStyle(ink.opacity(0.7))
         }
         .font(Typo.smallBold)
