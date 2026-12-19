@@ -468,26 +468,6 @@ private struct HomeFamilyCard: View {
     }
 }
 
-/// Progress bar: a plaster track with a saffron fill.
-struct ChunkyProgress: View {
-    var value: Double
-    var fill: Color = Palette.saffron
-
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Palette.well)
-                Capsule().fill(fill)
-                    .frame(width: max(value > 0 ? 14 : 0, geo.size.width * min(1, value)))
-            }
-        }
-        .frame(height: 14)
-        .animation(.spring(response: 0.5, dampingFraction: 0.8), value: value)
-        // Wherever it's drawn, its count is said in words beside it, so VoiceOver reads that.
-        .accessibilityHidden(true)
-    }
-}
-
 /// «بعد كل صلاة»: the five prayer minis in a row. Tapping one logs the prayer.
 /// The prayer whose time it is now wears the saffron ring (the same prayer the pause button
 /// names) and says how many pages follow it; the header counts down to the next one.

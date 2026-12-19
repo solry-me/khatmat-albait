@@ -127,8 +127,13 @@ enum Palette {
     /// The bright rim along a frosted card's top edge, fading down its sides.
     static let rimTop = Color(light: 0xFFFFFF, 0.9, dark: 0xFFFFFF, 0.22)
     static let rimBottom = Color(light: 0xFFFFFF, 0.25, dark: 0xFFFFFF, 0.05)
-    /// A small well inside a frosted card (a neutral icon tile, an empty tick, a quiet day, a track).
+    /// A small well inside a frosted card (a neutral icon tile, an empty tick, a quiet day).
     static let well = Color(light: 0x5A4220, 0.08, dark: 0xFFFFFF, 0.10)
+    /// Opaque marks against frost and the calm page, or the reader and lock's teal cards.
+    static let progressTrack = Color(light: 0x797167, dark: 0x8190A4)
+    static let progressTrackOnTeal = Color(light: 0xC8D2CB, dark: 0x8DA7A3)
+    /// Lighter saffron holds 3:1 even on the lock's more translucent day teal.
+    static let saffronOnTeal = Color(light: 0xF2C36B, dark: 0xE2AD55)
     /// The selected tab on the glass tab bar: a deep amber that reads on light glass (saffron
     /// itself is too pale there), lamplight at night. Deepened from A86A12, which measured 2.5:1 on
     /// the selected pill over the peach afternoon (r44); 7A4705 is about 4.3:1 and still amber.

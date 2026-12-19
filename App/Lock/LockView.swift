@@ -116,14 +116,7 @@ struct LockView: View {
                     .buttonStyle(SecondaryButtonStyle())
             }
             if locked && !pause {
-                GeometryReader { g in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(cream.opacity(0.18))
-                        Capsule().fill(Palette.saffron)
-                            .frame(width: model.todayRecord.progress > 0 ? max(10, g.size.width * model.todayRecord.progress) : 0)
-                    }
-                }
-                .frame(height: 8)
+                SlimProgress(value: model.todayRecord.progress)
                 Button(Copy.Reader.keepReading, action: openReader)
                     .buttonStyle(PrimaryButtonStyle(height: 50, radius: 18))
             }

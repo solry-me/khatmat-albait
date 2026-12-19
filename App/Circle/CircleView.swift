@@ -583,7 +583,8 @@ struct MemberRow: View {
                 if !parts.isEmpty {
                     HStack(spacing: 2) {
                         ForEach(0..<parts.count, id: \.self) { k in
-                            Capsule().fill(k < read ? Palette.palmDeep : KhatmahBar.empty).frame(height: 5)
+                            Capsule().fill(k < read ? Palette.palmDeep : Palette.progressTrack)
+                                .frame(height: k < read ? 5 : 3)
                         }
                     }
                     .frame(width: CGFloat(min(parts.count, 10)) * 14)

@@ -675,22 +675,46 @@ struct SectionHeader: View {
     }
 }
 
-/// The same palm bar for your khatmah on Home and the family's shared one.
-struct KhatmahBar: View {
+/// A slim remaining track and a thicker fill, separated so the endpoint is visible
+/// even when the two colours have similar luminance. Leading is the right in Arabic.
+struct ReadingProgressBar: View {
     let fraction: Double
-    /// An unread part, dark enough to count on the card face by day and at night.
-    static let empty = Color(light: 0xB9A888, dark: 0x5E6F84)
+    let fill: Color
+    var track: Color = Palette.progressTrack
+    let height: CGFloat
 
     var body: some View {
         GeometryReader { g in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Self.empty.opacity(0.45))
-                Capsule().fill(Palette.palmDeep)
-                    .frame(width: fraction > 0 ? max(10, g.size.width * CGFloat(fraction)) : 0)
+            let width = g.size.width
+            let filled = fraction > 0 ? min(width, max(height, width * CGFloat(fraction))) : 0
+            let gap = filled > 0 ? min(3, width - filled) : 0
+            HStack(spacing: gap) {
+                Capsule().fill(fill).frame(width: filled, height: height)
+                Capsule().fill(track).frame(height: height / 2)
             }
         }
-        .frame(height: 10)
-        .animation(.easeInOut(duration: 0.6), value: fraction)
+        .frame(height: height)
+    }
+}
+
+/// The same palm bar for your khatmah on Home and the family's shared one.
+struct KhatmahBar: View {
+    let fraction: Double
+
+    var body: some View {
+        ReadingProgressBar(fraction: fraction, fill: Palette.palmDeep, height: 10)
+            .animation(.easeInOut(duration: 0.6), value: fraction)
+    }
+}
+
+/// Reading progress on the teal sura and lock cards.
+struct SlimProgress: View {
+    let value: Double
+
+    var body: some View {
+        ReadingProgressBar(fraction: value, fill: Palette.saffronOnTeal, track: Palette.progressTrackOnTeal, height: 8)
+            .animation(.spring(response: 0.5, dampingFraction: 0.85), value: value)
+            .accessibilityHidden(true)
     }
 }
 
