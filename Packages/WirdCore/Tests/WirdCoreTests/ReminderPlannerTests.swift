@@ -87,6 +87,49 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertEqual(plan().map(\.kind), [.wird])
     }
 
+    func testQiyamReminderFollowsNightNumberAcrossMidnightAndAdjustments() {
+        let tz = riyadh.timeZone
+        let evening = DayKey(year: 2027, month: 2, day: 27)
+        var o = options(riyadh, .ummAlQura)
+        o.prayerReminders = false
+        o.readingReminders = false
+        func plan(_ day: DayKey, hour: Int, adjustment: Int = 0) -> [PlannedReminder] {
+            ReminderPlanner.plan(o, state: WirdState(goal: .daily(pages: 5)),
+                                 hijri: HijriCalendar(adjustment: adjustment, timeZone: tz),
+                                 now: at(day, hour, 0, tz), days: 1)
+        }
+        XCTAssertTrue(plan(evening, hour: 21).isEmpty)
+        o.nightReminderMinute = 150
+        let expected = PlannedReminder(id: "night-1448-21", kind: .night(number: 21), date: at(evening.next, 2, 30, tz))
+        XCTAssertEqual(plan(evening, hour: 21), [expected])
+        XCTAssertEqual(plan(evening.next, hour: 0).first, expected)
+        XCTAssertFalse(plan(evening.next, hour: 3).contains(expected))
+        XCTAssertTrue(plan(evening.previous, hour: 21).isEmpty)
+        XCTAssertEqual(plan(evening.previous, hour: 21, adjustment: 1).first?.date, at(evening, 2, 30, tz))
+        o.nightReminderMinute = 22 * 60
+        XCTAssertEqual(plan(evening, hour: 21).first?.date, at(evening, 22, 0, tz))
+        o.nightReminderMinute = 12 * 60
+        XCTAssertTrue(plan(evening, hour: 9).isEmpty)
+    }
+
+    func testLastNightExcludesEidAndFitsWithOtherRequestsAndTrial() {
+        let tz = riyadh.timeZone
+        var o = options(riyadh, .ummAlQura)
+        o.nightReminderMinute = 150
+        for year in [1447, 1448] {
+            let hijri = HijriCalendar(timeZone: tz)
+            let last = hijri.ramadan(ofHijriYear: year)!.end
+            let plan = ReminderPlanner.plan(o, state: WirdState(goal: .daily(pages: 5)), hijri: hijri,
+                                            now: at(last.adding(days: -5), 0, 1, tz))
+            let nights = plan.filter { $0.id.hasPrefix("night-") }
+            XCTAssertEqual(nights.last?.date, at(last, 2, 30, tz))
+            XCTAssertEqual(nights.last?.kind, .night(number: hijri.date(for: last).day))
+            XCTAssertEqual(nights.count, 6)
+            XCTAssertEqual(Set(plan.map(\.id)).count, plan.count)
+            XCTAssertLessThanOrEqual(plan.count + 1, 57)
+        }
+    }
+
     // H5: a prayer already logged is not announced, even right after a fresh rebuild.
     func testLoggedPrayerIsNotScheduled() {
         let day = DayKey(year: 2027, month: 2, day: 20)

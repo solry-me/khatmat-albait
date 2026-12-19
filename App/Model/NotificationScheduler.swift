@@ -45,6 +45,7 @@ final class NotificationScheduler {
         var requests: [UNNotificationRequest] = []
         for planned in ReminderPlanner.plan(options, state: state, hijri: hijri, now: Date()) {
             let content = UNMutableNotificationContent()
+            content.userInfo = ["open": "reader"]
             switch planned.kind {
             case let .prayer(slot, pages):
                 content.title = Copy.Prayer.name(slot)
@@ -53,8 +54,12 @@ final class NotificationScheduler {
             case .wird:
                 content.title = Copy.Notify.wirdTitle
                 content.body = Copy.Notify.wirdBody
+            case let .night(number):
+                content.title = Copy.LastTen.reminder
+                content.body = Copy.Season.lastTenNight(number)
+                content.sound = .default
+                content.userInfo = [:]
             }
-            content.userInfo = ["open": "reader"]
             requests.append(request(planned.id, content, at: planned.date, tz: location.timeZone))
         }
         // Two days before expiry: ahead of Apple's 24-hour cancellation deadline.

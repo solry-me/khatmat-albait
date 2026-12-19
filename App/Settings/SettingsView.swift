@@ -104,6 +104,8 @@ struct SettingsView: View {
                             subtitle: Copy.Settings.readingRemindersHint) {
                         Toggle(Copy.Settings.readingReminders, isOn: model.reminderBinding(\.readingEnabled)).labelsHidden()
                     }
+                    DashedDivider()
+                    NightReminderControl()
                     if model.remindersDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                         DashedDivider()
                         Link(destination: url) {

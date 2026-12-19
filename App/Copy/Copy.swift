@@ -410,6 +410,8 @@ enum Copy {
             }
         }
         static let reminder = "تذكير القيام"
+        static let reminderTime = "وقت التذكير"
+        static let reminderHint = "في العشر الأواخر، من العشاء إلى ما قبل الفجر بتوقيت مدينة الصلاة."
     }
 
     enum Shawwal {

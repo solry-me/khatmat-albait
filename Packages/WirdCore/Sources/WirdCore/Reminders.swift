@@ -31,6 +31,7 @@ public struct PlannedReminder: Equatable, Sendable {
         case prayer(PrayerSlot, pages: Int)
         /// The evening nudge for a reading day that still has pages waiting.
         case wird
+        case night(number: Int)
     }
 
     public let id: String
@@ -45,6 +46,7 @@ public struct ReminderOptions: Equatable, Sendable {
     public var hanafiAsr: Bool
     public var prayerReminders: Bool
     public var readingReminders: Bool
+    public var nightReminderMinute: Int?
     public var splitAfterPrayers: Bool
     public var readingSlots: Set<PrayerSlot>
     public var scheduledGoal: WirdGoal?
@@ -52,7 +54,8 @@ public struct ReminderOptions: Equatable, Sendable {
 
     public init(location: PrayerLocation, method: PrayerMethod, hanafiAsr: Bool, prayerReminders: Bool,
                 splitAfterPrayers: Bool, readingSlots: Set<PrayerSlot>, scheduledGoal: WirdGoal?, resetsAtFajr: Bool,
-                readingReminders: Bool = true) {
+                readingReminders: Bool = true, nightReminderMinute: Int? = nil) {
+        self.nightReminderMinute = nightReminderMinute
         self.readingReminders = readingReminders
         self.location = location; self.method = method; self.hanafiAsr = hanafiAsr
         self.prayerReminders = prayerReminders; self.splitAfterPrayers = splitAfterPrayers
@@ -67,6 +70,21 @@ public enum ReminderPlanner {
     /// A little space after the adhan; Maghrib's shorter prayer gets a shorter delay. Each delay
     /// is cut short where the prayer's time is shorter (see `PrayerTimesDay.reminder`).
     public static let prayerDelay: [PrayerSlot: TimeInterval] = [.fajr: 20 * 60, .dhuhr: 20 * 60, .asr: 20 * 60, .maghrib: 10 * 60, .isha: 20 * 60]
+
+    /// Night N precedes Ramadan day N. Search forward from Isha in the prayer city's
+    /// clock so both evening and pre-dawn choices work, even when Isha is after midnight.
+    private static func nightReminder(minute: Int, evening: DayKey, isha: Date, fajr: Date,
+                                      hijri: HijriCalendar) -> PlannedReminder? {
+        let date = hijri.date(for: evening.next)
+        guard date.month == HijriDate.ramadan, date.day >= 21, (0..<1440).contains(minute) else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = hijri.timeZone
+        let match = DateComponents(hour: minute / 60, minute: minute % 60, second: 0)
+        guard let fire = calendar.nextDate(after: isha.addingTimeInterval(-1), matching: match,
+                                           matchingPolicy: .strict, repeatedTimePolicy: .first),
+              fire >= isha, fire < fajr else { return nil }
+        return PlannedReminder(id: "night-\(date.year)-\(date.day)", kind: .night(number: date.day), date: fire)
+    }
 
     public static func plan(_ o: ReminderOptions, state: WirdState, hijri: HijriCalendar, now: Date, days: Int = 7) -> [PlannedReminder] {
         let rule = ReadingDayRule(location: o.location, method: o.method, resetsAtFajr: o.resetsAtFajr)
@@ -103,6 +121,11 @@ public enum ReminderPlanner {
         for offset in -1..<days {
             let day = civilToday.adding(days: offset)
             guard let t = times(day) else { continue }
+            if let minute = o.nightReminderMinute, let fajr = times(day.next)?.fajr,
+               let reminder = nightReminder(minute: minute, evening: day, isha: t.isha, fajr: fajr, hijri: hijri),
+               reminder.date > now {
+                out.append(reminder)
+            }
             // The prayer record of `day` owns its five prayers, Isha after midnight included.
             let record = state.existingRecord(for: day)
             let left = o.readingReminders ? pagesLeft(day) : 0

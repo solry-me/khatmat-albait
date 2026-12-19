@@ -48,6 +48,11 @@ struct AppSettings: Codable, Equatable {
     var skyFollowsTime: Bool { followSky ?? true }
 
     // Last ten nights
+    var nightReminders: Bool?
+    var nightEnabled: Bool {
+        get { nightReminders ?? false }
+        set { nightReminders = newValue }
+    }
     var nightReminderMinute = 2 * 60 + 30  // 2:30 am
 
     // Prayer pause («وقفة للصلاة»): the length last chosen, and the pause running now.
@@ -76,7 +81,7 @@ struct AppSettings: Codable, Equatable {
                         hanafiAsr: hanafiAsr, prayerReminders: prayerReminders,
                         splitAfterPrayers: splitAfterPrayers, readingSlots: readingSlots,
                         scheduledGoal: scheduledGoal, resetsAtFajr: resetRule == .afterFajr,
-                        readingReminders: readingEnabled)
+                        readingReminders: readingEnabled, nightReminderMinute: nightEnabled ? nightReminderMinute : nil)
     }
 
     var effectiveMethod: PrayerMethod {
