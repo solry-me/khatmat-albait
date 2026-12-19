@@ -939,8 +939,9 @@ struct HouseSettingsSheet: View {
         }
         .background(SkyBackdrop())
         .environment(\.layoutDirection, .rightToLeft)
-        // Half height unless there are members to manage: one row on a full sheet looked empty.
-        .presentationDetents(owner ? [.medium, .large] : [.medium])
+        // Half height when there are members to manage. A member has one row (leave): even half
+        // height left it floating over an empty sheet (r56), so the sheet fits it.
+        .presentationDetents(owner ? [.medium, .large] : [.height(300)])
         .confirmationDialog(Copy.Circle.leaveConfirm, isPresented: $leaving, titleVisibility: .visible) {
             Button(Copy.Circle.leave, role: .destructive) { model.circles.leave(circleID); dismiss() }
         } message: { Text(Copy.Circle.leaveBody) }
