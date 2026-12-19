@@ -470,10 +470,10 @@ private struct PhoneStep: View {
                      primary: Copy.Common.next, onPrimary: next) {
             VStack(spacing: 18) {
                 HStack(alignment: .lastTextBaseline, spacing: 8) {
+                    Text(Copy.Onboarding.phoneHoursLabel)
+                        .font(Typo.display(20, bold: false)).foregroundStyle(Palette.ink2)
                     Text(hours.ar).font(Typo.display(72)).foregroundStyle(Palette.ink)
                         .contentTransition(.numericText())
-                    Text(Copy.Onboarding.phoneHoursUnit(hours))
-                        .font(Typo.display(20, bold: false)).foregroundStyle(Palette.ink2)
                 }
                 .frame(maxWidth: .infinity)
                 Slider(value: Binding(get: { Double(hours) }, set: { hours = Int($0.rounded()) }), in: 1...10, step: 1)
