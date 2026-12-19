@@ -17,6 +17,7 @@ struct PaywallView: View {
     @State private var showCantAfford = false
     @State private var doorOpen = false
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var demo: Bool { ScreenshotMode.screen != nil }
     private var yearlyPrice: String { model.store.yearly?.displayPrice ?? (demo ? "٩٩ ر.س" : "") }
@@ -42,7 +43,7 @@ struct PaywallView: View {
 
     /// Home's house in this sheet's light, its main door opening as the sheet comes up: the trial
     /// opens everything. Plus's mark in its sky, under the sheet's handle; the headline on its ground; what Plus
-    /// adds as three columns; the two plans; the button and the terms pinned at the foot.
+    /// adds as three columns; the two plans; the button and terms together after the plans.
     var body: some View {
         let night = scheme == .dark
         // At night without the moon sprite: in this short crop it would sit behind Plus's name.
@@ -62,11 +63,14 @@ struct PaywallView: View {
                             .padding(.horizontal, Metrics.gutter)
                     }
                     content.padding(.top, -30).padding(.horizontal, Metrics.gutter)
+                    if typeSize.isAccessibilitySize { purchaseSection }
                 }
                 .padding(.bottom, 20)
             }
             .scrollIndicators(.hidden)
-            .safeAreaInset(edge: .bottom, spacing: 0) { dock }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !typeSize.isAccessibilitySize { dock }
+            }
         }
         .background(SkyBackdrop())
         .environment(\.layoutDirection, .rightToLeft)
@@ -173,12 +177,36 @@ struct PaywallView: View {
     }
 
     private func footLink(_ title: String) -> some View {
-        Text(title).frame(minHeight: 44).contentShape(Rectangle())
+        Text(title)
+            .fixedSize(horizontal: false, vertical: typeSize.isAccessibilitySize)
+            .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
+            .contentShape(Rectangle())
     }
 
-    /// Pinned at the foot: the button, the terms in full (price, period, renewal, how to cancel),
-    /// and the links.
-    private var dock: some View {
+    @ViewBuilder private var links: some View {
+        Button { Task { await restore() } } label: { footLink(Copy.Paywall.restore) }
+        Link(destination: Config.termsURL) { footLink(Copy.Paywall.terms) }
+        Link(destination: Config.privacyURL) { footLink(Copy.Paywall.privacy) }
+        Button { showCantAfford = true } label: { footLink(Copy.Paywall.cantAfford) }
+    }
+
+    @ViewBuilder private var terms: some View {
+        if selectedAvailable {
+            Text(trial ? Copy.Paywall.smallPrintTrial(yearlyPrice, duration: model.store.trialLength)
+                 : Copy.Paywall.smallPrint(plan == .yearly ? yearlyPrice : monthlyPrice,
+                                           period: plan == .yearly ? Copy.Paywall.yearlyPeriod : Copy.Paywall.monthlyPeriod))
+                // The terms are what Apple reads first: ink 2 held only 4.6:1 on this thin foot
+                // over the Asr wash, and less over a deeper hour.
+                .font(Typo.small).foregroundStyle(Palette.inkSoft)
+                .multilineTextAlignment(.center)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 10)
+        }
+    }
+
+    /// Keep the selected charge and cancellation terms with the purchase button in both layouts.
+    private var purchaseSection: some View {
         VStack(spacing: 0) {
             Button {
                 Task { await buy() }
@@ -191,6 +219,8 @@ struct PaywallView: View {
             .buttonStyle(PrimaryButtonStyle())
             .disabled(purchasing || !selectedAvailable)
 
+            if typeSize.isAccessibilitySize { terms }
+
             // The reminder is on unless switched off in Settings; said here only when it can
             // actually arrive. A switch in the plans was squeezed against this foot (r56).
             if trial && model.store.showsTrialReminder && model.settings.trialEnabled && model.remindersAllowed {
@@ -199,8 +229,7 @@ struct PaywallView: View {
                     .padding(.top, 8)
             }
 
-            // A failed purchase or restore is said beside the button that was pressed: under the
-            // plans it sat behind this frosted foot.
+            // A purchase or restore error stays with the controls.
             if let error = model.store.lastError, !demo {
                 Text(error).font(Typo.caption).foregroundStyle(Palette.inkSoft)
                     .multilineTextAlignment(.center)
@@ -208,44 +237,38 @@ struct PaywallView: View {
                     .padding(.top, 8)
             }
 
-            if selectedAvailable {
-                Text(trial ? Copy.Paywall.smallPrintTrial(yearlyPrice, duration: model.store.trialLength)
-                     : Copy.Paywall.smallPrint(plan == .yearly ? yearlyPrice : monthlyPrice,
-                                               period: plan == .yearly ? Copy.Paywall.yearlyPeriod : Copy.Paywall.monthlyPeriod))
-                    // The terms are what Apple reads first: ink 2 held only 4.6:1 on this thin foot
-                    // over the Asr wash, and less over a deeper hour.
-                    .font(Typo.small).foregroundStyle(Palette.inkSoft)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 10)
-            }
+            if !typeSize.isAccessibilitySize { terms }
 
-            // Each link is a full 44pt target (the row was 34pt, with only the words tappable).
-            HStack(spacing: 14) {
-                Button { Task { await restore() } } label: { footLink(Copy.Paywall.restore) }
-                Link(destination: Config.termsURL) { footLink(Copy.Paywall.terms) }
-                Link(destination: Config.privacyURL) { footLink(Copy.Paywall.privacy) }
-                Button { showCantAfford = true } label: { footLink(Copy.Paywall.cantAfford) }
+            Group {
+                if typeSize.isAccessibilitySize {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 2), spacing: 8) {
+                        links
+                    }
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 12)
+                } else {
+                    HStack(spacing: 14) { links }
+                        .lineLimit(1).minimumScaleFactor(0.85)
+                }
             }
             .buttonStyle(.plain)
             .font(Typo.ui(12, .medium)).foregroundStyle(Palette.inkSoft)
-            .lineLimit(1).minimumScaleFactor(0.85)
         }
-        // The foot stays pinned while the plans scroll under it. At accessibility text sizes its
-        // terms alone took half the screen and hid both plans (r62), so it stops growing at the
-        // largest standard size; the plans above still grow in full.
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .padding(.horizontal, Metrics.gutter)
         .padding(.top, 18)
-        .background {
-            // A frosted foot, so the plans slide under it; it takes the colour of the sky behind
-            // instead of returning to cream.
-            Rectangle().fill(.thinMaterial)
-                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.16)],
-                                     startPoint: .top, endPoint: .bottom))
-                .ignoresSafeArea(edges: .bottom)
-        }
+    }
+
+    /// Only standard sizes pin the controls above scrolling content.
+    private var dock: some View {
+        purchaseSection
+            .background {
+                // A frosted foot, so the plans slide under it; it takes the colour of the sky behind
+                // instead of returning to cream.
+                Rectangle().fill(.thinMaterial)
+                    .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.16)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .ignoresSafeArea(edges: .bottom)
+            }
     }
 
     /// A plan is a choice like any other: the shared option face and tick (OptionBackground). Its
@@ -255,28 +278,44 @@ struct PaywallView: View {
     private func planCard(_ p: Plan, title: String, note: String?, price: String, per: String, equivalent: String?) -> some View {
         let selected = plan == p
         return Button { plan = p } label: {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(Typo.ui(16, .bold)).foregroundStyle(Palette.ink).fixedSize()
-                    if let note {
-                        Text(note).font(Typo.caption).foregroundStyle(Palette.ink2)
-                            .fixedSize(horizontal: false, vertical: true)
+            let stacked = typeSize.isAccessibilitySize
+            let description = VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(Typo.ui(16, .bold)).foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: !stacked, vertical: true)
+                if let note {
+                    Text(note).font(Typo.caption).foregroundStyle(Palette.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            let charge = VStack(alignment: stacked ? .leading : .trailing, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(price).font(Typo.display(23)).foregroundStyle(Palette.ink)
+                    Text(per).font(Typo.small).foregroundStyle(Palette.ink2)
+                }
+                if let equivalent {
+                    Text(equivalent).font(Typo.small).foregroundStyle(Palette.ink2)
+                }
+            }
+            let check = ListCheck(kind: .chosen).opacity(selected ? 1 : 0)
+            Group {
+                if stacked {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 12) {
+                            description
+                            Spacer(minLength: 0)
+                            check
+                        }
+                        charge.fixedSize(horizontal: false, vertical: true)
+                    }
+                    .multilineTextAlignment(.leading)
+                } else {
+                    HStack(spacing: 12) {
+                        description
+                        Spacer(minLength: 8)
+                        charge.fixedSize()
+                        check
                     }
                 }
-                Spacer(minLength: 8)
-                // The price is never cut: the note beside it wraps instead.
-                VStack(alignment: .trailing, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text(price).font(Typo.display(23)).foregroundStyle(Palette.ink)
-                        Text(per).font(Typo.small).foregroundStyle(Palette.ink2)
-                    }
-                    if let equivalent {
-                        Text(equivalent).font(Typo.small).foregroundStyle(Palette.ink2)
-                    }
-                }
-                .fixedSize()
-                // The check at the end, as on every option (OptionCard): one place for "chosen".
-                ListCheck(kind: .chosen).opacity(selected ? 1 : 0)
             }
             .frame(minHeight: 40)
             .modifier(OptionBackground(selected: selected))
