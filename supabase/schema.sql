@@ -281,6 +281,8 @@ begin
   if member = auth.uid() then raise exception 'use leave_circle'; end if;
   delete from circle_members where circle_id = c and user_id = member;
   if not found then return; end if;
+  -- Expire saved invites under the same row lock, only on an actual removal.
+  update circles set code = new_circle_code() where id = c;
   update circle_juz set user_id = null where circle_id = c and user_id = member;
   perform redistribute_juz(c);
 end $$;

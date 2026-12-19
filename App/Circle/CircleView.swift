@@ -951,7 +951,7 @@ struct HouseSettingsSheet: View {
             if let member = removing {
                 Button(Copy.Circle.remove, role: .destructive) { perform { await model.circles.removeMember(member.id, from: circleID) } }
             }
-        }
+        } message: { Text(Copy.Circle.removeBody) }
     }
 
     private func perform(_ work: @escaping @MainActor () async -> Void) {

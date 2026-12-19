@@ -326,6 +326,7 @@ enum Copy {
         static let leaveBody = "تصير أجزاؤك عند بقية أهل البيت. يلزم الرمز للعودة."
         static let remove = "إزالة من البيت"
         static func removeConfirm(_ name: String) -> String { "إزالة \(name) من البيت؟" }
+        static let removeBody = "يتغيّر رمز البيت وتُلغى الدعوات السابقة."
         static let rotateCode = "تغيير رمز البيت"
         static let rotateBody = "يتوقف الرمز السابق عن العمل."
         static let connectionFailed = "تعذّر الاتصال الآن. المحاولة لاحقًا."

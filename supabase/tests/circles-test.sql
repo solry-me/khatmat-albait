@@ -51,8 +51,20 @@ select pg_temp.assert(join_circle(:'code','ج') = :'cid','rate window expires');
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 select pg_temp.assert(rotate_code(:'cid') <> :'code','owner rotation');
 select pg_temp.assert(my_circles()->0->>'created_by'=auth.uid()::text,'owner in payload');
+select code as before_removal from circles where id=:'cid' \gset
+set role authenticated;
 select remove_member(:'cid','33333333-3333-3333-3333-333333333333');
+reset role;
 select pg_temp.assert(not exists(select from circle_members where circle_id=:'cid' and user_id='33333333-3333-3333-3333-333333333333'),'owner removes');
+select code as after_removal from circles where id=:'cid' \gset
+select pg_temp.assert(:'before_removal' <> :'after_removal', 'removal expires invites');
+select remove_member(:'cid','33333333-3333-3333-3333-333333333333');
+select pg_temp.assert(code=:'after_removal','retry does not rotate again') from circles where id=:'cid';
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+select pg_temp.assert(join_circle(:'before_removal','ج') is null,'old invite cannot readmit removed member');
+select pg_temp.assert(join_circle(:'after_removal','ج') = :'cid','new invite permits readmission');
+select leave_circle(:'cid');
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 update circles set max_members=5 where id=:'cid';
 select upgrade_owned_circles();
 select pg_temp.assert(max_members=30,'Plus raises existing cap') from circles where id=:'cid';
