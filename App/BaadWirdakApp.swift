@@ -192,7 +192,7 @@ struct RootView: View {
     private func applyScreenshotRoute() {
         guard let screen = ScreenshotMode.screen else { return }
         switch screen {
-        case "reader", "reader-dark", "reader-settings", "reader-index", "reader-verses":
+        case "reader", "reader-dark", "reader-settings", "reader-index", "reader-verses", "reader-done":
             model.openReaderAtBookmark(); tab = .mushaf
         case "reader-family":
             if let house = model.circles.circles.first {
