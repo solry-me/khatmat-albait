@@ -140,7 +140,10 @@ struct HomeView: View {
     private func heroHeight(_ geo: GeometryProxy) -> CGFloat {
         let seasonLine = DayCard.hasSeasonLine(model.season)
         let base = HouseScene.height(width: geo.size.width) - (seasonLine ? HouseScene.seasonLineRoom : 0)
-        let card: CGFloat = 255 + (seasonLine ? 46 : 0)       // the day card as drawn (r16)
+        // The day card as drawn (r16). On the last ten nights its line is a button, which tap
+        // targets made 44 pt instead of 36, so the card is 8 pt taller than with a note line.
+        let lastTenButton: CGFloat = model.season.isLastTenNights ? 8 : 0
+        let card: CGFloat = 255 + (seasonLine ? 46 + lastTenButton : 0)
         let bar: CGFloat = 56 + 28                              // the floating action and its spacing
         // Keep the shorter band on catch-up days.
         let behind = !model.isWirdDone && model.catchUp != nil
