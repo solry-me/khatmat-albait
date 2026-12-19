@@ -45,17 +45,22 @@ final class AppModel {
         set {
             guard newValue != settingsValue else { return }
             if newValue.cantAffordGranted && !settingsValue.cantAffordGranted { circles.upgradeOwnedCircles() }
+            let oldOptions = settingsValue.reminderOptions
             let old = hijri
             settingsValue = newValue
+            let rebuild = oldOptions != newValue.reminderOptions || old.adjustment != hijri.adjustment
+            if rebuild { now = frozenNow ?? .now }
             if old.adjustment != hijri.adjustment {
                 // Do this before refreshDay can activate a plan on its old start date.
-                now = frozenNow ?? .now
                 settingsValue.scheduledGoal = newValue.scheduledGoal?.adjustedRamadan(from: old, to: hijri, pending: true)
                 state.adjustRamadan(from: old, to: hijri, today: clock.day(for: now))
-                Task { await rescheduleNotifications() }
             }
             storage.save(settingsValue, as: "settings")
-            refreshDay()
+            if rebuild {
+                refreshAndReschedule()
+            } else {
+                refreshDay()
+            }
         }
     }
 
@@ -253,6 +258,7 @@ final class AppModel {
         syncClock()
         guard state.goal.isKhatmah else { return }
         state.extendFinish(days: 7, today: today)
+        refreshAndReschedule()
         Analytics.track(.goalSet, ["goal": "khatmah", "moved": "7"])
     }
 
@@ -359,6 +365,12 @@ final class AppModel {
         return (1...n).reduce(0) { $0 + (readVerses.contains(VerseRef(sura, $1)) ? 1 : 0) }
     }
 
+    /// Apply the changed target to today's record, circles, lock and reminder queue together.
+    private func refreshAndReschedule() {
+        refreshDay()
+        Task { await rescheduleNotifications() }
+    }
+
     func rescheduleNotifications() async {
         guard frozenNow == nil else { return }
         await notifications.reschedule(settings: settings, state: state, hijri: hijri)
@@ -460,6 +472,7 @@ final class AppModel {
     func setGoal(_ goal: WirdGoal) {
         syncClock()
         state.setGoal(goal, today: today)
+        refreshAndReschedule()
         Analytics.track(.goalSet, ["goal": goal.isKhatmah ? "khatmah" : "daily"])
     }
 

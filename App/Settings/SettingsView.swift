@@ -193,7 +193,6 @@ struct SettingsView: View {
             if ScreenshotMode.screen?.hasSuffix("-goal") == true { goalSheet = true }
             if ScreenshotMode.screen?.hasSuffix("-city") == true { cityPicker = true }
         }
-        .onChange(of: model.settings) { _, _ in Task { await model.rescheduleNotifications() } }
     }
 
     private var header: some View {

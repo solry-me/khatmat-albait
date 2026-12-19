@@ -39,7 +39,7 @@ public struct PlannedReminder: Equatable, Sendable {
 }
 
 /// The settings the reminders depend on (a plain copy of the app's own).
-public struct ReminderOptions: Sendable {
+public struct ReminderOptions: Equatable, Sendable {
     public var location: PrayerLocation
     public var method: PrayerMethod
     public var hanafiAsr: Bool

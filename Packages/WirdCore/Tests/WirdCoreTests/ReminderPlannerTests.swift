@@ -22,6 +22,21 @@ final class ReminderPlannerTests: XCTestCase {
         return nil
     }
 
+    func testLoweringGoalToPagesAlreadyReadLeavesOnlyPrayerAlerts() {
+        let day = DayKey(year: 2027, month: 2, day: 20)
+        var state = WirdState(goal: .daily(pages: 5))
+        state.markRead(page: 1, day: day)
+        state.markRead(page: 2, day: day)
+        let tz = riyadh.timeZone
+        func plan() -> [PlannedReminder] {
+            ReminderPlanner.plan(options(riyadh, .ummAlQura), state: state, hijri: HijriCalendar(timeZone: tz),
+                                 now: at(day, 12, 10, tz), days: 1)
+        }
+        XCTAssertTrue(plan().contains { $0.kind == .wird })
+        state.setGoal(.daily(pages: 2), today: day)
+        XCTAssertEqual(plan().map(\.kind), [.dhuhr, .asr, .maghrib, .isha].map { PlannedReminder.Kind.prayer($0, pages: 0) })
+    }
+
     // H5: a prayer already logged is not announced, even right after a fresh rebuild.
     func testLoggedPrayerIsNotScheduled() {
         let day = DayKey(year: 2027, month: 2, day: 20)

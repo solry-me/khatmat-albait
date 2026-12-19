@@ -58,6 +58,13 @@ struct AppSettings: Codable, Equatable {
     /// What to open once onboarding ends: "family" (create the house) or "join" (enter a code).
     var pendingIntent: String?
 
+    var reminderOptions: ReminderOptions {
+        ReminderOptions(location: effectiveLocation, method: effectiveMethod,
+                        hanafiAsr: hanafiAsr, prayerReminders: prayerReminders,
+                        splitAfterPrayers: splitAfterPrayers, readingSlots: readingSlots,
+                        scheduledGoal: scheduledGoal, resetsAtFajr: resetRule == .afterFajr)
+    }
+
     var effectiveMethod: PrayerMethod {
         method ?? PrayerMethod.forCountry(location?.countryCode ?? Locale.current.region?.identifier)
     }

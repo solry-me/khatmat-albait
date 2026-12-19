@@ -33,10 +33,7 @@ final class NotificationScheduler {
         center.removeAllPendingNotificationRequests()
 
         let location = settings.effectiveLocation
-        let options = ReminderOptions(location: location, method: settings.effectiveMethod,
-                                      hanafiAsr: settings.hanafiAsr, prayerReminders: settings.prayerReminders,
-                                      splitAfterPrayers: settings.splitAfterPrayers, readingSlots: settings.readingSlots,
-                                      scheduledGoal: settings.scheduledGoal, resetsAtFajr: settings.resetRule == .afterFajr)
+        let options = settings.reminderOptions
         var requests: [UNNotificationRequest] = []
         for planned in ReminderPlanner.plan(options, state: state, hijri: hijri, now: Date()) {
             let content = UNMutableNotificationContent()
