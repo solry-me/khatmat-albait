@@ -55,7 +55,7 @@ struct CircleFiles {
         for name in Self.legacyState + ["supabase-session", "circle-deleted-account"] {
             let old = root.appendingPathComponent("\(name).json")
             guard existing.contains(old.lastPathComponent) else { continue }
-            try files.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: old.path)
+            try files.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: old.path)
             try files.moveItem(at: old, to: url(name))
         }
     }
@@ -68,7 +68,10 @@ struct CircleFiles {
     }
 
     func write<T: Encodable>(_ value: T, _ name: String) throws {
-        try JSONEncoder().encode(value).write(to: url(name), options: [.atomic, .completeFileProtection])
+        // Until first unlock, like the Keychain item (AfterFirstUnlockThisDeviceOnly): with
+        // `.complete` a sync while the phone is locked could neither read nor write the house
+        // state, and the app may also be launched before the phone is first unlocked.
+        try JSONEncoder().encode(value).write(to: url(name), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
     func remove(_ name: String) throws {
