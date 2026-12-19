@@ -164,6 +164,9 @@ enum Copy {
         static func button(_ slot: PrayerSlot?) -> String {
             slot.map { "وقفة لصلاة \(Prayer.name($0))" } ?? title
         }
+        static func dated(_ title: String, date: String) -> String { "\(title) · \(date)" }
+        static func confirm(_ slot: PrayerSlot) -> String { "تأكيد صلاة \(Prayer.name(slot))" }
+        static let dismissConfirmation = "إغلاق بلا تسجيل"
         static let running = "وقفتك مستمرة"
         static let howLong = "ما مدّة الوقفة؟"
         static let howLongLocks = "تبقى تطبيقاتك مقفلة طوالها"
@@ -418,6 +421,8 @@ enum Copy {
             }
         }
         static let reminder = "تذكير بالقيام"
+        static let reminderTime = "وقت التذكير"
+        static let reminderHint = "في العشر الأواخر، من العشاء إلى ما قبل الفجر بتوقيت مدينة الصلاة."
     }
 
     enum Shawwal {
@@ -558,7 +563,13 @@ enum Copy {
         static let asrHanafi = "العصر حسب المذهب الحنفي"
         static let hijriAdjust = "تعديل التاريخ الهجري"
         static let location = "المدينة"
+        static let locationChanged = "تغيّرت المنطقة الزمنية. يمكن تحديث مدينة الصلاة من الإعدادات."
+        static let locating = "جارٍ تحديد الموقع…"
         static let reminders = "تذكير بالصلوات"
+        static let readingReminders = "تذكير بالوِرد"
+        static let readingRemindersHint = "عدد الصفحات مع تذكير الصلاة، وتذكير مسائي إن بقيت صفحات"
+        static let trialReminder = "تذكير قبل نهاية التجربة بيومين"
+        static let notificationSettings = "السماح بالإشعارات من إعدادات الجهاز"
         static let split = "تقسيم الصفحات على الصلوات"
         static let followSky = "مشهد الرئيسية مع أوقات الصلاة"
         static let followSkyHint = "يصبح المشهد ليليًا بعد المغرب."

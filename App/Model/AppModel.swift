@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import UserNotifications
 import WirdCore
 
 /// The app's single source of truth: reading state, settings, today's prayer times and season.
@@ -45,9 +46,23 @@ final class AppModel {
         set {
             guard newValue != settingsValue else { return }
             if newValue.cantAffordGranted && !settingsValue.cantAffordGranted { circles.upgradeOwnedCircles() }
+            let trialChanged = newValue.trialEnabled != settingsValue.trialEnabled
+            let oldOptions = settingsValue.reminderOptions
+            let old = hijri
             settingsValue = newValue
-            storage.save(newValue, as: "settings")
-            refreshDay()
+            let rebuild = trialChanged || oldOptions != newValue.reminderOptions || old.adjustment != hijri.adjustment
+            if rebuild { now = frozenNow ?? .now }
+            if old.adjustment != hijri.adjustment {
+                // Do this before refreshDay can activate a plan on its old start date.
+                settingsValue.scheduledGoal = newValue.scheduledGoal?.adjustedRamadan(from: old, to: hijri, pending: true)
+                state.adjustRamadan(from: old, to: hijri, today: clock.day(for: now))
+            }
+            storage.save(settingsValue, as: "settings")
+            if rebuild {
+                refreshAndReschedule()
+            } else {
+                refreshDay()
+            }
         }
     }
 
@@ -92,12 +107,21 @@ final class AppModel {
         self.lock = LockController(live: FeatureFlags.lockEntitled && demo == nil)
         self.now = start
         self.today = DayKey(start)
+        if demo == nil {
+            // Repair old saved dates before the first activation check.
+            if case .khatmah(_, _, _, nil) = state.goal {
+                state.adjustRamadan(from: hijri, to: hijri, today: clock.day(for: start))
+            }
+            if let pending = settings.scheduledGoal, case .khatmah(_, _, _, nil) = pending {
+                settings.scheduledGoal = pending.adjustedRamadan(from: hijri, to: hijri, pending: true)
+            }
+        }
         refreshDay()
+        if demo == nil, let pause = settings.activePause { beginCountdown(pause) }
         store.onTrialChanged = { [weak self] ends in
             guard let self, self.frozenNow == nil else { return }
-            let changed = self.settings.trialEndsAt != ends
+            if self.settings.trialReminders == nil { self.settings.trialReminders = self.settings.trialEnabled }
             self.settings.trialEndsAt = ends
-            if ends != nil && changed { _ = await self.notifications.requestPermission() }
             await self.rescheduleNotifications()
             if self.isPremium { self.circles.upgradeOwnedCircles() }
         }
@@ -111,7 +135,9 @@ final class AppModel {
 
     var timeZone: TimeZone { settings.effectiveLocation.timeZone }
     var hijri: HijriCalendar { HijriCalendar(adjustment: settings.hijriAdjustment, timeZone: timeZone) }
-    var hijriToday: HijriDate { hijri.date(for: today) }
+    var civilToday: DayKey { DayKey(now, timeZone: timeZone) }
+    var hijriToday: HijriDate { hijri.date(for: civilToday) }
+    var canStartShawwal: Bool { hijri.canStartShawwal(civil: civilToday, reading: today) }
 
     func tick() {
         lock.refresh()
@@ -119,7 +145,7 @@ final class AppModel {
         // A short unlock that ran out while the app was open: lock again.
         if !syncClock(), let until = lock.progress.emergencyUntil, until <= now { syncLock() }
         // Timeout opens the apps; only "I've prayed" ticks the prayer.
-        if let pause = settings.activePause, pause.end <= now { finishPause(prayed: false) }
+        expirePauseIfNeeded()
     }
 
     /// Brings `now`, and the day, prayer and season that hang on it, up to the real time. Every
@@ -168,7 +194,7 @@ final class AppModel {
         refreshedCalendarDay = calendarDay
         refreshedBeforeFajr = beforeFajr
         season = hijri.season(on: calendarDay, beforeFajr: beforeFajr)
-        if let scheduled = settings.scheduledGoal, case let .khatmah(_, start, _) = scheduled, today >= start {
+        if let scheduled = settings.scheduledGoal, case let .khatmah(_, start, _, _) = scheduled, today >= start {
             state.setGoal(scheduled, today: today)
             settings.scheduledGoal = nil // re-enters refreshDay once via the setter
             return
@@ -234,9 +260,9 @@ final class AppModel {
     /// Lighter load: finish the khatmah a week later. Nothing already read is lost.
     func moveFinishAWeekLater() {
         syncClock()
-        guard case let .khatmah(_, _, end) = state.goal else { return }
-        state.moveFinish(to: end.adding(days: 7), today: today)
-        readingPlanChanged()
+        guard state.goal.isKhatmah else { return }
+        state.extendFinish(days: 7, today: today)
+        refreshAndReschedule()
         Analytics.track(.goalSet, ["goal": "khatmah", "moved": "7"])
     }
 
@@ -267,7 +293,6 @@ final class AppModel {
         guard (1...Quran.pageCount).contains(page) else { return }
         // The page belongs to the reading day of this instant, and is stamped with it.
         syncClock()
-        let wasDone = isWirdDone
         readVerses.formUnion(quran.verses(onPage: page))
         circles.creditRead(quran.verses(onPage: page), quran: quran)
         let result = state.markRead(page: page, day: today, at: now)
@@ -283,14 +308,7 @@ final class AppModel {
         case .counted, .alreadyCounted:
             break
         }
-        // Finishing the plan after today's target also cancels future reading prompts.
-        let finishedPlan: Bool
-        if case let .khatmah(count, _, _) = state.goal {
-            finishedPlan = result != .alreadyCounted && state.goalPagesRead == count * Quran.pageCount
-        } else {
-            finishedPlan = false
-        }
-        if (!wasDone && isWirdDone) || finishedPlan { Task { await rescheduleNotifications() } }
+        if result != .alreadyCounted { Task { await rescheduleNotifications() } }
         circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
         syncLock()
     }
@@ -352,6 +370,42 @@ final class AppModel {
         return (1...n).reduce(0) { $0 + (readVerses.contains(VerseRef(sura, $1)) ? 1 : 0) }
     }
 
+    /// Apply the changed target to today's record, circles, lock and reminder queue together.
+    private func refreshAndReschedule() {
+        refreshDay()
+        Task { await rescheduleNotifications() }
+    }
+
+    private(set) var notificationStatus: UNAuthorizationStatus = .notDetermined
+    var remindersAllowed: Bool {
+        frozenNow != nil || notificationStatus == .authorized || notificationStatus == .provisional
+    }
+    var remindersDenied: Bool { notificationStatus == .denied }
+
+    func updateNotificationPermission(request: Bool = false) async {
+        guard frozenNow == nil else { return }
+        let status = await notifications.authorization()
+        // Old installs saved the default prayer switch even when onboarding was deferred.
+        if settings.readingReminders == nil {
+            var migrated = settings
+            migrated.readingEnabled = status == .authorized || status == .provisional
+            if !migrated.readingEnabled { migrated.prayerReminders = false }
+            settings = migrated
+        }
+        notificationStatus = request ? await notifications.authorization(request: true) : status
+    }
+
+    func reminderBinding(_ key: WritableKeyPath<AppSettings, Bool>) -> Binding<Bool> {
+        Binding(get: { self.remindersAllowed && self.settings[keyPath: key] }, set: { enabled in
+            Task {
+                if enabled { await self.updateNotificationPermission(request: true) }
+                self.settings[keyPath: key] = enabled
+                // A previously denied preference may already be true.
+                if enabled { await self.rescheduleNotifications() }
+            }
+        })
+    }
+
     func rescheduleNotifications() async {
         guard frozenNow == nil else { return }
         await notifications.reschedule(settings: settings, state: state, hijri: hijri)
@@ -382,35 +436,75 @@ final class AppModel {
         // One instant decides the prayer, its day and the start, so a pause begun just after
         // Fajr is Fajr's, not last night's Isha's.
         syncClock()
+        guard settings.activePause == nil, settings.pendingPause == nil else { return }
         let locks = FeatureFlags.lock && lock.canPausePrayer
         let length = locks ? max(LockShield.shortestPauseMinutes, minutes) : minutes
         settings.pauseLength = minutes
-        settings.activePause = PrayerPause(slot: currentPrayer, start: now, minutes: length, locks: locks, day: prayerDay)
+        let pause = PrayerPause(slot: currentPrayer, start: now, minutes: length, locks: locks, day: prayerDay)
+        settings.activePause = pause
+        beginCountdown(pause)
         if locks { lock.startPrayerPause(minutes: length) }
         Analytics.track(.prayerPauseStarted)
     }
 
-    /// Ends the pause and opens the apps. Only an explicit confirmation records the prayer.
-    func finishPause(prayed: Bool) {
-        guard let pause = settings.activePause else { return }
-        if prayed { recordPrayer(of: pause) }
+    private var countdown: PauseCountdown?
+    private var expiryTask: Task<Void, Never>?
+
+    private func beginCountdown(_ pause: PrayerPause) {
+        guard frozenNow == nil else { return }
+        let timer = PauseCountdown(pause, savedEnd: settings.pauseDeadline, wallNow: Date())
+        countdown = timer
+        expiryTask = Task { [weak self] in
+            do { try await ContinuousClock().sleep(until: timer.deadline) } catch { return }
+            self?.expirePauseIfNeeded()
+        }
+        expirePauseIfNeeded()
+    }
+
+    func remainingTime(for pause: PrayerPause) -> TimeInterval {
+        guard settings.activePause == pause else { return 0 }
+        if let frozenNow { return max(0, pause.end.timeIntervalSince(frozenNow)) }
+        return countdown?.remaining() ?? 0
+    }
+
+    func expirePauseIfNeeded() {
+        guard let pause = settings.activePause, let countdown else { return }
+        if countdown.remaining() > 0 {
+            // A significant clock change triggers tick(). Keep a corrected deadline for relaunch.
+            let end = countdown.recoveryEnd(wallNow: Date())
+            if abs(end.timeIntervalSince(settings.pauseDeadline ?? pause.end)) > 1 {
+                settings.pauseDeadline = end
+            }
+            return
+        }
+        endPause(pause, awaitingConfirmation: pause.needsConfirmation(in: state))
+    }
+
+    private func endPause(_ pause: PrayerPause, awaitingConfirmation: Bool) {
+        expiryTask?.cancel()
+        expiryTask = nil
+        countdown = nil
         if pause.locks { lock.endPrayerPause() }
-        settings.activePause = nil
-        syncLock()
+        var updated = settings
+        updated.pauseDeadline = nil
+        updated.activePause = nil
+        updated.pendingPause = awaitingConfirmation ? pause : nil
+        settings = updated
     }
 
-    /// "I've prayed" after the time ran out: the pause has already ended and opened the apps,
-    /// but the prayer it was for can still be ticked.
+    func dismissConfirmation(of pause: PrayerPause) {
+        if settings.pendingPause == pause { settings.pendingPause = nil }
+    }
+
     func confirmPrayer(of pause: PrayerPause) {
-        if settings.activePause == pause { finishPause(prayed: true) } else { recordPrayer(of: pause) }
-    }
-
-    private func recordPrayer(of pause: PrayerPause) {
-        let day = pause.day ?? prayerDay
-        if let slot = pause.slot, state.existingRecord(for: day)?.prayers.contains(slot) != true {
-            state.togglePrayer(slot, day: day)
-            // The prayer is logged, so its pending reminder must go.
+        guard settings.activePause == pause || settings.pendingPause == pause else { return }
+        if state.confirmPrayer(of: pause, fallbackDay: prayerDay) {
             Task { await rescheduleNotifications() }
+        }
+        if settings.activePause == pause {
+            endPause(pause, awaitingConfirmation: false)
+        } else {
+            dismissConfirmation(of: pause)
         }
     }
 
@@ -422,6 +516,9 @@ final class AppModel {
         syncClock()
         guard prayerDay == shown else { return }
         state.togglePrayer(slot, day: prayerDay)
+        if let pending = settings.pendingPause, pending.day == prayerDay, pending.slot == slot {
+            dismissConfirmation(of: pending)
+        }
         // Logging removes the prayer's reminder; undoing brings it back if its time is still
         // ahead. The rebuild runs through the scheduler's serial queue, so taps can't race.
         Task { await rescheduleNotifications() }
@@ -458,7 +555,7 @@ final class AppModel {
     func setGoal(_ goal: WirdGoal) {
         syncClock()
         state.setGoal(goal, today: today)
-        readingPlanChanged()
+        refreshAndReschedule()
         Analytics.track(.goalSet, ["goal": goal.isKhatmah ? "khatmah" : "daily"])
     }
 
@@ -471,11 +568,26 @@ final class AppModel {
 
     /// Goal options for onboarding: in or just before Ramadan, khatmahs by the end of Ramadan.
     var ramadanWindow: (start: DayKey, end: DayKey)? {
-        // Between midnight and the first Fajr of Eid the old reading day is still open,
-        // but it is too late to start a new Ramadan plan.
-        if case .eid = season { return nil }
-        guard let r = hijri.currentOrNextRamadan(from: today) else { return nil }
-        let start = max(r.start, today)
-        return r.start.days(since: today) <= 45 ? (start, r.end) : nil
+        hijri.ramadanWindow(civil: civilToday, reading: today)
+    }
+
+    func chooseRamadanGoal(count: Int, warmUp: Bool = false) {
+        syncClock()
+        guard let window = ramadanWindow, ramadanKhatmahChoices.contains(count) else { return }
+        let goal = hijri.ramadanGoal(count: count, window: window)
+        if today >= window.start {
+            // A warm-up's scheduled plan must not take over again on 1 Ramadan.
+            settings.scheduledGoal = nil
+            setGoal(goal)
+        } else {
+            if warmUp { setGoal(.daily(pages: 5)) }
+            settings.scheduledGoal = goal
+        }
+    }
+
+    func startShawwalGoal() {
+        syncClock()
+        guard canStartShawwal, state.goal.isKhatmah else { return }
+        setGoal(.daily(pages: 5))
     }
 }

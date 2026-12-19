@@ -17,6 +17,25 @@ final class TimeBoundaryTests: XCTestCase {
         }
     }
 
+    func testEidBeforeFajrClosesRamadanOffersButProtectsItsLastReadingDay() throws {
+        let tz = riyadh.timeZone
+        let eid = DayKey(year: 2027, month: 3, day: 9)
+        let early = eid.startDate(in: tz).addingTimeInterval(5 * 60)
+        let calendar = HijriCalendar(timeZone: tz)
+        var rule = ReadingDayRule(location: riyadh, method: .ummAlQura, resetsAtFajr: true)
+        let reading = rule.day(at: early)
+        XCTAssertEqual(reading, eid.previous)
+        XCTAssertEqual(calendar.season(on: eid, beforeFajr: true), .eid(day: 1))
+        XCTAssertEqual(calendar.date(for: reading).month, HijriDate.ramadan)
+        XCTAssertNil(calendar.ramadanWindow(civil: eid, reading: reading))
+        XCTAssertFalse(calendar.canStartShawwal(civil: eid, reading: reading))
+        let times = try XCTUnwrap(PrayerCalculator.times(on: eid, at: riyadh, method: .ummAlQura))
+        XCTAssertTrue(calendar.canStartShawwal(civil: eid, reading: rule.day(at: times.fajr)))
+        rule.resetsAtFajr = false
+        XCTAssertTrue(calendar.canStartShawwal(civil: eid, reading: rule.day(at: early)))
+        XCTAssertEqual(calendar.ramadanWindow(civil: eid.previous, reading: eid.previous)?.end, eid.previous)
+    }
+
     func testNightKeepsOneRecordThroughMidnightAndChangesAtFajr() throws {
         let evening = DayKey(year: 2027, month: 3, day: 5)
         let tz = riyadh.timeZone
@@ -58,6 +77,20 @@ final class TimeBoundaryTests: XCTestCase {
         XCTAssertEqual(dawn.to, .fajr)
         XCTAssertGreaterThan(dawn.mix, 0)
         XCTAssertLessThan(dawn.mix, 1)
+    }
+
+    func testReykjavikMaghribAndIshaBothFallAfterMidnight() throws {
+        let city = PrayerLocation(latitude: 64.1466, longitude: -21.9426, timeZoneID: "Atlantic/Reykjavik",
+                                  countryCode: "IS", cityName: nil)
+        let day = DayKey(year: 2027, month: 6, day: 21)
+        let previous = try XCTUnwrap(PrayerCalculator.times(on: day.previous, at: city, method: .muslimWorldLeague))
+        let times = try XCTUnwrap(PrayerCalculator.times(on: day, at: city, method: .muslimWorldLeague))
+        let midnight = day.startDate(in: city.timeZone)
+        XCTAssertEqual(previous.maghrib, midnight.addingTimeInterval(4 * 60))
+        XCTAssertEqual(previous.isha, midnight.addingTimeInterval(28 * 60))
+        XCTAssertEqual(times.next(after: midnight.addingTimeInterval(60), includingPreviousNight: previous)?.time, previous.maghrib)
+        XCTAssertEqual(times.next(after: previous.maghrib, includingPreviousNight: previous)?.time, previous.isha)
+        XCTAssertEqual(times.next(after: previous.isha, includingPreviousNight: previous)?.time, times.fajr)
     }
 
     func testPreviousEveningsIshaSurvivesMidnightRefreshInInvercargill() throws {

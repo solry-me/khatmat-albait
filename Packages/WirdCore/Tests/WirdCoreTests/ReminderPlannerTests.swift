@@ -22,6 +22,114 @@ final class ReminderPlannerTests: XCTestCase {
         return nil
     }
 
+    func testLoweringGoalToPagesAlreadyReadLeavesOnlyPrayerAlerts() {
+        let day = DayKey(year: 2027, month: 2, day: 20)
+        var state = WirdState(goal: .daily(pages: 5))
+        state.markRead(page: 1, day: day)
+        state.markRead(page: 2, day: day)
+        let tz = riyadh.timeZone
+        func plan() -> [PlannedReminder] {
+            ReminderPlanner.plan(options(riyadh, .ummAlQura), state: state, hijri: HijriCalendar(timeZone: tz),
+                                 now: at(day, 12, 10, tz), days: 1)
+        }
+        XCTAssertTrue(plan().contains { $0.kind == .wird })
+        state.setGoal(.daily(pages: 2), today: day)
+        XCTAssertEqual(plan().map(\.kind), [.dhuhr, .asr, .maghrib, .isha].map { PlannedReminder.Kind.prayer($0, pages: 0) })
+    }
+
+    func testPartialReadingOnlySplitsRemainingPagesAcrossFutureSelectedSlots() {
+        let day = DayKey(year: 2027, month: 2, day: 20)
+        var state = WirdState(goal: .daily(pages: 20))
+        for page in 1...19 { state.markRead(page: page, day: day) }
+        let tz = riyadh.timeZone
+        var o = options(riyadh, .ummAlQura)
+        func amounts() -> [Int] {
+            ReminderPlanner.plan(o, state: state, hijri: HijriCalendar(timeZone: tz),
+                                 now: at(day, 17, 55, tz), days: 1).compactMap { pages($0) }
+        }
+        XCTAssertEqual(amounts(), [1, 0])
+        o.readingSlots = [.fajr, .isha]
+        XCTAssertEqual(amounts(), [0, 1])
+        state.togglePrayer(.isha, day: day)
+        XCTAssertEqual(amounts(), [0])
+    }
+
+    func testExtraPagesFinishingPlanRemoveTomorrowReadingButKeepPrayers() {
+        let day = DayKey(year: 2027, month: 3, day: 7)
+        var state = WirdState(goal: .khatmah(count: 1, start: day.previous, end: day.next))
+        state.goalPagesRead = 600
+        let tz = riyadh.timeZone
+        func plan() -> [PlannedReminder] {
+            ReminderPlanner.plan(options(riyadh, .ummAlQura), state: state, hijri: HijriCalendar(timeZone: tz),
+                                 now: at(day, 21, 0, tz), days: 2)
+        }
+        for page in 601...602 { state.markRead(page: page, day: day) }
+        XCTAssertTrue(plan().contains { $0.kind == .wird })
+        for page in 603...604 { state.markRead(page: page, day: day) }
+        XCTAssertEqual(plan().count, 5)
+        XCTAssertTrue(plan().allSatisfy { pages($0) == 0 })
+    }
+
+    func testPrayerAndReadingOptInsAreIndependent() {
+        let day = DayKey(year: 2027, month: 2, day: 20)
+        let tz = riyadh.timeZone
+        var o = options(riyadh, .ummAlQura)
+        func plan() -> [PlannedReminder] {
+            ReminderPlanner.plan(o, state: WirdState(goal: .daily(pages: 5)), hijri: HijriCalendar(timeZone: tz),
+                                 now: at(day, 4, 0, tz), days: 1)
+        }
+        o.readingReminders = false
+        XCTAssertEqual(plan().count, 5)
+        XCTAssertTrue(plan().allSatisfy { pages($0) == 0 })
+        o.prayerReminders = false
+        XCTAssertTrue(plan().isEmpty)
+        o.readingReminders = true
+        XCTAssertEqual(plan().map(\.kind), [.wird])
+    }
+
+    func testQiyamReminderFollowsNightNumberAcrossMidnightAndAdjustments() {
+        let tz = riyadh.timeZone
+        let evening = DayKey(year: 2027, month: 2, day: 27)
+        var o = options(riyadh, .ummAlQura)
+        o.prayerReminders = false
+        o.readingReminders = false
+        func plan(_ day: DayKey, hour: Int, adjustment: Int = 0) -> [PlannedReminder] {
+            ReminderPlanner.plan(o, state: WirdState(goal: .daily(pages: 5)),
+                                 hijri: HijriCalendar(adjustment: adjustment, timeZone: tz),
+                                 now: at(day, hour, 0, tz), days: 1)
+        }
+        XCTAssertTrue(plan(evening, hour: 21).isEmpty)
+        o.nightReminderMinute = 150
+        let expected = PlannedReminder(id: "night-1448-21", kind: .night(number: 21), date: at(evening.next, 2, 30, tz))
+        XCTAssertEqual(plan(evening, hour: 21), [expected])
+        XCTAssertEqual(plan(evening.next, hour: 0).first, expected)
+        XCTAssertFalse(plan(evening.next, hour: 3).contains(expected))
+        XCTAssertTrue(plan(evening.previous, hour: 21).isEmpty)
+        XCTAssertEqual(plan(evening.previous, hour: 21, adjustment: 1).first?.date, at(evening, 2, 30, tz))
+        o.nightReminderMinute = 22 * 60
+        XCTAssertEqual(plan(evening, hour: 21).first?.date, at(evening, 22, 0, tz))
+        o.nightReminderMinute = 12 * 60
+        XCTAssertTrue(plan(evening, hour: 9).isEmpty)
+    }
+
+    func testLastNightExcludesEidAndFitsWithOtherRequestsAndTrial() {
+        let tz = riyadh.timeZone
+        var o = options(riyadh, .ummAlQura)
+        o.nightReminderMinute = 150
+        for year in [1447, 1448] {
+            let hijri = HijriCalendar(timeZone: tz)
+            let last = hijri.ramadan(ofHijriYear: year)!.end
+            let plan = ReminderPlanner.plan(o, state: WirdState(goal: .daily(pages: 5)), hijri: hijri,
+                                            now: at(last.adding(days: -5), 0, 1, tz))
+            let nights = plan.filter { $0.id.hasPrefix("night-") }
+            XCTAssertEqual(nights.last?.date, at(last, 2, 30, tz))
+            XCTAssertEqual(nights.last?.kind, .night(number: hijri.date(for: last).day))
+            XCTAssertEqual(nights.count, 6)
+            XCTAssertEqual(Set(plan.map(\.id)).count, plan.count)
+            XCTAssertLessThanOrEqual(plan.count + 1, 57)
+        }
+    }
+
     // H5: a prayer already logged is not announced, even right after a fresh rebuild.
     func testLoggedPrayerIsNotScheduled() {
         let day = DayKey(year: 2027, month: 2, day: 20)
@@ -204,5 +312,25 @@ final class DateLineTests: XCTestCase {
     func testOrdinaryLongitudesAreUnchanged() throws {
         try assertOnLocalDay(invercargill, DayKey(year: 2026, month: 6, day: 21))
         try assertOnLocalDay(riyadh, DayKey(year: 2027, month: 2, day: 20), .ummAlQura)
+    }
+}
+
+final class PrayerLocationTests: XCTestCase {
+    func testOnlyVerifiedDeviceLocationsOfferTravelRefresh() throws {
+        let london = try XCTUnwrap(TimeZone(identifier: "Europe/London"))
+        let city = PrayerLocation.makkah
+        XCTAssertEqual(city.automaticMethod, .ummAlQura)
+        XCTAssertFalse(city.needsRefresh(in: london))
+        func locate(_ zone: TimeZone?, _ country: String?) -> PrayerLocation? {
+            PrayerLocation.deviceFix(latitude: city.latitude, longitude: city.longitude, zone: zone,
+                                     countryCode: country, cityName: nil)
+        }
+        XCTAssertNil(locate(nil, "SA"))
+        XCTAssertNil(locate(city.timeZone, nil))
+        let fix = try XCTUnwrap(locate(city.timeZone, "SA"))
+        let saved = try JSONDecoder().decode(PrayerLocation.self, from: JSONEncoder().encode(fix))
+        XCTAssertTrue(saved.needsRefresh(in: london))
+        XCTAssertFalse(saved.needsRefresh(in: city.timeZone))
+        XCTAssertEqual(saved.automaticMethod, .ummAlQura)
     }
 }

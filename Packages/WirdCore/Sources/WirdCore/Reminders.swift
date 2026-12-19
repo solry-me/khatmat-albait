@@ -31,6 +31,7 @@ public struct PlannedReminder: Equatable, Sendable {
         case prayer(PrayerSlot, pages: Int)
         /// The evening nudge for a reading day that still has pages waiting.
         case wird
+        case night(number: Int)
     }
 
     public let id: String
@@ -39,18 +40,23 @@ public struct PlannedReminder: Equatable, Sendable {
 }
 
 /// The settings the reminders depend on (a plain copy of the app's own).
-public struct ReminderOptions: Sendable {
+public struct ReminderOptions: Equatable, Sendable {
     public var location: PrayerLocation
     public var method: PrayerMethod
     public var hanafiAsr: Bool
     public var prayerReminders: Bool
+    public var readingReminders: Bool
+    public var nightReminderMinute: Int?
     public var splitAfterPrayers: Bool
     public var readingSlots: Set<PrayerSlot>
     public var scheduledGoal: WirdGoal?
     public var resetsAtFajr: Bool
 
     public init(location: PrayerLocation, method: PrayerMethod, hanafiAsr: Bool, prayerReminders: Bool,
-                splitAfterPrayers: Bool, readingSlots: Set<PrayerSlot>, scheduledGoal: WirdGoal?, resetsAtFajr: Bool) {
+                splitAfterPrayers: Bool, readingSlots: Set<PrayerSlot>, scheduledGoal: WirdGoal?, resetsAtFajr: Bool,
+                readingReminders: Bool = true, nightReminderMinute: Int? = nil) {
+        self.nightReminderMinute = nightReminderMinute
+        self.readingReminders = readingReminders
         self.location = location; self.method = method; self.hanafiAsr = hanafiAsr
         self.prayerReminders = prayerReminders; self.splitAfterPrayers = splitAfterPrayers
         self.readingSlots = readingSlots; self.scheduledGoal = scheduledGoal; self.resetsAtFajr = resetsAtFajr
@@ -65,6 +71,21 @@ public enum ReminderPlanner {
     /// is cut short where the prayer's time is shorter (see `PrayerTimesDay.reminder`).
     public static let prayerDelay: [PrayerSlot: TimeInterval] = [.fajr: 20 * 60, .dhuhr: 20 * 60, .asr: 20 * 60, .maghrib: 10 * 60, .isha: 20 * 60]
 
+    /// Night N precedes Ramadan day N. Search forward from Isha in the prayer city's
+    /// clock so both evening and pre-dawn choices work, even when Isha is after midnight.
+    private static func nightReminder(minute: Int, evening: DayKey, isha: Date, fajr: Date,
+                                      hijri: HijriCalendar) -> PlannedReminder? {
+        let date = hijri.date(for: evening.next)
+        guard date.month == HijriDate.ramadan, date.day >= 21, (0..<1440).contains(minute) else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = hijri.timeZone
+        let match = DateComponents(hour: minute / 60, minute: minute % 60, second: 0)
+        guard let fire = calendar.nextDate(after: isha.addingTimeInterval(-1), matching: match,
+                                           matchingPolicy: .strict, repeatedTimePolicy: .first),
+              fire >= isha, fire < fajr else { return nil }
+        return PlannedReminder(id: "night-\(date.year)-\(date.day)", kind: .night(number: date.day), date: fire)
+    }
+
     public static func plan(_ o: ReminderOptions, state: WirdState, hijri: HijriCalendar, now: Date, days: Int = 7) -> [PlannedReminder] {
         let rule = ReadingDayRule(location: o.location, method: o.method, resetsAtFajr: o.resetsAtFajr)
         let civilToday = DayKey(now, timeZone: o.location.timeZone)
@@ -78,18 +99,19 @@ public enum ReminderPlanner {
             return t
         }
 
-        /// Whether a reading day still waits for pages, and its split over the chosen prayers.
-        func reading(_ day: DayKey) -> (needed: Bool, split: [Int]) {
+        func pagesLeft(_ day: DayKey) -> Int {
             let record = state.existingRecord(for: day)
             let target: Int
-            if let scheduled = o.scheduledGoal, case let .khatmah(_, start, _) = scheduled, day >= start {
+            if let scheduled = o.scheduledGoal, case let .khatmah(_, start, _, _) = scheduled, day >= start {
                 target = WirdPlanner.target(for: scheduled, on: day, pagesReadBefore: 0)
             } else {
+                if case let .khatmah(count, _, _, _) = state.goal,
+                   state.goalPagesRead >= count * Quran.pageCount { return 0 }
                 let pagesReadBefore = max(0, state.goalPagesRead - (record?.pages.count ?? 0))
                 target = record?.target ?? WirdPlanner.target(for: state.goal, on: day, pagesReadBefore: pagesReadBefore)
             }
-            let needed = target > 0 && record?.isComplete != true && !state.pausedDays.contains(day)
-            return (needed, WirdPlanner.prayerSplit(target, over: o.readingSlots))
+            guard !state.pausedDays.contains(day), record?.isComplete != true else { return 0 }
+            return max(0, target - (record?.pages.count ?? 0))
         }
 
         var out: [PlannedReminder] = []
@@ -99,31 +121,43 @@ public enum ReminderPlanner {
         for offset in -1..<days {
             let day = civilToday.adding(days: offset)
             guard let t = times(day) else { continue }
+            if let minute = o.nightReminderMinute, let fajr = times(day.next)?.fajr,
+               let reminder = nightReminder(minute: minute, evening: day, isha: t.isha, fajr: fajr, hijri: hijri),
+               reminder.date > now {
+                out.append(reminder)
+            }
             // The prayer record of `day` owns its five prayers, Isha after midnight included.
             let record = state.existingRecord(for: day)
+            let left = o.readingReminders ? pagesLeft(day) : 0
             if o.prayerReminders {
-                for (i, slot) in PrayerSlot.obligatory.enumerated() {
-                    // A prayer already ticked (by hand or through a pause) needs no reminder.
-                    if record?.prayers.contains(slot) == true { continue }
-                    // Kept inside the prayer's own time (Isha's ends at the next day's Fajr).
-                    guard let fire = t.reminder(for: slot, delay: prayerDelay[slot] ?? 20 * 60,
+                var upcoming: [(slot: PrayerSlot, fire: Date)] = []
+                var selected = o.readingSlots.intersection(PrayerSlot.obligatory)
+                if selected.isEmpty { selected = Set(PrayerSlot.obligatory) }
+                var eligible: Set<PrayerSlot> = []
+                for slot in PrayerSlot.obligatory {
+                    guard record?.prayers.contains(slot) != true,
+                          let fire = t.reminder(for: slot, delay: prayerDelay[slot] ?? 20 * 60,
                                                 nextFajr: times(day.next)?.fajr),
                           fire > now else { continue }
-                    // Pages follow a prayer only while its own reading day lasts. Under a midnight
-                    // reset an Isha after midnight falls in the next reading day, so it goes out
-                    // as a plain prayer reminder rather than offering pages from a day that ended.
-                    var pages = 0
-                    if o.splitAfterPrayers, rule.day(at: fire) == day {
-                        let r = reading(day)
-                        if r.needed { pages = r.split[i] }
+                    upcoming.append((slot, fire))
+                    if o.splitAfterPrayers, left > 0, selected.contains(slot), rule.day(at: fire) == day {
+                        eligible.insert(slot)
                     }
+                }
+                // Keep the original per-prayer plan until reading starts. Then share only the
+                // remaining pages between selected reminders still to come in this reading day.
+                let slots = record?.pages.isEmpty == false ? eligible : selected
+                let split = WirdPlanner.prayerSplit(left, over: slots)
+                let amounts = Dictionary(uniqueKeysWithValues: zip(PrayerSlot.obligatory, split))
+                for (slot, fire) in upcoming {
+                    let pages = eligible.contains(slot) ? amounts[slot] ?? 0 : 0
                     out.append(PlannedReminder(id: "prayer-\(day)-\(slot.rawValue)", kind: .prayer(slot, pages: pages), date: fire))
                 }
             }
             // The evening nudge is only meaningful while its reading day is still open and waiting
             // for pages; one that would land after the day turned is dropped.
             let nudge = t.isha.addingTimeInterval(60 * 60)
-            if nudge > now, rule.day(at: nudge) == day, reading(day).needed {
+            if nudge > now, rule.day(at: nudge) == day, left > 0 {
                 out.append(PlannedReminder(id: "wird-\(day)", kind: .wird, date: nudge))
             }
         }

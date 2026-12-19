@@ -53,9 +53,12 @@ final class StreakTests: XCTestCase {
         XCTAssertEqual(t.streak(asOf: day(2)), 2)
         XCTAssertEqual(t.streak(asOf: day(3)), 2)    // today pending, yesterday paused
         XCTAssertEqual(t.streak(asOf: day(4)), 0)    // day 3 missed
-        // Reading on a paused day still counts.
+        // A later pause keeps the reading but makes that day neutral for both streaks.
         let u = state(readOn: [0, 1, 2], paused: [1])
-        XCTAssertEqual(u.streak(asOf: day(2)), 3)
+        XCTAssertEqual(u.streak(asOf: day(1)), 1)
+        XCTAssertEqual(u.streak(asOf: day(2)), 2)
+        XCTAssertEqual(u.longestStreak(), 2)
+        XCTAssertEqual(u.days[day(1)]?.pages, [2])
         // A pause alone is not a streak.
         let v = state(readOn: [], paused: [0, 1, 2])
         XCTAssertEqual(v.streak(asOf: day(2)), 0)
@@ -72,6 +75,22 @@ final class StreakTests: XCTestCase {
         XCTAssertFalse(s.days[day(2)]!.isComplete)
         XCTAssertEqual(s.streak(asOf: day(3)), 3)
         XCTAssertEqual(s.longestStreak(), 3)
+    }
+
+    func testExtraReadingWithZeroTargetAndLegacyTimestampIsNeutral() throws {
+        var s = WirdState(goal: .khatmah(count: 1, start: d0, end: d0))
+        s.goalPagesRead = Quran.pageCount
+        XCTAssertEqual(s.markRead(page: 1, day: day(1)), .counted)
+        XCTAssertNil(s.days[day(1)]?.completedAt)
+        XCTAssertEqual(s.streak(asOf: day(1)), 0)
+        s.days[day(1)]?.completedAt = Date()
+        s.days[d0] = state(readOn: [0]).days[d0]
+        s.days[day(2)] = state(readOn: [2]).days[day(2)]
+        let restored = try JSONDecoder().decode(WirdState.self, from: JSONEncoder().encode(s))
+        XCTAssertEqual(restored.days[day(1)]?.isComplete, false)
+        XCTAssertEqual(restored.days[day(1)]?.pages, [1])
+        XCTAssertEqual(restored.streak(asOf: day(2)), 2)
+        XCTAssertEqual(restored.longestStreak(), 2)
     }
 
     func testCompletedAtCountsEvenBelowTheTarget() {

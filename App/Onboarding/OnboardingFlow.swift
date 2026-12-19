@@ -131,16 +131,7 @@ struct OnboardingFlow: View {
             model.setGoal(.daily(pages: pages))
             model.settings.scheduledGoal = nil
         case .khatmahs(let n):
-            guard let window = model.ramadanWindow else { model.setGoal(.daily(pages: 5)); return }
-            let goal = WirdGoal.khatmah(count: n, start: window.start, end: window.end)
-            if model.today >= window.start {
-                model.settings.scheduledGoal = nil
-                model.setGoal(goal)
-            } else {
-                // Warm-up until 1 Ramadan, then the khatmah plan takes over by itself.
-                model.setGoal(.daily(pages: 5))
-                model.settings.scheduledGoal = goal
-            }
+            model.chooseRamadanGoal(count: n, warmUp: true)
         }
     }
 
@@ -850,22 +841,21 @@ private struct DemoVerseCard: View {
 private struct LocationStep: View {
     @Environment(AppModel.self) private var model
     var next: () -> Void
-    @State private var locating = false
     @State private var picking = false
     @State private var locator = LocationService()
 
     var body: some View {
         StepScaffold(title: Copy.Onboarding.locationTitle, subtitle: Copy.Onboarding.locationBody,
-                     primary: Copy.Onboarding.useMyLocation, secondary: Copy.Onboarding.pickCity,
+                     primary: Copy.Onboarding.useMyLocation, primaryDisabled: locator.locating,
+                     secondary: Copy.Onboarding.pickCity,
                      onPrimary: {
-                         locating = true
-                         Task {
-                             if let loc = await locator.locate() { model.settings.location = loc }
-                             locating = false
-                             if model.settings.location != nil { next() } else { picking = true }
+                         locator.locate { fix in
+                             guard let fix else { picking = true; return }
+                             model.settings.location = fix
+                             next()
                          }
                      },
-                     onSecondary: { picking = true }) {
+                     onSecondary: { locator.cancel(); picking = true }) {
             VStack(spacing: 12) {
                 if let times = model.prayerTimes {
                     HStack {
@@ -882,11 +872,13 @@ private struct LocationStep: View {
                     Text(model.settings.effectiveLocation.cityName ?? "")
                         .font(Typo.caption).foregroundStyle(Palette.inkSoft)
                 }
-                if locating { ProgressView() }
+                if locator.locating { ProgressView() }
             }
         }
+        .onDisappear { locator.cancel() }
         .sheet(isPresented: $picking) {
             CityPicker(current: model.settings.location?.cityName) { city in
+                locator.cancel()
                 model.settings.location = city.location
                 picking = false
                 next()
@@ -1028,12 +1020,17 @@ private struct NotifyStep: View {
                      primary: Copy.Onboarding.notifyAllow, secondary: Copy.Common.later,
                      onPrimary: {
                          Task {
-                             let allowed = await model.notifications.requestPermission()
-                             await model.rescheduleNotifications()
-                             next(allowed)
+                             await model.updateNotificationPermission(request: true)
+                             model.settings.prayerReminders = true
+                             model.settings.readingEnabled = true
+                             next(model.remindersAllowed)
                          }
                      },
-                     onSecondary: { next(false) }) {
+                     onSecondary: {
+                         model.settings.prayerReminders = false
+                         model.settings.readingEnabled = false
+                         next(false)
+                     }) {
             VStack(spacing: 10) {
                 let i = model.prayerSplit.firstIndex { $0 > 0 } ?? 2
                 let slot = PrayerSlot.obligatory[i]

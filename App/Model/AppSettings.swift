@@ -16,7 +16,19 @@ struct AppSettings: Codable, Equatable {
     var method: PrayerMethod?          // nil = automatic from the country
     var hanafiAsr = false
     var hijriAdjustment = 0
-    var prayerReminders = true
+    var prayerReminders = false
+    // Optional for saves from before reminder types had separate switches.
+    var readingReminders: Bool? = false
+    // On for new installs: a reminder two days before the first charge (the paywall shows the switch).
+    var trialReminders: Bool? = true
+    var readingEnabled: Bool {
+        get { readingReminders ?? true }
+        set { readingReminders = newValue }
+    }
+    var trialEnabled: Bool {
+        get { trialReminders ?? (trialEndsAt != nil) }
+        set { trialReminders = newValue }
+    }
     var splitAfterPrayers = true       // «٤ صفحات بعد كل صلاة»
     /// The prayers the person reads after (nil = all five). Pages are split over these.
     var readingPrayers: Set<PrayerSlot>?
@@ -37,12 +49,19 @@ struct AppSettings: Codable, Equatable {
     var skyFollowsTime: Bool { followSky ?? true }
 
     // Last ten nights
+    var nightReminders: Bool?
+    var nightEnabled: Bool {
+        get { nightReminders ?? false }
+        set { nightReminders = newValue }
+    }
     var nightReminderMinute = 2 * 60 + 30  // 2:30 am
 
     // Prayer pause («وقفة للصلاة»): the length last chosen, and the pause running now.
     var pauseLength: Int?
     var pauseMinutes: Int { pauseLength ?? 20 }
     var activePause: PrayerPause?
+    var pauseDeadline: Date?
+    var pendingPause: PrayerPause?
 
     // Lock (Phase B; hidden behind FeatureFlags.lock)
     var lockEnabled = false
@@ -50,7 +69,7 @@ struct AppSettings: Codable, Equatable {
 
     // Premium
     var cantAffordGranted = false
-    /// When a free trial started here ends; a reminder goes out the day before.
+    /// When a free trial started here ends; a reminder can go out two days before.
     var trialEndsAt: Date?
 
     // Onboarding answers (kept on the phone; only coarse buckets go to analytics)
@@ -58,23 +77,19 @@ struct AppSettings: Codable, Equatable {
     /// What to open once onboarding ends: "family" (create the house) or "join" (enter a code).
     var pendingIntent: String?
 
+    var reminderOptions: ReminderOptions {
+        ReminderOptions(location: effectiveLocation, method: effectiveMethod,
+                        hanafiAsr: hanafiAsr, prayerReminders: prayerReminders,
+                        splitAfterPrayers: splitAfterPrayers, readingSlots: readingSlots,
+                        scheduledGoal: scheduledGoal, resetsAtFajr: resetRule == .afterFajr,
+                        readingReminders: readingEnabled, nightReminderMinute: nightEnabled ? nightReminderMinute : nil)
+    }
+
     var effectiveMethod: PrayerMethod {
-        method ?? PrayerMethod.forCountry(location?.countryCode ?? Locale.current.region?.identifier)
+        method ?? effectiveLocation.automaticMethod
     }
 
     var effectiveLocation: PrayerLocation { location ?? .makkah }
-}
-
-/// A prayer pause in progress: which prayer (nil between sunrise and Dhuhr), when it started, how
-/// long it lasts, and whether the chosen apps are locked during it.
-struct PrayerPause: Codable, Equatable {
-    var slot: PrayerSlot?
-    var start: Date
-    var minutes: Int
-    var locks: Bool
-    /// The wird day at the start; optional so pauses saved before this field still decode.
-    var day: DayKey? = nil
-    var end: Date { start.addingTimeInterval(TimeInterval(minutes * 60)) }
 }
 
 struct OnboardingAnswers: Codable, Equatable {

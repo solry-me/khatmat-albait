@@ -55,12 +55,14 @@ public struct PrayerTimesDay: Equatable, Sendable {
         }
     }
 
-    /// The next obligatory prayer, including a previous evening's Isha after midnight.
+    /// The next obligatory prayer, including any prayers spilling into the following civil day.
     public func next(after date: Date, includingPreviousNight previous: PrayerTimesDay? = nil) -> (slot: PrayerSlot, time: Date)? {
-        let next: (slot: PrayerSlot, time: Date)? = PrayerSlot.obligatory.lazy.compactMap { s in self.time(s).map { (s, $0) } }.first { $0.1 > date }
-        if let isha = previous?.isha, isha > date {
-            if let next, next.time <= isha { return next }
-            return (.isha, isha)
+        var next: (slot: PrayerSlot, time: Date)?
+        for times in [self, previous].compactMap({ $0 }) {
+            for slot in PrayerSlot.obligatory {
+                guard let time = times.time(slot), time > date else { continue }
+                if time < (next?.time ?? .distantFuture) { next = (slot, time) }
+            }
         }
         return next
     }
@@ -115,6 +117,24 @@ public struct PrayerLocation: Codable, Equatable, Sendable {
     public var timeZoneID: String
     public var countryCode: String?
     public var cityName: String?
+    /// Missing on older saves. Only offer to refresh a known device fix, never a pinned city.
+    public var deviceDerived: Bool?
+
+    public var automaticMethod: PrayerMethod { PrayerMethod.forCountry(countryCode) }
+
+    public func needsRefresh(in zone: TimeZone) -> Bool {
+        deviceDerived == true && timeZone.identifier != zone.identifier
+    }
+
+    /// The coordinate, zone and country must come from the same fix.
+    public static func deviceFix(latitude: Double, longitude: Double, zone: TimeZone?,
+                                 countryCode: String?, cityName: String?) -> PrayerLocation? {
+        guard let zone, let countryCode, !countryCode.isEmpty else { return nil }
+        var location = PrayerLocation(latitude: latitude, longitude: longitude, timeZoneID: zone.identifier,
+                                      countryCode: countryCode, cityName: cityName)
+        location.deviceDerived = true
+        return location
+    }
 
     public init(latitude: Double, longitude: Double, timeZoneID: String, countryCode: String?, cityName: String?) {
         self.latitude = latitude; self.longitude = longitude

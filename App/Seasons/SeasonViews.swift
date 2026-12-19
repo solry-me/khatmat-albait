@@ -25,6 +25,38 @@ struct LastTenButton: View {
     }
 }
 
+/// A time of day in the selected prayer city. The picker uses a fixed date and zone so
+/// today's DST transitions on the device cannot change the selected hour or minute.
+struct NightReminderControl: View {
+    @Environment(AppModel.self) private var model
+    private let zone = TimeZone(secondsFromGMT: 0)!
+
+    private var selection: Binding<Date> {
+        Binding(get: {
+            Date(timeIntervalSinceReferenceDate: TimeInterval(model.settings.nightReminderMinute * 60))
+        }, set: { value in
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = zone
+            let time = calendar.dateComponents([.hour, .minute], from: value)
+            if let hour = time.hour, let minute = time.minute {
+                model.settings.nightReminderMinute = hour * 60 + minute
+            }
+        })
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ListRow(symbol: "moon.stars.fill", title: Copy.LastTen.reminder, subtitle: Copy.LastTen.reminderHint) {
+                Toggle(Copy.LastTen.reminder, isOn: model.reminderBinding(\.nightEnabled)).labelsHidden()
+            }
+            if model.remindersAllowed && model.settings.nightEnabled {
+                DatePicker(Copy.LastTen.reminderTime, selection: selection, displayedComponents: .hourAndMinute)
+                    .environment(\.timeZone, zone)
+            }
+        }
+    }
+}
+
 /// The last ten nights page, always in the night theme: a trail. The painting is a night path
 /// through the dunes to the Eid crescent; the ten nights stand on it, lit as their deeds are done,
 /// tonight ringed. The painted path itself lights up, warm, as far as the nights are kept, and
@@ -43,6 +75,10 @@ struct LastTenView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         deeds
                         dua.padding(.top, 28)
+                        NightReminderControl().padding(.top, 20)
+                        if model.remindersDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                            Link(Copy.Settings.notificationSettings, destination: url).font(Typo.caption)
+                        }
                     }
                     .padding(.horizontal, Metrics.gutter)
                     .padding(.top, -12)
@@ -415,8 +451,7 @@ struct ShawwalCard: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            // Eid starts at midnight, but a Fajr reset can still own Ramadan's final record.
-            if model.hijriToday.month == HijriDate.shawwal && model.state.goal.isKhatmah {
+            if model.state.goal.isKhatmah, model.canStartShawwal {
                 // The offer's title and its line read as one: they sat 14 pt apart, as far as the
                 // fasts above. The line is softened ink: grey ink 2 measured 4.4:1 here, where the
                 // card floats over the deeper foot of the wash.
@@ -428,7 +463,7 @@ struct ShawwalCard: View {
                 .padding(.top, 4)
                 // Secondary: the screen's one primary action floats above the tab bar, and a second
                 // saffron button right under it read as the offer's own (r44 review).
-                Button(Copy.Shawwal.continueButton) { model.setGoal(.daily(pages: 5)) }
+                Button(Copy.Shawwal.continueButton) { model.startShawwalGoal() }
                     .buttonStyle(SecondaryButtonStyle())
             }
         }

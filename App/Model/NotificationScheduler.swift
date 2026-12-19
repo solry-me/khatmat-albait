@@ -9,18 +9,26 @@ import WirdCore
 @MainActor
 final class NotificationScheduler {
     private let center = UNUserNotificationCenter.current()
+    private var revision = 0
     private var scheduleTask: Task<Void, Never>?
 
-    func requestPermission() async -> Bool {
-        (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+    func authorization(request: Bool = false) async -> UNAuthorizationStatus {
+        let status = await center.notificationSettings().authorizationStatus
+        guard request, status == .notDetermined else { return status }
+        _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
+        return await center.notificationSettings().authorizationStatus
     }
 
     func reschedule(settings: AppSettings, state: WirdState, hijri: HijriCalendar) async {
         // Settings and a completed wird can both trigger this together. Finish the earlier batch
         // first so it cannot put stale reading prompts back after the newer batch removed them.
+        // During rapid page turns only the latest waiting snapshot needs a rebuild.
+        revision += 1
+        let requested = revision
         let previous = scheduleTask
         let task = Task {
             await previous?.value
+            guard requested == revision else { return }
             await schedule(settings: settings, state: state, hijri: hijri)
         }
         scheduleTask = task
@@ -33,13 +41,11 @@ final class NotificationScheduler {
         center.removeAllPendingNotificationRequests()
 
         let location = settings.effectiveLocation
-        let options = ReminderOptions(location: location, method: settings.effectiveMethod,
-                                      hanafiAsr: settings.hanafiAsr, prayerReminders: settings.prayerReminders,
-                                      splitAfterPrayers: settings.splitAfterPrayers, readingSlots: settings.readingSlots,
-                                      scheduledGoal: settings.scheduledGoal, resetsAtFajr: settings.resetRule == .afterFajr)
+        let options = settings.reminderOptions
         var requests: [UNNotificationRequest] = []
         for planned in ReminderPlanner.plan(options, state: state, hijri: hijri, now: Date()) {
             let content = UNMutableNotificationContent()
+            content.userInfo = ["open": "reader"]
             switch planned.kind {
             case let .prayer(slot, pages):
                 content.title = Copy.Prayer.name(slot)
@@ -48,12 +54,16 @@ final class NotificationScheduler {
             case .wird:
                 content.title = Copy.Notify.wirdTitle
                 content.body = Copy.Notify.wirdBody
+            case let .night(number):
+                content.title = Copy.LastTen.reminder
+                content.body = Copy.Season.lastTenNight(number)
+                content.sound = .default
+                content.userInfo = [:]
             }
-            content.userInfo = ["open": "reader"]
             requests.append(request(planned.id, content, at: planned.date, tz: location.timeZone))
         }
         // Two days before expiry: ahead of Apple's 24-hour cancellation deadline.
-        if let ends = settings.trialEndsAt, ends.addingTimeInterval(-48 * 3600) > .now {
+        if settings.trialEnabled, let ends = settings.trialEndsAt, ends.addingTimeInterval(-48 * 3600) > .now {
             let content = UNMutableNotificationContent()
             content.title = Copy.Notify.trialTitle
             content.body = Copy.Notify.trialBody

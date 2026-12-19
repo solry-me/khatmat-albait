@@ -8,6 +8,7 @@ import WirdCore
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var paywall = false
+    @State private var locator = LocationService()
     @State private var cityPicker = false
     @State private var goalSheet = false
     @State private var record = false
@@ -61,15 +62,22 @@ struct SettingsView: View {
                 }
 
                 GroupCard(title: Copy.Settings.prayer, subtitle: Copy.Settings.prayerHint) {
-                    Button { cityPicker = true } label: {
+                    Button { locator.cancel(); cityPicker = true } label: {
                         ListRow(symbol: "location.fill", title: Copy.Settings.location,
                                     subtitle: model.settings.effectiveLocation.cityName) { Chevron() }
                     }
                     .buttonStyle(.plain)
                     DashedDivider()
+                    ActionRow(symbol: "location.circle", title: locator.locating ? Copy.Settings.locating : Copy.Onboarding.useMyLocation) {
+                        locator.locate { fix in
+                            if let fix { model.settings.location = fix } else { cityPicker = true }
+                        }
+                    }
+                    .disabled(locator.locating)
+                    DashedDivider()
                     ListRow(symbol: "clock.fill", title: Copy.Settings.method) {
                         Picker(Copy.Settings.method, selection: $model.settings.method) {
-                            Text(verbatim: "\(Copy.Settings.automatic) (\(Copy.Prayer.method(PrayerMethod.forCountry(model.settings.location?.countryCode))))")
+                            Text(verbatim: "\(Copy.Settings.automatic) (\(Copy.Prayer.method(model.settings.effectiveLocation.automaticMethod)))")
                                 .tag(PrayerMethod?.none)
                             ForEach(PrayerMethod.allCases, id: \.self) { m in
                                 Text(Copy.Prayer.method(m)).tag(PrayerMethod?.some(m))
@@ -90,7 +98,20 @@ struct SettingsView: View {
                     DashedDivider()
                     ListRow(symbol: "bell.fill", title: Copy.Settings.reminders,
                                 subtitle: Copy.Settings.remindersHint) {
-                        Toggle(Copy.Settings.reminders, isOn: $model.settings.prayerReminders).labelsHidden()
+                        Toggle(Copy.Settings.reminders, isOn: model.reminderBinding(\.prayerReminders)).labelsHidden()
+                    }
+                    DashedDivider()
+                    ListRow(symbol: "book.fill", title: Copy.Settings.readingReminders,
+                            subtitle: Copy.Settings.readingRemindersHint) {
+                        Toggle(Copy.Settings.readingReminders, isOn: model.reminderBinding(\.readingEnabled)).labelsHidden()
+                    }
+                    DashedDivider()
+                    NightReminderControl()
+                    if model.remindersDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                        DashedDivider()
+                        Link(destination: url) {
+                            ListRow(symbol: "gear", title: Copy.Settings.notificationSettings) { OutArrow() }
+                        }
                     }
                     // Home's sky follows the prayer times, so it lives with them, not under «القراءة»
                     // (whose line promises the goal, the record and when the day starts). Kept apart
@@ -111,6 +132,12 @@ struct SettingsView: View {
                 }
 
                 GroupCard(title: Copy.Settings.subscription) {
+                    if model.settings.trialEndsAt != nil {
+                        ListRow(symbol: "bell.fill", title: Copy.Settings.trialReminder) {
+                            Toggle(Copy.Settings.trialReminder, isOn: model.reminderBinding(\.trialEnabled)).labelsHidden()
+                        }
+                        DashedDivider()
+                    }
                     ActionRow(symbol: "arrow.clockwise", title: Copy.Paywall.restore) {
                         Task {
                             await model.store.restore()
@@ -195,8 +222,13 @@ struct SettingsView: View {
         .background(SkyBackdrop())
         .sheet(isPresented: $record) { RecordView().paperSheet() }
         .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
+        .onDisappear { locator.cancel() }
         .sheet(isPresented: $cityPicker) {
-            CityPicker(current: model.settings.location?.cityName) { city in model.settings.location = city.location; cityPicker = false }
+            CityPicker(current: model.settings.location?.cityName) { city in
+                locator.cancel()
+                model.settings.location = city.location
+                cityPicker = false
+            }
                 .paperSheet()
         }
         .sheet(isPresented: $goalSheet) { GoalEditor().paperSheet() }
@@ -204,7 +236,6 @@ struct SettingsView: View {
             if ScreenshotMode.screen?.hasSuffix("-goal") == true { goalSheet = true }
             if ScreenshotMode.screen?.hasSuffix("-city") == true { cityPicker = true }
         }
-        .onChange(of: model.settings) { _, _ in Task { await model.rescheduleNotifications() } }
     }
 
     private var header: some View {
@@ -236,7 +267,7 @@ struct SettingsView: View {
     private var goalDescription: String {
         switch model.state.goal {
         case .daily(let p): return Copy.Onboarding.planLine(p)
-        case .khatmah(let n, _, _): return Copy.Onboarding.khatmahsBy(n)
+        case .khatmah(let n, _, _, _): return Copy.Onboarding.khatmahsBy(n)
         }
     }
 }
@@ -255,15 +286,10 @@ struct GoalEditor: View {
                 if let w = model.ramadanWindow {
                     SectionHeader(title: Copy.Settings.goalRamadan)
                     ForEach(model.ramadanKhatmahChoices, id: \.self) { n in
-                        let goal = WirdGoal.khatmah(count: n, start: w.start, end: w.end)
+                        let goal = model.hijri.ramadanGoal(count: n, window: w)
                         OptionCard(title: Copy.Onboarding.khatmahsBy(n), selected: isCurrent(goal)) {
-                            model.tick()
-                            guard let current = model.ramadanWindow, current.start == w.start,
-                                  current.end == w.end, model.ramadanKhatmahChoices.contains(n) else { return }
                             // Reapplying the checked plan would erase all progress before today.
-                            if !isCurrent(goal) {
-                                if model.today >= w.start { model.setGoal(goal) } else { model.settings.scheduledGoal = goal }
-                            }
+                            if !isCurrent(goal) { model.chooseRamadanGoal(count: n) }
                             dismiss()
                         }
                     }
@@ -291,7 +317,7 @@ struct GoalEditor: View {
         let current = model.settings.scheduledGoal ?? model.state.goal
         switch (current, goal) {
         case let (.daily(a), .daily(b)): return a == b
-        case let (.khatmah(a, start, end), .khatmah(b, offeredStart, offeredEnd)):
+        case let (.khatmah(a, start, end, _), .khatmah(b, offeredStart, offeredEnd, _)):
             // The current plan can have begun earlier or been extended by a week. An old,
             // non-overlapping Ramadan is a different plan even if its count was the same.
             return a == b && start <= offeredEnd && end >= offeredStart

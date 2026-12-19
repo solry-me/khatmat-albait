@@ -6,6 +6,7 @@ struct HomeView: View {
     var openReader: () -> Void
     var openSettings: () -> Void
     var openFamily: () -> Void
+    @Environment(\.timeZone) private var deviceZone
     @State private var showLastTen = false
     @State private var showRecord = false
     @State private var showPause = false
@@ -37,6 +38,10 @@ struct HomeView: View {
                             VStack(spacing: 16) {
                                 DayCard(openReader: openReader, openLastTen: { showLastTen = true }, zoom: zoom)
                                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dayCardHeight = $0 }
+                                if model.settings.effectiveLocation.needsRefresh(in: deviceZone) {
+                                    Button(Copy.Settings.locationChanged, action: openSettings)
+                                        .buttonStyle(SecondaryButtonStyle())
+                                }
                                 // Behind on the khatmah: a dashed note under the day card (the button
                                 // floats above the tab bar, the same place every day).
                                 if !model.isWirdDone, let catchUp = model.catchUp {
@@ -102,12 +107,15 @@ struct HomeView: View {
         // Sukoon's pray button); once it's ticked, or between sunrise and Dhuhr,
         // back to the reading while pages are left. Words only: the old hands
         // glyph read as clapping. The hourglass stays while a pause runs.
-        let pausing = model.settings.activePause != nil
+        let pending = model.settings.pendingPause
+        let pausing = model.settings.activePause != nil || pending != nil
         let slot = model.currentPrayer.flatMap { model.prayersPrayed.contains($0) ? nil : $0 }
         let readNext = !pausing && slot == nil && model.targetToday > 0 && !model.isWirdDone
             && !model.state.pausedDays.contains(model.today)
         Button { if readNext { openReader() } else { showPause = true } } label: {
-            if pausing {
+            if let slot = pending?.slot {
+                Label(Copy.Pause.confirm(slot), systemImage: "checkmark.circle")
+            } else if pausing {
                 Label(Copy.Pause.running, systemImage: "hourglass")
             } else if readNext {
                 Text(Copy.Reader.keepReading)
@@ -180,7 +188,7 @@ struct HomeView: View {
     /// The date over the sky, with the streak and settings. Its ink follows the sky behind it.
     private func header(dark: Bool) -> some View {
         HStack(alignment: .center) {
-            Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.today.startDate(in: model.timeZone), tz: model.timeZone))
+            Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.civilToday.startDate(in: model.timeZone), tz: model.timeZone))
                 .font(Typo.display(24))
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
@@ -334,7 +342,7 @@ private struct HomeKhatmahCard: View {
     var body: some View {
         let state = model.state
         switch state.goal {
-        case let .khatmah(count, _, end):
+        case let .khatmah(count, _, end, _):
             let progress = WirdPlanner.khatmahProgress(pagesRead: state.goalPagesRead, khatmahs: count)
             let complete = progress.isComplete
             // The bar and the words count the same thing: every part in the plan. With two
