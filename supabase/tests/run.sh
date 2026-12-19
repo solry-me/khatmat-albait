@@ -14,6 +14,10 @@ psql -c 'create database upgraded;' >/dev/null
 psql -d fresh -f /sql/tests/auth-stub.sql >/dev/null
 # The roles are cluster-wide; the second auth stub reuses them.
 psql -d upgraded < <(sed 's/create role authenticated; create role anon;//' supabase/tests/auth-stub.sql) >/dev/null
+# Both installation paths must preserve grants for unrelated public functions.
+unrelated="create function public.unrelated() returns integer language sql as 'select 1';"
+psql -d fresh -c "$unrelated" >/dev/null
+psql -d fresh -f /sql/schema.sql >/dev/null
 psql -d fresh -f /sql/schema.sql >/dev/null
 psql -d upgraded -f /sql/tests/fixtures/circles-before-hardening.sql >/dev/null
 psql -d upgraded -c "insert into circles(id,name,code,created_by) values('dddddddd-dddd-dddd-dddd-dddddddddddd','legacy','K7Q2MX','11111111-1111-1111-1111-111111111111'); insert into circle_members(circle_id,user_id,name) values('dddddddd-dddd-dddd-dddd-dddddddddddd','11111111-1111-1111-1111-111111111111','a');" >/dev/null
@@ -23,13 +27,14 @@ psql -d upgraded -c "insert into circles(id,name,code,created_by) values('eeeeee
 psql -d upgraded -f /sql/migrations/20261215_harden_circles.sql >/dev/null
 # Applying twice is intentional: the live migration must be idempotent.
 psql -d upgraded -f /sql/migrations/20261215_harden_circles.sql >/dev/null
+psql -d upgraded -c "$unrelated update circle_members set day='legacy' where circle_id='dddddddd-dddd-dddd-dddd-dddddddddddd';" >/dev/null
 orphan_code=$(psql -d upgraded -Atc "select code from circles where id='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'")
 psql -d upgraded -f /sql/migrations/20261218_r25_security_fixes.sql >/dev/null
 psql -d upgraded -f /sql/migrations/20261218_r25_security_fixes.sql >/dev/null
 psql -d upgraded -v orphan_code="$orphan_code" <<'SQL' >/dev/null
 do $$ begin
   if not exists(select from circles where id='dddddddd-dddd-dddd-dddd-dddddddddddd' and length(code)=8)
-    or not exists(select from circle_members where circle_id='dddddddd-dddd-dddd-dddd-dddddddddddd') then
+    or not exists(select from circle_members where circle_id='dddddddd-dddd-dddd-dddd-dddddddddddd' and day='') then
     raise exception 'legacy code migration lost membership';
   end if;
 end $$;

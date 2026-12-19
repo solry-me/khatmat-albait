@@ -205,8 +205,7 @@ public actor SupabaseCircles {
 
     public func reportProgress(circleID: String, day: String, pages: Int, target: Int, streak: Int) async throws {
         try await updateMembership(circleID: circleID, fields: [
-            "day": day, "today_pages": pages, "today_target": target,
-            "updated_at": ISO8601DateFormatter().string(from: Date())
+            "day": day, "today_pages": pages, "today_target": target
         ])
     }
 

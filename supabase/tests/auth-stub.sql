@@ -1,4 +1,7 @@
-create extension if not exists pgcrypto;
+-- Keep extension functions outside the app schema. The historical migration
+-- revoked permissions on every public function, including any extensions there.
+create schema extensions;
+create extension if not exists pgcrypto with schema extensions;
 create schema auth;
 create table auth.users(id uuid primary key);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;

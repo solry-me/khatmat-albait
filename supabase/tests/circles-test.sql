@@ -10,6 +10,8 @@ select code as code from circles where id = :'cid' \gset
 set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 select pg_temp.assert(join_circle(lower(:'code'),'ب') = :'cid', 'join');
 select pg_temp.assert((select count(*) = 15 from circle_juz where circle_id = :'cid' and user_id = auth.uid()), 'split');
+select pg_temp.assert(not set_juz_done(:'cid',16,null,0), 'null completion refused');
+select pg_temp.assert(not set_juz_done(:'cid',31,true,0) and not take_juz(:'cid',null,null), 'invalid parts refused');
 select pg_temp.assert(set_juz_done(:'cid',16,true,0), 'set own');
 select pg_temp.assert(set_juz_done(:'cid',16,true,0), 'retry idempotent');
 select pg_temp.assert(not set_juz_done(:'cid',1,true,0), 'cannot set others');
@@ -30,7 +32,7 @@ exception when insufficient_privilege then null; end $$;
 do $$ begin
   perform create_request_id from circles; raise exception 'creation token readable';
 exception when insufficient_privilege then null; end $$;
-update circle_members set day=to_char(current_date,'YYYY-MM-DD'), today_pages=12, today_target=20, avatar='mama', updated_at=now() where circle_id=:'cid' and user_id=auth.uid();
+update circle_members set day=to_char(current_date,'YYYY-MM-DD'), today_pages=12, today_target=20, avatar='mama' where circle_id=:'cid' and user_id=auth.uid();
 select pg_temp.assert(my_circles(current_date)::text !~ '(11111111-1111|22222222-2222|streak|"day"|max_members|joined_at|updated_at|create_request_id)', 'no account ids or extra fields');
 select pg_temp.assert(exists(select from json_array_elements(my_circles(current_date)->0->'members') m
   where m->>'id'=my_circles()->0->>'my_member_id' and m->>'today_pages'='12' and m->>'today_target'='20'), 'own report visible');
@@ -41,6 +43,12 @@ select pg_temp.assert(my_circles(current_date)::text not like '%"today_pages" : 
 update circle_members set day='2001-01-01',today_target=20 where circle_id=:'cid' and user_id=auth.uid();
 select pg_temp.assert(not exists(select from json_array_elements(my_circles('2001-01-01')->0->'members') m
   where m->>'today_pages'<>'0' or m->>'today_target'<>'0'), 'cannot request historical reports');
+do $$ begin
+  update circle_members set day=repeat('1',1000); raise exception 'unbounded day';
+exception when check_violation then null; end $$;
+do $$ begin
+  update circle_members set updated_at=now(); raise exception 'unrestricted updated_at';
+exception when insufficient_privilege then null; end $$;
 do $$ begin
   update circle_members set joined_at=now(); raise exception 'unrestricted joined_at';
 exception when insufficient_privilege then null; end $$;
@@ -53,16 +61,26 @@ exception when insufficient_privilege then null; end $$;
 update circle_members set today_pages=99 where user_id='11111111-1111-1111-1111-111111111111';
 reset role;
 select pg_temp.assert(today_pages=0,'RLS protects other member') from circle_members where user_id='11111111-1111-1111-1111-111111111111' and circle_id=:'cid';
+update circle_members set updated_at='2000-01-01' where circle_id=:'cid' and user_id=auth.uid();
+select pg_temp.assert(updated_at > '2000-01-02', 'server timestamp') from circle_members where circle_id=:'cid' and user_id=auth.uid();
 -- Non-owner controls are refused.
 select set_config('test.circle', :'cid', false);
 do $$ begin perform rotate_code(current_setting('test.circle')::uuid); raise exception 'non-owner rotation'; exception when others then if sqlerrm = 'non-owner rotation' then raise; end if; end $$;
 do $$ begin perform remove_member(current_setting('test.circle')::uuid,'11111111-1111-1111-1111-111111111111'); raise exception 'non-owner removal'; exception when others then if sqlerrm = 'non-owner removal' then raise; end if; end $$;
 set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+-- Row locks assign a transaction ID, even when the caller makes no changes.
+begin;
 select leave_circle(:'cid');
 select pg_temp.assert(user_id = '22222222-2222-2222-2222-222222222222','outsider leave does not redistribute') from circle_juz where circle_id=:'cid' and juz=1;
 set role authenticated;
 select pg_temp.assert(json_array_length(my_circles())=0,'outsider cannot read');
+select pg_temp.assert(not take_juz(:'cid',1,:'owner_member') and not set_juz_done(:'cid',1,true,0), 'outsider cannot act');
+select release_juz(:'cid',1);
+select toggle_juz(:'cid',1);
+select take_juz(:'cid',1);
 reset role;
+select pg_temp.assert(pg_current_xact_id_if_assigned() is null, 'outsider took a row lock');
+commit;
 select pg_temp.assert(join_circle(:'code',repeat('a',41)) is null,'long name counted as miss');
 select pg_temp.assert(join_circle(:'code',null) is null,'null name counted as miss');
 do $$ declare i int; begin for i in 1..8 loop perform pg_temp.assert(join_circle('MISSING','ج') is null,'miss null'); end loop; end $$;
@@ -100,9 +118,10 @@ select pg_temp.assert(not set_juz_done(:'cid',30,true,0),'old-round retry refuse
 select pg_temp.assert(not bool_or(done),'reset stays reset') from circle_juz where circle_id=:'cid';
 select toggle_juz(:'cid',30);
 select pg_temp.assert(done,'legacy toggle works') from circle_juz where circle_id=:'cid' and juz=30;
+select pg_temp.assert(has_function_privilege('anon','public.unrelated()','execute'), 'unrelated grants preserved');
 select pg_temp.assert(not has_function_privilege('anon','public.join_circle(text,text)','execute'),'anon denied');
 select pg_temp.assert(not has_function_privilege('authenticated','public.redistribute_juz(uuid)','execute'),'internal denied');
-select pg_temp.assert(bool_and('search_path=public, pg_temp'=any(proconfig)), 'definer search paths') from pg_proc where pronamespace='public'::regnamespace and prosecdef;
+select pg_temp.assert(bool_and(coalesce('search_path=""'=any(proconfig), false)), 'definer search paths') from pg_proc where pronamespace='public'::regnamespace and prosecdef;
 -- Independent creators can use the same retry token. Inheriting a house must not collide.
 set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 select create_circle('ثان','ب',null,null,5,'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') as own_house \gset

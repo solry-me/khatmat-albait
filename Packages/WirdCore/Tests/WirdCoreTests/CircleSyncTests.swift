@@ -206,6 +206,7 @@ final class CircleSyncTests: XCTestCase {
         let requests = CircleHTTP.captured()
         let report = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(requests[0].httpBody)) as? [String: Any])
         XCTAssertNil(report["streak"])
+        XCTAssertNil(report["updated_at"])
         XCTAssertEqual(report["today_target"] as? Int, 0)
         let done = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(requests[1].httpBody)) as? [String: Any])
         XCTAssertEqual(done["expected_khatmah"] as? Int, 4)
