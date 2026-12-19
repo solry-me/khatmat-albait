@@ -246,6 +246,9 @@ struct GoalEditor: View {
                     ForEach(model.ramadanKhatmahChoices, id: \.self) { n in
                         let goal = WirdGoal.khatmah(count: n, start: w.start, end: w.end)
                         OptionCard(title: Copy.Onboarding.khatmahsBy(n), selected: isCurrent(goal)) {
+                            model.tick()
+                            guard let current = model.ramadanWindow, current.start == w.start,
+                                  current.end == w.end, model.ramadanKhatmahChoices.contains(n) else { return }
                             // Reapplying the checked plan would erase all progress before today.
                             if !isCurrent(goal) {
                                 if model.today >= w.start { model.setGoal(goal) } else { model.settings.scheduledGoal = goal }
