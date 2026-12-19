@@ -675,22 +675,114 @@ struct SectionHeader: View {
     }
 }
 
-/// The same palm bar for your khatmah on Home and the family's shared one.
-struct KhatmahBar: View {
+/// The five prayers in the same order and at the same text-size breakpoint on Home and in setup.
+struct PrayerChoices<Choice: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ViewBuilder var choice: (Int, PrayerSlot, Bool) -> Choice
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 12) { prayers(asRows: true) }
+        } else {
+            HStack(alignment: .top, spacing: 0) { prayers(asRows: false) }
+        }
+    }
+
+    private func prayers(asRows: Bool) -> some View {
+        ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
+            choice(i, slot, asRows).frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// The ready plan's row, also used for prayer choices at accessibility sizes.
+/// Keep the sky beside the words when the page count needs its own line.
+struct PrayerAllocationRow: View {
+    let slot: PrayerSlot
+    let title: String
+    let pages: Int
+    var time: String?
+    var lit = true
+    var titleColor: Color = Palette.ink
+
+    private var labels: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).font(Typo.bodyBold).foregroundStyle(titleColor)
+            if let time {
+                Text(time).font(Typo.small).foregroundStyle(Palette.ink2)
+            }
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            PrayerSky(slot: slot, side: 34)
+                .saturation(lit ? 1 : 0.25)
+                .opacity(lit ? 1 : 0.5)
+                .glassRim(radius: 10)
+                .accessibilityHidden(true)
+            if pages > 0 {
+                let count = Text(Copy.Common.pages(pages)).font(Typo.display(15)).foregroundStyle(Palette.ink)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        labels.fixedSize()
+                        Spacer(minLength: 0)
+                        count.fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        labels
+                        count
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                labels.fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A slim remaining track and a thicker fill, separated so the endpoint is visible
+/// even when the two colours have similar luminance. Leading is the right in Arabic.
+struct ReadingProgressBar: View {
     let fraction: Double
-    /// An unread part, dark enough to count on the card face by day and at night.
-    static let empty = Color(light: 0xB9A888, dark: 0x5E6F84)
+    let fill: Color
+    var track: Color = Palette.progressTrack
+    let height: CGFloat
 
     var body: some View {
         GeometryReader { g in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Self.empty.opacity(0.45))
-                Capsule().fill(Palette.palmDeep)
-                    .frame(width: fraction > 0 ? max(10, g.size.width * CGFloat(fraction)) : 0)
+            let width = g.size.width
+            let filled = fraction > 0 ? min(width, max(height, width * CGFloat(fraction))) : 0
+            let gap = filled > 0 ? min(3, width - filled) : 0
+            HStack(spacing: gap) {
+                Capsule().fill(fill).frame(width: filled, height: height)
+                Capsule().fill(track).frame(height: height / 2)
             }
         }
-        .frame(height: 10)
-        .animation(.easeInOut(duration: 0.6), value: fraction)
+        .frame(height: height)
+    }
+}
+
+/// The same palm bar for your khatmah on Home and the family's shared one.
+struct KhatmahBar: View {
+    let fraction: Double
+
+    var body: some View {
+        ReadingProgressBar(fraction: fraction, fill: Palette.palmDeep, height: 10)
+            .animation(.easeInOut(duration: 0.6), value: fraction)
+    }
+}
+
+/// Reading progress on the teal sura and lock cards.
+struct SlimProgress: View {
+    let value: Double
+
+    var body: some View {
+        ReadingProgressBar(fraction: value, fill: Palette.saffronOnTeal, track: Palette.progressTrackOnTeal, height: 8)
+            .animation(.spring(response: 0.5, dampingFraction: 0.85), value: value)
+            .accessibilityHidden(true)
     }
 }
 

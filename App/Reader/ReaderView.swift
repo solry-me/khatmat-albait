@@ -106,8 +106,10 @@ struct PageReader: View {
                         .font(Typo.smallBold).foregroundStyle(ink.opacity(0.8))
                 } else {
                     Text(Copy.Home.wirdLabel).font(Typo.smallBold).foregroundStyle(ink.opacity(0.7))
-                    ChunkyProgress(value: model.todayRecord.progress, fill: done ? Palette.palm : Palette.saffron)
+                    ReadingProgressBar(fraction: model.todayRecord.progress, fill: done ? Palette.palm : Palette.saffron, height: 14)
+                        .environment(\.colorScheme, night ? .dark : .light)
                         .scaleEffect(y: 0.8)
+                        .accessibilityHidden(true)
                     Group {
                         if done {
                             // Deep palm: day palm is too faint for an 11 pt mark on the pale page.

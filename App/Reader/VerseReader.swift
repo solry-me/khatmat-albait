@@ -337,24 +337,6 @@ private struct SuraCardTile: View {
     }
 }
 
-/// Thin progress through the sura, inside the teal card (fills from the right).
-private struct SlimProgress: View {
-    let value: Double
-
-    var body: some View {
-        GeometryReader { g in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color(hex: 0xFFF6E3).opacity(0.18))
-                Capsule().fill(Palette.saffron)
-                    .frame(width: value > 0 ? max(10, g.size.width * min(1, value)) : 0)
-            }
-        }
-        .frame(height: 8)
-        .animation(.spring(response: 0.5, dampingFraction: 0.85), value: value)
-        .accessibilityHidden(true)
-    }
-}
-
 /// One verse on a card. The current verse has its saffron number and full ink; the ones after it
 /// wait, a little dimmed.
 /// `number` nil is the basmala card: centred, with no badge.

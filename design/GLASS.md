@@ -21,7 +21,7 @@ After the first pass the owner asked: *"make everything take the glassy look. So
 
 This keeps Apple's rule in spirit. Content uses *standard materials*, which Apple endorses for the content layer, and only controls use Liquid Glass, so glass controls on a frosted card are never glass on glass.
 
-Small wells inside a card (a neutral icon tile, a quiet day, a track) are see-through (`Palette.well`), not plaster. Faint text (`ink3`) is darker by day, because it sits on frosted glass over colour.
+Small wells inside a card (a neutral icon tile, a quiet day) are see-through (`Palette.well`), not plaster. Progress tracks use opaque `progressTrack` on frost and `progressTrackOnTeal` on teal to keep the remaining length visible. Faint text (`ink3`) is darker by day, because it sits on frosted glass over colour.
 
 ## Text and marks on the wash (Codex review r20)
 
