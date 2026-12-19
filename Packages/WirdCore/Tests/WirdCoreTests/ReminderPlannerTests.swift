@@ -22,6 +22,23 @@ final class ReminderPlannerTests: XCTestCase {
         return nil
     }
 
+    func testScheduledRamadanRemindersStartFromAFreshRound() {
+        // 300 warm-up pages must not shrink 1 Ramadan's reminders: activation starts a fresh
+        // round (r28 #7). With nothing read yet, Isha's reminder asks for the whole day.
+        let warm = DayKey(year: 2027, month: 2, day: 7)
+        let start = warm.next
+        let goal = WirdGoal.khatmah(count: 1, start: start, end: DayKey(year: 2027, month: 3, day: 8))
+        var state = WirdState(goal: .daily(pages: 5))
+        for page in 1...300 { state.markRead(page: page, day: warm) }
+        var o = options(riyadh, .ummAlQura)
+        o.scheduledGoal = goal
+        let tz = riyadh.timeZone
+        let plan = ReminderPlanner.plan(o, state: state, hijri: HijriCalendar(timeZone: tz), now: at(warm, 22, 0, tz), days: 3)
+        let isha = plan.first { $0.id == "prayer-\(start)-isha" }
+        XCTAssertNotNil(isha)
+        XCTAssertEqual(pages(isha), WirdPlanner.target(for: goal, on: start, pagesReadBefore: 0))
+    }
+
     func testLoweringGoalToPagesAlreadyReadLeavesOnlyPrayerAlerts() {
         let day = DayKey(year: 2027, month: 2, day: 20)
         var state = WirdState(goal: .daily(pages: 5))

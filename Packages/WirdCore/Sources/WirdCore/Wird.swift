@@ -243,10 +243,25 @@ public struct WirdState: Codable, Equatable, Sendable {
 
     /// Marks a page as read today. Re-reading the same page on the same day doesn't count twice.
     @discardableResult
-    public mutating func markRead(page: Int, day: DayKey, at date: Date = Date()) -> MarkResult {
+    /// `coversNewRound`: the page was deliberately read again (every verse swiped anew), so a page
+    /// counted earlier today still covers a round that has closed since. A repeated tap or page
+    /// turn leaves it alone.
+    public mutating func markRead(page: Int, day: DayKey, at date: Date = Date(), coversNewRound: Bool = false) -> MarkResult {
         precondition((1...Quran.pageCount).contains(page))
         var r = record(for: day)
-        guard !r.pages.contains(page) else { return .alreadyCounted }
+        guard !r.pages.contains(page) else {
+            // Counted today already, but a round may have closed since (its last gap, or paper):
+            // reading it again covers it for the new round without adding to today's wird.
+            // Otherwise its verses stayed marked while the round never got the page (r28 #2).
+            var read = khatmahPages
+            guard coversNewRound, read.insert(page).inserted else { return .alreadyCounted }
+            r.newlyCoveredPages = (r.newlyCoveredPages ?? khatmahPages.intersection(r.pages).count) + 1
+            days[day] = r
+            nextPage = page == Quran.pageCount ? 1 : page + 1
+            if read.count == Quran.pageCount { return finishKhatmah(wirdAlsoCompleted: false) }
+            khatmahPagesStore = read
+            return .counted
+        }
         let wasComplete = r.isComplete
         let added = r.newlyCoveredPages ?? khatmahPages.intersection(r.pages).count
         r.pages.append(page)

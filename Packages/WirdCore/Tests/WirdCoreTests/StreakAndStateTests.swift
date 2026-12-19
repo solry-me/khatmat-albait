@@ -222,6 +222,23 @@ final class WirdStateTests: XCTestCase {
         XCTAssertEqual(s.record(for: d0.next.next).target, 303)
     }
 
+    func testReReadingTodayAfterAClosedRoundCoversTheNewRound() {
+        // Paper closes the round today; Al-Fatiha, read earlier today, is read again for the new
+        // round. It must cover the new round without a second count for today (r28 #2).
+        var s = WirdState(goal: .daily(pages: 5))
+        s.markRead(page: 1, day: d0)
+        s.markRead(page: 604, day: d0)
+        XCTAssertEqual(s.confirmPaperReading(), .completedKhatmah(wirdAlsoCompleted: false))
+        let today = s.days[d0]?.pages
+        XCTAssertEqual(s.markRead(page: 1, day: d0), .alreadyCounted, "a repeated tap is not a re-read")
+        XCTAssertTrue(s.khatmahPages.isEmpty)
+        XCTAssertEqual(s.markRead(page: 1, day: d0, coversNewRound: true), .counted)
+        XCTAssertEqual(s.khatmahPages, [1])
+        XCTAssertEqual(s.days[d0]?.pages, today)
+        XCTAssertEqual(s.goalPagesCovered(before: d0.next), s.goalPagesCovered)
+        XCTAssertEqual(s.markRead(page: 1, day: d0, coversNewRound: true), .alreadyCounted)
+    }
+
     func testRamadanStartsAFreshRoundAfterTheWarmUp() {
         var s = WirdState(goal: .daily(pages: 5))
         for page in 1...95 { s.markRead(page: page, day: d0) }

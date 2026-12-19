@@ -136,7 +136,9 @@ public enum ReminderPlanner {
             let record = state.existingRecord(for: day)
             let target: Int
             if let scheduled = o.scheduledGoal, case let .khatmah(_, start, _, _) = scheduled, day >= start {
-                target = WirdPlanner.target(for: scheduled, on: day, pagesReadBefore: state.khatmahPages.count)
+                // Activation starts a fresh round (startFreshRound), so nothing carries over
+                // from the warm-up (r28 #7).
+                target = WirdPlanner.target(for: scheduled, on: day, pagesReadBefore: 0)
             } else {
                 // Confirming paper reading leaves today's fixed wird untouched. Future
                 // days naturally get a zero target once the whole plan is covered.

@@ -326,12 +326,12 @@ final class AppModel {
     }
 
     /// Counts a page in the personal record. Reading for the family keeps the bookmark where it was.
-    private func countPage(_ page: Int, keepBookmark: Bool = false) {
+    private func countPage(_ page: Int, keepBookmark: Bool = false, swipedAgain: Bool = false) {
         var updated = state
-        let result = updated.markRead(page: page, day: today, at: now)
+        let result = updated.markRead(page: page, day: today, at: now, coversNewRound: swipedAgain)
         if keepBookmark { updated.nextPage = state.nextPage }
         state = updated
-        handleReading(result, reachedEndWithGaps: page == Quran.pageCount && state.firstKhatmahGap != nil)
+        handleReading(result)
         circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
         syncLock()
     }
@@ -342,10 +342,11 @@ final class AppModel {
         handleReading(result)
     }
 
-    private func handleReading(_ result: MarkResult, reachedEndWithGaps: Bool = false) {
+    private func handleReading(_ result: MarkResult) {
         switch result {
         case .completedWird:
-            if !reachedEndWithGaps { celebration = .wird }
+            // Today's wird is done even when the mushaf's last page leaves gaps (r28 #11).
+            celebration = .wird
             notifications.cancelTodayNudge(today)
             Analytics.track(.wirdCompleted, ["pages": "\(targetToday)"])
         case .completedKhatmah:
@@ -453,6 +454,9 @@ final class AppModel {
             }
             return
         }
+        // The clock first: a boundary at this instant (1 Ramadan's fresh round) clears the marks
+        // before this one is added, not after it has completed a page with them (r28 #5).
+        syncClock()
         if readVerses.contains(ref) {
             readVerses.remove(ref)
             circles.uncreditRead(ref)
@@ -461,7 +465,10 @@ final class AppModel {
         readVerses.insert(ref)
         circles.creditRead([ref], quran: quran)
         let page = quran.page(of: ref)
-        if quran.verses(onPage: page).allSatisfy(readVerses.contains) { markRead(page: page) }
+        // Count the page without crediting it again: the family has this verse already, and a
+        // whole-page replay could land in the round this very verse just opened (r28 #1).
+        // Every verse swiped anew is a real re-read, so it covers a round closed earlier today.
+        if quran.verses(onPage: page).allSatisfy(readVerses.contains) { countPage(page, swipedAgain: true) }
     }
 
     /// «الصفحة كلها»: every verse on the page at once.

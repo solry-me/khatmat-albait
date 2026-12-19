@@ -723,7 +723,7 @@ struct JuzSheet: View {
                 Text(Copy.Circle.completed).font(Typo.bodyBold).foregroundStyle(Palette.ink)
             } else if slot.memberID == me {
                 if slot.done {
-                    Button(Copy.Circle.undo) { model.circles.toggleJuz(juz, in: live.id) }
+                    Button(Copy.Circle.undo) { model.circles.undoJuz(juz, in: live.id, quran: model.quran) }
                         .buttonStyle(SecondaryButtonStyle())
                 } else {
                     // Three real buttons, strongest first: read it, say it's read, give it back.

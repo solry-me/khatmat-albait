@@ -495,13 +495,32 @@ final class CircleService {
         if changed { save() }
     }
 
-    /// A verse unmarked: it no longer counts for the family either.
+    /// A verse unmarked in the personal reader: it no longer counts for parts still open. A
+    /// finished part keeps its record (removing a verse there left it done with one missing:
+    /// r28 #6); «تراجُع» on the part itself is the way to reopen it.
     func uncreditRead(_ verse: VerseRef) {
         var changed = false
-        for key in juzLedger.keys {
-            if juzLedger[key]?.remove(verse) != nil { changed = true }
+        for circle in circles where circle.code.isEmpty || sharesProgress(circle.id) {
+            for slot in circle.khatmah where slot.memberID == myID && !slot.done {
+                let key = FamilyPart(circleID: circle.id, round: circle.khatmahsCompleted, juz: slot.juz).key
+                if juzLedger[key]?.remove(verse) != nil { changed = true }
+            }
         }
         if changed { save() }
+    }
+
+    /// «تراجُع» on a done part. A part finished by reading has every verse in its record, so it
+    /// reopened with nothing to read and no way to finish it again (r28 #4): its last verse is
+    /// given back. A paper tick keeps whatever was really read.
+    func undoJuz(_ juz: Int, in circleID: String, quran: Quran) {
+        guard let circle = circles.first(where: { $0.id == circleID }),
+              let slot = circle.khatmah.first(where: { $0.juz == juz }), slot.memberID == myID, slot.done else { return }
+        let key = FamilyPart(circleID: circleID, round: circle.khatmahsCompleted, juz: juz).key
+        if let read = juzLedger[key], read.count >= Self.verseCount(inJuz: juz, quran: quran), let last = read.max() {
+            juzLedger[key]?.remove(last)
+            save()
+        }
+        setJuzDone(juz, in: circleID, done: false)
     }
 
     private static var juzSizes: [Int: Int] = [:]

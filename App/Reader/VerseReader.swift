@@ -314,7 +314,10 @@ struct VerseReader: View {
             let read = model.readerMarks
             start = refs.first { !read.contains($0) } ?? refs.first ?? quran.firstVerse(onPage: page)
         } else {
-            start = quran.firstVerse(onPage: page)
+            // A gap can begin mid-page (46:1 on page 502, after a finished sura 45): land on the
+            // page's first unread verse, not on «تمّت السورة» (r28 #10).
+            let refs = quran.verses(onPage: page)
+            start = refs.first { !model.readVerses.contains($0) } ?? quran.firstVerse(onPage: page)
         }
         sura = start.sura
         anchor = start

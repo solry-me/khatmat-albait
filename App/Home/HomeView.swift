@@ -370,7 +370,8 @@ private struct HomeKhatmahCard: View {
     var body: some View {
         let state = model.state
         let progress = WirdPlanner.khatmahProgress(for: state)
-        let gap = state.firstKhatmahGap
+        // A finished plan says so alone; the next round's gap isn't this plan's (r28 #12).
+        let gap = progress.isComplete ? nil : state.firstKhatmahGap
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 SectionHeader(title: Copy.Home.khatmahTitle, trailing: finishLine(complete: progress.isComplete))
