@@ -31,6 +31,7 @@ struct PageReader: View {
     var openSettings: () -> Void
     @State private var visiblePage: Int?
     @State private var arrivedAt = Date()
+    @Environment(\.scenePhase) private var scenePhase
 
     static let autoReadSeconds: TimeInterval = 20
 
@@ -63,17 +64,20 @@ struct PageReader: View {
         .onChange(of: model.readerPage) { _, newValue in
             visiblePage = newValue
         }
+        .onChange(of: scenePhase) { _, _ in arrivedAt = .now }
         .onChange(of: visiblePage) { old, new in
-            if let old, Date().timeIntervalSince(arrivedAt) >= Self.autoReadSeconds {
-                model.markRead(page: old)
+            defer { arrivedAt = .now }
+            // A bookmark or family jump has already updated readerPage. Only a turn in
+            // this scroll view can credit the previous page or hide the tab bar.
+            guard let new, new != model.readerPage else { return }
+            if let old, old == model.readerPage, scenePhase == .active {
+                if Date().timeIntervalSince(arrivedAt) >= Self.autoReadSeconds {
+                    model.markRead(page: old)
+                }
+                model.readerFocus = true
             }
-            arrivedAt = .now
-            if let new, new != model.readerPage {
-                // A page turn supersedes the juz hint. A direct layout switch keeps it.
-                model.readerStartVerse = nil
-                model.readerPage = new
-            }
-            if old != nil { model.readerFocus = true }
+            model.readerStartVerse = nil
+            model.readerPage = new
         }
     }
 
