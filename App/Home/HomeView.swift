@@ -468,9 +468,7 @@ private struct HomeFamilyCard: View {
     }
 }
 
-/// «بعد كل صلاة»: the five prayer minis in a row. Tapping one logs the prayer.
-/// The prayer whose time it is now wears the saffron ring (the same prayer the pause button
-/// names) and says how many pages follow it; the header counts down to the next one.
+/// The current prayer has its name in full ink. The header counts down to the next one.
 struct PrayerStrip: View {
     @Environment(AppModel.self) private var model
     /// A prayer tapped before its time: asked first, since a stray tap used to log it (and drop
@@ -482,28 +480,22 @@ struct PrayerStrip: View {
         VStack(alignment: .leading, spacing: 16) {
             SectionHeader(title: model.settings.splitAfterPrayers ? Copy.Home.afterEachPrayer : Copy.Home.prayersTitle,
                           trailing: next.map { "\(Copy.Prayer.name($0.slot)) بعد \(ArabicDate.countdown(from: model.now, to: $0.time))" })
-            ZStack(alignment: .top) {
-                // (No dashed path between them: dashes are for notes still to do.)
-                HStack(alignment: .top, spacing: 0) {
-                    ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
-                        // Only a prayer whose time has come today: before Fajr, last night's Isha
-                        // isn't in today's row.
-                        let times = model.prayerDayTimes
-                        let isNow = model.currentPrayer == slot
-                            && (times?.time(slot).map { $0 <= model.now } ?? false)
-                        // Pages follow the reading day's prayers; before Fajr under a midnight reset
-                        // the row still shows last night, so it says none.
-                        let pages = model.settings.splitAfterPrayers && !model.isWirdDone && model.prayerDay == model.today
-                            ? model.prayerSplit[i] : 0
-                        PrayerStep(slot: slot,
-                                   time: times?.time(slot)?.clock(model.timeZone).arabicDigits ?? "–",
-                                   pages: pages,
-                                   prayed: model.prayersPrayed.contains(slot),
-                                   isNow: isNow) {
-                            if model.isAheadOfTime(slot) { early = slot } else { model.togglePrayer(slot) }
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
+            PrayerChoices { i, slot, asRow in
+                // Only a prayer whose time has come today: before Fajr, last night's Isha
+                // isn't in today's row.
+                let times = model.prayerDayTimes
+                let isNow = model.currentPrayer == slot
+                    && (times?.time(slot).map { $0 <= model.now } ?? false)
+                // Pages follow the reading day's prayers; before Fajr under a midnight reset
+                // the row still shows last night, so it says none.
+                let pages = model.settings.splitAfterPrayers && !model.isWirdDone && model.prayerDay == model.today
+                    ? model.prayerSplit[i] : 0
+                PrayerStep(slot: slot,
+                           time: times?.time(slot)?.clock(model.timeZone).arabicDigits ?? "–",
+                           pages: pages,
+                           prayed: model.prayersPrayed.contains(slot),
+                           isNow: isNow, asRow: asRow) {
+                    if model.isAheadOfTime(slot) { early = slot } else { model.togglePrayer(slot) }
                 }
             }
         }
@@ -534,9 +526,33 @@ struct PrayerStep: View {
     let pages: Int
     let prayed: Bool
     let isNow: Bool
+    let asRow: Bool
     let action: () -> Void
 
     var body: some View {
+        Group {
+            if asRow {
+                Button(action: action) {
+                    PrayerAllocationRow(slot: slot, title: Copy.Prayer.name(slot), pages: pages,
+                                        lit: prayed, titleColor: isNow ? Palette.ink : Palette.ink2)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(FlatPressStyle())
+            } else {
+                column
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Copy.Home.prayerStep(Copy.Prayer.name(slot), time: time, pages: pages))
+        // The prayer of now is only bold to the eye; VoiceOver says it.
+        .accessibilityValue(prayed ? Copy.Home.prayed : (isNow ? Copy.Home.prayerNow : ""))
+        .accessibilityHint(Copy.Home.prayerHint(prayed: prayed))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { action() }
+    }
+
+    private var column: some View {
         VStack(spacing: 6) {
             Button(action: action) {
                 // The prayer's own sky, a small painting in the card. It lights up once prayed; a
@@ -561,12 +577,5 @@ struct PrayerStep: View {
                     .lineLimit(1).minimumScaleFactor(0.5)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Copy.Home.prayerStep(Copy.Prayer.name(slot), time: time, pages: pages))
-        // The prayer of now is only bold to the eye; VoiceOver says it.
-        .accessibilityValue(prayed ? Copy.Home.prayed : (isNow ? Copy.Home.prayerNow : ""))
-        .accessibilityHint(Copy.Home.prayerHint(prayed: prayed))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { action() }
     }
 }

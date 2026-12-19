@@ -717,17 +717,20 @@ private struct PlanStep: View {
         let split = WirdPlanner.prayerSplit(pages, over: slots)
         StepScaffold(title: Copy.Onboarding.planWhenTitle, subtitle: Copy.Onboarding.planWhenSubtitle,
                      primary: Copy.Common.ok, onPrimary: next) {
-            // One row of prayers, each with its own pages under it (a second list of the same five
-            // prayers repeated them; the ready step shows the full plan with times).
             VStack(alignment: .leading, spacing: 20) {
                 // Before Ramadan the headline says when these pages apply, as the ready step does: a bare
                 // «٢١ صفحة يوميًا» read as starting today, and the warm-up line under it contradicted it.
                 Text(beforeRamadan ? Copy.Onboarding.planLineRamadan(pages) : Copy.Onboarding.planLine(pages))
                     .font(Typo.display(beforeRamadan ? 26 : 32)).foregroundStyle(Palette.ink)
-                HStack(alignment: .top, spacing: 0) {
-                    ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
-                        let on = slots.contains(slot)
-                        Button { toggle(slot) } label: {
+                PrayerChoices { i, slot, asRow in
+                    let on = slots.contains(slot)
+                    Button { toggle(slot) } label: {
+                        if asRow {
+                            PrayerAllocationRow(slot: slot, title: Copy.Prayer.name(slot), pages: split[i],
+                                                lit: on, titleColor: on ? Palette.ink : Palette.inkSoft)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        } else {
                             VStack(spacing: 5) {
                                 PrayerSky(slot: slot, side: 52)
                                     .saturation(on ? 1 : 0.1)
@@ -747,12 +750,9 @@ private struct PlanStep: View {
                                     .contentTransition(.numericText())
                             }
                         }
-                        // The raised edge sits under the tile only. StepButtonStyle put it behind the whole
-                        // label, which hid the prayer name in a black block.
-                        .buttonStyle(.plain)
-                        .frame(maxWidth: .infinity)
-                        .accessibilityAddTraits(on ? .isSelected : [])
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
                 .sensoryFeedback(.selection, trigger: slots)
                 .animation(.spring(response: 0.3), value: slots)
@@ -1207,17 +1207,8 @@ private struct ReadyStep: View {
                         .font(Typo.display(daysToRamadan == nil ? 30 : 26)).foregroundStyle(Palette.ink)
                     ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
                         if split[i] > 0 {
-                            HStack(spacing: 12) {
-                                PrayerSky(slot: slot, side: 34)
-                                    .glassRim(radius: 10)
-                                VStack(alignment: .leading, spacing: 0) {
-                                    Text(Copy.Home.afterPrayer(Copy.Prayer.name(slot))).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                                    Text(times?.time(slot)?.clock(model.timeZone).arabicDigits ?? "")
-                                        .font(Typo.small).foregroundStyle(Palette.ink2)
-                                }
-                                Spacer()
-                                Text(Copy.Common.pages(split[i])).font(Typo.display(15)).foregroundStyle(Palette.ink)
-                            }
+                            PrayerAllocationRow(slot: slot, title: Copy.Home.afterPrayer(Copy.Prayer.name(slot)),
+                                                pages: split[i], time: times?.time(slot)?.clock(model.timeZone).arabicDigits)
                         }
                     }
                 }
