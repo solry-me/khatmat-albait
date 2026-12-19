@@ -538,6 +538,8 @@ enum Copy {
         static let deleteConfirmBody = "يُحذف الاسم والتقدّم من كل البيوت، وتعود الأجزاء إلى أهلها، ويُحذف الحساب المجهول. القراءة على الجوال تبقى، ولا يمكن التراجع عن الحذف."
         static let deleteConfirm = "حذف"
         static let deleted = "حُذفت البيانات من الخادم."
+        /// Shown when the server did not confirm: nothing was deleted, nothing was forgotten.
+        static let deleteFailed = "لم تُحذف البيانات بعد، فقد تعذّر الوصول إلى الخادم. يُرجى المحاولة مرة أخرى عند توفّر الاتصال."
         static let version = "الإصدار"
         static let prayer = "الصلاة"
         static let method = "طريقة الحساب"

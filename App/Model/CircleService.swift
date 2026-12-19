@@ -23,6 +23,9 @@ final class CircleService {
     @ObservationIgnored private var juzLedger: [String: Set<VerseRef>] = [:]
     @ObservationIgnored private var desiredReport: Report?
     @ObservationIgnored private var lastReported: Report?
+    /// True while the account is being deleted. Syncs and joins hold off, so nothing can sign
+    /// in again or recreate on the server what the deletion is removing.
+    @ObservationIgnored private var deleting = false
 
     private struct Report: Codable, Equatable {
         var day: String; var pages: Int; var target: Int
@@ -67,6 +70,13 @@ final class CircleService {
                 // A locked/unavailable Keychain must never turn into a fresh anonymous account.
                 saved = legacy ?? SupabaseCircles.Session(accessToken: "", refreshToken: "", userID: "", expiresAt: .distantPast)
             }
+            // The server already deleted this account, but the phone could not forget its
+            // credentials at the time (see deleteMyData). Never resume it; try forgetting again.
+            if let deleted = storage.load(String.self, from: "circle-deleted-account"), saved?.userID == deleted {
+                saved = nil
+                try? CircleSessionKeychain.delete()
+                try? FileManager.default.removeItem(at: storage.directory.appendingPathComponent("supabase-session.json"))
+            }
             myID = saved?.userID ?? ""
             remote = SupabaseCircles(baseURL: url, anonKey: Config.supabaseAnonKey, session: saved) { session in
                 try CircleSessionKeychain.save(session)
@@ -92,6 +102,7 @@ final class CircleService {
     /// A change made while a sync runs (a juz finished, a page read) gets another pass, since
     /// the running one may already be past its outbox and report steps. At most three passes.
     func refresh() async {
+        guard !deleting else { return }
         if let syncing { syncAgain = true; await syncing.value; return }
         guard let remote, !circles.isEmpty || !myID.isEmpty || !pending.isEmpty else { return }
         let task = Task {
@@ -229,9 +240,13 @@ final class CircleService {
 
     func join(code: String, myName: String, avatar: String?) async -> Bool {
         guard let remote else { lastError = Copy.Circle.joinSoon; return false }
+        guard !deleting else { lastError = Copy.Circle.connectionFailed; return false }
         do {
             try await remote.join(code: code.trimmingCharacters(in: .whitespacesAndNewlines),
                                   memberName: String(myName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)))
+            // A deletion that started meanwhile removes this membership; asking for the id now
+            // would sign up a fresh account behind it.
+            guard !deleting else { lastError = Copy.Circle.connectionFailed; return false }
             myID = try await remote.userID()
             if let avatar { try? await remote.updateMe(avatar: avatar) }
             lastReported = nil
@@ -346,18 +361,36 @@ final class CircleService {
 
     /// Deletes what this phone put on the server (every house left, the anonymous account
     /// removed) and forgets that account: nothing is sent again until a house is created or
-    /// joined. Reading, prayers and settings stay on the phone. Offline, it fails and says so.
+    /// joined. Reading, prayers and settings stay on the phone.
+    /// Returns true only once the server confirms the deletion, or when this phone never had an
+    /// account. Otherwise it sets `lastError` and keeps everything, so it can be tried again.
     func deleteMyData() async -> Bool {
+        guard !deleting else { return false }
+        // Set before the first wait, so no sync or join can start while this runs.
+        deleting = true
+        defer { deleting = false }
         if let syncing { await syncing.value }
-        if let remote, !myID.isEmpty {
-            do { try await remote.deleteAccount() }
-            catch { lastError = Copy.Circle.connectionFailed; return false }
-            CircleSessionKeychain.delete()
+        if let remote {
+            // Asked of the saved session, not `myID`: a first join that failed has an account
+            // on the server while `myID` is still empty.
+            let deleted: String?
+            do { deleted = try await remote.deleteExistingAccount() }
+            catch { lastError = Copy.Settings.deleteFailed; return false }
+            // The server confirmed. If the phone refuses to forget the credentials, remember
+            // which account was deleted so a relaunch never resumes it.
+            let legacy = storage.directory.appendingPathComponent("supabase-session.json")
+            do {
+                try CircleSessionKeychain.delete()
+                if FileManager.default.fileExists(atPath: legacy.path) { try FileManager.default.removeItem(at: legacy) }
+            } catch {
+                if let deleted { storage.save(deleted, as: "circle-deleted-account") }
+            }
             myID = ""
         }
         circles = []
         pending = []
         juzLedger = [:]
+        desiredReport = nil
         lastReported = nil
         lastError = nil
         save()
@@ -423,5 +456,11 @@ private enum CircleSessionKeychain {
         }
         guard status == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
     }
-    static func delete() { SecItemDelete(query as CFDictionary) }
+    /// Throws unless the item is gone, so a failure is never mistaken for a forgotten account.
+    static func delete() throws {
+        let status = SecItemDelete(query as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
+    }
 }

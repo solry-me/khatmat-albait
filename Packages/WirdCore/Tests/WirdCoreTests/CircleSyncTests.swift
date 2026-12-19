@@ -93,6 +93,26 @@ final class CircleSyncTests: XCTestCase {
         let args = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
         XCTAssertEqual(args["invite_code"], "K7Q2MXAF")
     }
+    func testDeletionNeverSignsUpAndRefusesUnreadableCredentials() async throws {
+        CircleHTTP.reset(status: 200, body: "")
+        let none = try await client(saved: false).deleteExistingAccount()
+        XCTAssertNil(none, "no saved account: nothing to delete")
+        XCTAssertTrue(CircleHTTP.captured().isEmpty, "must not sign up just to delete")
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [CircleHTTP.self]
+        let locked = SupabaseCircles(baseURL: URL(string: "https://circles.invalid")!, anonKey: "test-anon",
+                                     session: .init(accessToken: "", refreshToken: "", userID: "", expiresAt: .distantPast),
+                                     urlSession: URLSession(configuration: config)) { _ in }
+        do { _ = try await locked.deleteExistingAccount(); XCTFail("unreadable credentials are not absence") }
+        catch { XCTAssertEqual(error as? SupabaseCircles.Failure, .decoding) }
+        XCTAssertTrue(CircleHTTP.captured().isEmpty)
+        let remote = client()
+        let deleted = try await remote.deleteExistingAccount()
+        XCTAssertEqual(deleted, "same-user")
+        XCTAssertEqual(CircleHTTP.captured().map { $0.url?.path }, ["/rest/v1/rpc/delete_my_account"])
+        let forgotten = await remote.session
+        XCTAssertNil(forgotten)
+    }
     func testProgressSendsNoStreakAndCompletionTargetsRound() async throws {
         CircleHTTP.reset(status: 200, body: "true")
         let remote = client()

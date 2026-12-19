@@ -166,6 +166,22 @@ public actor SupabaseCircles {
         session = nil
     }
 
+    /// Deletes the account this phone saved, without ever creating one, and returns its id.
+    /// nil means this phone never had an account, so nothing of it is on the server.
+    /// The app's own idea of "my id" can lag behind: a first join that fails still signs up and
+    /// saves a session, so only the saved session can say whether an account exists.
+    public func deleteExistingAccount() async throws -> String? {
+        // A sign-up or refresh already in flight decides which account is the saved one.
+        if let authentication { _ = try? await authentication.value }
+        guard let saved = session else { return nil }
+        // An empty id is the app's stand-in for credentials it could not read (a locked
+        // Keychain). That is not "no account", so refuse rather than report success.
+        guard !saved.userID.isEmpty else { throw Failure.decoding }
+        try await deleteAccount()
+        sessionNeedsSave = false
+        return saved.userID
+    }
+
     /// Updates this user's row in every circle (RLS only allows your own row).
     public func reportProgress(day: String, pages: Int, target: Int, streak: Int) async throws {
         let uid = try await userID()
