@@ -246,7 +246,10 @@ struct GoalEditor: View {
                     ForEach(model.ramadanKhatmahChoices, id: \.self) { n in
                         let goal = WirdGoal.khatmah(count: n, start: w.start, end: w.end)
                         OptionCard(title: Copy.Onboarding.khatmahsBy(n), selected: isCurrent(goal)) {
-                            if model.today >= w.start { model.setGoal(goal) } else { model.settings.scheduledGoal = goal }
+                            // Reapplying the checked plan would erase all progress before today.
+                            if !isCurrent(goal) {
+                                if model.today >= w.start { model.setGoal(goal) } else { model.settings.scheduledGoal = goal }
+                            }
                             dismiss()
                         }
                     }
@@ -274,7 +277,10 @@ struct GoalEditor: View {
         let current = model.settings.scheduledGoal ?? model.state.goal
         switch (current, goal) {
         case let (.daily(a), .daily(b)): return a == b
-        case let (.khatmah(a, _, _), .khatmah(b, _, _)): return a == b
+        case let (.khatmah(a, start, end), .khatmah(b, offeredStart, offeredEnd)):
+            // The current plan can have begun earlier or been extended by a week. An old,
+            // non-overlapping Ramadan is a different plan even if its count was the same.
+            return a == b && start <= offeredEnd && end >= offeredStart
         default: return false
         }
     }
