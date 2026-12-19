@@ -3,6 +3,15 @@ import Observation
 import Security
 import WirdCore
 
+/// A reader session belongs to one house's assignment, even if a sync starts a new round.
+struct FamilyPart: Hashable {
+    let circleID: String
+    let round: Int
+    let juz: Int
+
+    fileprivate var key: String { "\(circleID)|\(round)|\(juz)" }
+}
+
 /// The family's house, cached locally with a durable outbox for unfinished sync.
 @MainActor
 @Observable
@@ -29,7 +38,7 @@ final class CircleService {
     @ObservationIgnored private var sending: (circleID: String, task: Task<Void, Error>)?
     /// Verses of each assigned juz read for the family in its current round, keyed
     /// "circle|round|juz". Personal khatmah history never counts toward a family window.
-    @ObservationIgnored private var juzLedger: [String: Set<VerseRef>] = [:]
+    private var juzLedger: [String: Set<VerseRef>] = [:]
     @ObservationIgnored private var desiredReport: Report?
     @ObservationIgnored private var lastReported: [String: Report] = [:]
     /// True while the account is being deleted. Syncs and joins hold off, so nothing can sign
@@ -444,6 +453,23 @@ final class CircleService {
         setJuzDone(juz, in: circleID, done: !slot.done)
     }
 
+    func assignment(_ part: FamilyPart) -> JuzSlot? {
+        guard let house = circles.first(where: { $0.id == part.circleID }),
+              house.khatmahsCompleted == part.round, house.code.isEmpty || sharesProgress(house.id) else { return nil }
+        return house.khatmah.first { $0.juz == part.juz && $0.memberID == myID }
+    }
+
+    func creditedVerses(for part: FamilyPart) -> Set<VerseRef> {
+        juzLedger[part.key] ?? []
+    }
+
+    /// Undo in the family history affects only this assignment, including its automatic completion.
+    func uncreditRead(_ verse: VerseRef, for part: FamilyPart) {
+        guard let slot = assignment(part), juzLedger[part.key]?.remove(verse) != nil else { return }
+        if slot.done { setJuzDone(part.juz, in: part.circleID, done: false) }
+        else { save() }
+    }
+
     /// Verses just marked read: each counts toward the juz it belongs to, in every house where
     /// that juz is yours and not yet done this round. When all of a juz's own verses are in,
     /// its window is done. Only reading done while the juz was yours counts.
@@ -458,7 +484,7 @@ final class CircleService {
             for slot in circle.khatmah where slot.memberID == myID && !slot.done {
                 let mine = verses.filter { quran.juz(of: $0) == slot.juz }
                 guard !mine.isEmpty else { continue }
-                let key = "\(circle.id)|\(round)|\(slot.juz)"
+                let key = FamilyPart(circleID: circle.id, round: round, juz: slot.juz).key
                 juzLedger[key, default: []].formUnion(mine)
                 changed = true
                 if juzLedger[key]!.count >= Self.verseCount(inJuz: slot.juz, quran: quran) {

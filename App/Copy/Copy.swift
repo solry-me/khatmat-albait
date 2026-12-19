@@ -222,6 +222,9 @@ enum Copy {
         static let tab = "المصحف"
         static func page(_ n: Int) -> String { "صفحة \(n.ar)" }
         static func juz(_ n: Int) -> String { "الجزء \(n.ar)" }
+        static func familyPart(_ n: Int) -> String { "\(juz(n)) من ختمة البيت" }
+        static let versesDone = "تمّت قراءة الآيات"
+        static let partDone = "تمّ الجزء"
         static func sura(_ name: String) -> String { "سورة \(name)" }
         static let markRead = "قرأتُ هذه الصفحة"
         static let marked = "قُرئت"

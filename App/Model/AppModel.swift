@@ -298,11 +298,23 @@ final class AppModel {
         // A page outside the mushaf would trap in `Quran.verses(onPage:)`; nothing calls it that
         // way, but a bad bookmark or demo must not crash the app.
         guard (1...Quran.pageCount).contains(page) else { return }
+        if let part = readerPart {
+            markFamilyRead(readerVerses(onPage: page), on: page, for: part)
+            return
+        }
         // The page belongs to the reading day of this instant, and is stamped with it.
         syncClock()
-        readVerses.formUnion(quran.verses(onPage: page))
-        circles.creditRead(quran.verses(onPage: page), quran: quran)
-        let result = state.markRead(page: page, day: today, at: now)
+        let verses = quran.verses(onPage: page)
+        readVerses.formUnion(verses)
+        circles.creditRead(verses, quran: quran)
+        countPage(page)
+    }
+
+    private func countPage(_ page: Int, keepBookmark: Bool = false) {
+        var updated = state
+        let result = updated.markRead(page: page, day: today, at: now)
+        if keepBookmark { updated.nextPage = state.nextPage }
+        state = updated
         switch result {
         case .completedWird:
             celebration = .wird
@@ -329,15 +341,17 @@ final class AppModel {
     /// verse list jumps there even if the page number didn't change.
     private(set) var readerJump = 0
 
-    /// Where the verse reader starts when it next opens at `readerPage`, if not at the top of the
-    /// page. The juz sheet sets it because four juz begin mid-page (juz 7 at 5:82, the last verse
-    /// of page 121), and the top of that page still belongs to the juz before. The reader clears
-    /// it once it has opened.
-    var readerStartVerse: VerseRef?
+    private(set) var readerPart: FamilyPart?
+
+    /// Start at the first outstanding page, even when an entire sura has already been credited.
+    func prepareFamilyReading(juz: Int, in house: ReadingCircle) -> Int {
+        readerPart = FamilyPart(circleID: house.id, round: house.khatmahsCompleted, juz: juz)
+        let pages = readerPages
+        return pages.first { !isReaderPageRead($0) } ?? pages.lowerBound
+    }
 
     func openReaderAtBookmark() {
-        // Page mode may still hold a family jump on the same page as the bookmark.
-        readerStartVerse = nil
+        readerPart = nil
         openReader(at: state.nextPage)
     }
 
@@ -348,9 +362,66 @@ final class AppModel {
 
     // MARK: Verses
 
+    /// A family page can straddle two parts. Only credit the verses actually read for this one.
+    private func markFamilyRead(_ verses: [VerseRef], on page: Int, for part: FamilyPart) {
+        guard circles.assignment(part)?.done == false, !verses.allSatisfy(readerMarks.contains) else { return }
+        syncClock()
+        circles.creditRead(verses, quran: quran)
+        guard !verses.allSatisfy(readVerses.contains) else { return }
+        readVerses.formUnion(verses)
+        // An earlier day's page can still have a verse missing after an undo. Never count it twice.
+        guard !state.khatmahPages.contains(page), isPageFullyRead(page) else { return }
+        countPage(page, keepBookmark: true)
+    }
+
+    /// The marks that hide cards and populate the reader’s undo history.
+    var readerMarks: Set<VerseRef> {
+        guard let part = readerPart else { return readVerses }
+        return circles.creditedVerses(for: part)
+    }
+
+    var readerPages: ClosedRange<Int> {
+        guard let part = readerPart else { return 1...Quran.pageCount }
+        return quran.pages(inJuz: part.juz)
+    }
+
+    var readerSuras: ClosedRange<Int> {
+        guard let part = readerPart else { return 1...114 }
+        let first = quran.firstVerse(ofJuz: part.juz).sura
+        guard part.juz < Quran.juzCount else { return first...114 }
+        let next = quran.firstVerse(ofJuz: part.juz + 1)
+        return first...(next.aya == 1 ? next.sura - 1 : next.sura)
+    }
+
+    func readerVerses(inSura sura: Int) -> [VerseRef] {
+        let refs = (1...quran.sura(sura).ayas).map { VerseRef(sura, $0) }
+        guard let part = readerPart else { return refs }
+        return refs.filter { quran.juz(of: $0) == part.juz }
+    }
+
+    func readerVerses(onPage page: Int) -> [VerseRef] {
+        let refs = quran.verses(onPage: page)
+        guard let part = readerPart else { return refs }
+        return refs.filter { quran.juz(of: $0) == part.juz }
+    }
+
+    func isReaderPageRead(_ page: Int) -> Bool {
+        guard readerPart != nil else { return todayRecord.pages.contains(page) }
+        return readerVerses(onPage: page).allSatisfy(readerMarks.contains)
+    }
+
     /// A swipe on a verse card: marks it read (or unmarks it). When the last verse of a page is
     /// marked, the page counts toward today's reading.
     func toggleVerse(_ ref: VerseRef) {
+        if let part = readerPart {
+            guard quran.juz(of: ref) == part.juz else { return }
+            if readerMarks.contains(ref) {
+                circles.uncreditRead(ref, for: part)
+            } else {
+                markFamilyRead([ref], on: quran.page(of: ref), for: part)
+            }
+            return
+        }
         if readVerses.contains(ref) {
             readVerses.remove(ref)
             circles.uncreditRead(ref)
@@ -369,12 +440,6 @@ final class AppModel {
 
     func isPageFullyRead(_ page: Int) -> Bool {
         quran.verses(onPage: page).allSatisfy(readVerses.contains)
-    }
-
-    /// Verses of a sura marked read in this khatmah.
-    func versesRead(inSura sura: Int) -> Int {
-        let n = quran.sura(sura).ayas
-        return (1...n).reduce(0) { $0 + (readVerses.contains(VerseRef(sura, $1)) ? 1 : 0) }
     }
 
     /// Apply the changed target to today's record, circles, lock and reminder queue together.

@@ -17,6 +17,11 @@ struct ReaderView: View {
             case .pages: PageReader(night: night) { showSettings = true }
             }
         }
+        .id(model.readerPart)
+        .onChange(of: model.readerPart.flatMap { model.circles.assignment($0) }) { _, slot in
+            // A sync may have moved the part to someone else or started the next round.
+            if model.readerPart != nil, slot == nil { model.openReaderAtBookmark() }
+        }
         .background(SkyBackdrop(calm: true, dark: night))
         .sheet(isPresented: $showSettings) { ReaderSettingsSheet().presentationDetents([.height(470)]).glassSheet() }
         .task { if ScreenshotMode.screen == "reader-settings" { showSettings = true } }
@@ -41,9 +46,9 @@ struct PageReader: View {
             topBar(page: page)
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
-                    ForEach(1...Quran.pageCount, id: \.self) { p in
+                    ForEach(model.readerPages, id: \.self) { p in
                         MushafPage(page: p, night: night, fontSize: model.settings.readerFontSize,
-                                   isRead: model.todayRecord.pages.contains(p)) {
+                                   isRead: model.isReaderPageRead(p)) {
                             model.markRead(page: p)
                         }
                         .containerRelativeFrame(.horizontal)
@@ -76,14 +81,15 @@ struct PageReader: View {
                 }
                 model.readerFocus = true
             }
-            model.readerStartVerse = nil
             model.readerPage = new
         }
     }
 
     private func topBar(page: Int) -> some View {
         let quran = model.quran
-        let sura = quran.headerSura(ofPage: page)
+        let first = model.readerVerses(onPage: page).first ?? quran.firstVerse(onPage: page)
+        let sura = quran.sura(first.sura)
+        let part = model.readerPart.map { Copy.Reader.familyPart($0.juz) } ?? Copy.Reader.juz(quran.juz(of: first))
         let ink = night ? Color(Palette.pageNightInk) : Palette.ink
         let done = model.isWirdDone
         return VStack(spacing: 12) {
@@ -91,7 +97,7 @@ struct PageReader: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Copy.Reader.sura(sura.name)).font(Typo.display(22)).foregroundStyle(ink)
                     // Ink at 78% (GLASS.md's subtitle on the wash): 60% measured 4.3–4.5:1.
-                    Text(verbatim: "\(Copy.Reader.juz(quran.juz(ofPage: page)))، \(Copy.Reader.page(page))")
+                    Text(verbatim: "\(part)، \(Copy.Reader.page(page))")
                         .font(Typo.caption).foregroundStyle(ink.opacity(0.78))
                 }
                 Spacer()
