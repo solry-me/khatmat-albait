@@ -60,11 +60,14 @@ final class PlannerTargetTests: XCTestCase {
         XCTAssertEqual(target(g, day: 0, read: 40), 19)
     }
 
-    func testLastDayAsksForExactlyWhatIsLeft() {
+    /// The last day asks for what is left, but never more than one mushaf: a page counts once a
+    /// day, so a bigger target could never be met.
+    func testLastDayAsksForWhatIsLeftUpToOneMushaf() {
         for count in [1, 2] {
             let g = goal(count, days: 30)
             for read in stride(from: 0, to: count * Quran.pageCount, by: 37) {
-                XCTAssertEqual(target(g, day: 29, read: read), count * Quran.pageCount - read, "\(count) khatmah, \(read) read")
+                let left = count * Quran.pageCount - read
+                XCTAssertEqual(target(g, day: 29, read: read), min(Quran.pageCount, left), "\(count) khatmah, \(read) read")
             }
         }
     }
