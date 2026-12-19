@@ -19,8 +19,8 @@ struct LastTenButton: View {
             }
             .padding(.horizontal, 14)
         }
-        .buttonStyle(SecondaryButtonStyle(height: 36, radius: 18, fullWidth: false))
-        .fixedSize()
+        .buttonStyle(SecondaryButtonStyle(height: 44, radius: 18, fullWidth: false))
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityHint(Copy.LastTen.title)
     }
 }

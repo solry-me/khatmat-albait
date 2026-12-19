@@ -9,6 +9,9 @@ struct HomeView: View {
     @State private var showLastTen = false
     @State private var showRecord = false
     @State private var showPause = false
+    @State private var dayCardHeight: CGFloat?
+    @State private var catchUpHeight: CGFloat?
+    @State private var actionHeight: CGFloat = 56
     /// Sheets grow out of the control that opens them (GLASS.md).
     @Namespace private var zoom
 
@@ -33,10 +36,12 @@ struct HomeView: View {
                             }
                             VStack(spacing: 16) {
                                 DayCard(openReader: openReader, openLastTen: { showLastTen = true }, zoom: zoom)
+                                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dayCardHeight = $0 }
                                 // Behind on the khatmah: a dashed note under the day card (the button
                                 // floats above the tab bar, the same place every day).
                                 if !model.isWirdDone, let catchUp = model.catchUp {
                                     CatchUpNote(info: catchUp)
+                                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { catchUpHeight = $0 }
                                 }
                                 // Today's pages are only part of the story. Show how the whole khatmah
                                 // is going, and the family when there's someone to read with: in a
@@ -59,7 +64,11 @@ struct HomeView: View {
                     }
                     .ignoresSafeArea(edges: .top)
                     .scrollIndicators(.hidden)
-                    .floatingAction { mainAction.padding(.horizontal, Metrics.gutter).padding(.bottom, 14) }
+                    .floatingAction {
+                        mainAction
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionHeight = $0 }
+                            .padding(.horizontal, Metrics.gutter).padding(.bottom, 14)
+                    }
                     .task {
                         // Let the floating action take its space before framing the last card.
                         // "shawwal-more" frames the fasts card, which starts below the first screen.
@@ -140,8 +149,11 @@ struct HomeView: View {
     private func heroHeight(_ geo: GeometryProxy) -> CGFloat {
         let seasonLine = DayCard.hasSeasonLine(model.season)
         let base = HouseScene.height(width: geo.size.width) - (seasonLine ? HouseScene.seasonLineRoom : 0)
-        let card: CGFloat = 255 + (seasonLine ? 46 : 0)       // the day card as drawn (r16)
-        let bar: CGFloat = 56 + 28                              // the floating action and its spacing
+        // Only the first layout needs an estimate. The pill takes at least 44 pt plus the
+        // stack's 14 pt gap. All three measured heights depend on width, never on the hero.
+        let seasonEstimate: CGFloat = model.season.isLastTenNights ? 58 : (seasonLine ? 46 : 0)
+        let card = dayCardHeight ?? (255 + seasonEstimate)
+        let bar = actionHeight + 28
         // Keep the shorter band on catch-up days.
         let behind = !model.isWirdDone && model.catchUp != nil
         // Eid and Shawwal keep the usual band. Their fasts card now comes after the khatmah and
@@ -151,7 +163,7 @@ struct HomeView: View {
         // height the khatmah card's title peeks above the main button, and the rest of that card,
         // which isn't a button, lies under it (iPhone 16 Pro: the card at 639 to 755 pt, the button
         // at 721 to 777).
-        let extra: CGFloat = behind ? 118 : 0
+        let extra: CGFloat = behind ? (catchUpHeight ?? 102) + 16 : 0
         // Leave the next title in sight so it's clear there's more to scroll to. Keep the
         // house's usual minimum height even when the title won't fit on a short phone.
         let peek: CGFloat = 56
@@ -159,7 +171,9 @@ struct HomeView: View {
         // The square painting fills the band by its height, so a taller band crops its sides; at
         // 1.06 × width all five vent clusters (x 8%–94% of the painting) stay in view to light.
         let cap = geo.size.width * 1.06 - geo.safeAreaInsets.top
-        let floor = extra > 0 ? geo.size.width * 0.62 : base
+        let minimum = geo.size.width * 0.62
+        let growth = max(0, card - 255 - (seasonLine ? 46 : 0)) + max(0, actionHeight - 56)
+        let floor = behind ? minimum : max(minimum, base - growth)
         return max(floor, min(fill, cap))
     }
 
