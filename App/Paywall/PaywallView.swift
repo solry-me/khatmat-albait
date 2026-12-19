@@ -232,6 +232,10 @@ struct PaywallView: View {
             .font(Typo.ui(12, .medium)).foregroundStyle(Palette.inkSoft)
             .lineLimit(1).minimumScaleFactor(0.85)
         }
+        // The foot stays pinned while the plans scroll under it. At accessibility text sizes its
+        // terms alone took half the screen and hid both plans (r62), so it stops growing at the
+        // largest standard size; the plans above still grow in full.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .padding(.horizontal, Metrics.gutter)
         .padding(.top, 18)
         .background {

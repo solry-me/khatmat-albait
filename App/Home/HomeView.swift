@@ -554,10 +554,14 @@ struct PrayerStep: View {
                     .animation(.easeInOut(duration: 0.5), value: prayed)
             }
             .buttonStyle(StepButtonStyle())
+            // Each sits in a fifth of the card: at large text sizes the names ran into each other
+            // and «٤ صفحات» broke mid-word (r62), so they shrink to fit on one line instead.
             Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, isNow ? .bold : .medium))
                 .foregroundStyle(isNow ? Palette.ink : Palette.ink2)
+                .lineLimit(1).minimumScaleFactor(0.5)
             if isNow && pages > 0 {
                 Text(Copy.Common.pages(pages)).font(Typo.smallBold).foregroundStyle(Palette.ink2)
+                    .lineLimit(1).minimumScaleFactor(0.5)
             }
         }
         .accessibilityElement(children: .ignore)
