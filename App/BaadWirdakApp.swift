@@ -89,12 +89,17 @@ struct RootView: View {
                 Task { await model.circles.refresh() }
             }
         }
+        .task { await model.store.load() }
+        // The clock runs on its own: a slow App Store answer must not hold "now" at launch time.
         .task {
-            await model.store.load()
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
                 model.tick()
             }
+        }
+        // Midnight, a time-zone or daylight-saving change, or a clock edit: catch up at once.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            model.tick()
         }
         .onReceive(NotificationCenter.default.publisher(for: .openReader)) { _ in
             model.openReaderAtBookmark()

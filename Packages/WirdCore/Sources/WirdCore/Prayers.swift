@@ -71,6 +71,31 @@ public struct PrayerTimesDay: Equatable, Sendable {
         return date < fajr ? day.previous : day
     }
 
+    /// When a prayer's time ends: sunrise for Fajr, the following prayer for the others, and the
+    /// next day's Fajr for Isha (nil when that Fajr isn't known).
+    public func end(of slot: PrayerSlot, nextFajr: Date?) -> Date? {
+        switch slot {
+        case .fajr: return sunrise
+        case .dhuhr: return asr
+        case .asr: return maghrib
+        case .maghrib: return isha
+        case .isha: return nextFajr
+        case .taraweeh, .qiyam: return nil
+        }
+    }
+
+    /// A reminder `delay` after the adhan, but never later than halfway through the prayer's
+    /// time. Where the time is short (Fajr to sunrise is 16 minutes in a northern summer) a fixed
+    /// delay would announce a prayer that has already ended; halfway still leaves time to pray.
+    public func reminder(for slot: PrayerSlot, delay: TimeInterval, nextFajr: Date?) -> Date? {
+        guard let adhan = time(slot) else { return nil }
+        var fire = adhan.addingTimeInterval(delay)
+        if let end = end(of: slot, nextFajr: nextFajr), end > adhan {
+            fire = min(fire, adhan.addingTimeInterval(end.timeIntervalSince(adhan) / 2))
+        }
+        return fire
+    }
+
     /// The prayer whose time we're currently in (Fajr until sunrise, then nothing until Dhuhr…).
     public func current(at date: Date) -> PrayerSlot? {
         if date >= isha { return .isha }
@@ -108,8 +133,22 @@ public enum PrayerCalculator {
         params.madhab = hanafiAsr ? .hanafi : .shafi
         if method == .ummAlQura && inRamadan { params.ishaInterval = 120 }
         if abs(location.latitude) > 48 { params.highLatitudeRule = .seventhOfTheNight }
-        let comps = DateComponents(year: day.year, month: day.month, day: day.day)
-        guard let t = PrayerTimes(coordinates: coordinates, date: comps, calculationParameters: params) else { return nil }
-        return PrayerTimesDay(fajr: t.fajr, sunrise: t.sunrise, dhuhr: t.dhuhr, asr: t.asr, maghrib: t.maghrib, isha: t.isha)
+        func solar(_ d: DayKey) -> PrayerTimesDay? {
+            let comps = DateComponents(year: d.year, month: d.month, day: d.day)
+            guard let t = PrayerTimes(coordinates: coordinates, date: comps, calculationParameters: params) else { return nil }
+            return PrayerTimesDay(fajr: t.fajr, sunrise: t.sunrise, dhuhr: t.dhuhr, asr: t.asr, maghrib: t.maghrib, isha: t.isha)
+        }
+        guard let times = solar(day) else { return nil }
+        // Adhan works on the UTC date. West of 180° with a clock east of UTC (Chatham, Samoa,
+        // Kiritimati) that is a different day from the local one: asking for 8 February returns
+        // the prayers of the 9th. Use the neighbouring solar date whose Dhuhr falls on the
+        // requested local day; the caller's Ramadan flag still follows the requested day.
+        let tz = location.timeZone
+        let dhuhrDay = DayKey(times.dhuhr, timeZone: tz)
+        guard dhuhrDay != day else { return times }
+        if let shifted = solar(day.adding(days: dhuhrDay > day ? -1 : 1)), DayKey(shifted.dhuhr, timeZone: tz) == day {
+            return shifted
+        }
+        return times
     }
 }

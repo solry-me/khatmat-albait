@@ -601,7 +601,7 @@ private struct GoalStep: View {
             VStack(spacing: 10) {
                 if let window = model.ramadanWindow {
                     let days = window.end.days(since: window.start) + 1
-                    ForEach(1...3, id: \.self) { n in
+                    ForEach(model.ramadanKhatmahChoices, id: \.self) { n in
                         option(title: Copy.Onboarding.khatmahsBy(n),
                                detail: Copy.Onboarding.planLine(WirdPlanner.pagesPerDay(khatmahs: n, days: days)),
                                selected: choice == .khatmahs(n)) { choice = .khatmahs(n) }

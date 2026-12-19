@@ -1,0 +1,197 @@
+import XCTest
+@testable import WirdCore
+
+/// The reminder queue across prayer and reading-day boundaries (time-logic review r25).
+final class ReminderPlannerTests: XCTestCase {
+    let riyadh = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: nil)
+    let invercargill = PrayerLocation(latitude: -46.4132, longitude: 168.3538, timeZoneID: "Pacific/Auckland", countryCode: "NZ", cityName: nil)
+
+    func options(_ location: PrayerLocation, _ method: PrayerMethod, fajrReset: Bool = true) -> ReminderOptions {
+        ReminderOptions(location: location, method: method, hanafiAsr: false, prayerReminders: true,
+                        splitAfterPrayers: true, readingSlots: Set(PrayerSlot.obligatory), scheduledGoal: nil,
+                        resetsAtFajr: fajrReset)
+    }
+
+    func at(_ day: DayKey, _ hour: Int, _ minute: Int, _ tz: TimeZone) -> Date {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = tz
+        return cal.date(bySettingHour: hour, minute: minute, second: 0, of: day.startDate(in: tz))!
+    }
+
+    func pages(_ r: PlannedReminder?) -> Int? {
+        if case let .prayer(_, pages)? = r?.kind { return pages }
+        return nil
+    }
+
+    // H5: a prayer already logged is not announced, even right after a fresh rebuild.
+    func testLoggedPrayerIsNotScheduled() {
+        let day = DayKey(year: 2027, month: 2, day: 20)
+        var state = WirdState(goal: .daily(pages: 5))
+        state.togglePrayer(.fajr, day: day)
+        let tz = riyadh.timeZone
+        let plan = ReminderPlanner.plan(options(riyadh, .ummAlQura), state: state, hijri: HijriCalendar(timeZone: tz),
+                                        now: at(day, 4, 0, tz))
+        let ids = Set(plan.map(\.id))
+        XCTAssertFalse(ids.contains("prayer-2027-02-20-fajr"))
+        XCTAssertTrue(ids.contains("prayer-2027-02-20-dhuhr"))
+        XCTAssertTrue(ids.contains("prayer-2027-02-21-fajr"))
+    }
+
+    // H2: just after midnight, yesterday's still-future Isha stays in the queue.
+    func testMidnightRebuildKeepsYesterdaysIshaInInvercargill() throws {
+        let tz = invercargill.timeZone
+        let evening = DayKey(year: 2026, month: 12, day: 14)
+        let times = try XCTUnwrap(PrayerCalculator.times(on: evening, at: invercargill, method: .muslimWorldLeague))
+        let midnight = evening.next.startDate(in: tz)
+        XCTAssertGreaterThan(times.isha, midnight, "fixture: Isha falls after midnight")
+        let now = midnight.addingTimeInterval(60)
+        let state = WirdState(goal: .daily(pages: 5))
+        let hijri = HijriCalendar(timeZone: tz)
+
+        // Midnight reset: the reading day already turned, so the Isha goes out plain and the
+        // evening nudge for a day that has ended is dropped.
+        let midnightPlan = ReminderPlanner.plan(options(invercargill, .muslimWorldLeague, fajrReset: false),
+                                                state: state, hijri: hijri, now: now)
+        let isha = try XCTUnwrap(midnightPlan.first { $0.id == "prayer-2026-12-14-isha" })
+        XCTAssertGreaterThan(isha.date, now)
+        XCTAssertEqual(pages(isha), 0)
+        XCTAssertNil(midnightPlan.first { $0.id == "wird-2026-12-14" })
+        XCTAssertNil(midnightPlan.first { $0.id == "prayer-2026-12-14-maghrib" && $0.date <= now })
+
+        // After-Fajr reset: the night still belongs to the 14th's reading, pages and nudge included.
+        let fajrPlan = ReminderPlanner.plan(options(invercargill, .muslimWorldLeague), state: state, hijri: hijri, now: now)
+        XCTAssertEqual(pages(fajrPlan.first { $0.id == "prayer-2026-12-14-isha" }), 1)
+        XCTAssertNotNil(fajrPlan.first { $0.id == "wird-2026-12-14" })
+    }
+
+    func testPlanHasNoPastRequestsAndFitsTheBudget() {
+        let tz = riyadh.timeZone
+        let now = at(DayKey(year: 2027, month: 2, day: 8), 5, 15, tz)
+        let plan = ReminderPlanner.plan(options(riyadh, .ummAlQura), state: WirdState(goal: .daily(pages: 20)),
+                                        hijri: HijriCalendar(timeZone: tz), now: now)
+        XCTAssertTrue(plan.allSatisfy { $0.date > now })
+        XCTAssertEqual(Set(plan.map(\.id)).count, plan.count)
+        XCTAssertLessThanOrEqual(plan.count + 1, 60)
+    }
+}
+
+/// H3: a reminder never lands after its prayer's time has ended.
+final class PrayerWindowReminderTests: XCTestCase {
+    let oulu = PrayerLocation(latitude: 65.0121, longitude: 25.4651, timeZoneID: "Europe/Helsinki", countryCode: "FI", cityName: nil)
+    let riyadh = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: nil)
+
+    func testShortFajrInOuluIsAnnouncedBeforeSunrise() throws {
+        let day = DayKey(year: 2027, month: 6, day: 21)
+        let t = try XCTUnwrap(PrayerCalculator.times(on: day, at: oulu, method: .muslimWorldLeague))
+        XCTAssertLessThan(t.sunrise.timeIntervalSince(t.fajr), 20 * 60, "fixture: Fajr shorter than the delay")
+        let fire = try XCTUnwrap(t.reminder(for: .fajr, delay: 20 * 60, nextFajr: nil))
+        XCTAssertGreaterThanOrEqual(fire, t.fajr)
+        XCTAssertLessThan(fire, t.sunrise)
+        XCTAssertEqual(t.current(at: fire), .fajr)
+    }
+
+    func testOuluIshaUnderUmmAlQuraIsAnnouncedBeforeNextFajr() throws {
+        let day = DayKey(year: 2027, month: 6, day: 20)
+        let t = try XCTUnwrap(PrayerCalculator.times(on: day, at: oulu, method: .ummAlQura))
+        let next = try XCTUnwrap(PrayerCalculator.times(on: day.next, at: oulu, method: .ummAlQura))
+        let fire = try XCTUnwrap(t.reminder(for: .isha, delay: 20 * 60, nextFajr: next.fajr))
+        XCTAssertGreaterThanOrEqual(fire, t.isha)
+        XCTAssertLessThan(fire, next.fajr)
+        // Through the planner too, every prayer reminder sits inside its own prayer's time.
+        let tz = oulu.timeZone
+        let options = ReminderOptions(location: oulu, method: .ummAlQura, hanafiAsr: false, prayerReminders: true,
+                                      splitAfterPrayers: true, readingSlots: Set(PrayerSlot.obligatory),
+                                      scheduledGoal: nil, resetsAtFajr: true)
+        let plan = ReminderPlanner.plan(options, state: WirdState(goal: .daily(pages: 5)),
+                                        hijri: HijriCalendar(timeZone: tz), now: day.startDate(in: tz))
+        for r in plan {
+            guard case let .prayer(slot, _) = r.kind else { continue }
+            let owner = try XCTUnwrap(DayKey(string: String(r.id.dropFirst("prayer-".count).prefix(10))))
+            let times = try XCTUnwrap(PrayerCalculator.times(on: owner, at: oulu, method: .ummAlQura))
+            let nextFajr = PrayerCalculator.times(on: owner.next, at: oulu, method: .ummAlQura)?.fajr
+            let end = try XCTUnwrap(times.end(of: slot, nextFajr: nextFajr))
+            XCTAssertLessThan(r.date, end, r.id)
+        }
+    }
+
+    func testOrdinaryDayKeepsTheSpaceAfterTheAdhan() throws {
+        let t = try XCTUnwrap(PrayerCalculator.times(on: DayKey(year: 2027, month: 2, day: 20), at: riyadh, method: .ummAlQura))
+        XCTAssertEqual(t.reminder(for: .dhuhr, delay: 20 * 60, nextFajr: nil), t.dhuhr.addingTimeInterval(20 * 60))
+        XCTAssertEqual(t.reminder(for: .maghrib, delay: 10 * 60, nextFajr: nil), t.maghrib.addingTimeInterval(10 * 60))
+    }
+}
+
+/// H7: every daily target can actually be recorded.
+final class AttainableTargetTests: XCTestCase {
+    func testTwoKhatmahsOnTheLastDayAskForOneMushafAndCanBeCompleted() {
+        let last = DayKey(year: 2027, month: 3, day: 8)
+        let goal = WirdGoal.khatmah(count: 2, start: last, end: last)
+        XCTAssertEqual(WirdPlanner.target(for: goal, on: last, pagesReadBefore: 0), Quran.pageCount)
+        var state = WirdState(goal: .daily(pages: 5))
+        state.setGoal(goal, today: last)
+        var result = MarkResult.counted
+        for page in 1...Quran.pageCount { result = state.markRead(page: page, day: last) }
+        XCTAssertEqual(result, .completedKhatmah(wirdAlsoCompleted: true))
+        XCTAssertTrue(state.days[last]?.isComplete == true)
+        // The second khatmah carries on the next day, still within one mushaf.
+        let next = WirdPlanner.target(for: goal, on: last.next, pagesReadBefore: Quran.pageCount)
+        XCTAssertEqual(next, Quran.pageCount)
+    }
+
+    func testOptionsOfferOnlyWhatTheDaysCanHold() {
+        XCTAssertEqual(WirdPlanner.maxKhatmahs(days: 1), 1)
+        XCTAssertEqual(WirdPlanner.maxKhatmahs(days: 2), 2)
+        XCTAssertEqual(WirdPlanner.maxKhatmahs(days: 29), 3)
+    }
+
+    func testOverCapacityRecordSavedEarlierIsBroughtWithinReach() throws {
+        let day = DayKey(year: 2027, month: 3, day: 8)
+        var state = WirdState(goal: .khatmah(count: 2, start: day, end: day))
+        var old = DayRecord(target: 1208)
+        old.pages = [1, 2]
+        state.days[day] = old
+        XCTAssertEqual(state.record(for: day).target, Quran.pageCount)
+        XCTAssertEqual(state.days[day]?.pages, [1, 2])
+    }
+}
+
+/// H4: west longitudes with a clock east of UTC get their own day's prayers.
+final class DateLineTests: XCTestCase {
+    let chatham = PrayerLocation(latitude: -43.95, longitude: -176.55, timeZoneID: "Pacific/Chatham", countryCode: "NZ", cityName: nil)
+    let apia = PrayerLocation(latitude: -13.8333, longitude: -171.75, timeZoneID: "Pacific/Apia", countryCode: "WS", cityName: nil)
+    let invercargill = PrayerLocation(latitude: -46.4132, longitude: 168.3538, timeZoneID: "Pacific/Auckland", countryCode: "NZ", cityName: nil)
+    let riyadh = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: nil)
+
+    func assertOnLocalDay(_ location: PrayerLocation, _ day: DayKey, _ method: PrayerMethod = .muslimWorldLeague,
+                          file: StaticString = #filePath, line: UInt = #line) throws {
+        let t = try XCTUnwrap(PrayerCalculator.times(on: day, at: location, method: method), file: file, line: line)
+        let tz = location.timeZone
+        for (name, date) in [("fajr", t.fajr), ("sunrise", t.sunrise), ("dhuhr", t.dhuhr), ("asr", t.asr), ("maghrib", t.maghrib)] {
+            XCTAssertEqual(DayKey(date, timeZone: tz), day, "\(location.timeZoneID) \(name)", file: file, line: line)
+        }
+        XCTAssertLessThan(t.fajr, t.sunrise, file: file, line: line)
+        XCTAssertLessThan(t.maghrib, t.isha, file: file, line: line)
+    }
+
+    func testChathamGetsItsOwnDay() throws {
+        let day = DayKey(year: 2027, month: 2, day: 8)
+        try assertOnLocalDay(chatham, day)
+        // At 14:00 on the 8th, Fajr has passed and Dhuhr has come: the day's prayers are under way.
+        let t = try XCTUnwrap(PrayerCalculator.times(on: day, at: chatham, method: .muslimWorldLeague))
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = chatham.timeZone
+        let two = cal.date(bySettingHour: 14, minute: 0, second: 0, of: day.startDate(in: chatham.timeZone))!
+        XCTAssertLessThan(t.fajr, two)
+        XCTAssertEqual(t.nightDay(at: two, timeZone: chatham.timeZone), day)
+        XCTAssertEqual(t.current(at: two), .dhuhr)
+    }
+
+    func testApiaGetsItsOwnDay() throws {
+        for day in [DayKey(year: 2027, month: 2, day: 8), DayKey(year: 2027, month: 7, day: 1)] {
+            try assertOnLocalDay(apia, day)
+        }
+    }
+
+    func testOrdinaryLongitudesAreUnchanged() throws {
+        try assertOnLocalDay(invercargill, DayKey(year: 2026, month: 6, day: 21))
+        try assertOnLocalDay(riyadh, DayKey(year: 2027, month: 2, day: 20), .ummAlQura)
+    }
+}
