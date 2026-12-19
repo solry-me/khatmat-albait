@@ -832,22 +832,21 @@ private struct DemoVerseCard: View {
 private struct LocationStep: View {
     @Environment(AppModel.self) private var model
     var next: () -> Void
-    @State private var locating = false
     @State private var picking = false
     @State private var locator = LocationService()
 
     var body: some View {
         StepScaffold(title: Copy.Onboarding.locationTitle, subtitle: Copy.Onboarding.locationBody,
-                     primary: Copy.Onboarding.useMyLocation, secondary: Copy.Onboarding.pickCity,
+                     primary: Copy.Onboarding.useMyLocation, primaryDisabled: locator.locating,
+                     secondary: Copy.Onboarding.pickCity,
                      onPrimary: {
-                         locating = true
-                         Task {
-                             if let loc = await locator.locate() { model.settings.location = loc }
-                             locating = false
-                             if model.settings.location != nil { next() } else { picking = true }
+                         locator.locate { fix in
+                             guard let fix else { picking = true; return }
+                             model.settings.location = fix
+                             next()
                          }
                      },
-                     onSecondary: { picking = true }) {
+                     onSecondary: { locator.cancel(); picking = true }) {
             VStack(spacing: 12) {
                 if let times = model.prayerTimes {
                     HStack {
@@ -864,11 +863,13 @@ private struct LocationStep: View {
                     Text(model.settings.effectiveLocation.cityName ?? "")
                         .font(Typo.caption).foregroundStyle(Palette.inkSoft)
                 }
-                if locating { ProgressView() }
+                if locator.locating { ProgressView() }
             }
         }
+        .onDisappear { locator.cancel() }
         .sheet(isPresented: $picking) {
             CityPicker(current: model.settings.location?.cityName) { city in
+                locator.cancel()
                 model.settings.location = city.location
                 picking = false
                 next()

@@ -9,7 +9,6 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var paywall = false
     @State private var locator = LocationService()
-    @State private var locating = false
     @State private var cityPicker = false
     @State private var goalSheet = false
     @State private var record = false
@@ -62,22 +61,18 @@ struct SettingsView: View {
                 }
 
                 GroupCard(title: Copy.Settings.prayer, subtitle: Copy.Settings.prayerHint) {
-                    Button { cityPicker = true } label: {
+                    Button { locator.cancel(); cityPicker = true } label: {
                         ListRow(symbol: "location.fill", title: Copy.Settings.location,
                                     subtitle: model.settings.effectiveLocation.cityName) { Chevron() }
                     }
                     .buttonStyle(.plain)
                     DashedDivider()
-                    ActionRow(symbol: "location.circle", title: locating ? Copy.Settings.locating : Copy.Onboarding.useMyLocation) {
-                        guard !locating else { return }
-                        locating = true
-                        Task {
-                            let fix = await locator.locate()
-                            locating = false
+                    ActionRow(symbol: "location.circle", title: locator.locating ? Copy.Settings.locating : Copy.Onboarding.useMyLocation) {
+                        locator.locate { fix in
                             if let fix { model.settings.location = fix } else { cityPicker = true }
                         }
                     }
-                    .disabled(locating)
+                    .disabled(locator.locating)
                     DashedDivider()
                     ListRow(symbol: "clock.fill", title: Copy.Settings.method) {
                         Picker(Copy.Settings.method, selection: $model.settings.method) {
@@ -214,8 +209,13 @@ struct SettingsView: View {
         .background(SkyBackdrop())
         .sheet(isPresented: $record) { RecordView().paperSheet() }
         .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
+        .onDisappear { locator.cancel() }
         .sheet(isPresented: $cityPicker) {
-            CityPicker(current: model.settings.location?.cityName) { city in model.settings.location = city.location; cityPicker = false }
+            CityPicker(current: model.settings.location?.cityName) { city in
+                locator.cancel()
+                model.settings.location = city.location
+                cityPicker = false
+            }
                 .paperSheet()
         }
         .sheet(isPresented: $goalSheet) { GoalEditor().paperSheet() }

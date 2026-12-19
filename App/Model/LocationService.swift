@@ -1,51 +1,82 @@
 import CoreLocation
 import Foundation
+import Observation
 import WirdCore
 
 /// One-shot "where am I" for prayer times. Only the city-level result is kept.
 @MainActor
+@Observable
 final class LocationService: NSObject, CLLocationManagerDelegate {
-    private let manager = CLLocationManager()
-    private var continuation: CheckedContinuation<CLLocation?, Never>?
+    private var manager: CLLocationManager?
+    private var geocoder: CLGeocoder?
+    private var requested = false
+    private var completion: ((PrayerLocation?) -> Void)?
+    var locating: Bool { manager != nil }
 
-    override init() {
-        super.init()
+    /// A fresh manager identifies each request, even if an old delegate callback is in flight.
+    func locate(_ completion: @escaping (PrayerLocation?) -> Void) {
+        guard !locating else { return }
+        let manager = CLLocationManager()
+        self.manager = manager
+        self.completion = completion
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyKilometer
+        if manager.authorizationStatus == .notDetermined {
+            manager.requestWhenInUseAuthorization()
+        } else {
+            requestIfAllowed(manager)
+        }
     }
 
-    func locate() async -> PrayerLocation? {
-        if manager.authorizationStatus == .notDetermined { manager.requestWhenInUseAuthorization() }
-        let location: CLLocation? = await withCheckedContinuation { c in
-            continuation = c
-            manager.requestLocation()
+    func cancel() {
+        completion = nil
+        manager?.delegate = nil
+        manager?.stopUpdatingLocation()
+        manager = nil
+        requested = false
+        geocoder?.cancelGeocode()
+        geocoder = nil
+    }
+
+    private func requestIfAllowed(_ source: CLLocationManager) {
+        guard source === manager else { return }
+        switch source.authorizationStatus {
+        case .authorizedAlways, .authorizedWhenInUse:
+            guard !requested else { return }
+            requested = true
+            source.requestLocation()
+        case .notDetermined: break
+        default: finish(nil, from: source)
         }
-        guard let location else { return nil }
-        let placemark = try? await CLGeocoder().reverseGeocodeLocation(location, preferredLocale: Locale(identifier: "ar")).first
-        return PrayerLocation.deviceFix(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
-                                        zone: placemark?.timeZone, countryCode: placemark?.isoCountryCode,
-                                        cityName: placemark?.locality ?? placemark?.administrativeArea)
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        let loc = locations.last
-        Task { @MainActor in self.finish(loc) }
-    }
-
-    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        Task { @MainActor in self.finish(nil) }
-    }
-
-    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        let status = manager.authorizationStatus
         Task { @MainActor in
-            if status == .denied || status == .restricted { self.finish(nil) }
+            guard manager === self.manager, self.geocoder == nil else { return }
+            guard let location = locations.last else { self.finish(nil, from: manager); return }
+            let geocoder = CLGeocoder()
+            self.geocoder = geocoder
+            let place = try? await geocoder.reverseGeocodeLocation(location, preferredLocale: Locale(identifier: "ar")).first
+            let fix = PrayerLocation.deviceFix(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
+                                               zone: place?.timeZone, countryCode: place?.isoCountryCode,
+                                               cityName: place?.locality ?? place?.administrativeArea)
+            self.finish(fix, from: manager)
         }
     }
 
-    private func finish(_ location: CLLocation?) {
-        continuation?.resume(returning: location)
-        continuation = nil
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        Task { @MainActor in self.finish(nil, from: manager) }
+    }
+
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        Task { @MainActor in self.requestIfAllowed(manager) }
+    }
+
+    private func finish(_ fix: PrayerLocation?, from source: CLLocationManager) {
+        guard source === manager else { return }
+        let callback = completion
+        cancel()
+        callback?(fix)
     }
 }
 
