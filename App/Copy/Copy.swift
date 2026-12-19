@@ -304,7 +304,7 @@ enum Copy {
         static let helpBody = "بقيت أجزاء عند الأهل، والمساعدة بجزء تُقرّب الختمة."
         static let helpButton = "أساعد"
         static let khatmahAlmost = "الختمة تكتمل بكم."
-        static let privacy = "يرى أهل كل بيت اسمك وصورتك الرمزية وأجزاءك. عدد صفحات اليوم والهدف مشتركان بين بيوتك، والهدف صفر يوم الإيقاف."
+        static let privacy = "يرى أهل البيت اسمك وصورتك وأجزاءك، وصفحات وِردك اليوم وهدفها. صلاتك تبقى لك."  // the same pages and target go to each of your houses (zero on a paused day)
         static let houses = "بيوتي"
         static let sharingPaused = "مشاركة القراءة متوقفة في هذا البيت."
         static let enableSharing = "مشاركة تقدّمي مع هذا البيت"
