@@ -194,7 +194,7 @@ final class PlannerTests: XCTestCase {
         let start = DayKey(year: 2027, month: 2, day: 8)
         var s = WirdState(goal: .khatmah(count: 1, start: start, end: start.adding(days: 28)))
         let day12 = start.adding(days: 11)
-        s.goalPagesRead = 120
+        for page in 1...120 { s.markRead(page: page, day: start) }
         _ = s.record(for: day12)
         XCTAssertEqual(s.days[day12]?.target, 27)
         s.markRead(page: 121, day: day12)

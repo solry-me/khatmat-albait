@@ -171,11 +171,11 @@ final class CatchUpTests: XCTestCase {
         for (offset, readBefore, readToday) in [(11, 120, 0), (11, 120, 5), (3, 10, 0), (20, 200, 30), (28, 300, 0)] {
             let today = start.adding(days: offset)
             var s = WirdState(goal: goal)
-            s.goalPagesRead = readBefore
+            for page in 1...readBefore { s.markRead(page: page, day: start) }
             _ = s.record(for: today)
             for p in 0..<readToday { s.markRead(page: 300 + p, day: today) }
             let c = try XCTUnwrap(WirdPlanner.catchUp(for: s.goal, on: today,
-                                                      pagesReadBefore: s.goalPagesRead - s.days[today]!.pages.count),
+                                                      pagesReadBefore: s.goalPagesCovered(before: today)),
                                   "day \(offset)")
             s.moveFinish(to: end.adding(days: 7), today: today)
             XCTAssertEqual(s.goal, .khatmah(count: 1, start: start, end: end.adding(days: 7)))
@@ -188,7 +188,7 @@ final class CatchUpTests: XCTestCase {
     func testMovingTheFinishCanCompleteToday() {
         let today = start.adding(days: 11)
         var s = WirdState(goal: goal)
-        s.goalPagesRead = 120
+        for page in 1...120 { s.markRead(page: page, day: start) }
         XCTAssertEqual(s.record(for: today).target, 27)
         for p in 121...140 { s.markRead(page: p, day: today) }
         XCTAssertFalse(s.days[today]!.isComplete)

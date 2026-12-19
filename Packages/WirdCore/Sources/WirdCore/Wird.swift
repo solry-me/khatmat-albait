@@ -17,7 +17,7 @@ public enum WirdGoal: Codable, Hashable, Sendable {
 
 /// Pure planning maths. The plan quietly adapts when someone falls behind; it never scolds.
 public enum WirdPlanner {
-    /// Pages to read on `day`, given how many goal pages were read before that day.
+    /// Pages to read on `day`, given how many goal pages were covered before that day.
     ///
     /// Never more than the whole mushaf: a page counts once a day (re-reading it doesn't add), so
     /// a bigger target could never be completed. Two khatmahs chosen on Ramadan's last day ask
@@ -120,6 +120,8 @@ public struct DayRecord: Codable, Equatable, Sendable {
     public var target: Int
     /// Pages marked read this day, in the order they were read (no duplicates).
     public var pages: [Int] = []
+    /// New coverage earned today, excluding re-reads. Older records lack this distinction.
+    fileprivate var newlyCoveredPages: Int?
     public var completedAt: Date?
     public var prayers: Set<PrayerSlot> = []
     public var night: Set<NightDeed> = []
@@ -136,7 +138,7 @@ public enum MarkResult: Equatable, Sendable {
     case counted
     /// Today's wird just reached its target.
     case completedWird
-    /// The last page of the mushaf was read (a khatmah). May also complete the wird.
+    /// The last gap in the mushaf was filled (a khatmah). May also complete the wird.
     case completedKhatmah(wirdAlsoCompleted: Bool)
 }
 
@@ -146,7 +148,7 @@ public struct WirdState: Codable, Equatable, Sendable {
     /// Where «أكمل القراءة» opens.
     public var nextPage: Int = 1
     public var khatmahsCompleted: Int = 0
-    /// Pages read since the current goal was set (drives the khatmah plan).
+    /// Reading volume since the current goal was set, including re-reads on later days.
     public var goalPagesRead: Int = 0
     public var days: [DayKey: DayRecord] = [:]
     /// «أيام إيقاف مؤقت»: these days neither break nor add to the streak.
@@ -158,11 +160,24 @@ public struct WirdState: Codable, Equatable, Sendable {
     private var khatmahPagesStore: Set<Int>?
     public var khatmahPages: Set<Int> { khatmahPagesStore ?? [] }
 
-    /// Reading the last page completes a khatmah only once this much of the mushaf has been read
-    /// since the previous one. The last page is An-Nas: read on its own (the short suras, Juz
-    /// Amma, a peek) it must not be celebrated as a whole khatmah. A tenth is left as slack for
-    /// pages read from a paper mushaf.
-    public static let khatmahMinimumPages = Quran.pageCount * 9 / 10
+    /// Older saves have only a lifetime count, which cannot identify rounds in this goal.
+    private var goalRoundsStore: Int? = 0
+    public var goalRoundsCompleted: Int { goalRoundsStore ?? 0 }
+    public var goalPagesCovered: Int { goalRoundsCompleted * Quran.pageCount + khatmahPages.count }
+
+    /// Only offer gap recovery once the reader has reached the end of the mushaf.
+    public var firstKhatmahGap: Int? {
+        guard khatmahPages.contains(Quran.pageCount) else { return nil }
+        return (1...Quran.pageCount).first { !khatmahPages.contains($0) }
+    }
+
+    /// Replanning keeps today's new pages in today's allocation. A re-read counts toward the
+    /// daily wird, but mustn't undo coverage from a previous day.
+    public func goalPagesCovered(before day: DayKey) -> Int {
+        guard let record = days[day] else { return goalPagesCovered }
+        let added = record.newlyCoveredPages ?? khatmahPages.intersection(record.pages).count
+        return max(0, goalPagesCovered - added)
+    }
 
     public init(goal: WirdGoal) { self.goal = goal }
 
@@ -175,7 +190,7 @@ public struct WirdState: Codable, Equatable, Sendable {
             if r.target > Quran.pageCount { r.target = Quran.pageCount; days[day] = r }
             return r
         }
-        let r = DayRecord(target: WirdPlanner.target(for: goal, on: day, pagesReadBefore: goalPagesRead))
+        let r = DayRecord(target: WirdPlanner.target(for: goal, on: day, pagesReadBefore: goalPagesCovered))
         days[day] = r
         return r
     }
@@ -185,9 +200,12 @@ public struct WirdState: Codable, Equatable, Sendable {
 
     public mutating func setGoal(_ goal: WirdGoal, today: DayKey) {
         self.goal = goal
-        goalPagesRead = 0
+        // A new goal keeps the unfinished round, but none of the previous goal's full rounds.
+        goalRoundsStore = 0
         var today_ = days[today] ?? DayRecord(target: 0)
-        today_.target = WirdPlanner.target(for: goal, on: today, pagesReadBefore: 0)
+        let added = min(today_.newlyCoveredPages ?? today_.pages.count, khatmahPages.intersection(today_.pages).count)
+        today_.newlyCoveredPages = added
+        today_.target = WirdPlanner.target(for: goal, on: today, pagesReadBefore: goalPagesCovered - added)
         goalPagesRead = today_.pages.count
         if today_.target <= 0 || today_.pages.count < today_.target { today_.completedAt = nil }
         days[today] = today_
@@ -218,7 +236,7 @@ public struct WirdState: Codable, Equatable, Sendable {
     private mutating func replan(_ updated: WirdGoal, today: DayKey) {
         goal = updated
         var r = days[today] ?? DayRecord(target: 0)
-        r.target = WirdPlanner.target(for: goal, on: today, pagesReadBefore: goalPagesRead - r.pages.count)
+        r.target = WirdPlanner.target(for: goal, on: today, pagesReadBefore: goalPagesCovered(before: today))
         r.completedAt = r.target > 0 && r.pages.count >= r.target ? (r.completedAt ?? Date()) : nil
         days[today] = r
     }
@@ -230,23 +248,37 @@ public struct WirdState: Codable, Equatable, Sendable {
         var r = record(for: day)
         guard !r.pages.contains(page) else { return .alreadyCounted }
         let wasComplete = r.isComplete
+        let added = r.newlyCoveredPages ?? khatmahPages.intersection(r.pages).count
         r.pages.append(page)
         goalPagesRead += 1
         nextPage = page == Quran.pageCount ? 1 : page + 1
 
+        var read = khatmahPages
+        let isNew = read.insert(page).inserted
+        r.newlyCoveredPages = added + (isNew ? 1 : 0)
         let wirdDone = !wasComplete && r.isComplete
         if wirdDone { r.completedAt = date }
         days[day] = r
 
-        var read = khatmahPagesStore ?? []
-        read.insert(page)
-        if page == Quran.pageCount && read.count >= Self.khatmahMinimumPages {
-            khatmahsCompleted += 1
-            khatmahPagesStore = []
-            return .completedKhatmah(wirdAlsoCompleted: wirdDone)
+        if read.count == Quran.pageCount {
+            return finishKhatmah(wirdAlsoCompleted: wirdDone)
         }
         khatmahPagesStore = read
         return wirdDone ? .completedWird : .counted
+    }
+
+    /// Explicit confirmation covers every remaining page in this round only. It cannot
+    /// add to the daily wird, change the bookmark or count a second time.
+    public mutating func confirmPaperReading() -> MarkResult {
+        guard firstKhatmahGap != nil else { return .alreadyCounted }
+        return finishKhatmah(wirdAlsoCompleted: false)
+    }
+
+    private mutating func finishKhatmah(wirdAlsoCompleted: Bool) -> MarkResult {
+        khatmahsCompleted += 1
+        goalRoundsStore = goalRoundsCompleted + 1
+        khatmahPagesStore = []
+        return .completedKhatmah(wirdAlsoCompleted: wirdAlsoCompleted)
     }
 
     public mutating func togglePrayer(_ slot: PrayerSlot, day: DayKey) {

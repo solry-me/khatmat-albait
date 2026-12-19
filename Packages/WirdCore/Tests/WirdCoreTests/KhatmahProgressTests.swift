@@ -72,7 +72,7 @@ final class KhatmahProgressTests: XCTestCase {
         for i in 0..<30 {
             let day = start.adding(days: i)
             for _ in 0..<s.record(for: day).target where page <= Quran.pageCount { s.markRead(page: page, day: day); page += 1 }
-            let p = progress(s.goalPagesRead, of: 1)
+            let p = WirdPlanner.khatmahProgress(for: s)
             XCTAssertEqual(p.isComplete, i == 29, "day \(i + 1)")
             if i == 14 {   // half way: 15 days of 20 pages; 300 pages is just short of 15 juz (302)
                 XCTAssertEqual(s.goalPagesRead, 300)
@@ -88,6 +88,16 @@ final class KhatmahProgressTests: XCTestCase {
         XCTAssertEqual(juz(906, of: 2), [45, 60])
         XCTAssertEqual(juz(5000, of: 2), [60, 60])     // never past the plan
         XCTAssertEqual(juz(-3, of: 0), [0, 30])
+    }
+
+    func testOutOfOrderPagesOnlyCountWholeJuz() {
+        let day = DayKey(year: 2027, month: 2, day: 8)
+        var state = WirdState(goal: .daily(pages: 21))
+        for page in 1...21 where page != 3 { state.markRead(page: page, day: day) }
+        state.markRead(page: 45, day: day)
+        XCTAssertEqual(WirdPlanner.khatmahProgress(for: state).juzRead, 0)
+        state.markRead(page: 3, day: day)
+        XCTAssertEqual(WirdPlanner.khatmahProgress(for: state).juzRead, 1)
     }
 
     func testJuzFollowTheMushafsOwnBoundaries() {

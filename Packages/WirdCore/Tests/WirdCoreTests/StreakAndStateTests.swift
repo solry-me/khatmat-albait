@@ -79,7 +79,8 @@ final class StreakTests: XCTestCase {
 
     func testExtraReadingWithZeroTargetAndLegacyTimestampIsNeutral() throws {
         var s = WirdState(goal: .khatmah(count: 1, start: d0, end: d0))
-        s.goalPagesRead = Quran.pageCount
+        for page in 1...Quran.pageCount { s.markRead(page: page, day: d0) }
+        s.days[d0] = nil
         XCTAssertEqual(s.markRead(page: 1, day: day(1)), .counted)
         XCTAssertNil(s.days[day(1)]?.completedAt)
         XCTAssertEqual(s.streak(asOf: day(1)), 0)
@@ -188,10 +189,80 @@ final class WirdStateTests: XCTestCase {
         XCTAssertEqual(s.markRead(page: 604, day: d0), .counted)
         XCTAssertEqual(s.khatmahsCompleted, 0)
         XCTAssertEqual(s.nextPage, 1, "the bookmark still follows the last page read")
-        // Most of the mushaf, the last page on another day: now it is one.
-        for p in 1..<582 { s.markRead(page: p, day: d0.adding(days: -1 - p / 20)) }
-        XCTAssertEqual(s.markRead(page: 604, day: d0.next), .completedKhatmah(wirdAlsoCompleted: false))
+    }
+
+    func testLastGapCompletesKhatmahOnceEvenWhenItIsNotTheLastPage() {
+        var s = WirdState(goal: .khatmah(count: 1, start: d0, end: d0.next))
+        for page in 1..<604 where page != 100 { s.markRead(page: page, day: d0) }
+        s.markRead(page: 99, day: d0.next)
+        XCTAssertEqual(s.markRead(page: 604, day: d0.next), .completedWird)
+        XCTAssertEqual(s.goalPagesRead, 604)
+        XCTAssertEqual(s.goalPagesCovered, 603)
+        XCTAssertEqual(s.khatmahsCompleted, 0)
+        XCTAssertEqual(s.firstKhatmahGap, 100)
+        XCTAssertFalse(WirdPlanner.khatmahProgress(for: s).isComplete)
+        XCTAssertEqual(s.markRead(page: 100, day: d0.next), .completedKhatmah(wirdAlsoCompleted: false))
+        XCTAssertEqual(s.markRead(page: 100, day: d0.next), .alreadyCounted)
         XCTAssertEqual(s.khatmahsCompleted, 1)
+        XCTAssertNil(s.firstKhatmahGap)
+        XCTAssertTrue(s.khatmahPages.isEmpty)
+        XCTAssertTrue(WirdPlanner.khatmahProgress(for: s).isComplete)
+    }
+
+    func testReReadingCountsOnlyForTheDailyWirdAndReplanningUsesCoverage() {
+        var s = WirdState(goal: .khatmah(count: 1, start: d0, end: d0.next))
+        for page in 1...300 { s.markRead(page: page, day: d0) }
+        let progress = WirdPlanner.khatmahProgress(for: s)
+        for page in 1...300 { s.markRead(page: page, day: d0.next) }
+        XCTAssertEqual(WirdPlanner.khatmahProgress(for: s), progress)
+        XCTAssertEqual(s.goalPagesCovered(before: d0.next), 300)
+        s.markRead(page: 301, day: d0.next)
+        s.extendFinish(days: 1, today: d0.next)
+        XCTAssertEqual(s.days[d0.next]?.target, 152)
+        XCTAssertEqual(s.record(for: d0.next.next).target, 303)
+    }
+
+    func testPaperConfirmationOnlyCompletesOneRoundAndPersists() throws {
+        var s = WirdState(goal: .khatmah(count: 2, start: d0, end: d0.next))
+        s.markRead(page: 23, day: d0)
+        XCTAssertEqual(s.confirmPaperReading(), .alreadyCounted)
+        s.markRead(page: 604, day: d0)
+        let record = s.days[d0]
+        XCTAssertEqual(s.firstKhatmahGap, 1)
+        XCTAssertEqual(s.confirmPaperReading(), .completedKhatmah(wirdAlsoCompleted: false))
+        XCTAssertEqual(s.confirmPaperReading(), .alreadyCounted)
+        XCTAssertEqual(s.days[d0], record)
+        XCTAssertEqual(s.goalPagesRead, 2)
+        XCTAssertEqual(s.khatmahsCompleted, 1)
+        XCTAssertTrue(s.khatmahPages.isEmpty)
+        s.markRead(page: 1, day: d0)
+        s = try JSONDecoder().decode(WirdState.self, from: JSONEncoder().encode(s))
+        XCTAssertEqual(s.goalRoundsCompleted, 1)
+        XCTAssertEqual(s.goalPagesCovered, 605)
+        XCTAssertEqual(WirdPlanner.khatmahProgress(for: s).juzRead, 30)
+        XCTAssertEqual(s.record(for: d0.next).target, 603)
+        s.setGoal(.khatmah(count: 1, start: d0.next, end: d0.next), today: d0.next)
+        XCTAssertEqual(s.goalRoundsCompleted, 0)
+        XCTAssertEqual(s.goalPagesCovered, 1)
+        XCTAssertEqual(s.khatmahsCompleted, 1)
+        XCTAssertEqual(s.days[d0.next]?.target, 603)
+    }
+
+    func testLegacyVolumeAndLifetimeRoundsDoNotInventCoverage() throws {
+        var saved = WirdState(goal: .khatmah(count: 2, start: d0, end: d0.next))
+        saved.markRead(page: 12, day: d0)
+        saved.goalPagesRead = 700
+        saved.khatmahsCompleted = 3
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(saved)) as? [String: Any])
+        XCTAssertNotNil(json.removeValue(forKey: "goalRoundsStore"))
+        var days = try XCTUnwrap(json["days"] as? [String: [String: Any]])
+        XCTAssertNotNil(days[d0.description]?.removeValue(forKey: "newlyCoveredPages"))
+        json["days"] = days
+        let old = try JSONDecoder().decode(WirdState.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(old.khatmahsCompleted, 3)
+        XCTAssertEqual(old.goalPagesCovered, 1)
+        XCTAssertEqual(old.khatmahPages, [12])
+        XCTAssertEqual(old.goalPagesCovered(before: d0), 0)
     }
 
     func testStateSavedBeforeKhatmahPagesStillLoads() throws {
@@ -201,6 +272,7 @@ final class WirdStateTests: XCTestCase {
         // As written before the field existed: the same JSON without its key.
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(saved)) as? [String: Any])
         XCTAssertNotNil(json.removeValue(forKey: "khatmahPagesStore"))
+        json.removeValue(forKey: "goalRoundsStore")
         let s = try JSONDecoder().decode(WirdState.self, from: JSONSerialization.data(withJSONObject: json))
         XCTAssertEqual(s.khatmahsCompleted, 2)
         XCTAssertTrue(s.khatmahPages.isEmpty)
@@ -245,7 +317,7 @@ final class WirdStateTests: XCTestCase {
         XCTAssertFalse(s.days[d0]!.isComplete)        // 3 of 20 is no longer done
         XCTAssertNil(s.days[d0]?.completedAt)
         XCTAssertEqual(s.days[d0]?.pages, [1, 2, 3])
-        XCTAssertEqual(s.record(for: d0.next).target, 21)   // 601 left / 29 days = 20.7
+        XCTAssertEqual(s.record(for: d0.next).target, 21)   // 600 left / 29 days = 20.7
     }
 
     func testLighterGoalKeepsTodayDone() {
