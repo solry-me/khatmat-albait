@@ -60,6 +60,20 @@ final class TimeBoundaryTests: XCTestCase {
         XCTAssertLessThan(dawn.mix, 1)
     }
 
+    func testReykjavikMaghribAndIshaBothFallAfterMidnight() throws {
+        let city = PrayerLocation(latitude: 64.1466, longitude: -21.9426, timeZoneID: "Atlantic/Reykjavik",
+                                  countryCode: "IS", cityName: nil)
+        let day = DayKey(year: 2027, month: 6, day: 21)
+        let previous = try XCTUnwrap(PrayerCalculator.times(on: day.previous, at: city, method: .muslimWorldLeague))
+        let times = try XCTUnwrap(PrayerCalculator.times(on: day, at: city, method: .muslimWorldLeague))
+        let midnight = day.startDate(in: city.timeZone)
+        XCTAssertEqual(previous.maghrib, midnight.addingTimeInterval(4 * 60))
+        XCTAssertEqual(previous.isha, midnight.addingTimeInterval(28 * 60))
+        XCTAssertEqual(times.next(after: midnight.addingTimeInterval(60), includingPreviousNight: previous)?.time, previous.maghrib)
+        XCTAssertEqual(times.next(after: previous.maghrib, includingPreviousNight: previous)?.time, previous.isha)
+        XCTAssertEqual(times.next(after: previous.isha, includingPreviousNight: previous)?.time, times.fajr)
+    }
+
     func testPreviousEveningsIshaSurvivesMidnightRefreshInInvercargill() throws {
         let location = PrayerLocation(latitude: -46.4132, longitude: 168.3538, timeZoneID: "Pacific/Auckland", countryCode: "NZ", cityName: nil)
         let day = DayKey(year: 2026, month: 12, day: 15)

@@ -55,12 +55,14 @@ public struct PrayerTimesDay: Equatable, Sendable {
         }
     }
 
-    /// The next obligatory prayer, including a previous evening's Isha after midnight.
+    /// The next obligatory prayer, including any prayers spilling into the following civil day.
     public func next(after date: Date, includingPreviousNight previous: PrayerTimesDay? = nil) -> (slot: PrayerSlot, time: Date)? {
-        let next: (slot: PrayerSlot, time: Date)? = PrayerSlot.obligatory.lazy.compactMap { s in self.time(s).map { (s, $0) } }.first { $0.1 > date }
-        if let isha = previous?.isha, isha > date {
-            if let next, next.time <= isha { return next }
-            return (.isha, isha)
+        var next: (slot: PrayerSlot, time: Date)?
+        for times in [self, previous].compactMap({ $0 }) {
+            for slot in PrayerSlot.obligatory {
+                guard let time = times.time(slot), time > date else { continue }
+                if time < (next?.time ?? .distantFuture) { next = (slot, time) }
+            }
         }
         return next
     }
