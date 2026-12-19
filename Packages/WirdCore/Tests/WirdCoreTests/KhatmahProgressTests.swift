@@ -89,5 +89,15 @@ final class KhatmahProgressTests: XCTestCase {
         XCTAssertEqual(juz(5000, of: 2), [60, 60])     // never past the plan
         XCTAssertEqual(juz(-3, of: 0), [0, 30])
     }
+
+    func testJuzFollowTheMushafsOwnBoundaries() {
+        func juz(_ read: Int) -> Int { WirdPlanner.khatmahJuz(pagesRead: read, khatmahs: 1).read }
+        XCTAssertEqual(juz(20), 0)
+        XCTAssertEqual(juz(21), 1)          // juz 1 is pages 1 to 21
+        XCTAssertEqual(juz(300), 14)
+        XCTAssertEqual(juz(301), 15)        // juz 16 opens on page 302
+        XCTAssertEqual(juz(603), 29)
+        XCTAssertEqual(juz(604), 30)
+    }
 }
 

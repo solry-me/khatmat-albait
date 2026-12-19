@@ -35,11 +35,15 @@ public extension WirdPlanner {
                                isComplete: false)
     }
 
-    /// Juz read across the whole plan and the plan's total (30 per khatmah), by page count, so
-    /// Home's words match its bar: 2 khatmahs, 906 read -> 45 of 60.
-    static func khatmahJuz(pagesRead: Int, khatmahs: Int) -> (read: Int, total: Int) {
+    /// Juz read across the whole plan and the plan's total (30 per khatmah): 2 khatmahs, 906 read
+    /// -> 45 of 60. Within a round the count follows the mushaf's own juz, for a reader going in
+    /// order: page 301 finishes juz 15, since juz 16 opens on page 302 (equal shares of 604 pages
+    /// would say 14). A juz that ends mid-page is finished with that page.
+    static func khatmahJuz(pagesRead: Int, khatmahs: Int, quran: Quran = .shared) -> (read: Int, total: Int) {
         let count = max(1, khatmahs)
         let read = min(max(0, pagesRead), count * Quran.pageCount)
-        return (read * Quran.juzCount / Quran.pageCount, count * Quran.juzCount)
+        let page = read % Quran.pageCount
+        let inRound = (1...Quran.juzCount).filter { quran.pages(inJuz: $0).upperBound <= page }.count
+        return ((read / Quran.pageCount) * Quran.juzCount + inRound, count * Quran.juzCount)
     }
 }
