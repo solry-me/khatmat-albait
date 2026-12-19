@@ -117,7 +117,7 @@ struct OnboardingFlow: View {
             model.settings.scheduledGoal = nil
         case .khatmahs(let n):
             guard let window = model.ramadanWindow else { model.setGoal(.daily(pages: 5)); return }
-            let goal = WirdGoal.khatmah(count: n, start: window.start, end: window.end)
+            let goal = model.hijri.ramadanGoal(count: n, window: window)
             if model.today >= window.start {
                 model.setGoal(goal)
             } else {

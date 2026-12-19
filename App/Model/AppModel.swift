@@ -45,8 +45,16 @@ final class AppModel {
         set {
             guard newValue != settingsValue else { return }
             if newValue.cantAffordGranted && !settingsValue.cantAffordGranted { circles.upgradeOwnedCircles() }
+            let old = hijri
             settingsValue = newValue
-            storage.save(newValue, as: "settings")
+            if old.adjustment != hijri.adjustment {
+                // Do this before refreshDay can activate a plan on its old start date.
+                now = frozenNow ?? .now
+                settingsValue.scheduledGoal = newValue.scheduledGoal?.adjustedRamadan(from: old, to: hijri, pending: true)
+                state.adjustRamadan(from: old, to: hijri, today: clock.day(for: now))
+                Task { await rescheduleNotifications() }
+            }
+            storage.save(settingsValue, as: "settings")
             refreshDay()
         }
     }
@@ -92,6 +100,15 @@ final class AppModel {
         self.lock = LockController(live: FeatureFlags.lockEntitled && demo == nil)
         self.now = start
         self.today = DayKey(start)
+        if demo == nil {
+            // Repair old saved dates before the first activation check.
+            if case .khatmah(_, _, _, nil) = state.goal {
+                state.adjustRamadan(from: hijri, to: hijri, today: clock.day(for: start))
+            }
+            if let pending = settings.scheduledGoal, case .khatmah(_, _, _, nil) = pending {
+                settings.scheduledGoal = pending.adjustedRamadan(from: hijri, to: hijri, pending: true)
+            }
+        }
         refreshDay()
         store.onTrialChanged = { [weak self] ends in
             guard let self, self.frozenNow == nil else { return }
@@ -168,7 +185,7 @@ final class AppModel {
         refreshedCalendarDay = calendarDay
         refreshedBeforeFajr = beforeFajr
         season = hijri.season(on: calendarDay, beforeFajr: beforeFajr)
-        if let scheduled = settings.scheduledGoal, case let .khatmah(_, start, _) = scheduled, today >= start {
+        if let scheduled = settings.scheduledGoal, case let .khatmah(_, start, _, _) = scheduled, today >= start {
             state.setGoal(scheduled, today: today)
             settings.scheduledGoal = nil // re-enters refreshDay once via the setter
             return
@@ -234,8 +251,8 @@ final class AppModel {
     /// Lighter load: finish the khatmah a week later. Nothing already read is lost.
     func moveFinishAWeekLater() {
         syncClock()
-        guard case let .khatmah(_, _, end) = state.goal else { return }
-        state.moveFinish(to: end.adding(days: 7), today: today)
+        guard state.goal.isKhatmah else { return }
+        state.extendFinish(days: 7, today: today)
         Analytics.track(.goalSet, ["goal": "khatmah", "moved": "7"])
     }
 

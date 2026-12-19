@@ -225,7 +225,7 @@ struct SettingsView: View {
     private var goalDescription: String {
         switch model.state.goal {
         case .daily(let p): return Copy.Onboarding.planLine(p)
-        case .khatmah(let n, _, _): return Copy.Onboarding.khatmahsBy(n)
+        case .khatmah(let n, _, _, _): return Copy.Onboarding.khatmahsBy(n)
         }
     }
 }
@@ -244,7 +244,7 @@ struct GoalEditor: View {
                 if let w = model.ramadanWindow {
                     SectionHeader(title: Copy.Settings.goalRamadan)
                     ForEach(model.ramadanKhatmahChoices, id: \.self) { n in
-                        let goal = WirdGoal.khatmah(count: n, start: w.start, end: w.end)
+                        let goal = model.hijri.ramadanGoal(count: n, window: w)
                         OptionCard(title: Copy.Onboarding.khatmahsBy(n), selected: isCurrent(goal)) {
                             if model.today >= w.start { model.setGoal(goal) } else { model.settings.scheduledGoal = goal }
                             dismiss()
@@ -274,7 +274,7 @@ struct GoalEditor: View {
         let current = model.settings.scheduledGoal ?? model.state.goal
         switch (current, goal) {
         case let (.daily(a), .daily(b)): return a == b
-        case let (.khatmah(a, _, _), .khatmah(b, _, _)): return a == b
+        case let (.khatmah(a, _, _, _), .khatmah(b, _, _, _)): return a == b
         default: return false
         }
     }

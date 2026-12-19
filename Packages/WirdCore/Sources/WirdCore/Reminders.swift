@@ -82,7 +82,7 @@ public enum ReminderPlanner {
         func reading(_ day: DayKey) -> (needed: Bool, split: [Int]) {
             let record = state.existingRecord(for: day)
             let target: Int
-            if let scheduled = o.scheduledGoal, case let .khatmah(_, start, _) = scheduled, day >= start {
+            if let scheduled = o.scheduledGoal, case let .khatmah(_, start, _, _) = scheduled, day >= start {
                 target = WirdPlanner.target(for: scheduled, on: day, pagesReadBefore: 0)
             } else {
                 let pagesReadBefore = max(0, state.goalPagesRead - (record?.pages.count ?? 0))

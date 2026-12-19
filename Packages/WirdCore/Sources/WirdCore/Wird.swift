@@ -2,8 +2,13 @@ import Foundation
 
 /// What the user is aiming for.
 public enum WirdGoal: Codable, Hashable, Sendable {
+    public enum Deadline: Codable, Hashable, Sendable {
+        case fixed
+        case ramadan(year: Int, extraDays: Int)
+    }
+
     /// Finish the whole Quran `count` times between two days (inclusive), e.g. once in Ramadan.
-    case khatmah(count: Int, start: DayKey, end: DayKey)
+    case khatmah(count: Int, start: DayKey, end: DayKey, deadline: Deadline? = .fixed)
     /// A fixed number of pages every day.
     case daily(pages: Int)
 
@@ -31,7 +36,7 @@ public enum WirdPlanner {
         switch goal {
         case .daily(let pages):
             return max(1, pages)
-        case let .khatmah(count, start, end):
+        case let .khatmah(count, start, end, _):
             let total = count * Quran.pageCount
             let remaining = max(0, total - pagesReadBefore)
             if remaining == 0 { return 0 }
@@ -59,7 +64,7 @@ public enum WirdPlanner {
     /// the days left. This says so kindly, with the numbers, so the bigger target isn't a surprise.
     /// Nil when on pace (a page or so above pace is just rounding).
     public static func catchUp(for goal: WirdGoal, on day: DayKey, pagesReadBefore: Int) -> CatchUp? {
-        guard case let .khatmah(count, start, end) = goal, day >= start, day <= end else { return nil }
+        guard case let .khatmah(count, start, end, _) = goal, day >= start, day <= end else { return nil }
         let pace = pagesPerDay(khatmahs: count, days: end.days(since: start) + 1)
         let today = target(for: goal, on: day, pagesReadBefore: pagesReadBefore)
         guard today >= pace + 2 else { return nil }
@@ -181,8 +186,27 @@ public struct WirdState: Codable, Equatable, Sendable {
     /// Moves a khatmah's finish day, keeping every page already read. Today's target is re-planned
     /// (pages already read today still count).
     public mutating func moveFinish(to newEnd: DayKey, today: DayKey) {
-        guard case let .khatmah(count, start, _) = goal else { return }
-        goal = .khatmah(count: count, start: start, end: newEnd)
+        guard case let .khatmah(count, start, _, _) = goal else { return }
+        replan(.khatmah(count: count, start: start, end: newEnd), today: today)
+    }
+
+    public mutating func extendFinish(days: Int, today: DayKey) {
+        guard case let .khatmah(count, start, end, deadline) = goal else { return }
+        var moved = deadline
+        if case let .ramadan(year, extra)? = deadline {
+            moved = .ramadan(year: year, extraDays: extra + days)
+        }
+        replan(.khatmah(count: count, start: start, end: end.adding(days: days), deadline: moved), today: today)
+    }
+
+    /// An active plan keeps its real start and all pages, even if Ramadan now starts later.
+    public mutating func adjustRamadan(from old: HijriCalendar, to new: HijriCalendar, today: DayKey) {
+        let adjusted = goal.adjustedRamadan(from: old, to: new, pending: false)
+        if adjusted != goal { replan(adjusted, today: today) }
+    }
+
+    private mutating func replan(_ updated: WirdGoal, today: DayKey) {
+        goal = updated
         var r = days[today] ?? DayRecord(target: 0)
         r.target = WirdPlanner.target(for: goal, on: today, pagesReadBefore: goalPagesRead - r.pages.count)
         r.completedAt = r.pages.count >= r.target ? (r.completedAt ?? Date()) : nil

@@ -320,7 +320,7 @@ private struct HomeKhatmahCard: View {
     var body: some View {
         let state = model.state
         switch state.goal {
-        case let .khatmah(count, _, end):
+        case let .khatmah(count, _, end, _):
             let progress = WirdPlanner.khatmahProgress(pagesRead: state.goalPagesRead, khatmahs: count)
             let complete = progress.isComplete
             // The bar and the words count the same thing: every part in the plan. With two

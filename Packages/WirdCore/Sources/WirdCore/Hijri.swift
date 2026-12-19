@@ -106,3 +106,35 @@ public struct HijriCalendar: Sendable {
         }
     }
 }
+
+extension HijriCalendar {
+    public func ramadanGoal(count: Int, window: (start: DayKey, end: DayKey)) -> WirdGoal {
+        .khatmah(count: count, start: window.start, end: window.end,
+                 deadline: .ramadan(year: date(for: window.end).year, extraDays: 0))
+    }
+}
+
+extension WirdGoal {
+    public func adjustedRamadan(from old: HijriCalendar, to new: HijriCalendar, pending: Bool) -> WirdGoal {
+        guard case let .khatmah(count, start, end, deadline) = self else { return self }
+        let link: Deadline
+        if let deadline {
+            link = deadline
+        } else {
+            // Older versions offered only Ramadan and whole-week extensions. Recover the
+            // original offset even if the calendar changed before this upgrade.
+            let year = old.date(for: start).year
+            guard let base = HijriCalendar(timeZone: old.timeZone).ramadan(ofHijriYear: year),
+                  let offset = (-2...2).first(where: { shift in
+                      let extra = end.days(since: base.end) + shift
+                      let original = start.adding(days: shift)
+                      return extra >= 0 && extra.isMultiple(of: 7) && original >= base.start && original <= base.end
+                          && (!pending || original == base.start)
+                  }) else { return self }
+            link = .ramadan(year: year, extraDays: end.days(since: base.end) + offset)
+        }
+        guard case let .ramadan(year, extra) = link, let window = new.ramadan(ofHijriYear: year) else { return self }
+        return .khatmah(count: count, start: pending ? window.start : start,
+                        end: window.end.adding(days: extra), deadline: link)
+    }
+}
