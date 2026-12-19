@@ -20,11 +20,11 @@ enum LockText {
 
     /// The lock screen over a shielded app.
     static func shieldTitle(_ pagesLeft: Int) -> String {
-        pagesLeft > 0 ? "باقي \(pages(pagesLeft)) من قراءة اليوم" : "قراءة اليوم أولًا"
+        pagesLeft > 0 ? "المتبقّي من وِرد اليوم: \(pages(pagesLeft))" : "وِرد اليوم أولًا"
     }
-    static let shieldBody = "هذا اختيارك، وتطبيقاتك تفتح بعد قراءة اليوم."
+    static let shieldBody = "هذا اختيارك، وتُفتح تطبيقاتك بعد إتمام وِرد اليوم."
     static let openReader = "فتح المصحف"
-    static func emergency(_ left: Int) -> String { "فتح مؤقت ٥ دقائق · باقي اليوم: \(digits(left))" }
+    static func emergency(_ left: Int) -> String { "فتح مؤقت لـ٥ دقائق · المتبقّي اليوم: \(digits(left))" }
 
     /// The lock screen during a prayer pause.
     static let pauseTitle = "وقت الصلاة"
@@ -33,10 +33,10 @@ enum LockText {
         f.locale = Locale(identifier: "ar")
         f.timeStyle = .short
         f.dateStyle = .none
-        return "تنتهي وقفة الصلاة عند \(f.string(from: until))، ويبقى قفل القراءة إن لم تتمّ قراءة اليوم."
+        return "تنتهي وقفة الصلاة عند \(f.string(from: until))، ويبقى قفل القراءة إن لم يكتمل وِرد اليوم."
     }
     static let pauseClose = "حسنًا"
 
     /// The notification the lock screen sends (extensions can't open the app themselves).
-    static let openReaderNote = "المصحف بانتظارك من حيث توقفت."
+    static let openReaderNote = "المصحف بانتظارك حيث توقّفت."
 }

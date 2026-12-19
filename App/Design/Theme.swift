@@ -282,8 +282,8 @@ enum AvatarKind: String, CaseIterable, Identifiable {
         case .mama: return "أم"
         case .son: return "ابن"
         case .daughter: return "ابنة"
-        case .jadd: return "جد"
-        case .jaddah: return "جدة"
+        case .jadd: return "جَدّ"
+        case .jaddah: return "جَدّة"
         }
     }
     static func forIndex(_ i: Int) -> AvatarKind { [.son, .mama, .baba, .daughter, .jadd, .jaddah][abs(i) % 6] }
