@@ -9,6 +9,7 @@ import WirdCore
 @MainActor
 final class NotificationScheduler {
     private let center = UNUserNotificationCenter.current()
+    private var revision = 0
     private var scheduleTask: Task<Void, Never>?
 
     func requestPermission() async -> Bool {
@@ -18,9 +19,13 @@ final class NotificationScheduler {
     func reschedule(settings: AppSettings, state: WirdState, hijri: HijriCalendar) async {
         // Settings and a completed wird can both trigger this together. Finish the earlier batch
         // first so it cannot put stale reading prompts back after the newer batch removed them.
+        // During rapid page turns only the latest waiting snapshot needs a rebuild.
+        revision += 1
+        let requested = revision
         let previous = scheduleTask
         let task = Task {
             await previous?.value
+            guard requested == revision else { return }
             await schedule(settings: settings, state: state, hijri: hijri)
         }
         scheduleTask = task

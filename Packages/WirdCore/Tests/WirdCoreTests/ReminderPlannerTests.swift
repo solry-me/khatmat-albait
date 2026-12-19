@@ -37,6 +37,39 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertEqual(plan().map(\.kind), [.dhuhr, .asr, .maghrib, .isha].map { PlannedReminder.Kind.prayer($0, pages: 0) })
     }
 
+    func testPartialReadingOnlySplitsRemainingPagesAcrossFutureSelectedSlots() {
+        let day = DayKey(year: 2027, month: 2, day: 20)
+        var state = WirdState(goal: .daily(pages: 20))
+        for page in 1...19 { state.markRead(page: page, day: day) }
+        let tz = riyadh.timeZone
+        var o = options(riyadh, .ummAlQura)
+        func amounts() -> [Int] {
+            ReminderPlanner.plan(o, state: state, hijri: HijriCalendar(timeZone: tz),
+                                 now: at(day, 17, 55, tz), days: 1).compactMap { pages($0) }
+        }
+        XCTAssertEqual(amounts(), [1, 0])
+        o.readingSlots = [.fajr, .isha]
+        XCTAssertEqual(amounts(), [0, 1])
+        state.togglePrayer(.isha, day: day)
+        XCTAssertEqual(amounts(), [0])
+    }
+
+    func testExtraPagesFinishingPlanRemoveTomorrowReadingButKeepPrayers() {
+        let day = DayKey(year: 2027, month: 3, day: 7)
+        var state = WirdState(goal: .khatmah(count: 1, start: day.previous, end: day.next))
+        state.goalPagesRead = 600
+        let tz = riyadh.timeZone
+        func plan() -> [PlannedReminder] {
+            ReminderPlanner.plan(options(riyadh, .ummAlQura), state: state, hijri: HijriCalendar(timeZone: tz),
+                                 now: at(day, 21, 0, tz), days: 2)
+        }
+        for page in 601...602 { state.markRead(page: page, day: day) }
+        XCTAssertTrue(plan().contains { $0.kind == .wird })
+        for page in 603...604 { state.markRead(page: page, day: day) }
+        XCTAssertEqual(plan().count, 5)
+        XCTAssertTrue(plan().allSatisfy { pages($0) == 0 })
+    }
+
     // H5: a prayer already logged is not announced, even right after a fresh rebuild.
     func testLoggedPrayerIsNotScheduled() {
         let day = DayKey(year: 2027, month: 2, day: 20)

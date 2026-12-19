@@ -289,7 +289,6 @@ final class AppModel {
         guard (1...Quran.pageCount).contains(page) else { return }
         // The page belongs to the reading day of this instant, and is stamped with it.
         syncClock()
-        let wasDone = isWirdDone
         readVerses.formUnion(quran.verses(onPage: page))
         circles.creditRead(quran.verses(onPage: page), quran: quran)
         let result = state.markRead(page: page, day: today, at: now)
@@ -305,7 +304,7 @@ final class AppModel {
         case .counted, .alreadyCounted:
             break
         }
-        if !wasDone && isWirdDone { Task { await rescheduleNotifications() } }
+        if result != .alreadyCounted { Task { await rescheduleNotifications() } }
         circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
         syncLock()
     }
