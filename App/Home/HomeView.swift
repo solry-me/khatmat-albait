@@ -394,8 +394,7 @@ private struct HomeKhatmahCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, 12)
                 Button(Copy.Home.continueRemaining) {
-                    model.readerStartVerse = nil
-                    model.openReader(at: gap)
+                    model.openPersonalReader(at: gap)
                     showReader()
                 }
                 .buttonStyle(SecondaryButtonStyle(height: 44))

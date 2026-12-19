@@ -377,8 +377,13 @@ final class AppModel {
     }
 
     func openReaderAtBookmark() {
+        openPersonalReader(at: state.nextPage)
+    }
+
+    /// The personal reader at a page (a khatmah's first gap), never inside a family part.
+    func openPersonalReader(at page: Int) {
         readerPart = nil
-        openReader(at: state.nextPage)
+        openReader(at: page)
     }
 
     func openReader(at page: Int) {
