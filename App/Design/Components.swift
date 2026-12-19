@@ -427,26 +427,49 @@ struct ListRow<Icon: View, Trailing: View>: View {
     var subtitle: String?
     /// Ink for a row that names something; an `ActionRow` passes its action's colour.
     var titleColor: Color = Palette.ink
+    /// For a row whose control shows a value in words (a menu picker): at accessibility text sizes
+    /// the control moves under the name, as iOS's lists do, instead of squeezing it until words
+    /// break mid-letter (r64).
+    var stacksAtLargeText = false
     @ViewBuilder var icon: () -> Icon
     @ViewBuilder var trailing: () -> Trailing
+    @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(title: String, subtitle: String? = nil, titleColor: Color = Palette.ink,
+    init(title: String, subtitle: String? = nil, titleColor: Color = Palette.ink, stacksAtLargeText: Bool = false,
          @ViewBuilder icon: @escaping () -> Icon, @ViewBuilder trailing: @escaping () -> Trailing) {
-        self.title = title; self.subtitle = subtitle; self.titleColor = titleColor; self.icon = icon; self.trailing = trailing
+        self.title = title; self.subtitle = subtitle; self.titleColor = titleColor
+        self.stacksAtLargeText = stacksAtLargeText; self.icon = icon; self.trailing = trailing
+    }
+
+    private var labels: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(Typo.bodyBold).foregroundStyle(titleColor)
+            if let subtitle, !subtitle.isEmpty {
+                Text(subtitle).font(Typo.caption).foregroundStyle(Palette.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            icon()
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Typo.bodyBold).foregroundStyle(titleColor)
-                if let subtitle, !subtitle.isEmpty {
-                    Text(subtitle).font(Typo.caption).foregroundStyle(Palette.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
+        Group {
+            if stacksAtLargeText && typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 12) {
+                        icon()
+                        labels
+                        Spacer(minLength: 0)
+                    }
+                    trailing()
+                }
+            } else {
+                HStack(spacing: 12) {
+                    icon()
+                    labels
+                    Spacer(minLength: 8)
+                    trailing()
                 }
             }
-            Spacer(minLength: 8)
-            trailing()
         }
         .padding(.vertical, 10)
         .contentShape(Rectangle())
@@ -454,8 +477,10 @@ struct ListRow<Icon: View, Trailing: View>: View {
 }
 
 extension ListRow where Icon == IconTile {
-    init(symbol: String, color: Color? = nil, title: String, subtitle: String? = nil, @ViewBuilder trailing: @escaping () -> Trailing) {
-        self.init(title: title, subtitle: subtitle, icon: { IconTile(symbol: symbol, color: color, size: 40) }, trailing: trailing)
+    init(symbol: String, color: Color? = nil, title: String, subtitle: String? = nil, stacksAtLargeText: Bool = false,
+         @ViewBuilder trailing: @escaping () -> Trailing) {
+        self.init(title: title, subtitle: subtitle, stacksAtLargeText: stacksAtLargeText,
+                  icon: { IconTile(symbol: symbol, color: color, size: 40) }, trailing: trailing)
     }
 }
 

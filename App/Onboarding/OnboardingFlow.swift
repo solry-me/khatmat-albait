@@ -695,9 +695,11 @@ private struct PlanStep: View {
                                 // the five page counts ran together (r63).
                                 Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, .bold)).foregroundStyle(on ? Palette.ink : Palette.inkSoft)
                                     .lineLimit(1).minimumScaleFactor(0.5)
+                                    .padding(.horizontal, 3)
                                 Text(on && split[i] > 0 ? Copy.Common.pages(split[i]) : " ")
                                     .font(Typo.ui(12, .medium)).foregroundStyle(Palette.inkSoft)
                                     .lineLimit(1).minimumScaleFactor(0.5)
+                                    .padding(.horizontal, 3)
                                     .contentTransition(.numericText())
                             }
                         }

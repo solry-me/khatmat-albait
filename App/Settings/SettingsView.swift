@@ -44,7 +44,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                     DashedDivider()
-                    ListRow(symbol: "clock.arrow.circlepath", title: Copy.Settings.resetTime) {
+                    ListRow(symbol: "clock.arrow.circlepath", title: Copy.Settings.resetTime, stacksAtLargeText: true) {
                         Picker(Copy.Settings.resetTime, selection: $model.settings.resetRule) {
                             Text(Copy.Settings.resetAfterFajr).tag(AppSettings.ResetRule.afterFajr)
                             Text(Copy.Settings.resetMidnight).tag(AppSettings.ResetRule.midnight)
@@ -78,7 +78,7 @@ struct SettingsView: View {
                     }
                     .disabled(locator.locating)
                     DashedDivider()
-                    ListRow(symbol: "clock.fill", title: Copy.Settings.method) {
+                    ListRow(symbol: "clock.fill", title: Copy.Settings.method, stacksAtLargeText: true) {
                         Picker(Copy.Settings.method, selection: $model.settings.method) {
                             Text(verbatim: "\(Copy.Settings.automatic) (\(Copy.Prayer.method(model.settings.effectiveLocation.automaticMethod)))")
                                 .tag(PrayerMethod?.none)
