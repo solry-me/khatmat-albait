@@ -74,7 +74,8 @@ struct AppSettings: Codable, Equatable {
 
     // Onboarding answers (kept on the phone; only coarse buckets go to analytics)
     var onboardingAnswers: OnboardingAnswers?
-    /// What to open once onboarding ends: "family" (create the house) or "join" (enter a code).
+    /// "family" creates a house, "joined" resumes personal setup then opens the house.
+    /// Older saves may still have "join" (enter a code after setup).
     var pendingIntent: String?
 
     var reminderOptions: ReminderOptions {

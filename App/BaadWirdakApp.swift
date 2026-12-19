@@ -66,7 +66,8 @@ struct RootView: View {
             if model.settings.onboardingDone {
                 tabs
             } else {
-                OnboardingFlow(startStep: ScreenshotMode.screen.flatMap(OnboardingFlow.Step.init(screen:)) ?? .welcome)
+                OnboardingFlow(startStep: ScreenshotMode.screen.flatMap(OnboardingFlow.Step.init(screen:)) ?? .welcome,
+                               pendingJoinCode: $joinCode)
             }
         }
         .overlay {
@@ -80,7 +81,7 @@ struct RootView: View {
         .onAppear(perform: applyScreenshotRoute)
         // The family path ends in the house (create it, or join with a code).
         .onChange(of: model.settings.onboardingDone) { _, done in
-            if done, model.settings.pendingIntent != nil { tab = .circle }
+            if done, model.settings.pendingIntent != nil || joinCode != nil { tab = .circle }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -113,7 +114,7 @@ struct RootView: View {
             // khatmatalbait://join/K7Q2MX
             if url.host == "join", let code = url.pathComponents.last, code.count >= 4 {
                 joinCode = code
-                tab = .circle
+                if model.settings.onboardingDone { tab = .circle }
             }
         }
     }

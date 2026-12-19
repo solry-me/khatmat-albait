@@ -127,7 +127,7 @@ struct DemoScenario {
 
         var settings = AppSettings()
         settings.onboardingDone = !screen.hasPrefix("onboarding")
-        settings.displayName = "عبدالله"
+        settings.displayName = screen == "onboarding-join" ? "" : "عبدالله"
         settings.lockEnabled = screen != "lock-off"
         if screen == "reader-dark" { settings.readerTheme = .night }      // the mushaf's own night page
         settings.cantAffordGranted = screen.contains("-plus")      // "record-plus": the Plus record
@@ -155,6 +155,6 @@ struct DemoScenario {
         let circle = ReadingCircle(id: "demo", name: "عائلة أبي خالد", code: "K7Q2MXAF", members: members, khatmah: khatmah,
                                    khatmahsCompleted: 1, dedication: "ختمة لروح جدّتي رحمها الله")   // not جدّي: he reads with the family here
 
-        return DemoScenario(now: now, state: state, settings: settings, circles: ["circle-empty", "circle-create", "circle-join"].contains(screen) ? [] : [circle])
+        return DemoScenario(now: now, state: state, settings: settings, circles: ["circle-empty", "circle-create", "circle-join", "onboarding-join"].contains(screen) ? [] : [circle])
     }
 }

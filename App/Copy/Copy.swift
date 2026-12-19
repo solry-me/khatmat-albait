@@ -57,7 +57,7 @@ enum Copy {
 
         static let goalTitle = "ما هدفك؟"
         static let goalSubtitle = "يمكنك تغييره في أي وقت."
-        static let goalSubtitleFamily = "هذا وِردك الشخصي. بعد إنشاء البيت نوزّع الأجزاء بينكم، ولكلٍّ منكم نصيبه."
+        static let goalSubtitleFamily = "هذا وِردك الشخصي، ولكلٍّ منكم نصيبه من ختمة البيت."
         static let goalOneKhatmah = "ختمة واحدة في رمضان"
         static let goalTwoKhatmahs = "ختمتان"
         static let goalThreeKhatmahs = "ثلاث ختمات"
@@ -327,8 +327,7 @@ enum Copy {
 
         static let defaultName = "ختمة العائلة"
         static let avatarTitle = "صورتك في البيت"
-        /// Empty slots, not a sample code: a real-looking code in grey read as already typed (r44).
-        static let codePlaceholder = "••••  ••••"
+        static let codePlaceholder = "يُرجى إدخال رمز الدعوة"
         static func formattedCode(_ code: String) -> String {
             code.filter { !$0.isWhitespace && $0 != "-" }.enumerated()
                 .map { $0.offset == 4 ? " " + String($0.element) : String($0.element) }.joined()
@@ -794,7 +793,7 @@ extension Copy.Onboarding {
     static func readyTitle(_ name: String) -> String { name.isEmpty ? "خطتك جاهزة" : "خطة \(name) جاهزة" }
     static let readySubtitle = "بداية هادئة، والخطة قابلة للتغيير متى شئت."
     static let readyFamily = "بعد هذه الخطوات: إنشاء بيت العائلة ودعوة الأهل إليه."
-    static let readyJoin = "بعد هذه الخطوات: إدخال رمز الدعوة والانضمام إلى بيت الأهل."
+    static let readyJoin = "تمّ الانضمام إلى بيت الأهل."
     static let readyGo = "ممتاز"
 }
 

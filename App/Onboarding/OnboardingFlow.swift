@@ -28,6 +28,8 @@ struct OnboardingFlow: View {
 
     @Environment(AppModel.self) private var model
     @State var startStep: Step
+    @Binding var pendingJoinCode: String?
+    @State private var joining = false
     @State private var step: Step = .welcome
     @State private var choice: GoalChoice = .khatmahs(1)
     @State private var goalDay: DayKey?
@@ -40,7 +42,7 @@ struct OnboardingFlow: View {
     private var path: [Step] {
         let steps: [Step]
         switch intent {
-        case .join: steps = [.welcome, .name, .goal, .plan, .location, .notify, .lock, .ready, .plus]
+        case .join: steps = [.welcome, .goal, .plan, .location, .notify, .lock, .ready, .plus]
         case .me, .family: steps = Step.allCases
         }
         // The lock step appears once the lock exists (FeatureFlags.lock).
@@ -61,11 +63,12 @@ struct OnboardingFlow: View {
 
     var body: some View {
         let index = path.firstIndex(of: step) ?? 0
-        let back: (() -> Void)? = index > 0 ? { go(path[index - 1]) } : nil
+        // Membership is already confirmed. Back from the plan can edit the goal, never rejoin.
+        let back: (() -> Void)? = index > 0 && !(intent == .join && step == .goal) ? { go(path[index - 1]) } : nil
         ZStack {
             switch step {
             case .welcome:
-                WelcomeStep(next: { intent = .me; go(.who) }, join: { intent = .join; answers.forFamily = true; go(.name) })
+                WelcomeStep(next: { intent = .me; go(.who) }, join: { joining = true })
             case .who:
                 WhoStep { family in
                     intent = family ? .family : .me
@@ -89,6 +92,17 @@ struct OnboardingFlow: View {
             }
         }
         .environment(\.onboardingNav, OnboardingNav(index: index, total: path.count - 1, back: back))
+        .sheet(isPresented: $joining) {
+            JoinCircleSheet(pendingJoinCode: $pendingJoinCode) {
+                model.settings.pendingIntent = "joined"
+                continueAfterJoin()
+            }
+            .paperSheet()
+        }
+        // A link received later in setup waits for the Family tab, preserving the current step.
+        .onChange(of: pendingJoinCode, initial: true) { _, code in
+            if code != nil, step == .welcome, model.settings.pendingIntent != "joined" { joining = true }
+        }
         .animation(.easeInOut(duration: 0.3), value: step)
         .onAppear {
             step = startStep
@@ -98,8 +112,17 @@ struct OnboardingFlow: View {
                 answers = OnboardingAnswers(forFamily: true, hope: "ramadan", obstacles: ["behind", "phone", "forget"], phoneHours: 4)
                 intent = .family
                 remindersOn = true
+                if ScreenshotMode.screen == "onboarding-join" { joining = true }
+            } else if model.settings.pendingIntent == "joined" {
+                continueAfterJoin()
             }
         }
+    }
+
+    private func continueAfterJoin() {
+        intent = .join
+        answers.forFamily = true
+        go(.goal)
     }
 
     private func go(_ next: Step) {
@@ -139,7 +162,7 @@ struct OnboardingFlow: View {
         model.settings.onboardingAnswers = answers
         switch intent {
         case .family: model.settings.pendingIntent = "family"
-        case .join: model.settings.pendingIntent = "join"
+        case .join: break // Already joined. Open the house once without another form.
         case .me: model.settings.pendingIntent = nil
         }
         model.settings.onboardingDone = true

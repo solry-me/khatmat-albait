@@ -25,7 +25,7 @@ struct CircleView: View {
             .background(SkyBackdrop())
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $creating) { CreateCircleSheet().paperSheet() }
-            .sheet(isPresented: $joining) { JoinCircleSheet(code: pendingJoinCode ?? "").paperSheet() }
+            .sheet(isPresented: $joining) { JoinCircleSheet(pendingJoinCode: $pendingJoinCode).paperSheet() }
             .onChange(of: pendingJoinCode) { _, code in if code != nil { joining = true } }
             .task {
                 if ScreenshotMode.screen == "circle-create" { creating = true }
@@ -33,9 +33,13 @@ struct CircleView: View {
             }
             .onAppear {
                 // Straight from onboarding: build the house, or join one with a code.
-                guard let intent = model.settings.pendingIntent else { return }
+                let intent = model.settings.pendingIntent
                 model.settings.pendingIntent = nil
-                if intent == "join" { joining = true } else if model.circles.primary == nil { creating = true }
+                if pendingJoinCode != nil || intent == "join" {
+                    joining = true
+                } else if intent == "family", model.circles.primary == nil {
+                    creating = true
+                }
             }
             // While the house is on screen, keep it in step with the family.
             .task {
@@ -831,7 +835,9 @@ struct FieldBox: View {
 struct JoinCircleSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State var code: String
+    @Binding var pendingJoinCode: String?
+    var onJoined: () -> Void = {}
+    @State private var code = ""
     @State private var myName = ""
     @State private var avatar: AvatarKind = .son
     @State private var joining = false
@@ -844,8 +850,8 @@ struct JoinCircleSheet: View {
                 FormField(label: Copy.Circle.codeLabel) {
                     TextField(text: Binding(
                         get: { Copy.Circle.formattedCode(code) },
-                        set: { code = String($0.uppercased().filter { !$0.isWhitespace && $0 != "-" }.prefix(8)) }
-                    ), prompt: Text(Copy.Circle.codePlaceholder).foregroundStyle(Palette.placeholder)) { Text(Copy.Circle.codeLabel) }
+                        set: { code = normalizedCode($0) }
+                    ), prompt: Text(Copy.Circle.codePlaceholder).font(Typo.body).foregroundStyle(Palette.placeholder)) { Text(Copy.Circle.codeLabel) }
                         // Text styles (footnote 13, title2 22) so the code scales with Dynamic Type.
                         .font(.system(.title2, design: .monospaced, weight: .bold))
                         .textInputAutocapitalization(.characters)
@@ -864,14 +870,15 @@ struct JoinCircleSheet: View {
                     joining = true
                     Task {
                         let name = myName.trimmingCharacters(in: .whitespaces)
-                        if !name.isEmpty { model.settings.displayName = name }
-                        model.settings.avatar = avatar.rawValue
                         let ok = await model.circles.join(code: code, myName: name.isEmpty ? Copy.Circle.you : name,
                                                           avatar: avatar.rawValue)
                         joining = false
                         if ok {
+                            if !name.isEmpty { model.settings.displayName = name }
+                            model.settings.avatar = avatar.rawValue
                             model.circles.reportProgress(day: model.today, pages: model.pagesReadToday,
                                                          target: model.state.pausedDays.contains(model.today) ? 0 : model.targetToday, streak: 0)
+                            onJoined()
                             dismiss()
                         } else {
                             message = model.circles.lastError
@@ -881,18 +888,30 @@ struct JoinCircleSheet: View {
                     if joining { ProgressView().tint(Palette.onAccent) } else { Text(Copy.Circle.joinAction) }
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(code.filter { !$0.isWhitespace && $0 != "-" }.count < 8 || joining)
+                .disabled(code.count != 8)
                 .padding(.top, 6)
             }
             .padding(24)
+            .disabled(joining)
         }
         .background(SkyBackdrop())
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.large])
+        .interactiveDismissDisabled(joining)
+        .onChange(of: pendingJoinCode, initial: true) { _, incoming in
+            guard let incoming else { return }
+            code = normalizedCode(incoming)
+            pendingJoinCode = nil
+            message = nil
+        }
         .onAppear {
             myName = model.settings.displayName
             avatar = AvatarKind(rawValue: model.settings.avatar ?? "") ?? .son
         }
+    }
+
+    private func normalizedCode(_ input: String) -> String {
+        String(input.uppercased().filter { !$0.isWhitespace && $0 != "-" }.prefix(8))
     }
 }
 
