@@ -151,8 +151,12 @@ struct DemoScenario {
         settings.location = riyadh
 
         let me = "me"
-        let names = [(me, "عبدالله", 12, 20, 11, "son"), ("m2", "أم خالد", 20, 20, 12, "mama"), ("m3", "أبو خالد", 20, 20, 9, "baba"),
+        var names = [(me, "عبدالله", 12, 20, 11, "son"), ("m2", "أم خالد", 20, 20, 12, "mama"), ("m3", "أبو خالد", 20, 20, 9, "baba"),
                      ("m4", "نورة", 7, 20, 4, "daughter"), ("m5", "جدّي", 0, 20, 12, "jadd")]
+        if screen.hasPrefix("circle-big") {
+            names += [("m6", "جدّتي", 0, 0, 0, "jaddah"), ("m7", "خالد", 3, 10, 6, "son"),
+                      ("m8", "سارة", 5, 5, 8, "daughter"), ("m9", "عبد الرحمن", 0, 10, 2, "son")]
+        }
         let members = names.map { CircleMember(id: $0.0, name: $0.1, todayPages: $0.2, todayTarget: $0.3, streak: $0.4, avatar: $0.5) }
         var khatmah = KhatmahSplit.assign(memberIDs: members.map(\.id))
         for i in khatmah.indices {

@@ -139,7 +139,6 @@ enum Copy {
         static func juzRead(_ done: Int, of total: Int) -> String { "قرأت \(done.ar) من \(total.ar) جزءًا" }
         static func currentJuz(_ juz: Int) -> String { "أنت في \(Reader.juz(juz))" }
         static func continueFrom(_ name: String) -> String { "المتابعة من \(Reader.sura(name))" }
-        static func circleSummary(_ done: Int, _ total: Int) -> String { "إتمام وِرد اليوم: \(progress(done, total))" }
         static func afterPrayer(_ name: String) -> String { "بعد \(name)" }
         static let prayersTitle = "صلوات اليوم"
         // VoiceOver: a prayer in the day card (its name, time and the pages after it, then its state).
@@ -302,6 +301,9 @@ enum Copy {
         static let readJuz = "قراءة الجزء"
         /// Says where it was read, so it can't be taken for «قراءة الجزء» above it (r26).
         static let markJuzRead = "قرأته من المصحف الورقي"
+        static let reviewParts = "مراجعة أجزائي"
+        static let finishRoundTitle = "بهذا تكتمل الختمة"
+        static let confirmPaper = "تسجيلها"
         static let undo = "تراجُع"
         static let release = "أتركه لغيري"
         static let take = "أتولّى هذا الجزء"
@@ -366,6 +368,15 @@ enum Copy {
             if parts.count == 1 { return read > 0 ? "\(list)، قُرئ" : list }
             return "\(list)، قُرئ منها \(read.ar)"
         }
+        static func todaySummary(_ circle: ReadingCircle) -> String? {
+            let total = circle.members.filter { $0.todayTarget > 0 }.count
+            guard total > 0 else { return nil }
+            return "أتمّ \(Home.progress(circle.doneTodayCount, total)) وِردهم اليوم"
+        }
+        static func todayStatus(_ member: CircleMember) -> String {
+            guard member.todayTarget > 0 else { return "لا توجد بيانات لليوم" }
+            return member.isDoneToday ? doneToday : todayProgress(member.todayPages, member.todayTarget)
+        }
         static let doneToday = "اكتمل وِرد اليوم"
         static func todayProgress(_ pages: Int, _ target: Int) -> String {
             "اليوم \(pages.ar) من \(Common.pages(target, afterPreposition: true))"
@@ -383,7 +394,6 @@ enum Copy {
         }
         static func readJuzN(_ juz: Int) -> String { "\(readJuz) \(juz.ar)" }
         static let familyToday = "أهل البيت اليوم"
-        static let ringNote = "تكتمل الدائرة باكتمال وِرد اليوم"
         static let details = "التفاصيل"
         static let inviteShort = "دعوة"
         static let codeCopied = "نُسخ الرمز"

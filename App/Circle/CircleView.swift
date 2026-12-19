@@ -133,6 +133,7 @@ struct CircleDetail: View {
     @State private var selected: JuzSlot?
     @State private var settingsOpen = false
     @State private var detailsOpen = false
+    @State private var reviewSlot: JuzSlot?
     @State private var heightThroughCards: CGFloat = 0
     @State private var actionHeight: CGFloat = 0
 
@@ -208,7 +209,19 @@ struct CircleDetail: View {
         }
         .sensoryFeedback(.success, trigger: circle.juzDoneCount)
         .sheet(isPresented: $settingsOpen) { HouseSettingsSheet(circleID: circle.id).paperSheet() }
-        .sheet(isPresented: $detailsOpen) { FamilyDetailsSheet(circle: circle).paperSheet() }
+        .sheet(isPresented: $detailsOpen, onDismiss: {
+            // Present the same juz sheet as the main action once Details is out of the way.
+            if let reviewSlot {
+                selected = reviewSlot
+                self.reviewSlot = nil
+            }
+        }) {
+            FamilyDetailsSheet(circle: circle) { slot in
+                reviewSlot = slot
+                detailsOpen = false
+            }
+            .paperSheet()
+        }
         .sheet(item: $selected) { slot in
             JuzSheet(circle: circle, juz: slot.juz) { page in
                 selected = nil
@@ -339,21 +352,24 @@ struct FamilyToday: View {
                 }
                 .buttonStyle(.plain)
             }
-            Text(Copy.Circle.ringNote).font(Typo.small).foregroundStyle(Palette.ink2)
-            // Up to six (five faces and the invite) share the card's width when they fit; more, or a
-            // narrow phone, scroll sideways (six needed 336 pt where the card has 330).
-            Group {
-                let scroller = ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: 8) { faces(fill: false) }.padding(.vertical, 2)
-                }
-                .scrollIndicators(.hidden)
-                if circle.members.count + (inviteText == nil ? 0 : 1) <= 6 {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .top, spacing: 2) { faces(fill: true) }
-                        scroller
+            if let summary = Copy.Circle.todaySummary(circle) {
+                Text(summary).font(Typo.small).foregroundStyle(Palette.ink2)
+            }
+            // The trailing seat stays on the left in RTL. Only the portraits can scroll.
+            HStack(alignment: .top, spacing: 6) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 4) { faces(fill: true) }
+                    ScrollView(.horizontal) {
+                        HStack(alignment: .top, spacing: 8) { faces(fill: false) }
+                            .padding(.horizontal, 2)
                     }
-                } else {
-                    scroller
+                    .scrollIndicators(.hidden)
+                }
+                if let inviteText {
+                    ShareLink(item: inviteText) { InviteFace() }
+                        .buttonStyle(FlatPressStyle())
+                        .fixedSize()
+                        .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared) })
                 }
             }
             .padding(.top, 12)
@@ -369,12 +385,6 @@ struct FamilyToday: View {
             .buttonStyle(FlatPressStyle())
             .frame(maxWidth: fill ? .infinity : nil)
         }
-        if let inviteText {
-            ShareLink(item: inviteText) { InviteFace() }
-                .buttonStyle(FlatPressStyle())
-                .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared) })
-                .frame(maxWidth: fill ? .infinity : nil)
-        }
     }
 }
 
@@ -386,15 +396,14 @@ struct FaceRing: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            // The ring only closes when today's reading is done (a closed neutral track read as done
-            // for someone at zero: Codex review r35). Under way: a faint dashed track with a deep
-            // saffron arc that always leaves a gap. Done: one solid palm ring, a little heavier.
+            // Missing reports and days without a goal share the same bare face. A dashed
+            // track means a real goal, and only the palm ring closes.
             ZStack {
                 if member.isDoneToday {
                     Circle().stroke(Palette.palmDeep, lineWidth: 3.5)
-                } else {
-                    Circle().stroke(Palette.ink3.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [3, 4]))
-                    if member.todayTarget > 0 && member.progress > 0 {
+                } else if member.todayTarget > 0 {
+                    Circle().stroke(Palette.progressTrack, style: StrokeStyle(lineWidth: 2, dash: [3, 4]))
+                    if member.progress > 0 {
                         Circle().trim(from: 0, to: min(member.progress, 0.92))
                             .stroke(Palette.tabTint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                             .rotationEffect(.degrees(-90))
@@ -403,12 +412,12 @@ struct FaceRing: View {
                 Avatar(name: member.name, colorIndex: index, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 40, ring: nil)
             }
             .frame(width: 49, height: 49)
+            .padding(.vertical, 2)
             FaceName(text: label)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(member.isDoneToday ? Copy.Circle.doneToday
-                            : (member.todayTarget > 0 ? Copy.Circle.todayProgress(member.todayPages, member.todayTarget) : ""))
+        .accessibilityValue(Copy.Circle.todayStatus(member))
     }
 }
 
@@ -421,7 +430,7 @@ private struct InviteFace: View {
                 .foregroundStyle(Palette.ink2)
                 .frame(width: 42, height: 42)
                 .overlay(Circle().strokeBorder(Palette.controlEdge, style: StrokeStyle(lineWidth: 2, dash: [4, 4])))
-                .frame(width: 52, height: 52)
+                .frame(width: 49, height: 53)
             FaceName(text: Copy.Circle.inviteShort, color: Palette.ink2)
         }
         // One element with the full words: a label on the bare stack reached each child, so the
@@ -433,10 +442,10 @@ private struct InviteFace: View {
 
 /// The name under a face. On one line, long names («عبد الرحمن», «أم عبد الله») were cut off at
 /// 56 pt. Now a name breaks at its space onto a second line, centred, so it is read whole; only a
-/// single word too long for the column shrinks a little and then ends in an ellipsis. The column
-/// keeps its 56 pt, so six faces still share the row; only the row grows a line taller, and the
-/// faces stay level because the row aligns their tops.
+/// single word too long for the column shrinks a little and then ends in an ellipsis. Wider
+/// columns at large text sizes scroll with their portraits.
 private struct FaceName: View {
+    @ScaledMetric(relativeTo: .body) private var columnWidth: CGFloat = 56
     let text: String
     var color: Color = Palette.ink
 
@@ -447,7 +456,7 @@ private struct FaceName: View {
             .minimumScaleFactor(0.8)
             .truncationMode(.tail)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: 56)
+            .frame(maxWidth: columnWidth)
     }
 }
 
@@ -455,8 +464,8 @@ private struct FaceName: View {
 /// rounds completed before, and the invitation (button, code, card).
 struct FamilyDetailsSheet: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     let circle: ReadingCircle
+    var review: (JuzSlot) -> Void
     @State private var inviteCard: Image?
     @State private var copied = false
 
@@ -466,7 +475,7 @@ struct FamilyDetailsSheet: View {
             VStack(alignment: .leading, spacing: 16) {
                 ScreenHeader(title: Copy.Circle.familyTitle,
                              subtitle: live.khatmahsCompleted > 0 ? Copy.Circle.completedBefore(live.khatmahsCompleted) : nil)
-                MembersCard(circle: live, myID: model.circles.myID)
+                MembersCard(circle: live, myID: model.circles.myID, review: review)
                 if !live.code.isEmpty { invite(live) }
             }
             .padding(.horizontal, Metrics.gutter)
@@ -544,17 +553,42 @@ struct JuzBar: View {
 }
 
 /// The family as a list (the details sheet): each one's picture, name, parts (with a small bar of
-/// how many are read) and today's reading (a palm tick once done). A display, so flat.
+/// how many are read) and today's reading. Only your own parts open for review.
 struct MembersCard: View {
     let circle: ReadingCircle
     let myID: String
+    var review: (JuzSlot) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(circle.members.enumerated()), id: \.element.id) { i, m in
                 if i > 0 { DashedDivider() }
-                MemberRow(member: m, index: i, isMe: m.id == myID,
-                          parts: circle.khatmah.filter { $0.memberID == m.id }.sorted { $0.juz < $1.juz })
+                let parts = circle.khatmah.filter { $0.memberID == m.id }.sorted { $0.juz < $1.juz }
+                MemberRow(member: m, index: i, isMe: m.id == myID, parts: parts)
+                if m.id == myID && !parts.isEmpty {
+                    DisclosureGroup {
+                        ForEach(parts) { slot in
+                            DashedDivider()
+                            Button { review(slot) } label: {
+                                ListRow(title: Copy.Reader.juz(slot.juz)) {
+                                    EmptyView()
+                                } trailing: {
+                                    if slot.done { ListCheck(kind: .done) }
+                                    Chevron()
+                                }
+                                .frame(minHeight: 44)
+                            }
+                            .buttonStyle(FlatPressStyle())
+                            .accessibilityValue(slot.done ? Copy.Circle.legendRead : "")
+                        }
+                    } label: {
+                        Text(Copy.Circle.reviewParts).font(Typo.captionBold)
+                            .foregroundStyle(Palette.tabTint)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .tint(Palette.tabTint)
+                }
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 4)
@@ -572,14 +606,12 @@ struct MemberRow: View {
         let read = parts.filter(\.done).count
         HStack(spacing: 12) {
             Avatar(name: member.name, colorIndex: index, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 42, ring: nil)
-            VStack(alignment: .leading, spacing: 3) {
+            let assignment = VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
-                    Text(member.name).font(Typo.bodyBold).foregroundStyle(Palette.ink).lineLimit(1)
+                    Text(member.name).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                     if isMe { Text("(\(Copy.Circle.you))").font(Typo.caption).foregroundStyle(Palette.ink2) }
                 }
-                // One line: «الأجزاء ٢٥–٣٠، قُرئ منها ٣» broke after «قُرئ» beside today's count.
                 Text(Copy.Circle.memberParts(parts.map(\.juz), read: read)).font(Typo.caption).foregroundStyle(Palette.ink2)
-                    .lineLimit(1).minimumScaleFactor(0.8)
                 if !parts.isEmpty {
                     HStack(spacing: 2) {
                         ForEach(0..<parts.count, id: \.self) { k in
@@ -591,18 +623,21 @@ struct MemberRow: View {
                     .padding(.top, 2)
                 }
             }
-            Spacer(minLength: 8)
-            if member.todayTarget > 0 {
-                if member.isDoneToday {
-                    HStack(spacing: 6) {
-                        ListCheck(kind: .done, size: 14)
-                        Text(Copy.Circle.doneToday).font(Typo.captionBold).foregroundStyle(Palette.ink2)
-                    }
-                } else {
-                    Text(Copy.Circle.todayProgress(member.todayPages, member.todayTarget))
-                        .font(Typo.captionBold).foregroundStyle(Palette.ink2)
-                        .fixedSize()
+            let status = HStack(spacing: 6) {
+                Text(Copy.Circle.todayStatus(member)).font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                if member.isDoneToday { ListCheck(kind: .done, size: 14) }
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    assignment.fixedSize()
+                    Spacer(minLength: 0)
+                    status.fixedSize()
                 }
+                VStack(alignment: .leading, spacing: 6) {
+                    assignment
+                    status
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.vertical, 12)
@@ -636,6 +671,7 @@ struct JuzSheet: View {
     let juz: Int
     var read: (Int) -> Void
     @State private var openedRound: Int?
+    @State private var confirmingPaper = false
 
     var body: some View {
         // Re-read the slot from the live circle so the sheet updates after an action.
@@ -682,8 +718,13 @@ struct JuzSheet: View {
                         read(pages.lowerBound)
                     }
                     .buttonStyle(PrimaryButtonStyle())
-                    Button(Copy.Circle.markJuzRead) { model.circles.toggleJuz(juz, in: live.id); dismiss() }
+                    Button(Copy.Circle.markJuzRead) { markPaper() }
                         .buttonStyle(SecondaryButtonStyle())
+                        .confirmationDialog(Copy.Circle.finishRoundTitle, isPresented: $confirmingPaper,
+                                            titleVisibility: .visible) {
+                            Button(Copy.Circle.confirmPaper) { markPaper(confirmed: true) }
+                            Button(Copy.Common.cancel, role: .cancel) {}
+                        }
                     Button(Copy.Circle.release) { model.circles.releaseJuz(juz, in: live.id) }
                         .buttonStyle(QuietButtonStyle())
                         .frame(maxWidth: .infinity)
@@ -704,6 +745,21 @@ struct JuzSheet: View {
         .padding(22)
         .scrollIfTooTall()
         .environment(\.layoutDirection, .rightToLeft)
+    }
+
+    private func markPaper(confirmed: Bool = false) {
+        // A refresh while the dialog is open may have changed the owner or started another round.
+        guard let live = model.circles.circles.first(where: { $0.id == circle.id }),
+              live.khatmahsCompleted == (openedRound ?? circle.khatmahsCompleted),
+              live.code.isEmpty || model.circles.sharesProgress(live.id),
+              let slot = live.khatmah.first(where: { $0.juz == juz }),
+              slot.memberID == model.circles.myID, !slot.done else { return }
+        if !confirmed && live.juzDoneCount == Quran.juzCount - 1 {
+            confirmingPaper = true
+            return
+        }
+        model.circles.setJuzDone(juz, in: live.id, done: true)
+        dismiss()
     }
 }
 
