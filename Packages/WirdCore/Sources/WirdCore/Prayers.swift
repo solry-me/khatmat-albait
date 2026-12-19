@@ -90,7 +90,9 @@ public struct PrayerTimesDay: Equatable, Sendable {
     public func reminder(for slot: PrayerSlot, delay: TimeInterval, nextFajr: Date?) -> Date? {
         guard let adhan = time(slot) else { return nil }
         var fire = adhan.addingTimeInterval(delay)
-        if let end = end(of: slot, nextFajr: nextFajr), end > adhan {
+        if let end = end(of: slot, nextFajr: nextFajr) {
+            // A fixed Isha interval can put it at or beyond Fajr in a short summer night.
+            guard end > adhan else { return nil }
             fire = min(fire, adhan.addingTimeInterval(end.timeIntervalSince(adhan) / 2))
         }
         return fire

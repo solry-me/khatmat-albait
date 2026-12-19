@@ -31,6 +31,7 @@ struct PageReader: View {
     var openSettings: () -> Void
     @State private var visiblePage: Int?
     @State private var arrivedAt = Date()
+    @Environment(\.scenePhase) private var scenePhase
 
     static let autoReadSeconds: TimeInterval = 20
 
@@ -63,13 +64,20 @@ struct PageReader: View {
         .onChange(of: model.readerPage) { _, newValue in
             visiblePage = newValue
         }
+        .onChange(of: scenePhase) { _, _ in arrivedAt = .now }
         .onChange(of: visiblePage) { old, new in
-            if let old, Date().timeIntervalSince(arrivedAt) >= Self.autoReadSeconds {
-                model.markRead(page: old)
+            defer { arrivedAt = .now }
+            // A bookmark or family jump has already updated readerPage. Only a turn in
+            // this scroll view can credit the previous page or hide the tab bar.
+            guard let new, new != model.readerPage else { return }
+            if let old, old == model.readerPage, scenePhase == .active {
+                if Date().timeIntervalSince(arrivedAt) >= Self.autoReadSeconds {
+                    model.markRead(page: old)
+                }
+                model.readerFocus = true
             }
-            arrivedAt = .now
-            if let new { model.readerPage = new }
-            if old != nil { model.readerFocus = true }
+            model.readerStartVerse = nil
+            model.readerPage = new
         }
     }
 
@@ -93,17 +101,22 @@ struct PageReader: View {
             }
             // Today's reading, at a glance while turning pages.
             HStack(spacing: 10) {
-                Text(Copy.Home.wirdLabel).font(Typo.smallBold).foregroundStyle(ink.opacity(0.7))
-                ChunkyProgress(value: model.todayRecord.progress, fill: done ? Palette.palm : Palette.saffron)
-                    .scaleEffect(y: 0.8)
-                Group {
-                    if done {
-                        // Deep palm: day palm is too faint for an 11 pt mark on the pale page.
-                        Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.palmDeep)
-                            .accessibilityHidden(true)
-                    }
-                    Text(Copy.Reader.todayCounter(model.pagesReadToday, model.targetToday))
+                if model.targetToday == 0 {
+                    Text(model.pagesReadToday > 0 ? Copy.Home.pagesToday(model.pagesReadToday) : Copy.Home.noWirdToday)
                         .font(Typo.smallBold).foregroundStyle(ink.opacity(0.8))
+                } else {
+                    Text(Copy.Home.wirdLabel).font(Typo.smallBold).foregroundStyle(ink.opacity(0.7))
+                    ChunkyProgress(value: model.todayRecord.progress, fill: done ? Palette.palm : Palette.saffron)
+                        .scaleEffect(y: 0.8)
+                    Group {
+                        if done {
+                            // Deep palm: day palm is too faint for an 11 pt mark on the pale page.
+                            Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.palmDeep)
+                                .accessibilityHidden(true)
+                        }
+                        Text(Copy.Reader.todayCounter(model.pagesReadToday, model.targetToday))
+                            .font(Typo.smallBold).foregroundStyle(ink.opacity(0.8))
+                    }
                 }
             }
             .animation(.spring(response: 0.4), value: model.pagesReadToday)
@@ -304,6 +317,7 @@ struct ReaderSettingsSheet: View {
             Spacer(minLength: 0)
         }
         .padding(24)
+        .scrollIfTooTall()
         .environment(\.layoutDirection, .rightToLeft)
     }
 }

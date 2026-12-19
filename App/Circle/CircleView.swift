@@ -671,6 +671,7 @@ struct JuzSheet: View {
         }
         .onAppear { if openedRound == nil { openedRound = circle.khatmahsCompleted } }
         .padding(22)
+        .scrollIfTooTall()
         .environment(\.layoutDirection, .rightToLeft)
     }
 }

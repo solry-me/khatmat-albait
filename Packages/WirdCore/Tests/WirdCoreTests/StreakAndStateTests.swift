@@ -65,6 +65,11 @@ final class StreakTests: XCTestCase {
         var s = state(readOn: [0, 1, 3])
         s.days[day(2)] = DayRecord(target: 0)       // e.g. the khatmah was already finished
         XCTAssertFalse(s.days[day(2)]!.isComplete)
+        XCTAssertEqual(s.markRead(page: 10, day: day(2)), .counted)
+        XCTAssertEqual(s.days[day(2)]?.pages, [10])
+        XCTAssertNil(s.days[day(2)]?.completedAt)
+        s.days[day(2)]?.completedAt = Date()   // persisted by an older version
+        XCTAssertFalse(s.days[day(2)]!.isComplete)
         XCTAssertEqual(s.streak(asOf: day(3)), 3)
         XCTAssertEqual(s.longestStreak(), 3)
     }
@@ -203,6 +208,7 @@ final class WirdStateTests: XCTestCase {
         s.setGoal(.daily(pages: 5), today: d0)
         XCTAssertTrue(s.days[d0]!.isComplete)
         XCTAssertEqual(s.goalPagesRead, 6)
+        XCTAssertEqual(s.markRead(page: 7, day: d0), .counted)
     }
 
     func testNewGoalOnAFreshDay() {

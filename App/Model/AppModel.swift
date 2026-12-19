@@ -236,6 +236,7 @@ final class AppModel {
         syncClock()
         guard case let .khatmah(_, _, end) = state.goal else { return }
         state.moveFinish(to: end.adding(days: 7), today: today)
+        readingPlanChanged()
         Analytics.track(.goalSet, ["goal": "khatmah", "moved": "7"])
     }
 
@@ -282,7 +283,14 @@ final class AppModel {
         case .counted, .alreadyCounted:
             break
         }
-        if !wasDone && isWirdDone { Task { await rescheduleNotifications() } }
+        // Finishing the plan after today's target also cancels future reading prompts.
+        let finishedPlan: Bool
+        if case let .khatmah(count, _, _) = state.goal {
+            finishedPlan = result != .alreadyCounted && state.goalPagesRead == count * Quran.pageCount
+        } else {
+            finishedPlan = false
+        }
+        if (!wasDone && isWirdDone) || finishedPlan { Task { await rescheduleNotifications() } }
         circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
         syncLock()
     }
@@ -303,6 +311,8 @@ final class AppModel {
     var readerStartVerse: VerseRef?
 
     func openReaderAtBookmark() {
+        // Page mode may still hold a family jump on the same page as the bookmark.
+        readerStartVerse = nil
         openReader(at: state.nextPage)
     }
 
@@ -435,6 +445,11 @@ final class AppModel {
         syncClock()
         guard today == shown else { return }
         if state.pausedDays.contains(today) { state.pausedDays.remove(today) } else { state.pausedDays.insert(today) }
+        readingPlanChanged()
+    }
+
+    /// Goal edits can change completion without a page being read or a setting changing.
+    private func readingPlanChanged() {
         circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
         syncLock()
         Task { await rescheduleNotifications() }
@@ -443,6 +458,7 @@ final class AppModel {
     func setGoal(_ goal: WirdGoal) {
         syncClock()
         state.setGoal(goal, today: today)
+        readingPlanChanged()
         Analytics.track(.goalSet, ["goal": goal.isKhatmah ? "khatmah" : "daily"])
     }
 
@@ -455,6 +471,9 @@ final class AppModel {
 
     /// Goal options for onboarding: in or just before Ramadan, khatmahs by the end of Ramadan.
     var ramadanWindow: (start: DayKey, end: DayKey)? {
+        // Between midnight and the first Fajr of Eid the old reading day is still open,
+        // but it is too late to start a new Ramadan plan.
+        if case .eid = season { return nil }
         guard let r = hijri.currentOrNextRamadan(from: today) else { return nil }
         let start = max(r.start, today)
         return r.start.days(since: today) <= 45 ? (start, r.end) : nil

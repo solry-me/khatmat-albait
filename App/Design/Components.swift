@@ -52,6 +52,17 @@ extension View {
     }
 }
 
+extension View {
+    /// Keep compact screens and sheets in place when they fit. With larger text, make the
+    /// entire stack reachable instead of compressing it into the fixed presentation height.
+    func scrollIfTooTall() -> some View {
+        ViewThatFits(in: .vertical) {
+            self
+            ScrollView { self }
+        }
+    }
+}
+
 // MARK: Buttons
 
 /// The screen's one main action: a capsule of saffron-stained Liquid Glass (Apple's prominent glass),

@@ -201,7 +201,8 @@ struct VerseReader: View {
                     Image(systemName: model.isWirdDone ? "checkmark" : "book.fill")
                         .foregroundStyle(model.isWirdDone ? Palette.palmDeep : ink.opacity(0.7))
                         .accessibilityHidden(true)      // the words say it
-                    Text(Copy.Reader.todayPages(model.pagesReadToday, model.targetToday))
+                    Text(model.targetToday > 0 ? Copy.Reader.todayPages(model.pagesReadToday, model.targetToday)
+                         : model.pagesReadToday > 0 ? Copy.Home.pagesToday(model.pagesReadToday) : Copy.Home.noWirdToday)
                         .foregroundStyle(ink.opacity(0.7))
                 }
                 .font(Typo.smallBold)
@@ -536,6 +537,7 @@ struct SuraIndexSheet: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(s == current ? .isSelected : [])
+                .accessibilityValue(read == info.ayas ? Copy.Reader.suraDone : "")
                 .listRowBackground(Color.clear)
                 .id(s)
             }

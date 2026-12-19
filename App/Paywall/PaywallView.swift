@@ -317,6 +317,7 @@ struct CantAffordSheet: View {
             .buttonStyle(PrimaryButtonStyle())
         }
         .padding(24)
+        .scrollIfTooTall()
         .background(SkyBackdrop())
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.height(340)])

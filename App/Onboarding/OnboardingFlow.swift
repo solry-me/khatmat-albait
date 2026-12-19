@@ -30,6 +30,7 @@ struct OnboardingFlow: View {
     @State var startStep: Step
     @State private var step: Step = .welcome
     @State private var choice: GoalChoice = .khatmahs(1)
+    @State private var goalDay: DayKey?
     @State private var intent: Intent = .me
     @State private var answers = OnboardingAnswers()
     /// Whether iOS allowed the reminders, so the ready step only promises what was allowed.
@@ -77,7 +78,7 @@ struct OnboardingFlow: View {
             case .phone: PhoneStep(hours: $answers.phoneHours, next: advance)
             case .cost: CostStep(hours: answers.phoneHours, next: advance)
             case .changes: ChangesStep(answers: answers, next: advance)
-            case .goal: GoalStep(choice: $choice, forFamily: intent != .me) { applyGoal(); advance() }
+            case .goal: GoalStep(choice: $choice, forFamily: intent != .me, next: advance)
             case .plan: PlanStep(choice: choice, next: advance)
             case .tryIt: TryItStep(next: advance)
             case .location: LocationStep(next: advance)
@@ -107,6 +108,20 @@ struct OnboardingFlow: View {
 
     private func advance() {
         guard let i = path.firstIndex(of: step), i + 1 < path.count else { finish(); return }
+        // Choosing a city after the goal can change the reading day, as can a reset while
+        // onboarding is open. Confirm a replacement before applying a now-unavailable plan.
+        if step.rawValue >= Step.goal.rawValue {
+            model.tick()
+            if step == .goal || goalDay != model.today {
+                if case .khatmahs(let n) = choice, !model.ramadanKhatmahChoices.contains(n) {
+                    choice = Self.goal(for: nil, ramadan: model.ramadanWindow != nil)
+                    go(.goal)
+                    return
+                }
+                applyGoal()
+                goalDay = model.today
+            }
+        }
         go(path[i + 1])
     }
 
@@ -119,6 +134,7 @@ struct OnboardingFlow: View {
             guard let window = model.ramadanWindow else { model.setGoal(.daily(pages: 5)); return }
             let goal = WirdGoal.khatmah(count: n, start: window.start, end: window.end)
             if model.today >= window.start {
+                model.settings.scheduledGoal = nil
                 model.setGoal(goal)
             } else {
                 // Warm-up until 1 Ramadan, then the khatmah plan takes over by itself.
@@ -326,6 +342,7 @@ private struct WelcomeStep: View {
             .opacity(appear ? 1 : 0)
             .offset(y: appear || reduceMotion ? 0 : 16)
         }
+        .scrollIfTooTall()
         .background(SkyBackdrop(dayFrame: .asr))
         .onAppear { withAnimation(.easeOut(duration: 0.9).delay(0.1)) { appear = true } }
     }
@@ -649,7 +666,8 @@ private struct PlanStep: View {
         case .daily(let p): return p
         case .khatmahs(let n):
             guard let w = model.ramadanWindow else { return 5 }
-            return WirdPlanner.pagesPerDay(khatmahs: n, days: w.end.days(since: w.start) + 1)
+            return WirdPlanner.target(for: .khatmah(count: n, start: w.start, end: w.end),
+                                      on: w.start, pagesReadBefore: 0)
         }
     }
 
@@ -1071,7 +1089,8 @@ private struct ReadyStep: View {
         case .daily(let p): return p
         case .khatmahs(let n):
             guard let w = model.ramadanWindow else { return 5 }
-            return WirdPlanner.pagesPerDay(khatmahs: n, days: w.end.days(since: w.start) + 1)
+            return WirdPlanner.target(for: .khatmah(count: n, start: w.start, end: w.end),
+                                      on: w.start, pagesReadBefore: 0)
         }
     }
 

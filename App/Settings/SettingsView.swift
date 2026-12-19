@@ -13,6 +13,7 @@ struct SettingsView: View {
     @State private var record = false
     @State private var confirmDelete = false
     @State private var deleteResult: String?
+    @State private var restoreMessage: String?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -111,7 +112,17 @@ struct SettingsView: View {
 
                 GroupCard(title: Copy.Settings.subscription) {
                     ActionRow(symbol: "arrow.clockwise", title: Copy.Paywall.restore) {
-                        Task { await model.store.restore() }
+                        Task {
+                            await model.store.restore()
+                            if let error = model.store.lastError {
+                                restoreMessage = error
+                            } else if !model.store.hasPlus {
+                                restoreMessage = Copy.Paywall.nothingToRestore
+                            }
+                        }
+                    }
+                    .alert(restoreMessage ?? "", isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {
+                        Button(Copy.Common.ok) {}
                     }
                     DashedDivider()
                     if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
@@ -246,7 +257,13 @@ struct GoalEditor: View {
                     ForEach(model.ramadanKhatmahChoices, id: \.self) { n in
                         let goal = WirdGoal.khatmah(count: n, start: w.start, end: w.end)
                         OptionCard(title: Copy.Onboarding.khatmahsBy(n), selected: isCurrent(goal)) {
-                            if model.today >= w.start { model.setGoal(goal) } else { model.settings.scheduledGoal = goal }
+                            model.tick()
+                            guard let current = model.ramadanWindow, current.start == w.start,
+                                  current.end == w.end, model.ramadanKhatmahChoices.contains(n) else { return }
+                            // Reapplying the checked plan would erase all progress before today.
+                            if !isCurrent(goal) {
+                                if model.today >= w.start { model.setGoal(goal) } else { model.settings.scheduledGoal = goal }
+                            }
                             dismiss()
                         }
                     }
@@ -274,7 +291,10 @@ struct GoalEditor: View {
         let current = model.settings.scheduledGoal ?? model.state.goal
         switch (current, goal) {
         case let (.daily(a), .daily(b)): return a == b
-        case let (.khatmah(a, _, _), .khatmah(b, _, _)): return a == b
+        case let (.khatmah(a, start, end), .khatmah(b, offeredStart, offeredEnd)):
+            // The current plan can have begun earlier or been extended by a week. An old,
+            // non-overlapping Ramadan is a different plan even if its count was the same.
+            return a == b && start <= offeredEnd && end >= offeredStart
         default: return false
         }
     }
