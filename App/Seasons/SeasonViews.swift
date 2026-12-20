@@ -9,19 +9,35 @@ struct LastTenButton: View {
     var action: () -> Void
 
     var body: some View {
+        SeasonLineButton(text: text, symbol: "moon.stars.fill", hint: Copy.LastTen.title, action: action)
+    }
+}
+
+/// A season line that opens something (the day card's top): a small glass pill ending in the
+/// standard chevron. The Last Ten's way in, and Ramadan's leftover at Eid and in Shawwal.
+struct SeasonLineButton: View {
+    let text: String
+    var symbol: String? = nil
+    let hint: String
+    var action: () -> Void
+
+    var body: some View {
         Button(action: action) {
             HStack(spacing: 7) {
-                Image(systemName: "moon.stars.fill").font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Palette.saffron)
-                    .accessibilityHidden(true)
+                if let symbol {
+                    Image(systemName: symbol).font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Palette.saffron)
+                        .accessibilityHidden(true)
+                }
                 Text(text).font(Typo.display(15)).padding(.top, 2)     // Baloo sits high in its line box
+                    .multilineTextAlignment(.leading)
                 Chevron()
             }
             .padding(.horizontal, 14)
         }
         .buttonStyle(SecondaryButtonStyle(height: 44, radius: 18, fullWidth: false))
         .fixedSize(horizontal: false, vertical: true)
-        .accessibilityHint(Copy.LastTen.title)
+        .accessibilityHint(hint)
     }
 }
 
@@ -443,76 +459,99 @@ struct LastTenPainting: View {
     }
 }
 
-/// After Ramadan: the six fasts of Shawwal. With Ramadan's khatmah unfinished at Eid, also the
-/// two ways to finish it (a finished khatmah's light wird is offered on the day card instead, r33).
+/// After Ramadan: the six fasts of Shawwal, and nothing else (the leftover of Ramadan's khatmah
+/// has its own row on the day card, r36 #7). A plain count, «يومان من ٦», with one way to log a
+/// fast and a quiet undo for the last one: six numbered boxes read as six dates, and tapping the
+/// sixth lit the first (r36).
 struct ShawwalCard: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let year = model.hijriToday.year
-        let done = model.state.shawwalFasts[year] ?? []
-        // The six are a count, not six dated days: the fasts kept light up from the first, so
-        // tapping the fourth box first can't leave the first three looking missed.
-        let kept = done.count
-        // No fasting on Eid day: the boxes wait, faded as anything that can't be pressed yet.
+        let done = model.state.shawwalFasts[model.hijriToday.year] ?? []
+        let kept = min(6, done.count)
+        // No fasting on Eid day: the button waits, faded as anything that can't be pressed yet.
         let eidDay = model.season == .eid(day: 1)
-        VStack(alignment: .leading, spacing: 14) {
-            Text(Copy.Shawwal.sixTitle).font(Typo.display(17)).foregroundStyle(Palette.ink)
-            HStack(spacing: 8) {
-                ForEach(0..<6, id: \.self) { i in
-                    let on = i < kept
-                    Button { toggleFast(on: on, done: done) } label: {
-                        DayTile(number: i + 1, mark: on ? .done : .open, stretch: true, size: 44)
-                    }
-                    .buttonStyle(FlatPressStyle())
-                    .accessibilityLabel(Copy.Shawwal.fast(i + 1))
-                    .accessibilityAddTraits(on ? .isSelected : [])
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Copy.Shawwal.sixTitle).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                    .accessibilityAddTraits(.isHeader)
+                if eidDay {
+                    NoteLine(text: Copy.Shawwal.fromSecond, size: 13, align: .leading)
+                } else if kept > 0 {
+                    Text(Copy.Shawwal.kept(kept)).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
                 }
+            }
+            HStack(spacing: 12) {
+                if kept < 6 {
+                    Button(Copy.Shawwal.logFast) { log(done) }
+                        .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
+                }
+                if kept > 0 {
+                    Button(Copy.Circle.undo) { undo(done) }
+                        .buttonStyle(QuietButtonStyle())
+                        .accessibilityLabel(Copy.Shawwal.undoFast)
+                }
+                Spacer(minLength: 0)
             }
             .disabled(eidDay)
             .opacity(eidDay ? 0.45 : 1)
-            if eidDay {
-                NoteLine(text: Copy.Shawwal.fromSecond, size: 13, align: .leading)
-                    .padding(.top, -4)
-            }
-            // Ramadan's khatmah unfinished past its day: from Eid on (the card shows only in Shawwal),
-            // so a family that skipped Eid still finds the choice on the 4th.
-            if let plan = model.keepPaceFinish {
-                // The offer's title and its line read as one: they sat 14 pt apart, as far as the
-                // fasts above. The line is softened ink: grey ink 2 measured 4.4:1 here, where the
-                // card floats over the deeper foot of the wash.
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(Copy.Shawwal.finishRamadanTitle).font(Typo.display(16)).foregroundStyle(Palette.ink)
-                    Text(Copy.Shawwal.finishRamadanBody).font(Typo.caption).foregroundStyle(Palette.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.top, 4)
-                // Secondary: the screen's one primary action floats above the tab bar, and a second
-                // saffron button right under it read as the offer's own (r44 review). Two equal
-                // choices, so the same face; their words differ in what they say first.
-                let finish = model.hijri.date(for: plan.end)
-                VStack(spacing: 10) {
-                    Button(Copy.Shawwal.keepPace(plan.perDay, day: finish.day, month: ArabicDate.monthName(finish.month))) {
-                        withAnimation(.spring(response: 0.4)) { model.finishAtSamePace() }
-                    }
-                    .buttonStyle(SecondaryButtonStyle())
-                    Button(Copy.Home.lightWird) {
-                        withAnimation(.spring(response: 0.4)) { model.startLightWird() }
-                    }
-                    .buttonStyle(SecondaryButtonStyle())
-                }
-            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .sticker(padding: 16)
+        .sensoryFeedback(.selection, trigger: kept)
     }
 
-    /// A lit box gives back the last fast kept; an open one marks the next. Older saves may hold
-    /// any six indices, so this removes the highest kept and adds the lowest missing one.
-    private func toggleFast(on: Bool, done: Set<Int>) {
-        if on {
-            if let last = done.max() { model.toggleShawwalFast(last) }
-        } else if let next = (0..<6).first(where: { !done.contains($0) }) {
-            model.toggleShawwalFast(next)
+    /// Marks the lowest fast not yet kept (older saves may hold any of the six indices).
+    private func log(_ done: Set<Int>) {
+        guard let next = (0..<6).first(where: { !done.contains($0) }) else { return }
+        withAnimation(.easeInOut(duration: 0.25)) { model.toggleShawwalFast(next) }
+    }
+
+    /// Gives back the last fast kept.
+    private func undo(_ done: Set<Int>) {
+        guard let last = done.max() else { return }
+        withAnimation(.easeInOut(duration: 0.25)) { model.toggleShawwalFast(last) }
+    }
+}
+
+/// «إكمال ختمة رمضان»: a short sheet from the leftover row on Eid and Shawwal days. Two ways to
+/// finish the same plan; both keep every round left, only the pace and the finish day change
+/// (r36 #3). The lighter way is left out when it would ask as much.
+struct FinishRamadanSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            ScreenHeader(title: Copy.Shawwal.finishRamadanTitle,
+                         subtitle: model.ramadanLeftover.map { Copy.Home.ramadanLeftover($0, rounds: model.khatmahRounds) })
+            if let keep = model.keepPaceFinish {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(Copy.Shawwal.keepPacePerDay(keep.perDay))
+                        .font(Typo.ui(14, .medium)).foregroundStyle(Palette.inkSoft)
+                    Button(Copy.Shawwal.keepPace(until: model.hijriDayMonth(keep.end))) {
+                        choose { model.finishAtSamePace() }
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                }
+                if let light = model.lighterFinish {
+                    Button(Copy.Shawwal.lighter(light.perDay, until: model.hijriDayMonth(light.end))) {
+                        choose { model.finishLighter() }
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            Spacer(minLength: 0)
         }
+        .padding(.horizontal, Metrics.gutter)
+        .padding(.top, 28)
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+
+    private func choose(_ action: () -> Void) {
+        withAnimation(.spring(response: 0.4)) { action() }
+        dismiss()
     }
 }

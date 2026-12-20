@@ -74,17 +74,27 @@ struct DemoScenario {
         case let s where s.hasPrefix("onboarding"):
             day = DayKey(year: 2027, month: 1, day: 20)          // launch week, 19 days before Ramadan
             hour = 20; minute = 30
-        case "shawwal", "shawwal-more":                           // shawwal-more: scrolled to the fasts card
+        case "shawwal", "shawwal-more":                           // shawwal-more: scrolled to the fasts card (two kept)
             day = start.adding(days: 36)
             hour = 10
+        // 4 Shawwal after skipping Eid, Ramadan's khatmah unfinished (480 of 604): the leftover row
+        // on the day card; "shawwal-finish" with «إكمال ختمة رمضان» open.
+        case "shawwal-behind", "shawwal-finish":
+            day = start.adding(days: 32)
+            hour = 10
         // 1 Shawwal: this Ramadan has 29 days. "eid-behind": Ramadan's khatmah unfinished (480
-        // of 604 read). "record-eid": the record on Eid, Ramadan's month above Shawwal's.
-        case "eid", "eid-behind", "record-eid":
+        // of 604 read), its leftover row on the day card; "eid-finish" with «إكمال ختمة رمضان»
+        // open; "eid-finish-two": the same for two planned rounds, 500 of 1208 read.
+        // "record-eid": the record on Eid, the streak above Ramadan's month and Shawwal's.
+        case "eid", "eid-behind", "eid-finish", "eid-finish-two", "record-eid":
             day = start.adding(days: 29)
             hour = 9
-        case "home-finished":                                      // 27 Ramadan, the khatmah read by the 26th
+        // 27 Ramadan, the khatmah read by the 26th: after Asr is logged (reading, r36 #8), and
+        // "home-finished-isha" at Isha unlogged (the named pause stays).
+        case "home-finished", "home-finished-isha":
             day = start.adding(days: 26)
             readToday = 0
+            if screen == "home-finished-isha" { hour = 20; minute = 30 }
         case "ramadan-last-evening", "ramadan-moon-chosen":        // 29 Ramadan at 21:30: Eid if the moon is seen
             // "ramadan-moon-chosen": the family already said the moon wasn't seen (r36).
             if screen == "ramadan-moon-chosen" { settings.ramadanLength = [1448: 30] }
@@ -116,23 +126,31 @@ struct DemoScenario {
 
         settings.location = riyadh
         let window = settings.hijri.ramadan(ofHijriYear: 1448)!
-        var state = WirdState(goal: settings.hijri.ramadanGoal(count: 1, window: window))
+        let rounds = screen == "eid-finish-two" ? 2 : 1
+        var state = WirdState(goal: settings.hijri.ramadanGoal(count: rounds, window: window))
         var page = 1
         var d = start
         // "home-moved": the behind days, just after «تأجيل الختمة أسبوعًا» (its undo showing).
         let behind = screen == "home-behind" || screen == "home-moved"
-        let isEid = ["eid", "eid-behind", "record-eid", "eid-after-30"].contains(screen)
+        let isEid = ["eid", "eid-behind", "eid-finish", "eid-finish-two", "record-eid", "eid-after-30"].contains(screen)
+        // Ramadan's khatmah left unfinished: 480 of 604 by the month's end (500 of two rounds).
+        let leftover = ["eid-behind", "eid-finish", "eid-finish-two", "shawwal-behind", "shawwal-finish"].contains(screen)
+        let readInRamadan = screen == "eid-finish-two" ? 500 : 480
         while d < day {
             let target = state.record(for: d).target
             let i = d.days(since: start)
-            // "eid-behind": a little under the plan every day, 480 pages by the month's end.
-            if screen == "eid-behind" {
-                for _ in 0..<(480 * (i + 1) / 29 - 480 * i / 29) { state.markRead(page: page, day: d); page += 1 }
+            // "eid-behind": a little under the plan every day, 480 pages by the month's end; nothing
+            // on the days of Eid ("shawwal-behind" skipped them).
+            if leftover {
+                if i < 29 {
+                    let n = readInRamadan * (i + 1) / 29 - readInRamadan * i / 29
+                    for _ in 0..<n { state.markRead(page: page, day: d); page += 1 }
+                }
                 d = d.next
                 continue
             }
             // "home-finished": a few pages over the plan every day, so the last is read on the 26th.
-            if screen == "home-finished" {
+            if screen.hasPrefix("home-finished") {
                 for _ in 0..<min(24, Quran.pageCount + 1 - page) { state.markRead(page: page, day: d); page += 1 }
                 d = d.next
                 continue
@@ -160,6 +178,11 @@ struct DemoScenario {
             for (offset, deeds) in kept where !(screen == "lastten-day" && offset == 0) {
                 for deed in deeds { state.toggleNightDeed(deed, day: day.adding(days: offset)) }
             }
+        }
+        if screen == "shawwal-more" {
+            // Two of the six fasts kept: «يومان من ٦».
+            state.toggleShawwalFast(0, hijriYear: 1448)
+            state.toggleShawwalFast(1, hijriYear: 1448)
         }
         if screen == "preramadan" {
             state = WirdState(goal: .daily(pages: 5))

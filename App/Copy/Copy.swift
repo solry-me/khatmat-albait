@@ -144,9 +144,14 @@ enum Copy {
         /// After a finished khatmah (in Ramadan once it's read early, or any time after): a light
         /// daily wird keeps the habit, with one button for it.
         static let khatmahDoneLight = "تمّت الختمة. وِرد خفيف يحفظ العادة"
-        static let lightWird = "\(Common.pages(5)) يوميًا"
-        /// Eid with the Ramadan khatmah unfinished: what's left of it.
-        static func ramadanLeftover(_ pages: Int) -> String { "بقيت \(Common.pages(pages)) من ختمة رمضان" }
+        /// The daily choice once the plan is finished: secondary, under the reading row (r36 #8).
+        static let lightWird = "بدء وِرد يومي من \(Common.pages(5))"
+        /// Eid and Shawwal with the Ramadan khatmah unfinished: what's left of it, the way into
+        /// «إكمال ختمة رمضان». Two rounds say «ختمتَي». New: the owner proofreads.
+        static func ramadanLeftover(_ pages: Int, rounds: Int = 1) -> String {
+            let plan = rounds == 1 ? "ختمة رمضان" : (rounds == 2 ? "ختمتَي رمضان" : "ختمات رمضان")
+            return "بقيت \(Common.pages(pages)) من \(plan)"
+        }
         static let restToday = "استراحة من الوِرد اليوم"
         static let pausedToday = "اليوم استراحة من الوِرد، ومواظبتك محفوظة"
         static let khatmahTitle = "ختمتك"
@@ -505,16 +510,23 @@ enum Copy {
 
     enum Shawwal {
         static let sixTitle = "صيام الستّ من شوّال"
-        /// One of the six boxes, for VoiceOver. New: the owner proofreads.
-        static func fast(_ n: Int) -> String { "يوم الصيام \(n.ar) من \(6.ar)" }
-        /// Fasting is not allowed on Eid day itself: the boxes wait.
+        /// The fasts kept, as a plain count: «يومان من ٦» (r36: numbered boxes read as dates).
+        /// New: the owner proofreads.
+        static func kept(_ n: Int) -> String { "\(Common.days(n)) من \(6.ar)" }
+        static let logFast = "تسجيل يوم صيام"
+        /// VoiceOver for the quiet «تراجُع» under the count.
+        static let undoFast = "إلغاء آخر يوم صيام"
+        /// Fasting is not allowed on Eid day itself: the button waits.
         static let fromSecond = "من ٢ شوّال، بعد يوم العيد"
-        /// Eid with the Ramadan khatmah unfinished. New: the owner proofreads.
+        /// Eid and Shawwal with the Ramadan khatmah unfinished: the sheet's title. New: the owner
+        /// proofreads.
         static let finishRamadanTitle = "إكمال ختمة رمضان"
-        static let finishRamadanBody = "يمكن إكمالها على الوتيرة نفسها أو بوِرد أخف."
-        /// «٢١ صفحة يوميًا حتى ٦ شوّال»
-        static func keepPace(_ perDay: Int, day: Int, month: String) -> String {
-            "\(Common.pages(perDay)) يوميًا حتى \(day.ar) \(month)"
+        /// «نحو ٢١ صفحة يوميًا», above «الإكمال حتى ٦ شوّال».
+        static func keepPacePerDay(_ perDay: Int) -> String { "نحو \(Common.pages(perDay)) يوميًا" }
+        static func keepPace(until: String) -> String { "الإكمال حتى \(until)" }
+        /// «تخفيف الوِرد إلى نحو ٥ صفحات يوميًا حتى ٢٥ شوّال»: the same rounds, later.
+        static func lighter(_ perDay: Int, until: String) -> String {
+            "تخفيف الوِرد إلى نحو \(Common.pages(perDay)) يوميًا حتى \(until)"
         }
     }
 

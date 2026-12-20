@@ -290,10 +290,21 @@ final class AppModel {
                                    pagesReadBefore: state.goalPagesCovered(before: today))
     }
 
-    /// On Eid (1–3 Shawwal), the pages still unread in a khatmah whose finish day has passed.
-    var ramadanLeftoverOnEid: Int? {
-        guard case .eid = season else { return nil }
+    /// From Eid through Shawwal, the pages still unread in a khatmah whose finish day has passed:
+    /// Home's way into «إكمال ختمة رمضان». Gone once a new finish day is accepted (r36 #7).
+    var ramadanLeftover: Int? {
+        switch season {
+        case .eid, .shawwal: break
+        default: return nil
+        }
+        guard keepPaceFinish != nil else { return nil }
         return state.pagesLeftAfterFinishDay(on: today)
+    }
+
+    /// How many rounds the passed khatmah holds (the leftover's words: «ختمة» or «ختمتَي»).
+    var khatmahRounds: Int {
+        if case let .khatmah(count, _, _, _) = state.goal { return count }
+        return 1
     }
 
     /// A khatmah whose day has passed: the finish day that keeps its pace, and that day's target.
@@ -304,7 +315,13 @@ final class AppModel {
         return WirdPlanner.keepPaceFinish(for: state.goal, on: today, pagesReadBefore: state.goalPagesCovered(before: today))
     }
 
-    /// «٢١ صفحة يوميًا حتى ٦ شوّال»: the rest of a past khatmah at its own pace, to a new date.
+    /// The same khatmah at about five pages a day, to a later date; nil when that is no lighter.
+    var lighterFinish: (end: DayKey, perDay: Int)? {
+        guard !state.isKhatmahGoalFinished else { return nil }
+        return WirdPlanner.lighterFinish(for: state.goal, on: today, pagesReadBefore: state.goalPagesCovered(before: today))
+    }
+
+    /// «الإكمال حتى ٦ شوّال»: the rest of a past khatmah at its own pace, to a new date.
     func finishAtSamePace() {
         syncClock()
         guard let plan = keepPaceFinish else { return }
@@ -312,6 +329,18 @@ final class AppModel {
         state.moveFinish(to: plan.end, today: today)
         refreshAndReschedule()
         Analytics.track(.goalSet, ["goal": "khatmah", "moved": "pace"])
+    }
+
+    /// «تخفيف الوِرد إلى نحو ٥ صفحات يوميًا حتى ٢٥ شوّال»: every round left stays in the plan,
+    /// only its pace and finish day change. It replaced two rounds with an open-ended daily goal
+    /// (r36 #3).
+    func finishLighter() {
+        syncClock()
+        guard let plan = lighterFinish else { return }
+        finishMovedAt = nil
+        state.moveFinish(to: plan.end, today: today)
+        refreshAndReschedule()
+        Analytics.track(.goalSet, ["goal": "khatmah", "moved": "light"])
     }
 
     /// After midnight the civil date might already be Eid. The sighting still belongs
@@ -848,12 +877,14 @@ final class AppModel {
         }
     }
 
-    /// «٥ صفحات يوميًا»: a light daily wird after a khatmah, finished (in Ramadan or after) or
-    /// left over at Eid. Any season: Home offered it only in Shawwal, and a finished plan sat on
-    /// «لا وِرد محدّد اليوم» the rest of the year (r33).
+    /// «بدء وِرد يومي من ٥ صفحات»: a light daily wird once a khatmah plan is finished (in Ramadan
+    /// or after). Any season: Home offered it only in Shawwal, and a finished plan sat on
+    /// «لا وِرد محدّد اليوم» the rest of the year (r33). Never for a plan with pages left: at Eid
+    /// it swapped two rounds for an open-ended goal (r36 #3); that plan's lighter way is
+    /// `finishLighter`.
     func startLightWird() {
         syncClock()
-        guard state.goal.isKhatmah else { return }
+        guard state.goal.isKhatmah, state.isKhatmahGoalFinished else { return }
         setGoal(.daily(pages: 5))
     }
 }
