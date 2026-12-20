@@ -145,17 +145,24 @@ public actor SupabaseCircles {
         _ = try await rpc("toggle_juz", ["c": circleID, "j": juz])
     }
 
-    public func setJuzDone(circleID: String, juz: Int, done: Bool, khatmah: Int) async throws {
-        _ = try await rpc("set_juz_done", ["c": circleID, "j": juz, "d": done, "expected_khatmah": khatmah])
-    }
-
+    /// - Returns: false when the server refused the tick: the round moved on, or the part is no
+    ///   longer this member's. The caller must not treat a refused final tick as a finish.
     @discardableResult
-    public func takeJuz(circleID: String, juz: Int, expected: String?) async throws -> Bool {
-        let data = try await rpc("take_juz", ["c": circleID, "j": juz, "expected": expected.map { $0 as Any } ?? NSNull()])
-        return try JSONDecoder().decode(Bool.self, from: data)
+    public func setJuzDone(circleID: String, juz: Int, done: Bool, khatmah: Int) async throws -> Bool {
+        let data = try await rpc("set_juz_done", ["c": circleID, "j": juz, "d": done, "expected_khatmah": khatmah])
+        return try Self.decodeBool(data)
     }
 
-    /// Compatibility for older callers; the app always supplies the owner it displayed.
+    /// Takes a part from the holder the reader saw (nil: a free part), only in the round the
+    /// reader confirmed it for. Returns false when either has changed.
+    @discardableResult
+    public func takeJuz(circleID: String, juz: Int, expected: String?, khatmah: Int?) async throws -> Bool {
+        let data = try await rpc("take_juz", ["c": circleID, "j": juz, "expected": expected.map { $0 as Any } ?? NSNull(),
+                                              "expected_khatmah": khatmah.map { $0 as Any } ?? NSNull()])
+        return try Self.decodeBool(data)
+    }
+
+    /// Takes whatever holds the part now. Kept for tests and tools; the app names holder and round.
     public func takeJuz(circleID: String, juz: Int) async throws {
         _ = try await rpc("take_juz", ["c": circleID, "j": juz])
     }
@@ -172,8 +179,12 @@ public actor SupabaseCircles {
         _ = try await rpc("upgrade_owned_circles", [:])
     }
 
-    public func releaseJuz(circleID: String, juz: Int) async throws {
-        _ = try await rpc("release_juz", ["c": circleID, "j": juz])
+    /// Gives a part back, only in the round the reader confirmed it for. Returns false when the
+    /// round has moved on or the part is no longer this member's to give.
+    @discardableResult
+    public func releaseJuz(circleID: String, juz: Int, khatmah: Int?) async throws -> Bool {
+        let data = try await rpc("release_juz", ["c": circleID, "j": juz, "expected_khatmah": khatmah.map { $0 as Any } ?? NSNull()])
+        return try Self.decodeBool(data)
     }
 
     public func leave(circleID: String) async throws {
@@ -210,6 +221,11 @@ public actor SupabaseCircles {
     }
 
     // MARK: Decoding
+
+    private static func decodeBool(_ data: Data) throws -> Bool {
+        guard let value = try? JSONDecoder().decode(Bool.self, from: data) else { throw Failure.decoding }
+        return value
+    }
 
     private struct CircleDTO: Decodable {
         let id: String

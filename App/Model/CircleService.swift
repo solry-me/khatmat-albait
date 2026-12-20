@@ -35,7 +35,11 @@ final class CircleService {
     var leaving: Bool { pending.contains { $0.kind == "leave" } }
     /// House -> account that confirmed joining or creating it on this phone.
     private var sharing: [String: String] = [:]
-    @ObservationIgnored private var sending: (circleID: String, task: Task<Void, Error>)?
+    @ObservationIgnored private var sending: (circleID: String, cancel: () -> Void)?
+    /// Provisional id -> the id the server gave a house created offline. A part opened in the
+    /// reader before the house reached the server keeps naming the provisional id, so the passage
+    /// stays put; everything that looks the part up resolves it here (r37 #6).
+    private var realIDs: [String: String] = [:]
     /// Verses of each assigned juz read for the family in its current round, keyed
     /// "circle|round|juz". Personal khatmah history never counts toward a family window.
     private var juzLedger: [String: Set<VerseRef>] = [:]
@@ -183,7 +187,28 @@ final class CircleService {
     func select(_ id: String) { selectedID = id }
 
     /// Free has one house, Plus up to ten. Houses already held are never taken away.
-    func canAddHouse(premium: Bool) -> Bool { circles.count < Self.circleLimit(premium: premium) }
+    func canAddHouse(premium: Bool) -> Bool { houseCount < Self.circleLimit(premium: premium) }
+
+    /// Every house this phone holds a place in: the roster, drafts not yet on the server, and a
+    /// join the server confirmed whose roster hasn't arrived yet (r37 #7). A house being left
+    /// no longer counts.
+    var houseCount: Int {
+        let leaving = Set(pending.filter { $0.kind == "leave" }.map(\.circleID))
+        return Set(circles.map(\.id)).union(sharing.keys).subtracting(leaving).count
+    }
+
+    /// The id a house goes by now, for an id taken before the server gave it its real one.
+    func resolvedID(_ id: String) -> String { realIDs[id] ?? id }
+
+    /// The house a reader part belongs to, even if it was opened under a provisional id.
+    func house(for part: FamilyPart) -> ReadingCircle? {
+        let id = resolvedID(part.circleID)
+        return circles.first { $0.id == id }
+    }
+
+    private func resolved(_ part: FamilyPart) -> FamilyPart {
+        FamilyPart(circleID: resolvedID(part.circleID), round: part.round, juz: part.juz)
+    }
 
     /// A code for a house this phone is already in: opening it again is not a new house.
     func house(withCode code: String) -> ReadingCircle? {
@@ -232,8 +257,7 @@ final class CircleService {
                 return
             }
             if myID.isEmpty {
-                myID = account
-                draftID = nil
+                adoptAccount(account)
                 guard save() else { return }
             }
             var memberships: Set<String>?
@@ -254,9 +278,16 @@ final class CircleService {
                         for key in juzLedger.keys where key.hasPrefix(action.circleID + "|") {
                             juzLedger[id + key.dropFirst(action.circleID.count)] = juzLedger.removeValue(forKey: key)
                         }
+                        // The draft keeps its roster and parts under the real id until the server's
+                        // arrive: emptying them stranded a part open in the reader (r37 #6).
                         if let i = circles.firstIndex(where: { $0.id == action.circleID }) {
-                            circles[i] = ReadingCircle(id: id, name: action.name!, code: "", members: [], khatmah: [])
+                            let draft = circles[i]
+                            var real = ReadingCircle(id: id, name: draft.name, code: "", members: draft.members, khatmah: draft.khatmah,
+                                                     khatmahsCompleted: draft.khatmahsCompleted, dedication: draft.dedication)
+                            real.ownerID = draft.ownerID
+                            circles[i] = real
                         }
+                        realIDs[action.circleID] = id
                         if selectedID == action.circleID { selectedID = id }
                         // A leave may have arrived while the provisional id was being replaced.
                         if !isLeaving(id) {
@@ -265,14 +296,19 @@ final class CircleService {
                         }
                     case "set":
                         if memberships?.contains(action.circleID) == true, sharesProgress(action.circleID) {
-                            try await sendProgress(to: action.circleID) {
+                            let accepted = try await sendProgress(to: action.circleID) {
                                 try await remote.setJuzDone(circleID: action.circleID, juz: action.juz!, done: action.done!, khatmah: action.round!)
                             }
+                            // A refused tick (the part moved, the round moved on) never stands here,
+                            // even if the fetch below fails: nothing may announce it (r37 #3).
+                            if !accepted { contested.append(action); revert(action) }
                         }
                     case "take":
-                        let applied = try await remote.takeJuz(circleID: action.circleID, juz: action.juz!, expected: action.expected)
-                        if !applied { contested.append(action) }
-                    case "release": try await remote.releaseJuz(circleID: action.circleID, juz: action.juz!)
+                        let applied = try await remote.takeJuz(circleID: action.circleID, juz: action.juz!, expected: action.expected, khatmah: action.round)
+                        if !applied { contested.append(action); revert(action) }
+                    case "release":
+                        let applied = try await remote.releaseJuz(circleID: action.circleID, juz: action.juz!, khatmah: action.round)
+                        if !applied { contested.append(action); revert(action) }
                     case "leave":
                         try await remote.leave(circleID: action.circleID)
                         forgetLedger(action.circleID)
@@ -345,11 +381,11 @@ final class CircleService {
             : (changedOwner ? Copy.Circle.takenElsewhere : nil)
     }
 
-    private func sendProgress(to id: String, _ work: @escaping @MainActor () async throws -> Void) async throws {
+    private func sendProgress<T: Sendable>(to id: String, _ work: @escaping @MainActor () async throws -> T) async throws -> T {
         let task = Task { try await work() }
-        sending = (id, task)
+        sending = (id, { task.cancel() })
         defer { sending = nil }
-        try await task.value
+        return try await task.value
     }
 
     private func isLeaving(_ id: String) -> Bool {
@@ -390,11 +426,17 @@ final class CircleService {
         }
         guard let c = circles.firstIndex(where: { $0.id == action.circleID }),
               let juz = action.juz, let j = circles[c].khatmah.firstIndex(where: { $0.juz == juz }) else { return }
+        // A part moves only in the round it was confirmed for, as on the server (r37 #2).
+        guard circles[c].khatmahsCompleted == action.round else { return }
         switch action.kind {
         case "set":
-            guard circles[c].khatmahsCompleted == action.round, circles[c].khatmah[j].memberID == myID else { return }
+            guard circles[c].khatmah[j].memberID == myID else { return }
             circles[c].khatmah[j].done = action.done ?? false
-            if circles[c].khatmah.count == 30 && circles[c].khatmah.allSatisfy(\.done) {
+            // With a server, the round finishes only when the server accepts the last tick and
+            // the next roster says so (r37 #3). Until then all thirty stay read here, and nothing
+            // announces a family finish the server might still refuse. On the phone alone it
+            // finishes at once.
+            if !isRemote && circles[c].khatmah.count == 30 && circles[c].khatmah.allSatisfy(\.done) {
                 circles[c].khatmahsCompleted += 1
                 for i in circles[c].khatmah.indices { circles[c].khatmah[i].done = false }
             }
@@ -402,8 +444,44 @@ final class CircleService {
             if !circles[c].khatmah[j].done && (circles[c].khatmah[j].memberID == action.expected || circles[c].khatmah[j].memberID == myID) {
                 circles[c].khatmah[j].memberID = myID
             }
-        case "release": circles[c].khatmah[j].memberID = nil
+        case "release":
+            if circles[c].khatmah[j].memberID == myID && !circles[c].khatmah[j].done { circles[c].khatmah[j].memberID = nil }
         default: break
+        }
+    }
+
+    /// Undoes what `apply` showed for an action the server refused, so the refusal stands even
+    /// when the fetch that follows fails. Only where the action took effect.
+    private func revert(_ action: Action) {
+        guard let c = circles.firstIndex(where: { $0.id == action.circleID }), circles[c].khatmahsCompleted == action.round,
+              let j = circles[c].khatmah.firstIndex(where: { $0.juz == action.juz }) else { return }
+        let slot = circles[c].khatmah[j]
+        switch action.kind {
+        case "set":
+            if slot.memberID == myID, slot.done == action.done { circles[c].khatmah[j].done = !(action.done ?? false) }
+        case "take":
+            if slot.memberID == myID, action.expected != myID, !slot.done { circles[c].khatmah[j].memberID = action.expected }
+        case "release":
+            if slot.memberID == nil, !slot.done { circles[c].khatmah[j].memberID = myID }
+        default: break
+        }
+    }
+
+    /// The first sign-in. Houses drafted before it named this phone with an empty id; they name
+    /// the account now, so a part open in the reader stays this reader's (r37 #6).
+    private func adoptAccount(_ account: String) {
+        let previous = myID
+        myID = account
+        draftID = nil
+        for c in circles.indices where circles[c].code.isEmpty {
+            circles[c].members = circles[c].members.map { m in
+                m.id == previous ? CircleMember(id: account, name: m.name, todayPages: m.todayPages, todayTarget: m.todayTarget,
+                                                streak: m.streak, avatar: m.avatar) : m
+            }
+            for j in circles[c].khatmah.indices where circles[c].khatmah[j].memberID == previous {
+                circles[c].khatmah[j].memberID = account
+            }
+            if circles[c].ownerID == previous { circles[c].ownerID = account }
         }
     }
 
@@ -442,8 +520,7 @@ final class CircleService {
             let account = try await remote.userID()
             guard !deleting else { return false }
             if myID.isEmpty {
-                myID = account
-                draftID = nil
+                adoptAccount(account)
                 guard save() else { return false }
             }
             let id = try await remote.join(code: code.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -476,17 +553,18 @@ final class CircleService {
     }
 
     func assignment(_ part: FamilyPart) -> JuzSlot? {
-        guard let house = circles.first(where: { $0.id == part.circleID }),
+        guard let house = self.house(for: part),
               house.khatmahsCompleted == part.round, house.code.isEmpty || sharesProgress(house.id) else { return nil }
         return house.khatmah.first { $0.juz == part.juz && $0.memberID == myID }
     }
 
     func creditedVerses(for part: FamilyPart) -> Set<VerseRef> {
-        juzLedger[part.key] ?? []
+        juzLedger[resolved(part).key] ?? []
     }
 
     /// Undo in the family history affects only this assignment, including its automatic completion.
     func uncreditRead(_ verse: VerseRef, for part: FamilyPart) {
+        let part = resolved(part)
         guard let slot = assignment(part), juzLedger[part.key]?.remove(verse) != nil else { return }
         if slot.done { setJuzDone(part.juz, in: part.circleID, done: false) }
         else { save() }
@@ -557,16 +635,19 @@ final class CircleService {
 
     /// Takes a part from `holder` (nil: a free part). The holder is the one named when it was
     /// offered: if the part has moved since, nothing changes and the family's list is said to be new.
-    func takeJuz(_ juz: Int, in circleID: String, from holder: String?) {
-        guard let slot = circles.first(where: { $0.id == circleID })?.khatmah.first(where: { $0.juz == juz }), !slot.done else { return }
-        guard slot.memberID == holder else { lastError = Copy.Circle.takenElsewhere; return }
-        enqueue(Action(kind: "take", circleID: circleID, juz: juz, expected: holder))
+    /// `round` is the one on screen when it was offered: a transfer confirmed in one round never
+    /// takes a part in the next, even when it waited offline (r37 #2).
+    func takeJuz(_ juz: Int, in circleID: String, from holder: String?, round: Int) {
+        guard let house = circles.first(where: { $0.id == circleID }),
+              let slot = house.khatmah.first(where: { $0.juz == juz }), !slot.done else { return }
+        guard house.khatmahsCompleted == round, slot.memberID == holder else { lastError = Copy.Circle.takenElsewhere; return }
+        enqueue(Action(kind: "take", circleID: circleID, juz: juz, round: round, expected: holder))
     }
 
-    func releaseJuz(_ juz: Int, in circleID: String) {
-        guard let slot = circles.first(where: { $0.id == circleID })?.khatmah.first(where: { $0.juz == juz }),
-              slot.memberID == myID, !slot.done else { return }
-        enqueue(Action(kind: "release", circleID: circleID, juz: juz))
+    func releaseJuz(_ juz: Int, in circleID: String, round: Int) {
+        guard let house = circles.first(where: { $0.id == circleID }), house.khatmahsCompleted == round,
+              let slot = house.khatmah.first(where: { $0.juz == juz }), slot.memberID == myID, !slot.done else { return }
+        enqueue(Action(kind: "release", circleID: circleID, juz: juz, round: round))
     }
 
     func nextJuz(in circle: ReadingCircle) -> JuzSlot? { circle.khatmah.first { $0.memberID == myID && !$0.done } }
@@ -618,7 +699,7 @@ final class CircleService {
             juzLedger = ledger
             return false
         }
-        if sending?.circleID == circleID { sending?.task.cancel() }
+        if sending?.circleID == circleID { sending?.cancel() }
         // Keep a pending create so its idempotent retry can recover the real id for leave.
         pending.removeAll { $0.circleID == circleID && $0.kind != "create" }
         enqueue(Action(kind: "leave", circleID: circleID))
@@ -658,6 +739,7 @@ final class CircleService {
         }
         circles = []
         pending = []
+        realIDs = [:]
         juzLedger = [:]
         desiredReport = nil
         lastReported = [:]

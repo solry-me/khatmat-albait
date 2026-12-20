@@ -202,7 +202,8 @@ final class CircleSyncTests: XCTestCase {
         CircleHTTP.reset(status: 200, body: "true")
         let remote = client()
         try await remote.reportProgress(circleID: "circle", day: "2027-02-19", pages: 0, target: 0, streak: 90)
-        try await remote.setJuzDone(circleID: "circle", juz: 30, done: true, khatmah: 4)
+        let accepted = try await remote.setJuzDone(circleID: "circle", juz: 30, done: true, khatmah: 4)
+        XCTAssertTrue(accepted)
         let requests = CircleHTTP.captured()
         let report = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(requests[0].httpBody)) as? [String: Any])
         XCTAssertNil(report["streak"])
@@ -211,5 +212,25 @@ final class CircleSyncTests: XCTestCase {
         let done = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(requests[1].httpBody)) as? [String: Any])
         XCTAssertEqual(done["expected_khatmah"] as? Int, 4)
         XCTAssertEqual(done["d"] as? Bool, true)
+    }
+    /// r37 #2/#3: a transfer or release names the round it was confirmed in, and a refusal (the
+    /// round moved on, the part moved) comes back as false rather than being taken as done.
+    func testPartChangesCarryTheirRoundAndRefusalsAreReported() async throws {
+        CircleHTTP.reset(status: 200, body: "false")
+        let remote = client()
+        let took = try await remote.takeJuz(circleID: "circle", juz: 4, expected: "mum", khatmah: 2)
+        let released = try await remote.releaseJuz(circleID: "circle", juz: 5, khatmah: 2)
+        let ticked = try await remote.setJuzDone(circleID: "circle", juz: 30, done: true, khatmah: 2)
+        XCTAssertFalse(took)
+        XCTAssertFalse(released)
+        XCTAssertFalse(ticked, "a refused final tick is not a finish")
+        let requests = CircleHTTP.captured()
+        XCTAssertEqual(requests.map { $0.url?.path }, ["/rest/v1/rpc/take_juz", "/rest/v1/rpc/release_juz", "/rest/v1/rpc/set_juz_done"])
+        let bodies = try requests.map { try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap($0.httpBody)) as? [String: Any]) }
+        XCTAssertEqual(bodies.map { $0["expected_khatmah"] as? Int }, [2, 2, 2])
+        XCTAssertEqual(bodies[0]["expected"] as? String, "mum")
+        CircleHTTP.reset(status: 200, body: "null")
+        do { _ = try await remote.setJuzDone(circleID: "circle", juz: 30, done: true, khatmah: 2); XCTFail("an unreadable reply is not an answer") }
+        catch { XCTAssertEqual(error as? SupabaseCircles.Failure, .decoding) }
     }
 }

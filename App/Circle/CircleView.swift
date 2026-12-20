@@ -307,11 +307,12 @@ struct KhatmahCard: View {
     let myID: String
 
     var body: some View {
-        // A round starts over the moment its last part is read (CircleService.apply and the
-        // server's set_juz_done), so «٣٠ من ٣٠» never stays on screen and finishing showed an
-        // empty bar and «قُرئ ٠ من ٣٠ جزءًا». Until the next round's first part is read, the card
-        // keeps the khatmah just finished: a full bar and «تمّت الختمة».
-        let finished = circle.juzDoneCount == 30 || (circle.juzDoneCount == 0 && circle.khatmahsCompleted > 0)
+        // A round starts over the moment the server accepts its last part (set_juz_done), so
+        // finishing showed an empty bar and «قُرئ ٠ من ٣٠ جزءًا». Until the next round's first part
+        // is read, the card keeps the khatmah just finished: a full bar and «تمّت الختمة». Thirty
+        // read here but not yet accepted is only a count: the server may still refuse the last
+        // tick, and a finish is never announced before it agrees (r37 #3).
+        let finished = circle.juzDoneCount == 0 && circle.khatmahsCompleted > 0
         VStack(alignment: .leading, spacing: 0) {
             Text(Copy.Circle.khatmahTitle).font(Typo.display(19)).foregroundStyle(Palette.ink)
             if let d = circle.dedication, !d.isEmpty {
@@ -811,7 +812,7 @@ struct JuzSheet: View {
                             Button(Copy.Circle.confirmPaper) { markPaper(confirmed: true) }
                             Button(Copy.Common.cancel, role: .cancel) {}
                         }
-                    Button(Copy.Circle.release) { model.circles.releaseJuz(juz, in: live.id) }
+                    Button(Copy.Circle.release) { model.circles.releaseJuz(juz, in: live.id, round: shownRound) }
                         .buttonStyle(QuietButtonStyle())
                         .frame(maxWidth: .infinity)
                     Text(Copy.Circle.autoNote).font(Typo.small).foregroundStyle(Palette.inkSoft)
@@ -824,13 +825,14 @@ struct JuzSheet: View {
                 let holder = owner.map { live.members[$0] }
                 Button(Copy.Circle.take) {
                     if let holder { transferFrom = holder }
-                    else { model.circles.takeJuz(juz, in: live.id, from: slot.memberID) }
+                    else { model.circles.takeJuz(juz, in: live.id, from: slot.memberID, round: shownRound) }
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .confirmationDialog(transferFrom.map { _ in Copy.Circle.transferTitle(juz) } ?? Copy.Circle.take,
                                     isPresented: Binding(get: { transferFrom != nil }, set: { if !$0 { transferFrom = nil } }),
                                     titleVisibility: .visible, presenting: transferFrom) { from in
-                    Button(Copy.Circle.transferConfirm) { model.circles.takeJuz(juz, in: live.id, from: from.id) }
+                    // The round on screen when it was confirmed travels with it (r37 #2).
+                    Button(Copy.Circle.transferConfirm) { model.circles.takeJuz(juz, in: live.id, from: from.id, round: shownRound) }
                     Button(Copy.Common.cancel, role: .cancel) {}
                 } message: { from in
                     Text(Copy.Circle.transferNote(from.name))
@@ -853,6 +855,9 @@ struct JuzSheet: View {
         .scrollIfTooTall()
         .environment(\.layoutDirection, .rightToLeft)
     }
+
+    /// The round this sheet was opened in: a move confirmed here applies to that round only.
+    private var shownRound: Int { openedRound ?? circle.khatmahsCompleted }
 
     private func markPaper(confirmed: Bool = false) {
         // A refresh while the dialog is open may have changed the owner or started another round.
@@ -1235,7 +1240,9 @@ struct HouseSettingsSheet: View {
             }
             addRow(symbol: "house", title: Copy.Circle.newHouse, canAdd: canAdd, premium: premium) { choose(.create) }
             DashedDivider()
-            addRow(symbol: "key", title: Copy.Circle.joinButton, canAdd: canAdd, premium: premium) { choose(.join) }
+            // «عندي رمز» always opens code entry: a code for a house you're already in is no new
+            // house. The join sheet applies the limit once it knows (r37 #12).
+            addRow(symbol: "key", title: Copy.Circle.joinButton, canAdd: true, premium: premium) { choose(.join) }
         }
     }
 
