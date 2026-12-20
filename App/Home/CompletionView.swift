@@ -1,5 +1,6 @@
 import StoreKit
 import SwiftUI
+import WirdCore
 
 /// The completion moment: Home's own house at this hour, its door swinging open (the promise
 /// onboarding makes, and what Home shows from now on), over the hour's sky wash. Shown once per
