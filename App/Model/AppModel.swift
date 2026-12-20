@@ -242,6 +242,9 @@ final class AppModel {
     /// Reading still counts. From reset to reset: the chosen sighting's three days, or, before
     /// anyone chose, every day Eid could be (Ramadan of 29 or 30 days: four days, so a phone left
     /// closed never locks on Eid morning; the 30th of Ramadan goes unlocked if it comes).
+    /// Inside the days of Eid now, on the app's clock (the lock card says so).
+    var inEidQuiet: Bool { eidQuiet.contains { $0.contains(now) } }
+
     var eidQuiet: [DateInterval] {
         let h = hijriToday
         let year = h.month > HijriDate.shawwal ? h.year + 1 : h.year

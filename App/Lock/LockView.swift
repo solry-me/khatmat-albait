@@ -92,7 +92,7 @@ struct LockView: View {
         else if !on { status = (Copy.Lock.offTitle, Copy.Lock.offBody) }
         else if lock.access != .approved { status = (Copy.Lock.noAccessTitle, Copy.Lock.noAccessBody) }
         else if lock.chosenCount == 0 { status = (Copy.Lock.noAppsTitle, Copy.Lock.noAppsBody) }
-        else if lock.progress.inQuiet { status = (Copy.Lock.eidTitle, Copy.Lock.eidBody) }
+        else if on && model.inEidQuiet { status = (Copy.Lock.eidTitle, Copy.Lock.eidBody) }
         else if lock.progress.isPausedToday { status = (Copy.Lock.pausedTitle, Copy.Lock.pausedBody) }
         else if model.targetToday == 0 { status = (Copy.Lock.openTitle, Copy.Lock.noReadingBody) }
         else if done { status = (Copy.Lock.openTitle, Copy.Lock.openBody); doneOpen = true }

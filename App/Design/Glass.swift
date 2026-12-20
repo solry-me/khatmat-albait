@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import WirdCore
 
 // Liquid Glass (design/GLASS.md, Dec 2026). The app has two layers, after Apple's design system:
@@ -360,19 +361,24 @@ private struct StatusBarScrim: ViewModifier {
                 content.onAppear { scrolled = true }
             }
         }
-        .overlay {
-            GeometryReader { g in
-                Rectangle().fill(.ultraThinMaterial)
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.5),
-                                                 .init(color: .clear, location: 1)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .frame(height: g.safeAreaInsets.top + 8)
-                    .opacity(scrolled ? 1 : 0)
-                    .animation(.easeOut(duration: 0.2), value: scrolled)
-            }
-            .ignoresSafeArea(edges: .top)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        .overlay(alignment: .top) {
+            // The status bar's height from the window: a GeometryReader in this overlay read 0 under
+            // a scroll view that ignores the top safe area, so the frost was 8 pt tall (r124).
+            Rectangle().fill(.ultraThinMaterial)
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.5),
+                                             .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+                .frame(height: Self.statusBarHeight + 8)
+                .opacity(scrolled ? 1 : 0)
+                .animation(.easeOut(duration: 0.2), value: scrolled)
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
+    }
+
+    private static var statusBarHeight: CGFloat {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        return scene?.keyWindow?.safeAreaInsets.top ?? scene?.windows.first?.safeAreaInsets.top ?? 47
     }
 }
