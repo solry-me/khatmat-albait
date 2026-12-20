@@ -272,15 +272,25 @@ struct CircleDetail: View {
     /// The family's name over the sky, and the settings tile (Home's brick gear). Its ink follows
     /// the sky behind it, as Home's date does.
     private func header(dark: Bool) -> some View {
-        HStack(alignment: .center) {
-            Text(circle.name)
-                .font(Typo.screenTitle).foregroundStyle(Palette.ink)
-                .accessibilityAddTraits(.isHeader)
-                .lineLimit(1).minimumScaleFactor(0.5)       // shrinks rather than «…» at large sizes
-                .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
-            Spacer()
-            // Other houses («بيوتي») are in the settings, with making or joining another.
-            GlassIconButton(symbol: "gearshape.fill", label: Copy.Circle.settings) { settingsOpen = true }
+        let title = Text(circle.name)
+            .font(Typo.screenTitle).foregroundStyle(Palette.ink)
+            .accessibilityAddTraits(.isHeader)
+        let settings = GlassIconButton(symbol: "gearshape.fill", label: Copy.Circle.settings) { settingsOpen = true }
+        return ViewThatFits(in: .horizontal) {
+            HStack {
+                title.fixedSize()
+                    .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
+                Spacer()
+                settings
+            }
+            VStack(alignment: .trailing, spacing: 8) {
+                settings
+                // The long title may run beyond the wall. Give it the shared card face
+                // and leave clearance for the first card overlapping the painting.
+                title.fixedSize(horizontal: false, vertical: true)
+                    .panel()
+            }
+            .padding(.bottom, HouseScene.overlap + 12)
         }
         .environment(\.colorScheme, dark ? .dark : .light)
     }
@@ -697,7 +707,7 @@ struct MemberRow: View {
     let parts: [JuzSlot]
 
     var body: some View {
-        let read = parts.filter(\.done).count
+        let read = parts.filter(\.done).map(\.juz)
         HStack(spacing: 12) {
             Avatar(name: member.name, colorIndex: index, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 42, ring: nil)
             let assignment = VStack(alignment: .leading, spacing: 3) {
@@ -705,7 +715,7 @@ struct MemberRow: View {
                     Text(member.name).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                     if isMe { Text("(\(Copy.Circle.you))").font(Typo.caption).foregroundStyle(Palette.ink2) }
                 }
-                Text(Copy.Circle.memberParts(parts.map(\.juz), read: read)).font(Typo.caption).foregroundStyle(Palette.ink2)
+                Text(Copy.Circle.memberParts(parts.map(\.juz), read: read.count)).font(Typo.caption).foregroundStyle(Palette.ink2)
                 if !parts.isEmpty {
                     HStack(spacing: 2) {
                         // Each part's own state: the first N lit whenever N were done (r31).
@@ -737,6 +747,7 @@ struct MemberRow: View {
         }
         .padding(.vertical, 12)
         .accessibilityElement(children: .combine)
+        .accessibilityValue(Copy.Circle.readParts(read, total: parts.count))
     }
 }
 

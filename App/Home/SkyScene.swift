@@ -102,6 +102,7 @@ struct StarField: View {
 /// The big house on Home in the light of the real hour (see SkyMoment), drawn by SkyPainting. The
 /// ground melts into the page, and the day card stands on it. Stretches when the page is pulled down.
 struct HouseScene: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let moment: SkyMoment
     /// Today's reading is done: the main door stands open (the promise onboarding makes).
     var doorOpen = false
@@ -119,7 +120,7 @@ struct HouseScene: View {
 
     var body: some View {
         GeometryReader { g in
-            let pull = max(0, g.frame(in: .scrollView).minY)
+            let pull = reduceMotion ? 0 : max(0, g.frame(in: .scrollView).minY)
             SkyPainting(moment: moment, size: CGSize(width: g.size.width, height: g.size.height + pull), doorOpen: doorOpen, lights: lights)
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.84),
                                              .init(color: .clear, location: 1)],
@@ -138,6 +139,7 @@ struct HouseScene: View {
 /// same world; it keeps Home's hour through the same five frames, the window showing the sky. The
 /// floor melts into the page, and pulling the page down shows more of the ceiling.
 struct MajlisScene: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let moment: SkyMoment
     /// How far the cards below stand on the picture: the painting ends this far above the band's
     /// foot, so the gathering on the majlis floor sits just above the cards, not under them.
@@ -145,7 +147,7 @@ struct MajlisScene: View {
 
     var body: some View {
         GeometryReader { g in
-            let pull = max(0, g.frame(in: .scrollView).minY)
+            let pull = reduceMotion ? 0 : max(0, g.frame(in: .scrollView).minY)
             let size = CGSize(width: g.size.width, height: g.size.height + pull)
             ZStack {
                 painting(Art.majlis(moment.from), size: size)

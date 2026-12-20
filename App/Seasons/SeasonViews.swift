@@ -206,7 +206,8 @@ struct LastTenView: View {
                 Text(Copy.LastTen.deedsTitle).font(Typo.display(19)).foregroundStyle(Palette.ink)
                 if !open { Text(Copy.LastTen.deedsAfterMaghrib).font(Typo.small).foregroundStyle(Palette.inkSoft) }
             }
-            HStack(alignment: .top, spacing: 0) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0, alignment: .top),
+                                     count: typeSize.isAccessibilitySize ? 2 : 4), spacing: 16) {
                 ForEach(NightDeed.allCases, id: \.self) { deed in
                     DeedTile(deed: deed, done: done.contains(deed)) {
                         withAnimation(.spring(response: 0.35)) { model.toggleNightDeed(deed) }
@@ -262,11 +263,10 @@ struct DeedTile: View {
                 .frame(width: 70, height: 70)
                 .frosted(radius: 18, tint: done ? Palette.palm : nil)
                 .animation(.spring(duration: 0.3), value: done)
-                // Wraps within its quarter of the row: fixed to one line, «قراءة القرآن» ran over its
-                // neighbours at large text sizes.
+                // Let the full name set the row height.
                 Text(Copy.LastTen.deedLong(deed))
                     .font(Typo.ui(13, .bold)).foregroundStyle(Palette.ink)
-                    .lineLimit(2).multilineTextAlignment(.center)
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .contentShape(Rectangle())

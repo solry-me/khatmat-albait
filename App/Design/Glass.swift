@@ -43,9 +43,9 @@ extension View {
 
     /// The tab bar shrinks while you scroll down a long page and comes back when you scroll up.
     @ViewBuilder
-    func tabBarShrinksOnScroll() -> some View {
+    func tabBarShrinksOnScroll(enabled: Bool) -> some View {
         if #available(iOS 26.0, *) {
-            self.tabBarMinimizeBehavior(.onScrollDown)
+            self.tabBarMinimizeBehavior(enabled ? .onScrollDown : .never)
         } else {
             self
         }

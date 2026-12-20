@@ -58,14 +58,13 @@ struct QuranVersesText: UIViewRepresentable {
         label.lineBreakMode = .byWordWrapping
         label.semanticContentAttribute = .forceRightToLeft
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        label.isAccessibilityElement = true
+        label.isAccessibilityElement = false   // MushafPage exposes each verse separately.
         return label
     }
 
     func updateUIView(_ label: UILabel, context: Context) {
         label.attributedText = attributed()
         label.invalidateIntrinsicContentSize()
-        label.accessibilityLabel = refs.map { quran.displayParts($0).body }.joined(separator: " ")
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UILabel, context: Context) -> CGSize? {

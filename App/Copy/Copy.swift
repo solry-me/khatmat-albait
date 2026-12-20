@@ -262,6 +262,12 @@ enum Copy {
 
     enum Reader {
         static let tab = "المصحف"
+        static let showTabs = "إظهار شريط التبويب"
+        static func spokenVerse(_ n: Int, _ body: String) -> String { "الآية \(n.ar)، \(body)" }
+        static let currentVerse = "الآية الحالية"
+        static let startHere = "بدء القراءة من هنا"
+        static let continueBasmala = "متابعة"
+        static let basmalaHint = "تُخفى البسملة بإجراء «متابعة»."
         static func page(_ n: Int) -> String { "صفحة \(n.ar)" }
         static func juz(_ n: Int) -> String { "الجزء \(n.ar)" }
         /// «ختمة البيت» is the app's name; the house's khatmah is «الختمة المشتركة» (r30).
@@ -293,9 +299,6 @@ enum Copy {
         static let suraIndex = "فهرس السور"
         static func suraProgress(_ read: Int, _ total: Int) -> String { "\(read.ar) من \(ayas(total, afterPreposition: true))" }
         static let suraDone = "تمّت السورة"
-        // Passive, so it speaks to everyone alike (no masculine «اسحب»).
-        static let swipeHint = "تُسجَّل قراءة الآية بسحبها جانبًا"
-        static let swipeHintBasmala = "تُخفى البسملة بسحبها جانبًا"
         /// VoiceOver: a sideways swipe moves focus there, so the hint names the action instead.
         static let markVerseVoiceOverHint = "تُسجَّل قراءتها بإجراء «قرأتُها»."
         static let markVerse = "قرأتُها"
@@ -446,6 +449,20 @@ enum Copy {
             if parts.count == 1 { return read > 0 ? "\(list)، قُرئ" : list }
             return "\(list)، قُرئ منها \(read.ar)"
         }
+        /// The total already describes an empty or fully read assignment. Speak ranges
+        /// with «إلى» so they remain clear even when punctuation isn't announced.
+        static func readParts(_ completed: [Int], total: Int) -> String {
+            guard !completed.isEmpty, completed.count < total else { return "" }
+            let parts = completed.sorted()
+            var runs: [String] = []
+            var start = 0
+            for end in parts.indices {
+                if end + 1 < parts.count && parts[end + 1] == parts[end] + 1 { continue }
+                runs.append(start == end ? parts[end].ar : "من \(parts[start].ar) إلى \(parts[end].ar)")
+                start = end + 1
+            }
+            return "الأجزاء المقروءة: " + runs.joined(separator: "، ")
+        }
         /// The same on every phone (r31: excluding only the viewer's day off made two relatives
         /// see different totals). «٢ من ٥» only when everyone has a goal today; when anyone's
         /// is unknown or off (not opened yet, a day off, Shawwal), just how many have finished,
@@ -490,6 +507,11 @@ enum Copy {
         static let title = "سجلّك"
         /// Under the month's name: what lights a day.
         static let lights = "يضيء كل يوم يكتمل فيه وِردك."
+        static let complete = "مكتمل"
+        static let paused = "متوقّف مؤقتًا"
+        static let incomplete = "لم يكتمل"
+        static let future = "يوم قادم"
+        static func today(_ state: String) -> String { "اليوم، \(state)" }
         static let longest = "أطول فترة مواظبة"
         static let daysDone = "أيام إتمام الوِرد"
         static let pages = "صفحات قرأتها"
@@ -909,7 +931,7 @@ extension Copy.Onboarding {
     static let planPickOne = "اختيار صلاة واحدة على الأقل."
 
     static let tryTitle = "تجربة سريعة"
-    static let trySubtitle = "سورة العصر آيةً آيةً. بعد قراءة كل آية، تُسحب إلى أيّ جانب."
+    static let trySubtitle = "سورة العصر آيةً آيةً. بعد قراءة كل آية، يمكن سحبها إلى أيّ جانب أو الضغط على «قرأتُها»."
     static let tryWait = "يُتاح «التالي» بعد قراءة السورة"
     static let tryDone = "هكذا كل يوم: تتمّ القراءة، فيُفتح الباب."
 

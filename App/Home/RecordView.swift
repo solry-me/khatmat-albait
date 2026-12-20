@@ -13,6 +13,8 @@ struct RecordView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var paywall = false
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiate
+    @ScaledMetric(relativeTo: .title) private var dayHeight: CGFloat = 42
 
     var body: some View {
         ScrollView {
@@ -59,6 +61,10 @@ struct RecordView: View {
     private func month(_ month: Int, year: Int, start: DayKey, length: Int, lead: Bool) -> some View {
         let days = (0..<length).map { start.adding(days: $0) }
         let monthName = ArabicDate.monthName(month)
+        // Leave room for the inline pause symbol, including two-digit dates at AX sizes.
+        let columns = differentiate
+            ? [GridItem(.adaptive(minimum: dayHeight * 1.4), spacing: 4)]
+            : Array(repeating: GridItem(.flexible(), spacing: 4), count: 6)
         return VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -70,16 +76,30 @@ struct RecordView: View {
                 }
                 Spacer(minLength: 0)
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 6), spacing: 8) {
+            LazyVGrid(columns: columns, spacing: 8) {
                 ForEach(Array(days.enumerated()), id: \.offset) { i, day in
-                    DayTile(number: i + 1, mark: mark(day), today: day == model.today, later: day > model.today)
+                    let state = mark(day)
+                    let today = day == model.today
+                    let later = day > model.today
+                    DayTile(number: i + 1, mark: state, today: today, later: later,
+                            stretch: differentiate, size: differentiate ? dayHeight : 42)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(verbatim: "\((i + 1).ar) \(monthName)"))
-                        .accessibilityValue(model.state.days[day]?.isComplete == true ? Copy.Common.done : "")
+                        .accessibilityValue(dayValue(state, today: today, later: later))
                 }
             }
         }
         .panel()
+    }
+
+    private func dayValue(_ mark: DayTile.Mark, today: Bool, later: Bool) -> String {
+        let state: String
+        switch mark {
+        case .done: state = Copy.Record.complete
+        case .paused: state = Copy.Record.paused
+        case .quiet, .open: state = later ? Copy.Record.future : Copy.Record.incomplete
+        }
+        return today ? Copy.Record.today(state) : state
     }
 
     /// Lit once its reading was completed; plaster if the plan was paused; otherwise quiet.

@@ -522,14 +522,26 @@ private struct HomeKhatmahCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 SectionHeader(title: Copy.Home.khatmahTitle, trailing: finishLine(complete: progress.isComplete))
                 KhatmahBar(fraction: progress.fraction).padding(.top, 14)
-                HStack(spacing: 12) {
-                    Text(progress.isComplete ? Copy.Circle.completed : Copy.Home.juzRead(progress.juzRead, of: totalJuz))
-                        .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
+                let count = Text(progress.isComplete ? Copy.Circle.completed : Copy.Home.juzRead(progress.juzRead, of: totalJuz))
+                    .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
+                Group {
                     if !progress.isComplete && gap == nil {
-                        Spacer(minLength: 0)
                         let sura = model.quran.headerSura(ofPage: state.nextPage)
-                        Text(Copy.Home.continueFrom(sura.name)).font(Typo.small).foregroundStyle(Palette.ink2)
-                            .lineLimit(1).minimumScaleFactor(0.8)
+                        let place = Text(Copy.Home.continueFrom(sura.name)).font(Typo.small).foregroundStyle(Palette.ink2)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 12) {
+                                count.fixedSize()
+                                Spacer(minLength: 0)
+                                place.fixedSize()
+                            }
+                            VStack(alignment: .leading, spacing: 4) {
+                                count
+                                place
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
+                        }
+                    } else {
+                        count
                     }
                 }
                 .padding(.top, 10)
