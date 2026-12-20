@@ -136,7 +136,11 @@ struct RootView: View {
             CircleView(pendingJoinCode: $joinCode, openReaderAt: { page in model.openReader(at: page); tab = .mushaf })
                 .tabItem { Label(AppTab.circle.title, systemImage: AppTab.circle.symbol) }
                 .tag(AppTab.circle)
-            ReaderView()
+            ReaderView(openFamily: {
+                // Back to the house the open part belongs to; leaving the mushaf closes the part.
+                if let id = model.readerPart?.circleID { model.circles.select(id) }
+                tab = .circle
+            })
                 // While reading, the bar steps aside so nothing sits on the mushaf; a tap brings it back.
                 .toolbar(model.readerFocus ? .hidden : .visible, for: .tabBar)
                 .tabItem { Label(AppTab.mushaf.title, systemImage: AppTab.mushaf.symbol) }
@@ -194,10 +198,18 @@ struct RootView: View {
         switch screen {
         case "reader", "reader-dark", "reader-settings", "reader-index", "reader-verses", "reader-done":
             model.openReaderAtBookmark(); tab = .mushaf
-        case "reader-family":
+        case "reader-family", "reader-family-moved", "reader-family-finished":
             if let house = model.circles.circles.first {
                 model.openReader(at: model.prepareFamilyReading(juz: 4, in: house))
                 tab = .mushaf
+                // While the part is open: "-moved", someone joined and part ٤ went to them;
+                // "-finished", the household's last part was read and the next round began.
+                if screen == "reader-family-moved", let j = house.khatmah.firstIndex(where: { $0.juz == 4 }) {
+                    model.circles.circles[0].khatmah[j].memberID = "m2"
+                } else if screen == "reader-family-finished" {
+                    model.circles.circles[0].khatmahsCompleted += 1
+                    for j in house.khatmah.indices { model.circles.circles[0].khatmah[j].done = false }
+                }
             }
         case "reader-sura": model.openReader(at: 562); tab = .mushaf      // start of Al-Mulk, nothing read yet
         case "home-moved": model.moveFinishAWeekLater()

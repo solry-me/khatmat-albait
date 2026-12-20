@@ -494,6 +494,20 @@ final class AppModel {
 
     private(set) var readerPart: FamilyPart?
 
+    /// Why the family part open in the reader stopped being this reader's (r36 #4).
+    enum FamilyPartChange { case redistributed, finished }
+
+    /// Set while the open family part is no longer yours: the household finished its khatmah (a
+    /// higher round) or the parts moved (someone joined, left or took it). The reader keeps its
+    /// page, stops marking, and offers the way back to the family instead of jumping elsewhere.
+    var readerPartChange: FamilyPartChange? {
+        guard let part = readerPart, circles.assignment(part) == nil else { return nil }
+        if let house = circles.circles.first(where: { $0.id == part.circleID }), house.khatmahsCompleted > part.round {
+            return .finished
+        }
+        return .redistributed
+    }
+
     /// Start at the first outstanding page, even when an entire sura has already been credited.
     func prepareFamilyReading(juz: Int, in house: ReadingCircle) -> Int {
         readerPart = FamilyPart(circleID: house.id, round: house.khatmahsCompleted, juz: juz)

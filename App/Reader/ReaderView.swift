@@ -6,6 +6,8 @@ import WirdCore
 struct ReaderView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var colorScheme
+    /// «العودة إلى العائلة»: the house this part belongs to.
+    var openFamily: () -> Void = {}
     @State private var showSettings = false
 
     private var night: Bool { model.settings.readerIsNight(system: colorScheme) }
@@ -13,15 +15,14 @@ struct ReaderView: View {
     var body: some View {
         Group {
             switch model.settings.readerLayout {
-            case .verses: VerseReader(night: night) { showSettings = true }
-            case .pages: PageReader(night: night) { showSettings = true }
+            case .verses: VerseReader(night: night, openFamily: openFamily) { showSettings = true }
+            case .pages: PageReader(night: night, openFamily: openFamily) { showSettings = true }
             }
         }
+        // A sync may move the open part to someone else or finish the household's khatmah. The
+        // page stays where it is (it used to jump to the personal bookmark, an unrelated passage:
+        // r36 #4); the reader says what changed and offers the way back (FamilyPartNotice).
         .id(model.readerPart)
-        .onChange(of: model.readerPart.flatMap { model.circles.assignment($0) }) { _, slot in
-            // A sync may have moved the part to someone else or started the next round.
-            if model.readerPart != nil, slot == nil { model.openReaderAtBookmark() }
-        }
         .background(SkyBackdrop(calm: true, dark: night))
         .sheet(isPresented: $showSettings) { ReaderSettingsSheet().presentationDetents([.height(470)]).glassSheet() }
         .task { if ScreenshotMode.screen == "reader-settings" { showSettings = true } }
@@ -33,6 +34,7 @@ struct ReaderView: View {
 struct PageReader: View {
     @Environment(AppModel.self) private var model
     let night: Bool
+    var openFamily: () -> Void = {}
     var openSettings: () -> Void
     @State private var visiblePage: Int?
     @State private var arrivedAt = Date()
@@ -48,7 +50,7 @@ struct PageReader: View {
                 LazyHStack(spacing: 0) {
                     ForEach(model.readerPages, id: \.self) { p in
                         MushafPage(page: p, night: night, fontSize: model.settings.readerFontSize,
-                                   isRead: model.isReaderPageRead(p)) {
+                                   isRead: model.isReaderPageRead(p), canMark: model.readerPartChange == nil) {
                             model.markRead(page: p)
                         }
                         .containerRelativeFrame(.horizontal)
@@ -106,7 +108,11 @@ struct PageReader: View {
                 // they read as a second menu (owner, 19 Dec 2026: "why is there 2 menu buttons").
                 RoundStepButton(symbol: "gearshape", label: Copy.Reader.settings, action: openSettings)
             }
-            // Today's reading, at a glance while turning pages.
+            // Today's reading, at a glance while turning pages; or, once the family part open
+            // here is no longer this reader's, what changed and the way back.
+            if let change = model.readerPartChange {
+                FamilyPartNotice(change: change, ink: ink, openFamily: openFamily)
+            } else {
             HStack(spacing: 10) {
                 if model.shownTargetToday == 0 {
                     Text(model.pagesReadToday > 0 ? Copy.Home.pagesToday(model.pagesReadToday)
@@ -134,10 +140,39 @@ struct PageReader: View {
             .animation(.spring(response: 0.4), value: model.pagesReadToday)
             // One line to VoiceOver: «قراءة اليوم، ١٢ من ٢١».
             .accessibilityElement(children: .combine)
+            }
         }
         .padding(.horizontal, Metrics.gutter)
         .padding(.top, 6)
         .padding(.bottom, 10)
+    }
+}
+
+/// The family part open in the reader is no longer this reader's: one calm line saying why, and
+/// one way back to the family. It takes the place of the progress line, so nothing else moves.
+struct FamilyPartNotice: View {
+    let change: AppModel.FamilyPartChange
+    let ink: Color
+    var openFamily: () -> Void
+
+    var body: some View {
+        let line = Text(change == .finished ? Copy.Reader.familyFinished : Copy.Reader.partMoved)
+            .font(Typo.smallBold).foregroundStyle(ink)
+        let back = Button(Copy.Reader.backToFamily, action: openFamily)
+            .buttonStyle(SecondaryButtonStyle(height: 36, fullWidth: false))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                line.fixedSize()
+                Spacer(minLength: 8)
+                back.fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                line.fixedSize(horizontal: false, vertical: true)
+                back
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(minHeight: 44)
     }
 }
 
@@ -158,6 +193,8 @@ struct MushafPage: View {
     let night: Bool
     let fontSize: Double
     let isRead: Bool
+    /// False once the family part open here is no longer this reader's: nothing to mark.
+    var canMark = true
     let markRead: () -> Void
 
     var body: some View {
@@ -216,7 +253,7 @@ struct MushafPage: View {
                     }
                     .frame(minHeight: 50)       // a floor, so large text isn't squeezed
                     .transition(.scale(scale: 0.85).combined(with: .opacity))
-                } else {
+                } else if canMark {
                     Button(action: markRead) {
                         Label(Copy.Reader.markRead, systemImage: "checkmark")
                     }
