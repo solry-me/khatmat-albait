@@ -140,9 +140,11 @@ public struct HijriCalendar: Sendable {
 }
 
 extension HijriCalendar {
+    static let ramadanLeadDays = 45
+
     /// Offers follow the civil season, but the plan starts on a reading day.
     public func ramadanWindow(civil: DayKey, reading: DayKey) -> (start: DayKey, end: DayKey)? {
-        guard let window = currentOrNextRamadan(from: civil), window.start.days(since: civil) <= 45 else { return nil }
+        guard let window = currentOrNextRamadan(from: civil), window.start.days(since: civil) <= Self.ramadanLeadDays else { return nil }
         return (max(window.start, reading), window.end)
     }
 

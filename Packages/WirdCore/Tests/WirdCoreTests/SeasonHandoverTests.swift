@@ -40,6 +40,8 @@ final class SeasonHandoverTests: XCTestCase {
         var t = s
         t.moveFinish(to: moved.end, today: eid)
         XCTAssertEqual(t.record(for: eid).target, 21)
+        XCTAssertNil(t.ramadanLeftover(on: moved.end.next, season: .shawwal(day: 7)))
+        XCTAssertEqual(t.record(for: moved.end.next).target, 21)
         XCTAssertNil(t.pagesLeftAfterFinishDay(on: eid))
 
         // A handful left: one day.
@@ -83,6 +85,70 @@ final class SeasonHandoverTests: XCTestCase {
         // Accepted: nothing is left over past a finish day, so Home's row goes.
         XCTAssertNil(t.pagesLeftAfterFinishDay(on: eid))
         XCTAssertNil(WirdPlanner.keepPaceFinish(for: t.goal, on: eid, pagesReadBefore: t.goalPagesCovered))
+    }
+
+    func testLighterPaceSurvivesReloadAndMissingTheLastFiveDays() throws {
+        var state = ramadan(read: 480)
+        let light = try XCTUnwrap(WirdPlanner.lighterFinish(for: state.goal, on: eid, pagesReadBefore: 480))
+        state.moveFinish(to: light.end, today: eid)
+        for n in 0..<100 { state.markRead(page: 481 + n, day: eid.adding(days: n / 5)) }
+        state = try JSONDecoder().decode(WirdState.self, from: JSONEncoder().encode(state))
+
+        let overdue = light.end.next
+        XCTAssertEqual(state.goalPagesCovered, 580)
+        XCTAssertEqual(state.pagesLeftAfterFinishDay(on: overdue), 24)
+        XCTAssertNil(state.ramadanLeftover(on: overdue, season: .shawwal(day: 26)))
+        XCTAssertEqual(state.record(for: overdue).target, 5)
+        let next = try XCTUnwrap(WirdPlanner.keepPaceFinish(for: state.goal, on: overdue, pagesReadBefore: 580))
+        XCTAssertEqual(next.perDay, 5)
+        XCTAssertEqual(next.end, overdue.adding(days: 4))
+        XCTAssertNil(WirdPlanner.lighterFinish(for: state.goal, on: overdue, pagesReadBefore: 580))
+    }
+
+    func testThreeRoundsFinishBeforeNextRamadanChoicesOpen() throws {
+        let calendar = HijriCalendar(timeZone: PrayerLocation.makkah.timeZone)
+        let goal = calendar.ramadanGoal(count: 3, window: (start, end))
+        let light = try XCTUnwrap(WirdPlanner.lighterFinish(for: goal, on: eid, pagesReadBefore: 100))
+        let next = try XCTUnwrap(calendar.ramadan(ofHijriYear: 1449))
+        let firstOffer = next.start.adding(days: -45)
+        XCTAssertNotNil(calendar.ramadanWindow(civil: firstOffer, reading: firstOffer))
+        XCTAssertNil(calendar.ramadanWindow(civil: firstOffer.previous, reading: firstOffer.previous))
+        XCTAssertLessThan(light.end, firstOffer)
+        XCTAssertEqual(light.perDay, 7)
+        XCTAssertEqual(light.end, eid.adding(days: 244))
+        XCTAssertLessThan(light.perDay, try XCTUnwrap(WirdPlanner.keepPaceFinish(for: goal, on: eid, pagesReadBefore: 100)).perDay)
+    }
+
+    func testLighterLimitUsesObservedCalendarAndRequiresALowerTarget() throws {
+        let calendar = HijriCalendar(adjustment: 2, timeZone: PrayerLocation.makkah.timeZone, ramadanLength: [1448: 30])
+        let window = try XCTUnwrap(calendar.ramadan(ofHijriYear: 1448))
+        let next = try XCTUnwrap(calendar.ramadan(ofHijriYear: 1449))
+        let goal = calendar.ramadanGoal(count: 3, window: window)
+        let cap = next.start.adding(days: -46)
+        let pages = 3 * Quran.pageCount - 5 * cap.days(since: window.end)
+        let exact = try XCTUnwrap(WirdPlanner.lighterFinish(for: goal, on: window.end.next,
+                                                            pagesReadBefore: pages, hijri: calendar))
+        XCTAssertEqual(exact.end, cap)
+        XCTAssertEqual(exact.perDay, 5)
+        let over = try XCTUnwrap(WirdPlanner.lighterFinish(for: goal, on: window.end.next,
+                                                           pagesReadBefore: pages - 1, hijri: calendar))
+        XCTAssertLessThanOrEqual(over.end, cap)
+        XCTAssertEqual(over.perDay, 6)
+        XCTAssertNil(WirdPlanner.lighterFinish(for: goal, on: cap, pagesReadBefore: 0, hijri: calendar))
+        XCTAssertNil(WirdPlanner.lighterFinish(for: goal, on: cap.next, pagesReadBefore: 0, hijri: calendar))
+    }
+
+    func testAcceptingAfterReadingKeepsTheAdvertisedPaceThroughAWeekExtension() throws {
+        var state = ramadan(read: 480)
+        for p in 481...500 { state.markRead(page: p, day: eid) }
+        XCTAssertEqual(state.ramadanLeftover(on: eid, season: .eid(day: 1)), 104)
+        let light = try XCTUnwrap(WirdPlanner.lighterFinish(for: state.goal, on: eid,
+                                                            pagesReadBefore: state.goalPagesCovered(before: eid)))
+        state.moveFinish(to: light.end, today: eid)
+        XCTAssertEqual(state.record(for: eid).target, light.perDay)
+        state.extendFinish(days: 7, today: eid.next)
+        XCTAssertEqual(state.record(for: light.end.adding(days: 8)).target, 5)
+        XCTAssertEqual(WirdPlanner.catchUp(for: state.goal, on: light.end, pagesReadBefore: 500)?.pace, 5)
     }
 
     func testBothFinishesKeepTwoRounds() throws {
