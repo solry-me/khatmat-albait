@@ -246,7 +246,7 @@ struct CircleDetail: View {
                 openReaderAt(page)
             }
             // Taller when the text is: at accessibility sizes the note fell below 450 pt (r26).
-            .presentationDetents([.height(450), .large])
+            .presentationDetents([.height(450 + SheetPainting.contentTop - 22), .large])
             .paperSheet()
         }
         .onAppear {
@@ -853,6 +853,7 @@ struct JuzSheet: View {
         }
         .padding(22)
         .scrollIfTooTall()
+        .sheetPainting(.majlis)
         .environment(\.layoutDirection, .rightToLeft)
     }
 
@@ -1186,6 +1187,7 @@ struct HouseSettingsSheet: View {
             .padding(24)
             .disabled(busy)
         }
+        .sheetPainting(.majlis)
         .background(SkyBackdrop())
         .environment(\.layoutDirection, .rightToLeft)
         // Half height: «بيوتي» comes first, then this house's own rows.

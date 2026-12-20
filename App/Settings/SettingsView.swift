@@ -238,6 +238,7 @@ struct SettingsView: View {
         // Menus read in ink (palm means done; the switches carry their own palm).
         .tint(Palette.ink)
         .toggleStyle(SwitchStyle())
+        .sheetPainting(.house)
         .background(SkyBackdrop())
         .sheet(isPresented: $record) { RecordView().paperSheet() }
         .sheet(isPresented: $paywall) { PaywallView().paperSheet() }

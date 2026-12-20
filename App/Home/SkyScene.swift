@@ -274,3 +274,66 @@ struct SkyPainting: View {
             .clipped()
     }
 }
+
+/// A sheet's own painting across its top: the place it belongs to, in the light of the hour, melting
+/// into the sheet's sky. A sheet with no picture read as bland peach wash (owner, 20 Dec 2026); the
+/// paywall, with Home's house on top, didn't, because the wash below reads as the painting's sky.
+/// The house for the app's own sheets; the majlis for the family's. The content starts on its ground.
+struct SheetPainting: View {
+    enum Place { case house, majlis }
+    @Environment(AppModel.self) private var model
+    @Environment(\.colorScheme) private var scheme
+    let place: Place
+
+    /// The band's height, and how much of its faded ground the title stands on.
+    static let height: CGFloat = 230
+    static let contentTop: CGFloat = 176
+
+    var body: some View {
+        let moment = model.skyMoment(system: scheme)
+        GeometryReader { g in
+            let w = g.size.width
+            Group {
+                switch place {
+                case .house:
+                    // The square painting is bottom-aligned; drawing it taller and keeping the top of
+                    // the band shows sky, roofline and doors, not the plain ground.
+                    SkyPainting(moment: moment, size: CGSize(width: w, height: Self.height + 70))
+                        .frame(width: w, height: Self.height, alignment: .top)
+                        .clipped()
+                case .majlis:
+                    ZStack {
+                        majlis(Art.majlis(moment.from), width: w)
+                        majlis(Art.majlis(moment.to), width: w).opacity(moment.mix)
+                    }
+                    .compositingGroup()
+                }
+            }
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.62),
+                                         .init(color: .clear, location: 1)],
+                                 startPoint: .top, endPoint: .bottom))
+        }
+        .frame(height: Self.height)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .ignoresSafeArea(edges: .top)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// The majlis framed on its window and the gathering on the rug, as the family tab shows it.
+    private func majlis(_ name: String, width: CGFloat) -> some View {
+        Image(name).resizable().scaledToFill()
+            .frame(width: width, height: Self.height + 40, alignment: .bottom)
+            .frame(width: width, height: Self.height, alignment: .bottom)
+            .clipped()
+    }
+}
+
+extension View {
+    /// The sheet's painting behind its top, and the content starting on the painting's ground. Put
+    /// it before the sheet's `SkyBackdrop` background, so the painting lies over the sky.
+    func sheetPainting(_ place: SheetPainting.Place) -> some View {
+        self.safeAreaPadding(.top, SheetPainting.contentTop)
+            .background(alignment: .top) { SheetPainting(place: place) }
+    }
+}

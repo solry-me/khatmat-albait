@@ -72,7 +72,9 @@ struct PaywallView: View {
                 .padding(.bottom, 20)
             }
             .scrollIndicators(.hidden)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            // Apple's soft scroll edge under the controls on iOS 26, as Home's floating action: the
+            // custom frosted foot ended in a hard line over the plans (owner, 20 Dec 2026).
+            .floatingAction {
                 if !typeSize.isAccessibilitySize { dock }
             }
         }
@@ -267,12 +269,13 @@ struct PaywallView: View {
     private var dock: some View {
         purchaseSection
             .background {
-                // A frosted foot, so the plans slide under it; it takes the colour of the sky behind
-                // instead of returning to cream.
-                Rectangle().fill(.thinMaterial)
-                    .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.16)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .ignoresSafeArea(edges: .bottom)
+                // Before iOS 26 there's no scroll edge effect: a frosted foot that fades in slowly.
+                if #unavailable(iOS 26.0) {
+                    Rectangle().fill(.ultraThinMaterial)
+                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.45)],
+                                             startPoint: .top, endPoint: .bottom))
+                        .ignoresSafeArea(edges: .bottom)
+                }
             }
     }
 

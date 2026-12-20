@@ -245,11 +245,15 @@ private struct StepScaffold<Content: View>: View {
     var secondary: String?
     var onPrimary: () -> Void = {}
     var onSecondary: (() -> Void)?
+    /// The title and content sit in the middle of the space above the button, not at its top: a
+    /// short step left half the screen empty under its last line (owner, 20 Dec 2026).
+    var centered = false
     @ViewBuilder var content: Content
 
     var body: some View {
         VStack(spacing: 0) {
             OnboardingHeader().padding(.top, 8)
+            GeometryReader { geo in
             ScrollView {
                 VStack(spacing: 0) {
                     if let art {
@@ -272,8 +276,10 @@ private struct StepScaffold<Content: View>: View {
                         .padding(.top, 26)
                 }
                 .padding(.bottom, 22)
+                .frame(minHeight: centered ? geo.size.height : 0)
             }
             .scrollIndicators(.hidden)
+            }
             // Long steps melt into the footer instead of being cut by it.
             .mask(VStack(spacing: 0) {
                 Color.black
@@ -739,13 +745,19 @@ private struct PlanStep: View {
     var body: some View {
         let slots = model.settings.readingSlots
         let split = WirdPlanner.prayerSplit(pages, over: slots)
+        // One title; the day's pages are the card's own line, over the five prayers they're spread on;
+        // everything centred like the title, in the middle of the screen (owner, 20 Dec 2026: two big
+        // headings, mixed alignment and an empty lower half made a "horrible" layout).
         StepScaffold(title: Copy.Onboarding.planWhenTitle, subtitle: Copy.Onboarding.planWhenSubtitle,
-                     primary: Copy.Common.ok, onPrimary: next) {
-            VStack(alignment: .leading, spacing: 20) {
-                // Before Ramadan the headline says when these pages apply, as the ready step does: a bare
+                     primary: Copy.Common.ok, onPrimary: next, centered: true) {
+            VStack(spacing: 18) {
+            VStack(spacing: 18) {
+                // Before Ramadan the line says when these pages apply, as the ready step does: a bare
                 // «٢١ صفحة يوميًا» read as starting today, and the warm-up line under it contradicted it.
                 Text(beforeRamadan ? Copy.Onboarding.planLineRamadan(pages) : Copy.Onboarding.planLine(pages))
-                    .font(Typo.display(beforeRamadan ? 26 : 32)).foregroundStyle(Palette.ink)
+                    .font(Typo.display(22)).foregroundStyle(Palette.ink)
+                    .multilineTextAlignment(.center)
+                    .contentTransition(.numericText())
                 PrayerChoices { i, slot, asRow in
                     let on = slots.contains(slot)
                     Button { toggle(slot) } label: {
@@ -780,11 +792,15 @@ private struct PlanStep: View {
                 }
                 .sensoryFeedback(.selection, trigger: slots)
                 .animation(.spring(response: 0.3), value: slots)
-                // Facts are plain lines (NoteLine), in softened ink on the wash.
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 20).padding(.horizontal, 10)
+            .frosted(radius: Metrics.cardRadius)
+                // Facts are plain lines (NoteLine), in softened ink on the wash, centred like the rest.
                 if beforeRamadan {
-                    NoteLine(text: Copy.Onboarding.planRamadanNote, size: 14, align: .leading, color: Palette.inkSoft)
+                    NoteLine(text: Copy.Onboarding.planRamadanNote, size: 14, align: .center, color: Palette.inkSoft)
                 }
-                NoteLine(text: Copy.Onboarding.planReassure, size: 14, align: .leading, color: Palette.inkSoft)
+                NoteLine(text: Copy.Onboarding.planReassure, size: 14, align: .center, color: Palette.inkSoft)
             }
         }
     }
