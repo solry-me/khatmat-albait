@@ -249,7 +249,7 @@ enum Copy {
         /// The evening of 29 Ramadan: tomorrow is Eid or the 30th, as the moon is sighted.
         static let eidMoon = "ليلة العيد إن ثبتت رؤية الهلال"
         static let possibleEid = "قد يكون العيد غدًا إن ثبتت رؤية الهلال"
-        static let moonNotSeen = "لم يثبت الهلال: رمضان ٣٠ يومًا"
+        static let moonNotSeen = "لم تثبت الرؤية: رمضان ٣٠ يومًا"
         static let moonSeen = "ثبتت الرؤية: العيد غدًا"
         static let eidTomorrow = "غدًا عيد الفطر"
         static let ramadanTomorrow = "غدًا ٣٠ رمضان"
@@ -544,8 +544,8 @@ enum Copy {
         /// «نحو ٢١ صفحة يوميًا», above «الإكمال حتى ٦ شوّال».
         static func keepPacePerDay(_ perDay: Int) -> String { "نحو \(Common.pages(perDay)) يوميًا" }
         static func keepPace(until: String) -> String { "الإكمال حتى \(until)" }
-        /// «الإكمال على مهل حتى ٢٥ شوّال», under its own «نحو ٥ صفحات يوميًا»: the same rounds, later.
-        static func lighter(until: String) -> String { "الإكمال على مهل حتى \(until)" }
+        /// «الإكمال على مَهَل حتى ٢٥ شوّال», under its own «نحو ٥ صفحات يوميًا»: the same rounds, later.
+        static func lighter(until: String) -> String { "الإكمال على مَهَل حتى \(until)" }
     }
 
     enum Prayer {
