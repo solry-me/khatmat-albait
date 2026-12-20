@@ -176,6 +176,22 @@ final class CircleService {
     static func memberLimit(premium: Bool) -> Int { premium ? 30 : 10 }
     static func circleLimit(premium: Bool) -> Int { premium ? 10 : 1 }
 
+    /// The house the family tab shows, chosen in «بيوتي» or by opening a house from elsewhere
+    /// (Home's card, the reader). Falls back to the first house when that one is gone.
+    private(set) var selectedID: String?
+    var current: ReadingCircle? { circles.first { $0.id == selectedID } ?? primary }
+    func select(_ id: String) { selectedID = id }
+
+    /// Free has one house, Plus up to ten. Houses already held are never taken away.
+    func canAddHouse(premium: Bool) -> Bool { circles.count < Self.circleLimit(premium: premium) }
+
+    /// A code for a house this phone is already in: opening it again is not a new house.
+    func house(withCode code: String) -> ReadingCircle? {
+        let wanted = code.uppercased().filter { !$0.isWhitespace && $0 != "-" }
+        guard !wanted.isEmpty else { return nil }
+        return circles.first { !$0.code.isEmpty && $0.code.uppercased() == wanted }
+    }
+
     /// One sync at a time: flush the outbox, fetch, then overlay anything still unsent.
     /// A change made while a sync runs (a juz finished, a page read) gets another pass, since
     /// the running one may already be past its outbox and report steps. At most three passes.
@@ -241,6 +257,7 @@ final class CircleService {
                         if let i = circles.firstIndex(where: { $0.id == action.circleID }) {
                             circles[i] = ReadingCircle(id: id, name: action.name!, code: "", members: [], khatmah: [])
                         }
+                        if selectedID == action.circleID { selectedID = id }
                         // A leave may have arrived while the provisional id was being replaced.
                         if !isLeaving(id) {
                             sharing[id] = myID
@@ -392,6 +409,7 @@ final class CircleService {
 
     func create(name: String, myName: String, avatar: String? = nil, dedication: String? = nil, premium: Bool = false) {
         guard !unavailable, !deleting else { return }
+        guard canAddHouse(premium: premium) else { lastError = Copy.Circle.houseLimit; return }
         if isRemote && myID.isEmpty && draftID == nil {
             do { draftID = try CircleSessionKeychain.beginDraft(project: project) }
             catch { lastError = Copy.Circle.storageFailed; return }
@@ -408,13 +426,16 @@ final class CircleService {
                                    khatmah: KhatmahSplit.assign(memberIDs: [myID]), dedication: dedication)
         circle.ownerID = myID
         circles.append(circle)
+        selectedID = id
         enqueue(Action(kind: "create", circleID: id, name: name, memberName: myName, avatar: avatar,
                        dedication: dedication, limit: Self.memberLimit(premium: premium)))
         Analytics.track(.circleCreated)
     }
 
-    func join(code: String, myName: String, avatar: String?) async -> Bool {
+    func join(code: String, myName: String, avatar: String?, premium: Bool) async -> Bool {
         guard !unavailable else { lastError = Copy.Circle.storageFailed; return false }
+        // Joining a house again (its code) is allowed at the limit; a new one is not.
+        guard house(withCode: code) != nil || canAddHouse(premium: premium) else { lastError = Copy.Circle.houseLimit; return false }
         guard let remote else { lastError = Copy.Circle.joinSoon; return false }
         guard !deleting else { lastError = Copy.Circle.connectionFailed; return false }
         do {
@@ -431,6 +452,7 @@ final class CircleService {
             guard !isLeaving(id) else { lastError = Copy.Circle.leaving; return false }
             sharing[id] = myID
             lastReported[id] = nil
+            selectedID = id
             guard save() else { return false }
             if let avatar { try? await remote.updateMe(circleID: id, avatar: avatar) }
             await refresh()
@@ -533,9 +555,12 @@ final class CircleService {
         return n
     }
 
-    func takeJuz(_ juz: Int, in circleID: String) {
+    /// Takes a part from `holder` (nil: a free part). The holder is the one named when it was
+    /// offered: if the part has moved since, nothing changes and the family's list is said to be new.
+    func takeJuz(_ juz: Int, in circleID: String, from holder: String?) {
         guard let slot = circles.first(where: { $0.id == circleID })?.khatmah.first(where: { $0.juz == juz }), !slot.done else { return }
-        enqueue(Action(kind: "take", circleID: circleID, juz: juz, expected: slot.memberID))
+        guard slot.memberID == holder else { lastError = Copy.Circle.takenElsewhere; return }
+        enqueue(Action(kind: "take", circleID: circleID, juz: juz, expected: holder))
     }
 
     func releaseJuz(_ juz: Int, in circleID: String) {

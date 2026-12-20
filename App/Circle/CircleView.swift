@@ -6,7 +6,6 @@ struct CircleView: View {
     @Environment(\.colorScheme) private var systemScheme
     @Binding var pendingJoinCode: String?
     var openReaderAt: (Int) -> Void = { _ in }
-    @State private var selectedHouse: String?
     @State private var creating = false
     @State private var joining = false
 
@@ -15,8 +14,10 @@ struct CircleView: View {
         let moment = model.skyMoment(system: systemScheme)
         NavigationStack {
             Group {
-                if let circle = model.circles.circles.first(where: { $0.id == selectedHouse }) ?? model.circles.primary {
-                    CircleDetail(circle: circle, moment: moment, openReaderAt: openReaderAt, selectedHouse: $selectedHouse)
+                // The house chosen in «بيوتي», or opened from Home or the reader.
+                if let circle = model.circles.current {
+                    CircleDetail(circle: circle, moment: moment, openReaderAt: openReaderAt,
+                                 startCreate: { creating = true }, startJoin: { joining = true })
                         .id(circle.id)
                 } else {
                     emptyState(moment: moment)
@@ -129,9 +130,12 @@ struct CircleDetail: View {
     let circle: ReadingCircle
     let moment: SkyMoment
     var openReaderAt: (Int) -> Void
-    @Binding var selectedHouse: String?
+    var startCreate: () -> Void
+    var startJoin: () -> Void
     @State private var selected: JuzSlot?
     @State private var settingsOpen = false
+    /// What «بيوتي» asked for, done once the settings sheet is out of the way.
+    @State private var houseChoice: HouseChoice?
     @State private var detailsOpen = false
     @State private var reviewSlot: JuzSlot?
     @State private var heightThroughCards: CGFloat = 0
@@ -140,7 +144,7 @@ struct CircleDetail: View {
     var body: some View {
         let myID = model.circles.myID
         let next = model.circles.nextJuz(in: circle)
-        let help = circle.khatmah.first { !$0.done && $0.memberID != myID }
+        let help = circle.helpPart(for: myID)
         let family = FamilyToday(circle: circle, myID: myID,
                                  inviteText: circle.code.isEmpty ? nil
                                      : Copy.Circle.inviteMessage(code: circle.code, link: model.circles.inviteURL(for: circle).absoluteString),
@@ -208,7 +212,21 @@ struct CircleDetail: View {
             }
         }
         .sensoryFeedback(.success, trigger: circle.juzDoneCount)
-        .sheet(isPresented: $settingsOpen) { HouseSettingsSheet(circleID: circle.id).paperSheet() }
+        .sheet(isPresented: $settingsOpen, onDismiss: {
+            guard let choice = houseChoice else { return }
+            houseChoice = nil
+            switch choice {
+            case .house(let id): model.circles.select(id)
+            case .create: startCreate()
+            case .join: startJoin()
+            }
+        }) {
+            HouseSettingsSheet(circleID: circle.id) { choice in
+                houseChoice = choice
+                settingsOpen = false
+            }
+            .paperSheet()
+        }
         .sheet(isPresented: $detailsOpen, onDismiss: {
             // Present the same juz sheet as the main action once Details is out of the way.
             if let reviewSlot {
@@ -232,11 +250,15 @@ struct CircleDetail: View {
             .paperSheet()
         }
         .onAppear {
-            if ScreenshotMode.screen?.hasPrefix("juz") == true {
+            if ScreenshotMode.screen == "juz-help" || ScreenshotMode.screen == "juz-transfer" {
+                selected = circle.helpPart(for: myID)
+            } else if ScreenshotMode.screen?.hasPrefix("juz") == true {
                 selected = circle.khatmah.first { $0.memberID == myID && !$0.done }
             }
-            if ScreenshotMode.screen == "circle-settings" { settingsOpen = true }
-            if ScreenshotMode.screen == "circle-details" { detailsOpen = true }
+            if ScreenshotMode.screen?.hasPrefix("circle-settings") == true || ScreenshotMode.screen?.hasPrefix("circle-houses") == true {
+                settingsOpen = true
+            }
+            if ScreenshotMode.screen == "circle-details" || ScreenshotMode.screen == "circle-details-free" { detailsOpen = true }
         }
     }
 
@@ -250,13 +272,7 @@ struct CircleDetail: View {
                 .lineLimit(1).minimumScaleFactor(0.5)       // shrinks rather than «…» at large sizes
                 .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
             Spacer()
-            if model.circles.circles.count > 1 {
-                Menu(Copy.Circle.houses) {
-                    ForEach(model.circles.circles) { house in
-                        Button(house.name) { selectedHouse = house.id }
-                    }
-                }
-            }
+            // Other houses («بيوتي») are in the settings, with making or joining another.
             GlassIconButton(symbol: "gearshape.fill", label: Copy.Circle.settings) { settingsOpen = true }
         }
         .environment(\.colorScheme, dark ? .dark : .light)
@@ -513,6 +529,8 @@ struct FamilyDetailsSheet: View {
             VStack(alignment: .leading, spacing: 16) {
                 ScreenHeader(title: Copy.Circle.familyTitle,
                              subtitle: live.khatmahsCompleted > 0 ? Copy.Circle.completedBefore(live.khatmahsCompleted) : nil)
+                // A part no one holds, above the names, so it isn't missed (r36 #5).
+                if !live.freeParts.isEmpty { FreePartsCard(parts: live.freeParts, review: review) }
                 MembersCard(circle: live, myID: model.circles.myID, review: review)
                 if !live.code.isEmpty { invite(live) }
             }
@@ -634,6 +652,36 @@ struct MembersCard: View {
     }
 }
 
+/// The unfinished parts no one holds, as the same rows as your own parts; a tap opens the part,
+/// where it can be taken.
+struct FreePartsCard: View {
+    let parts: [JuzSlot]
+    var review: (JuzSlot) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(Copy.Circle.freeParts).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.vertical, 12)
+            ForEach(parts) { slot in
+                DashedDivider()
+                Button { review(slot) } label: {
+                    ListRow(title: Copy.Reader.juz(slot.juz)) {
+                        EmptyView()
+                    } trailing: {
+                        Chevron()
+                    }
+                    .frame(minHeight: 44)
+                }
+                .buttonStyle(FlatPressStyle())
+                .accessibilityValue(Copy.Circle.legendFree)
+            }
+        }
+        .padding(.horizontal, 16).padding(.bottom, 4)
+        .panel(padding: 0)
+    }
+}
+
 struct MemberRow: View {
     let member: CircleMember
     let index: Int
@@ -711,6 +759,8 @@ struct JuzSheet: View {
     var read: (Int) -> Void
     @State private var openedRound: Int?
     @State private var confirmingPaper = false
+    /// The relative named when «أتولّى هذا الجزء» asked to move their part.
+    @State private var transferFrom: CircleMember?
 
     var body: some View {
         // Re-read the slot from the live circle so the sheet updates after an action.
@@ -770,14 +820,35 @@ struct JuzSheet: View {
                         .frame(maxWidth: .infinity)
                 }
             } else if !slot.done {
-                Button(Copy.Circle.take) { model.circles.takeJuz(juz, in: live.id) }
-                    .buttonStyle(PrimaryButtonStyle())
+                // A part someone holds names them and asks first; a free one is simply taken.
+                let holder = owner.map { live.members[$0] }
+                Button(Copy.Circle.take) {
+                    if let holder { transferFrom = holder }
+                    else { model.circles.takeJuz(juz, in: live.id, from: slot.memberID) }
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .confirmationDialog(transferFrom.map { _ in Copy.Circle.transferTitle(juz) } ?? Copy.Circle.take,
+                                    isPresented: Binding(get: { transferFrom != nil }, set: { if !$0 { transferFrom = nil } }),
+                                    titleVisibility: .visible, presenting: transferFrom) { from in
+                    Button(Copy.Circle.transferConfirm) { model.circles.takeJuz(juz, in: live.id, from: from.id) }
+                    Button(Copy.Common.cancel, role: .cancel) {}
+                } message: { from in
+                    Text(Copy.Circle.transferNote(from.name))
+                }
                 // inkSoft, not ink2: the sheet's face is the sky wash, where grey ink2 measured
                 // about 3:1 on the afternoon's peach (autoNote above already uses it).
-                Text(Copy.Circle.takeNote).font(Typo.small).foregroundStyle(Palette.inkSoft)
+                Text(holder.map { Copy.Circle.transferNote($0.name) } ?? Copy.Circle.takeNote)
+                    .font(Typo.small).foregroundStyle(Palette.inkSoft)
             }
         }
         .onAppear { if openedRound == nil { openedRound = circle.khatmahsCompleted } }
+        .task {
+            guard ScreenshotMode.screen == "juz-transfer" else { return }
+            try? await Task.sleep(for: .milliseconds(1200))
+            if let i = circle.members.firstIndex(where: { $0.id == circle.khatmah.first { $0.juz == juz }?.memberID }) {
+                transferFrom = circle.members[i]
+            }
+        }
         .padding(22)
         .scrollIfTooTall()
         .environment(\.layoutDirection, .rightToLeft)
@@ -972,6 +1043,7 @@ struct JoinCircleSheet: View {
     @State private var message: String?
     /// A pasted sentence with no code in it: say so instead of leaving the button silently off.
     @State private var unreadablePaste = false
+    @State private var paywall = false
 
     private var trimmedName: String { myName.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -1001,11 +1073,16 @@ struct JoinCircleSheet: View {
                 // A sentence is ink (GLASS.md): red measured 2.1–2.8:1 on the sheet's wash.
                 if let message { Text(message).font(Typo.captionBold).foregroundStyle(Palette.ink) }
                 Button {
+                    // A new house past the plan's limit: Free offers Plus; Plus at ten says so.
+                    if model.circles.house(withCode: code) == nil && !model.circles.canAddHouse(premium: model.isPremium) {
+                        if model.isPremium { message = Copy.Circle.houseLimit } else { paywall = true }
+                        return
+                    }
                     joining = true
                     Task {
                         // The family sees this name; «أنت» stays the local label for oneself.
                         let name = trimmedName
-                        let ok = await model.circles.join(code: code, myName: name, avatar: avatar.rawValue)
+                        let ok = await model.circles.join(code: code, myName: name, avatar: avatar.rawValue, premium: model.isPremium)
                         joining = false
                         if ok {
                             model.settings.displayName = name
@@ -1032,6 +1109,7 @@ struct JoinCircleSheet: View {
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.large])
         .interactiveDismissDisabled(joining)
+        .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
         .onChange(of: pendingJoinCode, initial: true) { _, incoming in
             guard let incoming else { return }
             code = normalizedCode(incoming)
@@ -1048,10 +1126,17 @@ struct JoinCircleSheet: View {
     private func normalizedCode(_ input: String) -> String { InviteCode.extract(from: input) }
 }
 
+/// What «بيوتي» asks the family tab to do once house settings close.
+enum HouseChoice: Equatable {
+    case house(String), create, join
+}
+
 struct HouseSettingsSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let circleID: String
+    var choose: (HouseChoice) -> Void = { _ in }
+    @State private var paywall = false
     @State private var leaving = false
     @State private var rotating = false
     @State private var removing: CircleMember?
@@ -1063,6 +1148,7 @@ struct HouseSettingsSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 ScreenHeader(title: Copy.Circle.settings, subtitle: circle?.name)
+                if circle != nil { houses }
                 if let circle {
                     // Rows in cards, like Settings (deleting your data is a row there too), not
                     // a lone full-width button on an empty sheet.
@@ -1097,9 +1183,9 @@ struct HouseSettingsSheet: View {
         }
         .background(SkyBackdrop())
         .environment(\.layoutDirection, .rightToLeft)
-        // Half height when there are members to manage. A member has one row (leave): even half
-        // height left it floating over an empty sheet (r56), so the sheet fits it.
-        .presentationDetents(owner ? [.medium, .large] : [.height(300)])
+        // Half height: «بيوتي» comes first, then this house's own rows.
+        .presentationDetents(ScreenshotMode.screen?.hasPrefix("circle-houses") == true ? [.large] : [.medium, .large])
+        .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
         .confirmationDialog(Copy.Circle.leaveConfirm, isPresented: $leaving, titleVisibility: .visible) {
             Button(Copy.Circle.leave, role: .destructive) {
                 if model.circles.leave(circleID) { dismiss() }
@@ -1119,5 +1205,49 @@ struct HouseSettingsSheet: View {
     private func perform(_ work: @escaping @MainActor () async -> Void) {
         busy = true
         Task { await work(); busy = false }
+    }
+
+    /// «بيوتي»: every house this phone is in (the one on screen checked), then making another or
+    /// joining one with a code. Free has one house, so a second opens Plus; Plus stops at ten.
+    private var houses: some View {
+        let premium = model.isPremium
+        let canAdd = model.circles.canAddHouse(premium: premium)
+        let note: String? = canAdd ? nil : (premium ? Copy.Circle.housesFull : Copy.Circle.housesFree)
+        return GroupCard(title: Copy.Circle.houses, subtitle: note) {
+            if model.circles.circles.count > 1 {
+                ForEach(model.circles.circles) { house in
+                    let shown = house.id == circleID
+                    Button { choose(.house(house.id)) } label: {
+                        // A plain list of names with iOS's check on the one shown, as a picker.
+                        ListRow(title: house.name) {
+                            EmptyView()
+                        } trailing: {
+                            if shown { ListCheck(kind: .chosen) }
+                        }
+                        .frame(minHeight: 44)
+                    }
+                    .buttonStyle(FlatPressStyle())
+                    .disabled(shown)
+                    .accessibilityValue(shown ? Copy.Circle.shownHouse : "")
+                    .accessibilityAddTraits(shown ? .isSelected : [])
+                    DashedDivider()
+                }
+            }
+            addRow(symbol: "house", title: Copy.Circle.newHouse, canAdd: canAdd, premium: premium) { choose(.create) }
+            DashedDivider()
+            addRow(symbol: "key", title: Copy.Circle.joinButton, canAdd: canAdd, premium: premium) { choose(.join) }
+        }
+    }
+
+    /// A way to another house. Free at its one house: the row opens Plus. Plus at ten: faded.
+    private func addRow(symbol: String, title: String, canAdd: Bool, premium: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            if canAdd { action() } else if !premium { paywall = true }
+        } label: {
+            ListRow(symbol: symbol, title: title) { Chevron() }
+        }
+        .buttonStyle(FlatPressStyle())
+        .disabled(!canAdd && premium)
+        .opacity(!canAdd && premium ? 0.45 : 1)
     }
 }

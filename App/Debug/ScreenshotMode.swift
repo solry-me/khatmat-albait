@@ -221,9 +221,32 @@ struct DemoScenario {
             let j = khatmah[i].juz
             khatmah[i].done = [1, 2, 3, 7, 8, 9, 10, 13, 14, 19, 20, 25, 26, 27].contains(j)
         }
+        // "juz-help": my parts all read and part ٢٢ given back, so «أساعد» offers ٢٢ before
+        // أم خالد's ١١. "juz-transfer": every part held, so it offers ١١ and asks to move it.
+        // "circle-details-free": Details with the free part listed above the names.
+        if screen == "juz-help" || screen == "juz-transfer" {
+            for i in khatmah.indices where khatmah[i].memberID == me { khatmah[i].done = true }
+        }
+        if screen == "juz-help" || screen == "circle-details-free", let i = khatmah.firstIndex(where: { $0.juz == 22 }) {
+            khatmah[i].memberID = nil
+        }
         let circle = ReadingCircle(id: "demo", name: "عائلة أبي خالد", code: "K7Q2MXAF", members: members, khatmah: khatmah,
                                    khatmahsCompleted: 1, dedication: "ختمة لروح جدّتي رحمها الله")   // not جدّي: he reads with the family here
 
-        return DemoScenario(now: now, state: state, settings: settings, circles: ["circle-empty", "circle-create", "circle-join", "onboarding-join"].contains(screen) ? [] : [circle])
+        var houses = [circle]
+        // «بيوتي» in house settings. "circle-houses": Free, its one house. "circle-houses-plus-one":
+        // Plus, one house. "circle-houses-plus": Plus with a second house to switch to. "-full":
+        // at Plus's ten.
+        if screen == "circle-houses-plus" || screen == "circle-houses-plus-full" {
+            let others = ["بيت أهل أمي", "ختمة الأصدقاء", "بيت الجدّة", "ختمة العمل", "بيت الأخوال",
+                          "ختمة الجيران", "بيت العمّات", "ختمة الحيّ", "بيت الأصهار"]
+            for (i, name) in others.prefix(screen == "circle-houses-plus-full" ? 9 : 1).enumerated() {
+                var other = ReadingCircle(id: "demo\(i + 2)", name: name, code: "", members: [members[0], members[1]],
+                                          khatmah: KhatmahSplit.assign(memberIDs: [me, "m2"]))
+                other.ownerID = me
+                houses.append(other)
+            }
+        }
+        return DemoScenario(now: now, state: state, settings: settings, circles: ["circle-empty", "circle-create", "circle-join", "onboarding-join"].contains(screen) ? [] : houses)
     }
 }

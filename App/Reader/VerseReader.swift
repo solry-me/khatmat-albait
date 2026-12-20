@@ -11,6 +11,7 @@ struct VerseReader: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let night: Bool
+    var openFamily: () -> Void = {}
     var openSettings: () -> Void
 
     @State private var sura = 1
@@ -188,7 +189,11 @@ struct VerseReader: View {
             .padding(.horizontal, 12).padding(.vertical, 10)
             .frosted(radius: 26, tint: Palette.teal.opacity(0.94))
 
-            if !typeSize.isAccessibilitySize {
+            // The family part open here is no longer this reader's: its line replaces the
+            // progress, at every text size, and the verses stay where they are (r36 #4).
+            if let change = model.readerPartChange {
+                FamilyPartNotice(change: change, ink: ink, openFamily: openFamily)
+            } else if !typeSize.isAccessibilitySize {
                 progressRow(section)
             }
         }
@@ -277,7 +282,8 @@ struct VerseReader: View {
 
     /// Only the active card can be marked. Both swipe directions and VoiceOver use the same action.
     @ViewBuilder private func readingRow(_ card: VerseCard, mark: @escaping () -> Void) -> some View {
-        if card.current {
+        // Nothing to mark once the part has moved on or the household has finished.
+        if card.current && model.readerPartChange == nil {
             let markRead: () -> Void = {
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
                     mark()
@@ -585,6 +591,8 @@ struct ReadVersesSheet: View {
             Label(Copy.Reader.unmarkVerse, systemImage: "arrow.uturn.backward")
         }
         .tint(Color(hex: 0x8A8478))
+        // A family part that has moved on keeps its marks as they were.
+        .disabled(model.readerPartChange != nil)
     }
 }
 
