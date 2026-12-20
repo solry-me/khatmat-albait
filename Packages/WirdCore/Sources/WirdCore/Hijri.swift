@@ -176,6 +176,18 @@ extension HijriCalendar {
 }
 
 extension WirdGoal {
+    /// The editor protects progress on a repeated choice. Older saves can have a fixed
+    /// finish extending into next Ramadan, but still belong to the year they started.
+    public func matchesGoalChoice(_ offered: WirdGoal, hijri: HijriCalendar) -> Bool {
+        switch (self, offered) {
+        case let (.daily(a), .daily(b)): return a == b
+        case let (.khatmah(a, start, end, _), .khatmah(b, offeredStart, offeredEnd, _)):
+            return a == b && start <= offeredEnd && end >= offeredStart
+                && hijri.date(for: start).year == hijri.date(for: offeredStart).year
+        default: return false
+        }
+    }
+
     public func adjustedRamadan(from old: HijriCalendar, to new: HijriCalendar, pending: Bool) -> WirdGoal {
         guard case let .khatmah(count, start, end, deadline) = self else { return self }
         let link: Deadline
