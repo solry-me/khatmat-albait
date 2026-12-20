@@ -218,9 +218,12 @@ final class AppModel {
     /// Shares today's reading with the lock and puts the shields up or down to match.
     func syncLock() {
         guard FeatureFlags.lock else { return }
-        // Eid morning with Ramadan's khatmah unfinished: its leftover pages don't shut the apps
-        // (r33). A finish date chosen since makes it a live plan again, which locks as usual.
-        let on = settings.lockEnabled && targetToday > 0 && ramadanLeftoverOnEid == nil
+        // No lock on the days of Eid (1–3 Shawwal), whatever the plan: leftover Ramadan pages, or
+        // a finish date chosen on Eid morning, don't shut a family's apps on Eid (r33, the lead's
+        // call). Reading still counts; the lock returns after Eid.
+        var isEid = false
+        if case .eid = season { isEid = true }
+        let on = settings.lockEnabled && targetToday > 0 && !isEid
         lock.sync(day: today, pagesRead: isWirdDone ? max(pagesReadToday, targetToday) : pagesReadToday,
                   target: targetToday, on: on, paused: state.pausedDays.contains(today),
                   emergencyPerDay: isPremium ? 3 : 2, resetLocal: resetOnDeviceClock)
