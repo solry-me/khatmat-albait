@@ -76,6 +76,9 @@ struct DemoScenario {
         case "shawwal", "shawwal-more":                           // shawwal-more: scrolled to the fasts card
             day = start.adding(days: 36)
             hour = 10
+        case "eid":                                                // 1 Shawwal: this Ramadan has 29 days
+            day = start.adding(days: 29)
+            hour = 9
         default:
             break
         }
@@ -111,7 +114,7 @@ struct DemoScenario {
             if !skipped { for _ in 0..<target { state.markRead(page: page, day: d); page += 1 } }
             d = d.next
         }
-        if screen != "preramadan" && !screen.hasPrefix("shawwal") && !screen.hasPrefix("onboarding") {
+        if screen != "preramadan" && screen != "eid" && !screen.hasPrefix("shawwal") && !screen.hasPrefix("onboarding") {
             for _ in 0..<(behind ? 4 : readToday) { state.markRead(page: page, day: day); page += 1 }
             // Only prayers whose time has come are logged (Riyadh, 19 Feb 2027: 5:06, 12:07, 3:24 pm, 5:50 pm).
             let mins = hour * 60 + minute
