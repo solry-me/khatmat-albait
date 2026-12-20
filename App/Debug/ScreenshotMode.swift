@@ -76,7 +76,7 @@ struct DemoScenario {
         case let s where s.hasPrefix("onboarding"):
             day = DayKey(year: 2027, month: 1, day: 20)          // launch week, 19 days before Ramadan
             hour = 20; minute = 30
-        case "shawwal", "shawwal-more":                           // shawwal-more: scrolled to the fasts card (two kept)
+        case "shawwal", "shawwal-more", "shawwal-done":                           // shawwal-more: scrolled to the fasts card (two kept)
             day = start.adding(days: 36)
             hour = 10
         // 4 Shawwal after skipping Eid, Ramadan's khatmah unfinished (480 of 604): the leftover row
@@ -206,10 +206,9 @@ struct DemoScenario {
                 for deed in deeds { state.toggleNightDeed(deed, day: day.adding(days: offset)) }
             }
         }
-        if screen == "shawwal-more" {
-            // Two of the six fasts kept: «يومان من ٦».
-            state.toggleShawwalFast(0, hijriYear: 1448)
-            state.toggleShawwalFast(1, hijriYear: 1448)
+        if screen == "shawwal-more" || screen == "shawwal-done" {
+            // Two of the six fasts kept: «يومان من ٦». "shawwal-done": all six (r38).
+            for i in 0..<(screen == "shawwal-done" ? 6 : 2) { state.toggleShawwalFast(i, hijriYear: 1448) }
         }
         if screen == "preramadan" {
             state = WirdState(goal: .daily(pages: 5))

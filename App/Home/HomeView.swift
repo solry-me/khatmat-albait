@@ -86,9 +86,9 @@ struct HomeView: View {
                     .task {
                         // Let the floating action take its space before framing the last card.
                         // "shawwal-more" frames the fasts card, which starts below the first screen.
-                        guard let screen = ScreenshotMode.screen, ["home-more", "shawwal-more"].contains(screen) else { return }
+                        guard let screen = ScreenshotMode.screen, ["home-more", "shawwal-more", "shawwal-done"].contains(screen) else { return }
                         try? await Task.sleep(for: .milliseconds(350))
-                        if !Task.isCancelled { proxy.scrollTo(screen, anchor: .bottom) }
+                        if !Task.isCancelled { proxy.scrollTo(screen == "shawwal-done" ? "shawwal-more" : screen, anchor: .bottom) }
                     }
                 }
             }

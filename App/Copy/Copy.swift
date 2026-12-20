@@ -372,6 +372,8 @@ enum Copy {
         /// Taking a part a relative holds: their name, and a question before it moves (r36 #5).
         static func transferTitle(_ juz: Int) -> String { "نقل \(Reader.juz(juz)) إليّ؟" }
         static func transferNote(_ name: String) -> String { "سينتقل الجزء من \(name) إليّ." }
+        /// Inside the transfer question, whose title and button already say «إليّ» (r38).
+        static func transferHolder(_ name: String) -> String { "الجزء الآن مع \(name)." }
         static let transferConfirm = "نقل الجزء إليّ"
         /// Details, only while some unfinished part has no one: so it isn't missed.
         static let freeParts = "أجزاء متاحة"
@@ -532,7 +534,10 @@ enum Copy {
         static let sixTitle = "صيام الستّ من شوّال"
         /// The fasts kept, as a plain count: «يومان من ٦» (r36: numbered boxes read as dates).
         /// New: the owner proofreads.
-        static func kept(_ n: Int) -> String { "\(Common.days(n)) من \(6.ar)" }
+        static func kept(_ n: Int) -> String {
+            // All six kept: a word of acceptance, not a count (r38).
+            n >= 6 ? "تمّ صيام الستّ، تقبّل الله" : "\(Common.days(n)) من \(6.ar)"
+        }
         static let logFast = "تسجيل يوم صيام"
         /// VoiceOver for the quiet «تراجُع» under the count.
         static let undoFast = "إلغاء آخر يوم صيام"
@@ -593,7 +598,7 @@ enum Copy {
         static func headlineTrial(_ duration: String) -> String { "\(duration) من بلس مجانًا" }
         /// What Plus adds, as three short columns (two lines each).
         static let featureApps = "قفل التطبيقات\nبلا حدود"
-        static let featureHouse = "حتى ١٠ بيوت\nفي كلٍّ ٣٠ شخصًا"
+        static let featureHouse = "حتى ١٠ بيوت\nلكلٍّ حتى ٣٠ شخصًا"
         static let featureRecord = "سجلّ القراءة\nالكامل"
         /// The yearly plan against twelve months, rounded down.
         static func saving(_ percent: Int) -> String { "توفير \(percent.ar)٪" }

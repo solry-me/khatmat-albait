@@ -835,7 +835,7 @@ struct JuzSheet: View {
                     Button(Copy.Circle.transferConfirm) { model.circles.takeJuz(juz, in: live.id, from: from.id, round: shownRound) }
                     Button(Copy.Common.cancel, role: .cancel) {}
                 } message: { from in
-                    Text(Copy.Circle.transferNote(from.name))
+                    Text(Copy.Circle.transferHolder(from.name))
                 }
                 // inkSoft, not ink2: the sheet's face is the sky wash, where grey ink2 measured
                 // about 3:1 on the afternoon's peach (autoNote above already uses it).
