@@ -54,6 +54,9 @@ final class AppModel {
             let rebuild = trialChanged || oldOptions != newValue.reminderOptions || old.adjustment != hijri.adjustment
             if rebuild { now = frozenNow ?? .now }
             if old.adjustment != hijri.adjustment {
+                // The plan's dates move, so a pending «تراجُع» no longer matches it (r34).
+                finishMovedAt = nil
+                postponedGoal = nil
                 // Do this before refreshDay can activate a plan on its old start date.
                 settingsValue.scheduledGoal = newValue.scheduledGoal?.adjustedRamadan(from: old, to: hijri, pending: true)
                 state.adjustRamadan(from: old, to: hijri, today: clock.day(for: now))
@@ -205,6 +208,11 @@ final class AppModel {
             state.startFreshRound()
             readVerses = []
             state.setGoal(scheduled, today: today)
+            // An open reader jumps to al-Fatiha with the bookmark, so a turn away from the warm-up
+            // page it was showing can't credit that page to Ramadan (r34).
+            readerPart = nil
+            readerPage = state.nextPage
+            readerJump += 1
             settings.scheduledGoal = nil // re-enters refreshDay once via the setter
             return
         }
@@ -270,6 +278,12 @@ final class AppModel {
     /// Set when a khatmah has fallen behind (the plan already spread the missed pages).
     var catchUp: CatchUp? {
         guard !state.pausedDays.contains(today) else { return nil }
+        // After Ramadan the leftover has its own offer («إكمال ختمة رمضان»); accepting its pace
+        // set off «وزّعنا ما فات…» at once against the old even pace (r34).
+        switch season {
+        case .eid, .shawwal: return nil
+        default: break
+        }
         return WirdPlanner.catchUp(for: state.goal, on: today,
                                    pagesReadBefore: state.goalPagesCovered(before: today))
     }
@@ -282,7 +296,10 @@ final class AppModel {
 
     /// A khatmah whose day has passed: the finish day that keeps its pace, and that day's target.
     var keepPaceFinish: (end: DayKey, perDay: Int)? {
-        WirdPlanner.keepPaceFinish(for: state.goal, on: today, pagesReadBefore: state.goalPagesCovered(before: today))
+        // Only while pages are really left now: reading the last ones on Eid finished the plan,
+        // but the offer, counted from the start of the day, still showed (r34).
+        guard !state.isKhatmahGoalFinished else { return nil }
+        return WirdPlanner.keepPaceFinish(for: state.goal, on: today, pagesReadBefore: state.goalPagesCovered(before: today))
     }
 
     /// «٢١ صفحة يوميًا حتى ٦ شوّال»: the rest of a past khatmah at its own pace, to a new date.
@@ -408,7 +425,10 @@ final class AppModel {
         // A page read on one of the ten nights (after Maghrib, or before Fajr) also lights the
         // night's «قراءة القرآن»: the same reading was logged twice (r33). A tap still undoes it.
         let atNight = currentPrayer == .maghrib || currentPrayer == .isha || (prayerTimes.map { now < $0.fajr } ?? false)
+        // Only on a night whose record exists (or today's): creating last night's record after
+        // the reading planned it at zero erased a missed target (r34).
         if result != .alreadyCounted, season.isLastTenNights, atNight,
+           state.days[nightDay] != nil || nightDay == today,
            !(state.days[nightDay]?.night.contains(.quran) ?? false) {
             state.toggleNightDeed(.quran, day: nightDay)
         }
@@ -419,15 +439,16 @@ final class AppModel {
 
     func confirmPaperReading() {
         syncClock()
-        let result = state.confirmPaperReading()
+        let result = state.confirmPaperReading(on: today)
         handleReading(result)
     }
 
     private func handleReading(_ result: MarkResult) {
         switch result {
         case .completedWird:
-            // Today's wird is done even when the mushaf's last page leaves gaps (r28 #11).
-            celebration = .wird
+            // Today's wird is done even when the mushaf's last page leaves gaps (r28 #11), but a
+            // paused day has no goal on screen to celebrate (r34).
+            if !isPausedToday { celebration = .wird }
             notifications.cancelTodayNudge(today)
             Analytics.track(.wirdCompleted, ["pages": "\(targetToday)"])
         case .completedKhatmah:

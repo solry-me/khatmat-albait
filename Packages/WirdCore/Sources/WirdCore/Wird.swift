@@ -162,6 +162,8 @@ public struct WirdState: Codable, Equatable, Sendable {
 
     /// Older saves have only a lifetime count, which cannot identify rounds in this goal.
     private var goalRoundsStore: Int? = 0
+    /// The day the dated khatmah plan was finished (optional: older saves lack it).
+    private var goalFinishedOnStore: DayKey?
     public var goalRoundsCompleted: Int { goalRoundsStore ?? 0 }
     public var goalPagesCovered: Int { goalRoundsCompleted * Quran.pageCount + khatmahPages.count }
 
@@ -199,6 +201,17 @@ public struct WirdState: Codable, Equatable, Sendable {
     public func existingRecord(for day: DayKey) -> DayRecord? { days[day] }
 
     public mutating func setGoal(_ goal: WirdGoal, today: DayKey) {
+        // Days the app wasn't opened after the old plan was finished had no goal: keep them so
+        // before the plan changes, or the streak they bridged breaks at the first tap of
+        // «٥ صفحات يوميًا» (r34).
+        if let finished = finishedGoalDay {
+            var d = finished.next
+            while d < today {
+                if days[d] == nil { days[d] = DayRecord(target: 0) }
+                d = d.next
+            }
+        }
+        goalFinishedOnStore = nil
         self.goal = goal
         // A new goal keeps the unfinished round, but none of the previous goal's full rounds.
         goalRoundsStore = 0
@@ -258,7 +271,7 @@ public struct WirdState: Codable, Equatable, Sendable {
             r.newlyCoveredPages = (r.newlyCoveredPages ?? khatmahPages.intersection(r.pages).count) + 1
             days[day] = r
             nextPage = page == Quran.pageCount ? 1 : page + 1
-            if read.count == Quran.pageCount { return finishKhatmah(wirdAlsoCompleted: false) }
+            if read.count == Quran.pageCount { return finishKhatmah(on: day, wirdAlsoCompleted: false) }
             khatmahPagesStore = read
             return .counted
         }
@@ -276,7 +289,7 @@ public struct WirdState: Codable, Equatable, Sendable {
         days[day] = r
 
         if read.count == Quran.pageCount {
-            return finishKhatmah(wirdAlsoCompleted: wirdDone)
+            return finishKhatmah(on: day, wirdAlsoCompleted: wirdDone)
         }
         khatmahPagesStore = read
         return wirdDone ? .completedWird : .counted
@@ -288,20 +301,24 @@ public struct WirdState: Codable, Equatable, Sendable {
     public mutating func startFreshRound() {
         khatmahPagesStore = []
         goalRoundsStore = 0
+        goalFinishedOnStore = nil
         nextPage = 1
     }
 
     /// Explicit confirmation covers every remaining page in this round only. It cannot
     /// add to the daily wird, change the bookmark or count a second time.
-    public mutating func confirmPaperReading() -> MarkResult {
+    public mutating func confirmPaperReading(on day: DayKey? = nil) -> MarkResult {
         guard firstKhatmahGap != nil else { return .alreadyCounted }
-        return finishKhatmah(wirdAlsoCompleted: false)
+        return finishKhatmah(on: day, wirdAlsoCompleted: false)
     }
 
-    private mutating func finishKhatmah(wirdAlsoCompleted: Bool) -> MarkResult {
+    private mutating func finishKhatmah(on day: DayKey?, wirdAlsoCompleted: Bool) -> MarkResult {
         khatmahsCompleted += 1
         goalRoundsStore = goalRoundsCompleted + 1
         khatmahPagesStore = []
+        if goalFinishedOnStore == nil, case let .khatmah(count, _, _, _) = goal, goalRoundsCompleted >= count {
+            goalFinishedOnStore = day
+        }
         return .completedKhatmah(wirdAlsoCompleted: wirdAlsoCompleted)
     }
 
@@ -329,8 +346,16 @@ public struct WirdState: Codable, Equatable, Sendable {
     /// so it bridges the streak like a day with no target. Skipping a day of Eid wiped the streak,
     /// while opening the app kept it (r33). Under a live goal a missing day still breaks it.
     private func isGoalFreeGap(_ day: DayKey) -> Bool {
-        guard days[day] == nil, case let .khatmah(count, _, end, _) = goal, day > end else { return false }
-        return goalRoundsCompleted >= count
+        guard days[day] == nil, let finished = finishedGoalDay else { return false }
+        return day > finished
+    }
+
+    /// The day a dated khatmah plan was finished, or its end day for older saves; nil while the
+    /// plan is open. From the real day, not the deadline: a finish on 26 Ramadan bridged nothing
+    /// before Eid, and a finish after Eid forgave the days missed on the way (r34).
+    private var finishedGoalDay: DayKey? {
+        guard case let .khatmah(count, _, end, _) = goal, goalRoundsCompleted >= count else { return nil }
+        return goalFinishedOnStore ?? end
     }
 
     /// Consecutive completed days ending today (or yesterday, if today isn't done yet).

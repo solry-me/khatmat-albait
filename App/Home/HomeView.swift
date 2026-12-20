@@ -190,7 +190,7 @@ struct HomeView: View {
         // Only the first layout needs an estimate. The pill takes at least 44 pt plus the
         // stack's 14 pt gap. All three measured heights depend on width, never on the hero.
         // The 29th evening's line has its link under it (a 44 pt row).
-        let seasonEstimate: CGFloat = model.season.isLastTenNights ? 58 : (model.awaitsEidMoon ? 78 : (seasonLine ? 46 : 0))
+        let seasonEstimate: CGFloat = model.season.isLastTenNights ? 58 : (seasonLine ? 46 : 0)
         let card = dayCardHeight ?? (255 + seasonEstimate)
         let bar = actionHeight + 28
         // Keep the shorter band on catch-up days.
@@ -289,12 +289,14 @@ struct DayCard: View {
                     // The mushaf in its well; once done the well fills palm, as a deed's tile does.
                     Image(systemName: "book.closed.fill")
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(done ? Palette.onAccent : Palette.ink)
+                        .foregroundStyle(done && !paused ? Palette.onAccent : Palette.ink)
                         .frame(width: 42, height: 42)
-                        .background(done ? Palette.palm : Palette.well, in: Circle())
+                        .background(done && !paused ? Palette.palm : Palette.well, in: Circle())
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(done ? Copy.Home.wirdDone : Copy.Home.wirdLabel)
+                        // A paused day has no goal on screen: never «اكتمل وِرد اليوم» over «اليوم
+                        // استراحة» (r34).
+                        Text(done && !paused ? Copy.Home.wirdDone : Copy.Home.wirdLabel)
                             .font(Typo.bodyBold).foregroundStyle(Palette.ink)
                         // Only while the lock really holds apps: they open with the last page.
                         Text(paused ? Copy.Home.pausedToday
@@ -356,11 +358,10 @@ struct DayCard: View {
         // The 29th evening: tonight is Eid only if the moon is seen. Where the calendar is a day
         // off, the Hijri adjustment fixes it (r33).
         case .ramadan where model.awaitsEidMoon:
-            VStack(alignment: .leading, spacing: 0) {
-                NoteLine(text: Copy.Season.eidMoon, size: 14, align: .leading)
-                Button(Copy.Settings.hijriAdjust, action: openHijriAdjust)
-                    .buttonStyle(QuietButtonStyle())
-            }
+            // A plain line. The link to the Hijri adjustment is gone (r34): the offset shifts the
+            // whole month, so «−1» to wait for a 30th day dropped 1 Ramadan instead of adding one.
+            // A real "Ramadan had 30 days" control is a later job.
+            NoteLine(text: Copy.Season.eidMoon, size: 14, align: .leading)
         default:
             EmptyView()
         }
