@@ -167,12 +167,15 @@ struct RootView: View {
         }
     }
 
-    /// The status bar (and sheets) take the light of the screen: white clock after Maghrib on
-    /// Today and in the house, the mushaf's own page theme. Only settings and the hour decide this, never the
-    /// current appearance, so it can't feed back on itself; otherwise the system decides.
+    /// The status bar, the tab bar and sheets take the light of the screen: white clock after
+    /// Maghrib on Today, the lock and in the house (each turns to the night theme with the hour),
+    /// the mushaf's own page theme. Only settings and the hour decide this, never the current
+    /// appearance, so it can't feed back on itself; otherwise the system decides. The lock was left
+    /// to the system, so at night its tab bar kept the day's deep amber on a dark pill, about 2:1
+    /// (owner, 21 Dec 2026: "serious accessibility issues").
     private var windowStyle: UIUserInterfaceStyle {
         switch tab {
-        case .today, .circle:
+        case .today, .circle, .lock:
             guard let phase = model.timedSkyPhase else { return .unspecified }
             return phase.isDark ? .dark : .light
         case .mushaf:
@@ -181,7 +184,6 @@ struct RootView: View {
             case .paper: return .light
             case .auto: return .unspecified
             }
-        case .lock: return .unspecified
         }
     }
 
