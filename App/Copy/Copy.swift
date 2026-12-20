@@ -253,6 +253,8 @@ enum Copy {
         static let moonSeen = "ثبتت الرؤية: العيد غدًا"
         static let eidTomorrow = "غدًا عيد الفطر"
         static let ramadanTomorrow = "غدًا ٣٠ رمضان"
+        static let eidToday = "اليوم عيد الفطر"
+        static let ramadanToday = "اليوم ٣٠ رمضان"
         static let moonChange = "تغيير"
         static let moonChangeLabel = "تغيير موعد العيد"
         static let shawwal = "شوّال"

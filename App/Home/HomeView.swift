@@ -350,6 +350,13 @@ struct DayCard: View {
     /// Only on days that are different: before Ramadan, the last ten nights, the 29th evening and
     /// Eid. In the last ten it is the way into the nights' page, so it is raised with a chevron
     /// (PRESSABLE); the others only say what day it is, so they lie flat.
+    /// The sighting's result: «غدًا» in the evening, «اليوم» once midnight has turned the date (r37 #5).
+    private func moonResult(_ length: Int) -> String {
+        let pastMidnight = model.civilToday != model.nightDay
+        if length == 30 { return pastMidnight ? Copy.Season.ramadanToday : Copy.Season.ramadanTomorrow }
+        return pastMidnight ? Copy.Season.eidToday : Copy.Season.eidTomorrow
+    }
+
     @ViewBuilder private var seasonLine: some View {
         // Keep the trail accessible on night 30, alongside the quieter sighting action.
         if case let .ramadan(_, _, tonight?) = model.season, model.season.isLastTenNights {
@@ -363,7 +370,7 @@ struct DayCard: View {
         if let length = model.eidMoonLength {
             if model.moonChangedAt != nil {
                 HStack(spacing: 12) {
-                    NoteLine(text: length == 30 ? Copy.Season.ramadanTomorrow : Copy.Season.eidTomorrow,
+                    NoteLine(text: moonResult(length),
                              size: 14, align: .leading)
                     Spacer(minLength: 8)
                     Button(Copy.Circle.undo, action: model.changeEidMoon)
@@ -372,7 +379,7 @@ struct DayCard: View {
             } else if model.eidMoonChosen {
                 // Chosen earlier: the result, not the opposite sighting (r36).
                 HStack(spacing: 12) {
-                    NoteLine(text: length == 30 ? Copy.Season.ramadanTomorrow : Copy.Season.eidTomorrow,
+                    NoteLine(text: moonResult(length),
                              size: 14, align: .leading)
                     Spacer(minLength: 8)
                     Button(Copy.Season.moonChange, action: model.clearEidMoonChoice)

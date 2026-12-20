@@ -367,17 +367,28 @@ final class AppModel {
         settings.setRamadanLength(length == 29 ? 30 : 29, for: hijriToday.year)
     }
 
+    /// What the sighting choice replaced, kept for its whole «تراجُع» window: a tap just after
+    /// Fajr found the evening's question closed and left the choice in place (r37 #5).
+    @ObservationIgnored private var moonUndo: (year: Int, previous: Int?)?
+
     func changeEidMoon() {
         syncClock()
+        if moonChangedAt != nil, let undo = moonUndo {
+            moonUndo = nil
+            var lengths = settings.ramadanLength ?? [:]
+            lengths[undo.year] = undo.previous
+            // The settings setter clears the confirmation when the calendar changes.
+            settings.ramadanLength = lengths.isEmpty ? nil : lengths
+            return
+        }
         guard let length = eidMoonLength else { return }
-        let undoing = moonChangedAt != nil
-        settings.setRamadanLength(length == 29 ? 30 : 29, for: hijriToday.year)
-        // The settings setter clears any stale confirmation when the calendar changes.
-        guard !undoing else { return }
+        let year = hijriToday.year
+        moonUndo = (year, settings.ramadanLength?[year])
+        settings.setRamadanLength(length == 29 ? 30 : 29, for: year)
         let stamp = Date.now
         moonChangedAt = stamp
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
-            if self?.moonChangedAt == stamp { self?.moonChangedAt = nil }
+            if self?.moonChangedAt == stamp { self?.moonChangedAt = nil; self?.moonUndo = nil }
         }
     }
 
@@ -823,8 +834,14 @@ final class AppModel {
     /// Between Maghrib and Fajr. Only then has the night the checklist belongs to begun: by day the
     /// tiles waited for tonight, and last night's qiyam logged after school lit the wrong night (r36).
     var isNightNow: Bool {
-        guard prayerTimes != nil else { return true }
-        return currentPrayer == .maghrib || currentPrayer == .isha || (prayerTimes.map { now < $0.fajr } ?? false)
+        // No prayer times (far north in winter): a plain evening window, 18:00 to 05:00, so the
+        // tiles don't open at noon for tomorrow's night (r37 #11).
+        guard let times = prayerTimes else {
+            var cal = Calendar(identifier: .gregorian); cal.timeZone = timeZone
+            let hour = cal.component(.hour, from: now)
+            return hour >= 18 || hour < 5
+        }
+        return currentPrayer == .maghrib || currentPrayer == .isha || now < times.fajr
     }
 
     func toggleNightDeed(_ deed: NightDeed) {

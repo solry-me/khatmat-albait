@@ -36,6 +36,32 @@ final class InviteCodeTests: XCTestCase {
         XCTAssertFalse(InviteCode.isUnreadablePaste("K7Q2"))   // still typing, not a paste
     }
 
+    func testCircledNumberDoesNotCrash() {
+        // «⑩» has the whole-number value 10 (r37 #4).
+        XCTAssertEqual(InviteCode.extract(from: "⑩ الرمز: K7Q2MXAF"), "K7Q2MXAF")
+        XCTAssertEqual(InviteCode.extract(from: "½ ⑩ ٣"), "")
+    }
+
+    func testLabelAndLinkMustAgree() {
+        // A forwarded message whose link belongs to another house (r37 #1).
+        let mixed = "الرمز: K7Q2MXAF — khatmatalbait://join/ABCDEFGH"
+        XCTAssertEqual(InviteCode.read(mixed), .unreadable)
+        XCTAssertTrue(InviteCode.isUnreadablePaste(mixed))
+    }
+
+    func testOverlongCodesAreNeverCutShort() {
+        XCTAssertEqual(InviteCode.read("الرمز: K7Q2MXAF9"), .unreadable)
+        XCTAssertEqual(InviteCode.read("khatmatalbait://join/K7Q2MXAF9"), .unreadable)
+        // Typed: the ninth character shows, and Join stays off.
+        XCTAssertEqual(InviteCode.extract(from: "K7Q2MXAF9"), "K7Q2MXAF9")
+        XCTAssertFalse(InviteCode.isValid("K7Q2MXAF9"))
+    }
+
+    func testOneCodeInAnotherMessage() {
+        XCTAssertEqual(InviteCode.extract(from: "انضمّوا لبيتنا K7Q2 MXAF"), "K7Q2MXAF")
+        XCTAssertEqual(InviteCode.read("بيتنا K7Q2MXAF وبيتهم M3R8KQPT"), .unreadable)
+    }
+
     func testLookAlikeCharactersAreNotValid() {
         XCTAssertFalse(InviteCode.isValid("K7Q2MXA0"))
         XCTAssertFalse(InviteCode.isValid("K7Q2MXAI"))
