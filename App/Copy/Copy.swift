@@ -542,10 +542,8 @@ enum Copy {
         /// «نحو ٢١ صفحة يوميًا», above «الإكمال حتى ٦ شوّال».
         static func keepPacePerDay(_ perDay: Int) -> String { "نحو \(Common.pages(perDay)) يوميًا" }
         static func keepPace(until: String) -> String { "الإكمال حتى \(until)" }
-        /// «تخفيف الوِرد إلى نحو ٥ صفحات يوميًا حتى ٢٥ شوّال»: the same rounds, later.
-        static func lighter(_ perDay: Int, until: String) -> String {
-            "تخفيف الوِرد إلى نحو \(Common.pages(perDay)) يوميًا حتى \(until)"
-        }
+        /// «الإكمال على مهل حتى ٢٥ شوّال», under its own «نحو ٥ صفحات يوميًا»: the same rounds, later.
+        static func lighter(until: String) -> String { "الإكمال على مهل حتى \(until)" }
     }
 
     enum Prayer {

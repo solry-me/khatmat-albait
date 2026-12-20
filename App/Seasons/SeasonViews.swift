@@ -534,13 +534,17 @@ struct FinishRamadanSheet: View {
                     }
                     .buttonStyle(PrimaryButtonStyle())
                 }
+                // The same shape as keeping pace: its pages over a real glass button. As quiet text
+                // under the saffron one it read as a caption, not a choice (r36 check).
                 if let light = model.lighterFinish {
-                    Button(Copy.Shawwal.lighter(light.perDay, until: model.hijriDayMonth(light.end))) {
-                        choose { model.finishLighter() }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(Copy.Shawwal.keepPacePerDay(light.perDay))
+                            .font(Typo.ui(14, .medium)).foregroundStyle(Palette.inkSoft)
+                        Button(Copy.Shawwal.lighter(until: model.hijriDayMonth(light.end))) {
+                            choose { model.finishLighter() }
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
                     }
-                    .buttonStyle(QuietButtonStyle())
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
                 }
             }
             Spacer(minLength: 0)
