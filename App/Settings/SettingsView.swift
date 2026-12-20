@@ -318,7 +318,7 @@ struct SettingsView: View {
         case .daily(let p): return Copy.Onboarding.planLine(p)
         case let .khatmah(n, _, end, _):
             let finish = model.hijri.date(for: end)
-            return Copy.Settings.khatmahsUntil(n, day: finish.day, month: ArabicDate.monthName(finish.month))
+            return Copy.Settings.khatmahsUntil(n, day: finish.day, month: ArabicDate.monthName(finish.month, genitive: true))
         }
     }
 }

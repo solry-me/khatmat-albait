@@ -568,7 +568,7 @@ private struct HomeKhatmahCard: View {
     private func finishLine(complete: Bool) -> String? {
         guard case let .khatmah(_, _, end, _) = model.state.goal, !complete, model.today <= end else { return nil }
         let finish = model.hijri.date(for: end)
-        return Copy.Home.khatmahFinish(finish.day, month: ArabicDate.monthName(finish.month))
+        return Copy.Home.khatmahFinish(finish.day, month: ArabicDate.monthName(finish.month, genitive: true))
     }
 }
 

@@ -404,9 +404,10 @@ final class AppModel {
     }
 
     /// A day as «٧ شوّال», for the plan's dates on Home.
+    /// A day and month: after a day number the month is genitive («١ ذي القعدة»).
     func hijriDayMonth(_ day: DayKey) -> String {
         let h = hijri.date(for: day)
-        return "\(h.day.ar) \(ArabicDate.monthName(h.month))"
+        return "\(h.day.ar) \(ArabicDate.monthName(h.month, genitive: true))"
     }
 
     /// The khatmah's finish day, if the goal is one.
