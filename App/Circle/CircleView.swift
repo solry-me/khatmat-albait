@@ -245,8 +245,6 @@ struct CircleDetail: View {
                 selected = nil
                 openReaderAt(page)
             }
-            // Taller when the text is: at accessibility sizes the note fell below 450 pt (r26).
-            .presentationDetents([.height(450 + SheetPainting.contentTop - 22), .large])
             .paperSheet()
         }
         .onAppear {
@@ -762,6 +760,8 @@ struct JuzSheet: View {
     @State private var confirmingPaper = false
     /// The relative named when «أتولّى هذا الجزء» asked to move their part.
     @State private var transferFrom: CircleMember?
+    /// The content's own height, so the sheet stops where the content does.
+    @State private var fitHeight: CGFloat = 450
 
     var body: some View {
         // Re-read the slot from the live circle so the sheet updates after an action.
@@ -790,7 +790,6 @@ struct JuzSheet: View {
                     }
                 }
             }
-            Spacer(minLength: 0)
             if !live.code.isEmpty && !model.circles.sharesProgress(live.id) {
                 Text(Copy.Circle.sharingPaused).font(Typo.small).foregroundStyle(Palette.inkSoft)
             } else if live.khatmahsCompleted != (openedRound ?? circle.khatmahsCompleted) {
@@ -852,8 +851,11 @@ struct JuzSheet: View {
             }
         }
         .padding(22)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fitHeight = $0 }
         .scrollIfTooTall()
-        .sheetPainting(.majlis)
+        // As tall as what it says (owner, 20 Dec 2026: a fixed 450 pt left a bland gap between the
+        // part's facts and its buttons). No painting: it rises over the majlis already on screen.
+        .presentationDetents([.height(min(max(fitHeight, 280), 640)), .large])
         .environment(\.layoutDirection, .rightToLeft)
     }
 
@@ -1187,7 +1189,9 @@ struct HouseSettingsSheet: View {
             .padding(24)
             .disabled(busy)
         }
-        .sheetPainting(.majlis)
+        // The house from outside: at half height the family tab's majlis shows above the sheet, and
+        // the same painting twice read as a mistake.
+        .sheetPainting(.house)
         .background(SkyBackdrop())
         .environment(\.layoutDirection, .rightToLeft)
         // Half height: «بيوتي» comes first, then this house's own rows.
