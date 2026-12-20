@@ -111,12 +111,15 @@ struct PressGive: ViewModifier {
     }
 }
 
-/// A second action beside the main one: clear Liquid Glass, ink words.
+/// A second action beside the main one: Liquid Glass with ink words, clear over a painted screen's
+/// sky and stained sand on the plain page (`Palette.control`), where clear glass on a white card
+/// couldn't be seen.
 struct SecondaryButtonStyle: ButtonStyle {
     var height: CGFloat = 54
     var radius: CGFloat = 27
     /// False for a small pill that hugs its words (Home's way into the last ten nights).
     var fullWidth = true
+    @Environment(\.skySurface) private var sky
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -131,16 +134,18 @@ struct SecondaryButtonStyle: ButtonStyle {
             // Never under Apple's 44 pt touch target (Last Ten's pill asked for 36).
             .frame(minHeight: max(44, height))
             .contentShape(Capsule())
-            .glassSurface(in: Capsule())
+            .glassSurface(in: Capsule(), tint: sky ? nil : Palette.control)
             .modifier(PressGive(pressed: configuration.isPressed))
     }
 }
 
-/// A choice among a few (pause length, which prayers): clear glass capsules, the chosen one stained
-/// saffron. Put a row of them in a `GlassGroup` so the stain slides between them.
+/// A choice among a few (pause length, which prayers): glass capsules (clear over a painting's sky,
+/// sand on the plain page), the chosen one stained saffron. Put a row of them in a `GlassGroup` so
+/// the stain slides between them.
 struct ChoiceChipStyle: ButtonStyle {
     var on: Bool
     var height: CGFloat = 44
+    @Environment(\.skySurface) private var sky
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -154,7 +159,7 @@ struct ChoiceChipStyle: ButtonStyle {
             // Never under Apple's 44 pt touch target (settings' prayer chips asked for 36).
             .frame(minHeight: max(44, height))
             .contentShape(Capsule())
-            .glassSurface(in: Capsule(), tint: on ? Palette.saffron : nil)
+            .glassSurface(in: Capsule(), tint: on ? Palette.saffron : (sky ? nil : Palette.control))
             .modifier(PressGive(pressed: configuration.isPressed))
             .accessibilityAddTraits(on ? .isSelected : [])
     }

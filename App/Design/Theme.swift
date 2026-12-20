@@ -129,6 +129,10 @@ enum Palette {
     /// The bright rim along a frosted card's top edge, fading down its sides.
     static let rimTop = Color(light: 0xFFFFFF, 0.9, dark: 0xFFFFFF, 0.22)
     static let rimBottom = Color(light: 0xFFFFFF, 0.25, dark: 0xFFFFFF, 0.05)
+    /// A second action's glass on the plain page and its cards: warm sand by day, a lifted ink at
+    /// night. Clear glass vanished on a white card (owner, 21 Dec 2026: "buttons are a bit hard to
+    /// see"); over a painted screen's sky they stay clear.
+    static let control = Color(light: 0xE9DFCE, dark: 0x2C374B)
     /// A small well inside a frosted card (a neutral icon tile, an empty tick, a quiet day).
     static let well = Color(light: 0x5A4220, 0.08, dark: 0xFFFFFF, 0.10)
     /// Opaque marks against frost and the calm page, or the reader and lock's teal cards.

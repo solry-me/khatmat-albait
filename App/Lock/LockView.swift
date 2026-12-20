@@ -168,10 +168,10 @@ struct LockView: View {
                 if count > shown { NoteLine(text: Copy.Lock.chosen(count), size: 13) }
             }
             if shown > 0 {
-                // Sites have no icon. Divide the card between just the visible picks.
+                // Sites have no icon. Divide the shelf between just the visible picks.
                 let columns = typeSize.isAccessibilitySize ? min(2, shown) : shown
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: columns),
-                          spacing: 16) {
+                          spacing: 18) {
                     if lock.live {
                         ForEach(Array(lock.selection.applicationTokens.prefix(4)), id: \.self) { token in
                             LockedApp(locked: lock.shieldsUp) { Label(token).labelStyle(.iconOnly).scaleEffect(1.9) } name: { Label(token).labelStyle(.titleOnly) }
@@ -187,6 +187,12 @@ struct LockView: View {
                         }
                     }
                 }
+                // The apps wait together on one shelf, a quiet well the width of the card: three
+                // icons floating loose on white read as scattered, and a white icon (YouTube) had
+                // no edge (owner, 21 Dec 2026: "make this look better").
+                .padding(.vertical, 18)
+                .padding(.horizontal, 8)
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Palette.well))
             }
             Button {
                 if lock.live { picking = true }
@@ -261,40 +267,39 @@ struct LockView: View {
     }
 }
 
-/// A chosen app: its icon with a small lock on the corner, and its name under it.
+/// A chosen app on the shelf: its icon, raised a little off the well, and its name under it. While
+/// the shield holds a small padlock stands before the name, the way iOS marks an app Screen Time
+/// limits (a glyph before its name), not a badge stuck on the icon's corner.
 private struct LockedApp<Icon: View, Name: View>: View {
-    /// The small padlock shows only while the shield holds (not when the lock is off or today's
-    /// reading has opened the apps).
+    /// The padlock shows only while the shield holds (not when the lock is off or today's reading
+    /// has opened the apps).
     var locked = true
     @ViewBuilder var icon: Icon
     @ViewBuilder var name: Name
 
     var body: some View {
-        let face = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        VStack(spacing: 6) {
+        let face = RoundedRectangle(cornerRadius: 15, style: .continuous)
+        VStack(spacing: 9) {
             icon
-                .frame(width: 58, height: 58)
+                .frame(width: 60, height: 60)
                 .clipShape(face)
                 // The name under it says which app; the demo's icons would be read as asset names.
                 .accessibilityHidden(true)
-                .overlay(face.strokeBorder(Color.black.opacity(0.08), lineWidth: 1))
-                .overlay(alignment: .topLeading) {
-                    if locked {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(Palette.ink)
-                            .frame(width: 22, height: 22)
-                            .background(Palette.card, in: Circle())
-                            .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
-                            .offset(x: -7, y: -7)
-                    }
+                .overlay(face.strokeBorder(Color.black.opacity(0.06), lineWidth: 0.5))
+                .shadow(color: Color(hex: 0x3A2A12).opacity(0.18), radius: 6, y: 3)
+            HStack(spacing: 4) {
+                if locked {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 9, weight: .bold))
+                        // The status card above already says the apps are locked.
+                        .accessibilityHidden(true)
                 }
-                // Keep the padlock at the icon's upper left regardless of the name's script.
-                .environment(\.layoutDirection, .leftToRight)
-            name
-                .font(Typo.small).foregroundStyle(Palette.ink2)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+                name
+            }
+            .font(Typo.small).foregroundStyle(Palette.ink2)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
     }
