@@ -56,8 +56,8 @@ Apple now builds every screen from two layers. We follow it exactly:
 |---|---|---|
 | Moving between the app's places | Apple's tab bar: floating glass, shrinks while a long page scrolls, the selected tab in `tabTint` (deep amber; lamplight at night) | `TabView` in `KhatmatAlBaitApp` |
 | A screen's one main action | A capsule of **saffron-stained glass**, dark Baloo words. The glass flexes and lights up under the finger. **One per screen.** | `PrimaryButtonStyle` |
-| A second action | Clear glass capsule, ink words | `SecondaryButtonStyle` |
-| A choice among a few | Clear glass capsules; the chosen one stained saffron. Grouped, so the stain slides between them | `ChoiceChipStyle` in a `GlassGroup` |
+| A second action | Glass capsule, ink words: stained sand (`Palette.control`) on the plain page, where clear glass vanished on a white card (owner, 21 Dec 2026: "buttons are a bit hard to see"); clear over a painted screen's sky | `SecondaryButtonStyle` |
+| A choice among a few | Glass capsules (sand on the plain page, clear over a painting's sky); the chosen one stained saffron. Grouped, so the stain slides between them | `ChoiceChipStyle` in a `GlassGroup` |
 | Two or three options in settings | Apple's segmented control (its thumb turns to glass as you slide) | `Segments` |
 | A switch | Apple's switch, palm when on | `SwitchStyle` |
 | Controls in a screen's corner (settings, the streak, back) | Round or capsule **clear glass**, ink glyph, grouped when side by side | `GlassIconButton`, `HeaderTile`, `StreakTile`, `BackTile` |
