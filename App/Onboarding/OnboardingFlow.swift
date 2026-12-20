@@ -917,7 +917,8 @@ private struct DemoVerseCard: View {
 
     var body: some View {
         VerseCard(number: number, text: text, current: current, night: scheme == .dark,
-                  fontSize: 25, select: tap, markRead: current ? markRead : nil)
+                  // Pressing «قرأتُها» stops the nudge too, so the button stops sliding (r40 #4).
+                  fontSize: 25, select: tap, markRead: current ? { touched = true; markRead() } : nil)
             .offset(x: drag)
             .simultaneousGesture(DragGesture(minimumDistance: 20)
                 .onChanged { value in

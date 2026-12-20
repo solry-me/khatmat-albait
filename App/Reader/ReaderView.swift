@@ -16,8 +16,17 @@ struct ReaderView: View {
     var body: some View {
         Group {
             switch model.settings.readerLayout {
-            case .verses: VerseReader(night: night, tabsHidden: tabsHidden, openFamily: openFamily) { showSettings = true }
-            case .pages: PageReader(night: night, tabsHidden: tabsHidden, openFamily: openFamily) { showSettings = true }
+            case .verses: VerseReader(night: night, openFamily: openFamily) { showSettings = true }
+            case .pages: PageReader(night: night, openFamily: openFamily) { showSettings = true }
+            }
+        }
+        // While the bar steps aside for reading, a small glass button sits where it was and brings
+        // it back (a tap anywhere does too). In the sura card it made the card change size and the
+        // verses jump each time the bar hid (r40 #2).
+        .overlay(alignment: .bottom) {
+            if tabsHidden {
+                GlassIconButton(symbol: "chevron.up", label: Copy.Reader.showTabs, size: 44) { model.readerFocus = false }
+                    .padding(.bottom, 6)
             }
         }
         // A sync may move the open part to someone else or finish the household's khatmah. The
@@ -36,7 +45,6 @@ struct PageReader: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var model
     let night: Bool
-    let tabsHidden: Bool
     var openFamily: () -> Void = {}
     var openSettings: () -> Void
     @State private var visiblePage: Int?
@@ -107,14 +115,7 @@ struct PageReader: View {
                 Text(verbatim: "\(part)، \(Copy.Reader.page(page))")
                     .font(Typo.caption).foregroundStyle(ink.opacity(0.78))
             }
-            let controls = HStack(spacing: 12) {
-                if tabsHidden {
-                    RoundStepButton(symbol: "rectangle.bottomthird.inset.filled", label: Copy.Reader.showTabs) {
-                        model.readerFocus = false
-                    }
-                }
-                RoundStepButton(symbol: "gearshape", label: Copy.Reader.settings, action: openSettings)
-            }
+            let controls = RoundStepButton(symbol: "gearshape", label: Copy.Reader.settings, action: openSettings)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
                     location.fixedSize()

@@ -461,7 +461,7 @@ enum Copy {
                 runs.append(start == end ? parts[end].ar : "من \(parts[start].ar) إلى \(parts[end].ar)")
                 start = end + 1
             }
-            return "الأجزاء المقروءة: " + runs.joined(separator: "، ")
+            return (parts.count == 1 ? "الجزء المقروء: " : "الأجزاء المقروءة: ") + runs.joined(separator: "، ")
         }
         /// The same on every phone (r31: excluding only the viewer's day off made two relatives
         /// see different totals). «٢ من ٥» only when everyone has a goal today; when anyone's

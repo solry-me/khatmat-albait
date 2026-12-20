@@ -85,19 +85,25 @@ struct RecordView: View {
                             stretch: differentiate, size: differentiate ? dayHeight : 42)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(verbatim: "\((i + 1).ar) \(monthName)"))
-                        .accessibilityValue(dayValue(state, today: today, later: later))
+                        .accessibilityValue(dayValue(state, today: today, later: later,
+                                                     hadGoal: (model.state.days[day]?.target ?? 0) > 0))
                 }
             }
         }
         .panel()
     }
 
-    private func dayValue(_ mark: DayTile.Mark, today: Bool, later: Bool) -> String {
+    /// A past day with no goal (before the app, or nothing set) says nothing: «لم يكتمل» there
+    /// told VoiceOver of misses that never were (r40 #3).
+    private func dayValue(_ mark: DayTile.Mark, today: Bool, later: Bool, hadGoal: Bool) -> String {
         let state: String
         switch mark {
         case .done: state = Copy.Record.complete
         case .paused: state = Copy.Record.paused
-        case .quiet, .open: state = later ? Copy.Record.future : Copy.Record.incomplete
+        case .quiet, .open:
+            if later { state = Copy.Record.future }
+            else if hadGoal || today { state = Copy.Record.incomplete }
+            else { return "" }
         }
         return today ? Copy.Record.today(state) : state
     }

@@ -11,7 +11,6 @@ struct VerseReader: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let night: Bool
-    let tabsHidden: Bool
     var openFamily: () -> Void = {}
     var openSettings: () -> Void
 
@@ -165,7 +164,6 @@ struct VerseReader: View {
                             Spacer(minLength: 0)
                             location.fixedSize()
                             Spacer(minLength: 0)
-                            revealTabs
                             settings
                         }
                     }
@@ -173,7 +171,6 @@ struct VerseReader: View {
                         HStack(spacing: 12) {
                             index
                             Spacer(minLength: 0)
-                            revealTabs
                             settings
                         }
                         if typeSize.isAccessibilitySize {
@@ -216,14 +213,6 @@ struct VerseReader: View {
         .padding(.top, 6)
         .padding(.bottom, 4)
         .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: read)
-    }
-
-    @ViewBuilder private var revealTabs: some View {
-        if tabsHidden {
-            SuraCardTile(symbol: "rectangle.bottomthird.inset.filled", label: Copy.Reader.showTabs, night: night) {
-                model.readerFocus = false
-            }
-        }
     }
 
     private func progressRow(_ section: ReaderSection) -> some View {
@@ -306,7 +295,9 @@ struct VerseReader: View {
             var transaction = Transaction(animation: reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85))
             transaction.disablesAnimations = reduceMotion
             withTransaction(transaction, mark)
-            model.readerFocus = true
+            // A turn later: the list's tap-to-show-the-bar also fires on the «قرأتُها» button and
+            // would undo this straight away (r40 #1).
+            DispatchQueue.main.async { model.readerFocus = true }
         }
         let select: () -> Void = {
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
