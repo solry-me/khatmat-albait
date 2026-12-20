@@ -56,6 +56,8 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
     @State private var tab: AppTab = .today
     @State private var paywall = false
     @State private var showSettings = false
@@ -70,10 +72,17 @@ struct RootView: View {
                                pendingJoinCode: $joinCode)
             }
         }
+        .accessibilityHidden(model.celebration != nil)
+        .allowsHitTesting(model.celebration == nil)
         .overlay {
             if let kind = model.celebration {
                 CompletionView(kind: kind, dismiss: { model.celebration = nil }, goHome: { tab = .today })
                     .transition(.opacity)
+                    .onDisappear {
+                        // The marked row may be gone, or Home may now be selected.
+                        // Start at the first accessible item of the newly exposed screen.
+                        UIAccessibility.post(notification: .screenChanged, argument: nil)
+                    }
             }
         }
         .animation(.easeInOut(duration: 0.35), value: model.celebration)
@@ -122,7 +131,10 @@ struct RootView: View {
     private var tabs: some View {
         // Apple's tab bar, floating on glass (GLASS.md). Owner's order: home, lock, family, then
         // the mushaf at the far end.
-        TabView(selection: $tab) {
+        // Derive both controls from live settings, including when a service starts mid-page.
+        let keepTabs = voiceOver || switchControl
+        let hideTabs = model.readerFocus && !keepTabs
+        return TabView(selection: $tab) {
             HomeView(showReader: { tab = .mushaf },
                      openSettings: { showSettings = true },
                      openFamily: { tab = .circle })
@@ -136,19 +148,18 @@ struct RootView: View {
             CircleView(pendingJoinCode: $joinCode, openReaderAt: { page in model.openReader(at: page); tab = .mushaf })
                 .tabItem { Label(AppTab.circle.title, systemImage: AppTab.circle.symbol) }
                 .tag(AppTab.circle)
-            ReaderView(openFamily: {
+            ReaderView(tabsHidden: hideTabs, openFamily: {
                 // Back to the house the open part belongs to; leaving the mushaf closes the part.
                 // A house made offline may have its real id by now (r37 #6).
                 if let id = model.readerPart?.circleID { model.circles.select(model.circles.resolvedID(id)) }
                 tab = .circle
             })
-                // While reading, the bar steps aside so nothing sits on the mushaf; a tap brings it back.
-                .toolbar(model.readerFocus ? .hidden : .visible, for: .tabBar)
+                .toolbar(hideTabs ? .hidden : .visible, for: .tabBar)
                 .tabItem { Label(AppTab.mushaf.title, systemImage: AppTab.mushaf.symbol) }
                 .tag(AppTab.mushaf)
         }
         .tint(Palette.tabTint)
-        .tabBarShrinksOnScroll()
+        .tabBarShrinksOnScroll(enabled: !keepTabs)
         .sensoryFeedback(.selection, trigger: tab)
         .sheet(isPresented: $showSettings) { SettingsView().paperSheet() }
         .onChange(of: tab) { previous, _ in

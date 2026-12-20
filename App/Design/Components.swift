@@ -358,6 +358,7 @@ struct ListCheck: View {
 /// - `.paused`: plaster, a day the plan was paused.
 /// Today wears a neutral ring (never a yellow one).
 struct DayTile: View {
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiate
     enum Mark { case done, quiet, open, paused }
     /// The number of a day still to come. `ink3` measured 2.85:1 on the well by day, under the 3:1
     /// a large numeral needs; this holds about 3.7:1 there and 3.3:1 lower on the deeper wash, and
@@ -375,33 +376,40 @@ struct DayTile: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
-        Text(number.ar)
-            .font(Typo.display(16))
-            // A fixed grid: at large text sizes the number shrinks to stay inside its tile.
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            .foregroundStyle(mark == .done ? Palette.onAccent : (today ? Palette.ink : (later ? Self.laterInk : Palette.ink2)))
-            .padding(.top, 3)       // Baloo sits high in its line box
-            .frame(width: stretch ? nil : size, height: size)
-            .frame(maxWidth: stretch ? .infinity : nil)
-            .background {
-                switch mark {
-                case .done: shape.fill(Palette.saffron)
-                case .paused: shape.fill(Color(light: 0x5A4220, 0.18, dark: 0xFFFFFF, 0.22))
-                case .quiet: shape.fill(Palette.well)     // every quiet day alike; the number says past or to come
-                case .open: shape.fill(Palette.paper.opacity(0.001))
-                }
+        HStack(spacing: 3) {
+            Text(number.ar)
+                .font(Typo.display(16))
+                // A fixed grid: at large text sizes the number shrinks to stay inside its tile.
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .padding(.top, 3)       // Baloo sits high in its line box
+            if differentiate && mark == .paused {
+                Image(systemName: "pause.fill")
+                    .font(.caption.bold())
+                    .accessibilityHidden(true)
             }
-            .overlay {
-                if today {
-                    // Today stands apart even when it's done: a neutral control-edge ring, never a
-                    // yellow one (the owner rejects yellow outlines, 18 Dec 2026).
-                    shape.strokeBorder(Palette.controlEdge, lineWidth: 2.5)
-                } else if mark == .open {
-                    shape.strokeBorder(Palette.controlEdge, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-                }
+        }
+        .foregroundStyle(mark == .done ? Palette.onAccent : (today ? Palette.ink : (later ? Self.laterInk : Palette.ink2)))
+        .frame(width: stretch ? nil : size, height: size)
+        .frame(maxWidth: stretch ? .infinity : nil)
+        .background {
+            switch mark {
+            case .done: shape.fill(Palette.saffron)
+            case .paused: shape.fill(Color(light: 0x5A4220, 0.18, dark: 0xFFFFFF, 0.22))
+            case .quiet: shape.fill(Palette.well)     // every quiet day alike; the number says past or to come
+            case .open: shape.fill(Palette.paper.opacity(0.001))
             }
-            .contentShape(shape)
+        }
+        .overlay {
+            if today {
+                // Today stands apart even when it's done: a neutral control-edge ring, never a
+                // yellow one (the owner rejects yellow outlines, 18 Dec 2026).
+                shape.strokeBorder(Palette.controlEdge, lineWidth: 2.5)
+            } else if mark == .open {
+                shape.strokeBorder(Palette.controlEdge, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+            }
+        }
+        .contentShape(shape)
     }
 }
 

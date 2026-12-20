@@ -6,6 +6,7 @@ import WirdCore
 struct ReaderView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var colorScheme
+    let tabsHidden: Bool
     /// «العودة إلى العائلة»: the house this part belongs to.
     var openFamily: () -> Void = {}
     @State private var showSettings = false
@@ -15,8 +16,8 @@ struct ReaderView: View {
     var body: some View {
         Group {
             switch model.settings.readerLayout {
-            case .verses: VerseReader(night: night, openFamily: openFamily) { showSettings = true }
-            case .pages: PageReader(night: night, openFamily: openFamily) { showSettings = true }
+            case .verses: VerseReader(night: night, tabsHidden: tabsHidden, openFamily: openFamily) { showSettings = true }
+            case .pages: PageReader(night: night, tabsHidden: tabsHidden, openFamily: openFamily) { showSettings = true }
             }
         }
         // A sync may move the open part to someone else or finish the household's khatmah. The
@@ -32,8 +33,10 @@ struct ReaderView: View {
 /// The mushaf, page by page, right to left. A page counts as read when the user taps
 /// «قرأتُ هذه الصفحة», or moves on after spending at least `autoReadSeconds` on it.
 struct PageReader: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var model
     let night: Bool
+    let tabsHidden: Bool
     var openFamily: () -> Void = {}
     var openSettings: () -> Void
     @State private var visiblePage: Int?
@@ -46,6 +49,8 @@ struct PageReader: View {
         let page = visiblePage ?? model.readerPage
         VStack(spacing: 0) {
             topBar(page: page)
+                .scrollIfTooTall()
+                .layoutPriority(1)
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(model.readerPages, id: \.self) { p in
@@ -63,6 +68,7 @@ struct PageReader: View {
             .scrollPosition(id: $visiblePage)
             .scrollIndicators(.hidden)
             .simultaneousGesture(TapGesture().onEnded { if model.readerFocus { model.readerFocus = false } })
+            .frame(minHeight: 144)
         }
         .onAppear {
             visiblePage = model.readerPage
@@ -95,18 +101,30 @@ struct PageReader: View {
         let ink = night ? Color(Palette.pageNightInk) : Palette.ink
         let done = model.isWirdDone
         return VStack(spacing: 12) {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(Copy.Reader.sura(sura.name)).font(Typo.display(22)).foregroundStyle(ink)
-                    // Ink at 78% (GLASS.md's subtitle on the wash): 60% measured 4.3–4.5:1.
-                    Text(verbatim: "\(part)، \(Copy.Reader.page(page))")
-                        .font(Typo.caption).foregroundStyle(ink.opacity(0.78))
+            let location = VStack(alignment: .leading, spacing: 1) {
+                Text(Copy.Reader.sura(sura.name)).font(Typo.display(22)).foregroundStyle(ink)
+                // Ink at 78% (GLASS.md's subtitle on the wash): 60% measured 4.3–4.5:1.
+                Text(verbatim: "\(part)، \(Copy.Reader.page(page))")
+                    .font(Typo.caption).foregroundStyle(ink.opacity(0.78))
+            }
+            let controls = HStack(spacing: 12) {
+                if tabsHidden {
+                    RoundStepButton(symbol: "rectangle.bottomthird.inset.filled", label: Copy.Reader.showTabs) {
+                        model.readerFocus = false
+                    }
                 }
-                Spacer()
-                // A gear: the reading's own settings (size, layout and theme). Not textformat.size: in
-                // Arabic it draws «عع», which reads like "٤٤". Not sliders: beside the index's list
-                // they read as a second menu (owner, 19 Dec 2026: "why is there 2 menu buttons").
                 RoundStepButton(symbol: "gearshape", label: Copy.Reader.settings, action: openSettings)
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    location.fixedSize()
+                    Spacer(minLength: 0)
+                    controls
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    controls.frame(maxWidth: .infinity, alignment: .trailing)
+                    location.fixedSize(horizontal: false, vertical: true)
+                }
             }
             // Today's reading, at a glance while turning pages; or, once the family part open
             // here is no longer this reader's, what changed and the way back.
@@ -137,7 +155,7 @@ struct PageReader: View {
                     }
                 }
             }
-            .animation(.spring(response: 0.4), value: model.pagesReadToday)
+            .animation(reduceMotion ? nil : .spring(response: 0.4), value: model.pagesReadToday)
             // One line to VoiceOver: «قراءة اليوم، ١٢ من ٢١».
             .accessibilityElement(children: .combine)
             }
@@ -188,6 +206,7 @@ extension AppSettings {
 }
 
 struct MushafPage: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var bodyScale: CGFloat = 1
     let page: Int
     let night: Bool
@@ -220,6 +239,13 @@ struct MushafPage: View {
                                 .padding(.bottom, 2)
                         case let .verses(refs):
                             QuranVersesText(refs: refs, style: style)
+                                .accessibilityRepresentation {
+                                    VStack {
+                                        ForEach(refs, id: \.self) { ref in
+                                            Text(verbatim: Copy.Reader.spokenVerse(ref.aya, Quran.shared.displayParts(ref).body))
+                                        }
+                                    }
+                                }
                         }
                     }
                     PageMedallion(page: page, color: gold, ink: Color(style.ink))
@@ -262,7 +288,7 @@ struct MushafPage: View {
                     .transition(.scale(scale: 0.85).combined(with: .opacity))
                 }
             }
-            .animation(.spring(response: 0.4, dampingFraction: 0.75), value: isRead)
+            .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.75), value: isRead)
             .sensoryFeedback(.success, trigger: isRead) { _, new in new }
             .padding(.horizontal, 14)
             .padding(.top, 2)

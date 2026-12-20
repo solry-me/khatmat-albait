@@ -411,24 +411,39 @@ private struct WhoStep: View {
                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 14) {
-                    StickerIcon(name: icon, fallback: fallback, size: 56)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title).font(Typo.display(23)).foregroundStyle(Palette.ink)
-                            .lineLimit(1).minimumScaleFactor(0.8).fixedSize()
-                        Text(line).font(Typo.captionBold).foregroundStyle(Palette.ink2)
-                    }
-                    Spacer(minLength: 4)
-                    if family {
-                        HStack(spacing: -11) {
-                            ForEach([AvatarKind.baba, .mama, .son, .daughter]) { k in
-                                Avatar(name: k.label, colorIndex: 0, kind: k, size: 30, ring: Palette.card)
-                            }
+                let art = StickerIcon(name: icon, fallback: fallback, size: 56)
+                let heading = Text(title).font(Typo.display(23)).foregroundStyle(Palette.ink)
+                let detail = Text(line).font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 14) {
+                        art
+                        VStack(alignment: .leading, spacing: 2) {
+                            heading
+                            detail
                         }
                         .fixedSize()
+                        Spacer(minLength: 4)
+                        if family {
+                            HStack(spacing: -11) {
+                                ForEach([AvatarKind.baba, .mama, .son, .daughter]) { k in
+                                    Avatar(name: k.label, colorIndex: 0, kind: k, size: 30, ring: Palette.card)
+                                }
+                            }
+                            .fixedSize()
+                        }
+                        Chevron()
                     }
-                    // Both lead on: the shared chevron, on both.
-                    Chevron()
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 14) {
+                            art
+                            heading
+                            Spacer(minLength: 0)
+                            Chevron()
+                        }
+                        detail
+                    }
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(body).font(Typo.ui(15)).foregroundStyle(Palette.ink2)
                     .multilineTextAlignment(.leading)
@@ -822,6 +837,7 @@ private struct PlanStep: View {
 private struct TryItStep: View {
     @Environment(AppModel.self) private var model
     var next: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var read: Set<Int> = []
     @State private var focus = 1
     @State private var doorOpen = false
@@ -846,7 +862,7 @@ private struct TryItStep: View {
                     if !read.contains(aya) {
                         DemoVerseCard(number: aya, text: quran.displayParts(VerseRef(sura, aya)).body,
                                       current: focus == aya, hint: read.isEmpty, tap: { focus = aya }) {
-                            withAnimation(.spring(response: 0.35)) {
+                            withAnimation(reduceMotion ? nil : .spring(response: 0.35)) {
                                 _ = read.insert(aya)
                                 focus = (1...count).first { !read.contains($0) } ?? count
                             }
@@ -895,7 +911,7 @@ private struct DemoVerseCard: View {
 
     var body: some View {
         VerseCard(number: number, text: text, current: current, night: scheme == .dark,
-                  fontSize: 25, tap: tap)
+                  fontSize: 25, select: tap, markRead: current ? markRead : nil)
             .offset(x: drag)
             .simultaneousGesture(DragGesture(minimumDistance: 20)
                 .onChanged { value in
@@ -908,18 +924,20 @@ private struct DemoVerseCard: View {
                        abs(value.translation.width) > abs(value.translation.height) {
                         markRead()
                     }
-                    withAnimation(.easeOut(duration: 0.2)) { drag = 0 }
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { drag = 0 }
                 })
-            .accessibilityAction(named: Text(Copy.Reader.markVerse)) { if current { markRead() } }
             // The verse to read shows the gesture: it slides a little and springs back, now and
             // then, until it is dragged (the subtitle says it in words too).
-            .task(id: current && hint) {
-                guard current, hint, !reduceMotion, ScreenshotMode.screen == nil else { return }
+            .task(id: current && hint && !reduceMotion) {
+                guard current, hint, !reduceMotion, ScreenshotMode.screen == nil else {
+                    drag = 0
+                    return
+                }
                 try? await Task.sleep(for: .seconds(1.2))
                 while !Task.isCancelled && !touched {
                     withAnimation(.easeInOut(duration: 0.35)) { drag = -36 }
                     try? await Task.sleep(for: .seconds(0.4))
-                    if touched { break }
+                    if touched || Task.isCancelled { break }
                     withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { drag = 0 }
                     try? await Task.sleep(for: .seconds(3.5))
                 }
@@ -947,14 +965,29 @@ private struct LocationStep: View {
                      onSecondary: { locator.cancel(); picking = true }) {
             VStack(spacing: 12) {
                 if let times = model.prayerTimes {
-                    HStack {
-                        ForEach(PrayerSlot.obligatory, id: \.self) { slot in
-                            VStack(spacing: 4) {
-                                Text(Copy.Prayer.name(slot)).font(Typo.captionBold).foregroundStyle(Palette.ink)
-                                Text(times.time(slot).map { $0.clock(model.timeZone).arabicDigits } ?? "")
-                                    .font(Typo.caption).foregroundStyle(Palette.ink2)
+                    PrayerChoices(columnSpacing: 8) { _, slot, asRows in
+                        let name = Text(Copy.Prayer.name(slot)).font(Typo.captionBold).foregroundStyle(Palette.ink)
+                        let time = Text(times.time(slot).map { $0.clock(model.timeZone).arabicDigits } ?? "")
+                            .font(Typo.caption).foregroundStyle(Palette.ink2)
+                        if asRows {
+                            ViewThatFits(in: .horizontal) {
+                                HStack {
+                                    name.fixedSize()
+                                    Spacer(minLength: 8)
+                                    time.fixedSize()
+                                }
+                                VStack(alignment: .leading, spacing: 4) {
+                                    name
+                                    time
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            .frame(maxWidth: .infinity)
+                            .accessibilityElement(children: .combine)
+                        } else {
+                            VStack(spacing: 4) {
+                                name
+                                time
+                            }
                         }
                     }
                     .panel(padding: 12)

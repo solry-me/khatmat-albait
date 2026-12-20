@@ -9,6 +9,7 @@ import WirdCore
 /// length, the steps and the lock are said in words or drawn as content, so nothing here only
 /// looks like a button.
 struct PrayerPauseFlow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var minutes = 20
@@ -56,7 +57,10 @@ struct PrayerPauseFlow: View {
                 // time, and saffron there read as a button (saffron is for what you press). One
                 // glass group, so the stain slides between the chips (GLASS.md).
                 GlassGroup(spacing: 8) {
-                    HStack(spacing: 8) {
+                    let durations = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(spacing: 8))
+                        : AnyLayout(HStackLayout(spacing: 8))
+                    durations {
                         ForEach([15, 20, 30, 45], id: \.self) { m in
                             Button { withAnimation(.spring(response: 0.3)) { minutes = m } } label: {
                                 Text(Copy.Pause.minutes(m)).font(Typo.ui(14, .bold))
@@ -161,6 +165,7 @@ private struct PauseRunning: View {
                 }
             }
             .padding(.bottom, 12)
+            .scrollIfTooTall()
         }
         .sensoryFeedback(.success, trigger: prayed)
     }
@@ -176,7 +181,6 @@ private struct PauseRunning: View {
     private func timer(left: TimeInterval, total: TimeInterval, done: Bool) -> some View {
         PauseClock(slot: pause.slot, fraction: left / total, time: clock(left), done: done, prayed: prayed,
                    doorOpen: model.isWirdDone, lights: model.litVents)
-            .aspectRatio(1, contentMode: .fit)
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(done ? (prayed ? Copy.Pause.logged(pause.slot) : Copy.Pause.ended) : "\(Copy.Pause.untilEnd) \(clock(left))")
@@ -256,6 +260,7 @@ private struct PauseRunning: View {
 /// sand in an hourglass; when the pause ends the whole painting is lit. The time sits on its own
 /// small dark label stuck to the painting, so it reads over any sky.
 private struct PauseClock: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let slot: PrayerSlot?
     /// Time left, 0–1.
     let fraction: Double
@@ -281,10 +286,37 @@ private struct PauseClock: View {
     }
 
     var body: some View {
+        if typeSize.isAccessibilitySize && !done {
+            // Give the countdown the full page width and its own height. The caption
+            // can wrap independently of the square picture.
+            VStack(spacing: 12) {
+                painting.modifier(CardShadow())
+                VStack(spacing: 0) {
+                    ViewThatFits(in: .horizontal) {
+                        Text(time).font(Typo.display(58)).fixedSize()
+                        Text(time).font(Typo.display(42))
+                    }
+                    .monospacedDigit()
+                    Text(Copy.Pause.untilEnd).font(Typo.ui(13, .medium))
+                }
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(Palette.ink)
+            }
+        } else {
+            // Both children contribute to the minimum size on short screens.
+            ZStack {
+                painting
+                if prayed || !done { plate.fixedSize() }
+            }
+            .modifier(CardShadow())
+        }
+    }
+
+    private var painting: some View {
         let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
-        let cream = Color(hex: 0xFFF6E3)
         let f = done ? 0 : max(0, min(1, fraction))
-        GeometryReader { g in
+        return GeometryReader { g in
             ZStack(alignment: .bottom) {
                 SkyPainting(moment: .still(frame), size: g.size, doorOpen: doorOpen, lights: lights)
                 // The veil: what's left of the pause. Its top edge is soft, like dusk falling, so
@@ -301,42 +333,39 @@ private struct PauseClock: View {
             .frame(width: g.size.width, height: g.size.height)
         }
         .clipShape(shape)
-        .overlay {
-            // The label with the time, stuck to the painting. Timed out, there is none: the
-            // screen's title already says the pause has ended, and the whole lit painting shows
-            // (a «انتهى الوقت» plate repeated the title over the house and its sun).
-            let plate = RoundedRectangle(cornerRadius: 22, style: .continuous)
-            if prayed || !done {
-                Group {
-                    if prayed {
-                        // Prayed: the palm tick (done), in night palm since the plate is always deep
-                        // (day palm is 2.8:1 on Asr's brown).
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 54, weight: .heavy))
-                            .foregroundStyle(Color(hex: 0x80C5A1))
-                            .frame(width: 120, height: 120)
-                    } else {
-                        VStack(spacing: 0) {
-                            Text(time)
-                                .font(Typo.display(58))
-                                .monospacedDigit()
-                                .foregroundStyle(cream)
-                            Text(Copy.Pause.untilEnd)
-                                .font(Typo.ui(13, .medium))
-                                .foregroundStyle(cream.opacity(0.8))
-                        }
-                        .padding(.horizontal, 22)
-                        .padding(.vertical, 12)
-                    }
+        .aspectRatio(1, contentMode: .fit)
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private var plate: some View {
+        let cream = Color(hex: 0xFFF6E3)
+        let plate = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        return Group {
+            if prayed {
+                // Prayed: the palm tick (done), in night palm since the plate is always deep
+                // (day palm is 2.8:1 on Asr's brown).
+                Image(systemName: "checkmark")
+                    .font(.system(size: 54, weight: .heavy))
+                    .foregroundStyle(Color(hex: 0x80C5A1))
+                    .frame(width: 120, height: 120)
+            } else {
+                VStack(spacing: 0) {
+                    Text(time)
+                        .font(Typo.display(58))
+                        .monospacedDigit()
+                        .foregroundStyle(cream)
+                    Text(Copy.Pause.untilEnd)
+                        .font(Typo.ui(13, .medium))
+                        .foregroundStyle(cream.opacity(0.8))
                 }
-                // A frosted plate over the painting (a standard material: the countdown is content,
-                // so it isn't glass), dark so the cream numbers read in every light.
-                .background(plate.fill(deep.opacity(0.35)))
-                .background(.ultraThinMaterial, in: plate)
-                .environment(\.colorScheme, .dark)
+                .padding(.horizontal, 22)
+                .padding(.vertical, 12)
             }
         }
-        .modifier(CardShadow())
-        .environment(\.layoutDirection, .leftToRight)
+        // A frosted plate over the painting (a standard material: the countdown is content,
+        // so it isn't glass), dark so the cream numbers read in every light.
+        .background(plate.fill(deep.opacity(0.35)))
+        .background(.ultraThinMaterial, in: plate)
+        .environment(\.colorScheme, .dark)
     }
 }
