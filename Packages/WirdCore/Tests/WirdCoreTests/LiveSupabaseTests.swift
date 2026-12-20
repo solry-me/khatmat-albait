@@ -45,5 +45,8 @@ final class LiveSupabaseTests: XCTestCase {
         try await a.leave(circleID: c.id)
         let none = try await a.myCircles()
         XCTAssertTrue(none.isEmpty)
+        // Leave no test accounts on the live project.
+        try await a.deleteAccount()
+        try await b.deleteAccount()
     }
 }
