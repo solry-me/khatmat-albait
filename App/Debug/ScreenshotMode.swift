@@ -194,6 +194,15 @@ struct DemoScenario {
             let j = khatmah[i].juz
             khatmah[i].done = [1, 2, 3, 7, 8, 9, 10, 13, 14, 19, 20, 25, 26, 27].contains(j)
         }
+        // "juz-help": my parts all read and part ٢٢ given back, so «أساعد» offers ٢٢ before
+        // أم خالد's ١١. "juz-transfer": every part held, so it offers ١١ and asks to move it.
+        // "circle-details-free": Details with the free part listed above the names.
+        if screen == "juz-help" || screen == "juz-transfer" {
+            for i in khatmah.indices where khatmah[i].memberID == me { khatmah[i].done = true }
+        }
+        if screen == "juz-help" || screen == "circle-details-free", let i = khatmah.firstIndex(where: { $0.juz == 22 }) {
+            khatmah[i].memberID = nil
+        }
         let circle = ReadingCircle(id: "demo", name: "عائلة أبي خالد", code: "K7Q2MXAF", members: members, khatmah: khatmah,
                                    khatmahsCompleted: 1, dedication: "ختمة لروح جدّتي رحمها الله")   // not جدّي: he reads with the family here
 

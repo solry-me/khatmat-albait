@@ -140,7 +140,7 @@ struct CircleDetail: View {
     var body: some View {
         let myID = model.circles.myID
         let next = model.circles.nextJuz(in: circle)
-        let help = circle.khatmah.first { !$0.done && $0.memberID != myID }
+        let help = circle.helpPart(for: myID)
         let family = FamilyToday(circle: circle, myID: myID,
                                  inviteText: circle.code.isEmpty ? nil
                                      : Copy.Circle.inviteMessage(code: circle.code, link: model.circles.inviteURL(for: circle).absoluteString),
@@ -232,11 +232,13 @@ struct CircleDetail: View {
             .paperSheet()
         }
         .onAppear {
-            if ScreenshotMode.screen?.hasPrefix("juz") == true {
+            if ScreenshotMode.screen == "juz-help" || ScreenshotMode.screen == "juz-transfer" {
+                selected = circle.helpPart(for: myID)
+            } else if ScreenshotMode.screen?.hasPrefix("juz") == true {
                 selected = circle.khatmah.first { $0.memberID == myID && !$0.done }
             }
             if ScreenshotMode.screen == "circle-settings" { settingsOpen = true }
-            if ScreenshotMode.screen == "circle-details" { detailsOpen = true }
+            if ScreenshotMode.screen == "circle-details" || ScreenshotMode.screen == "circle-details-free" { detailsOpen = true }
         }
     }
 
@@ -513,6 +515,8 @@ struct FamilyDetailsSheet: View {
             VStack(alignment: .leading, spacing: 16) {
                 ScreenHeader(title: Copy.Circle.familyTitle,
                              subtitle: live.khatmahsCompleted > 0 ? Copy.Circle.completedBefore(live.khatmahsCompleted) : nil)
+                // A part no one holds, above the names, so it isn't missed (r36 #5).
+                if !live.freeParts.isEmpty { FreePartsCard(parts: live.freeParts, review: review) }
                 MembersCard(circle: live, myID: model.circles.myID, review: review)
                 if !live.code.isEmpty { invite(live) }
             }
@@ -634,6 +638,36 @@ struct MembersCard: View {
     }
 }
 
+/// The unfinished parts no one holds, as the same rows as your own parts; a tap opens the part,
+/// where it can be taken.
+struct FreePartsCard: View {
+    let parts: [JuzSlot]
+    var review: (JuzSlot) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(Copy.Circle.freeParts).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.vertical, 12)
+            ForEach(parts) { slot in
+                DashedDivider()
+                Button { review(slot) } label: {
+                    ListRow(title: Copy.Reader.juz(slot.juz)) {
+                        EmptyView()
+                    } trailing: {
+                        Chevron()
+                    }
+                    .frame(minHeight: 44)
+                }
+                .buttonStyle(FlatPressStyle())
+                .accessibilityValue(Copy.Circle.legendFree)
+            }
+        }
+        .padding(.horizontal, 16).padding(.bottom, 4)
+        .panel(padding: 0)
+    }
+}
+
 struct MemberRow: View {
     let member: CircleMember
     let index: Int
@@ -711,6 +745,8 @@ struct JuzSheet: View {
     var read: (Int) -> Void
     @State private var openedRound: Int?
     @State private var confirmingPaper = false
+    /// The relative named when «أتولّى هذا الجزء» asked to move their part.
+    @State private var transferFrom: CircleMember?
 
     var body: some View {
         // Re-read the slot from the live circle so the sheet updates after an action.
@@ -770,14 +806,35 @@ struct JuzSheet: View {
                         .frame(maxWidth: .infinity)
                 }
             } else if !slot.done {
-                Button(Copy.Circle.take) { model.circles.takeJuz(juz, in: live.id) }
-                    .buttonStyle(PrimaryButtonStyle())
+                // A part someone holds names them and asks first; a free one is simply taken.
+                let holder = owner.map { live.members[$0] }
+                Button(Copy.Circle.take) {
+                    if let holder { transferFrom = holder }
+                    else { model.circles.takeJuz(juz, in: live.id, from: slot.memberID) }
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .confirmationDialog(transferFrom.map { _ in Copy.Circle.transferTitle(juz) } ?? Copy.Circle.take,
+                                    isPresented: Binding(get: { transferFrom != nil }, set: { if !$0 { transferFrom = nil } }),
+                                    titleVisibility: .visible, presenting: transferFrom) { from in
+                    Button(Copy.Circle.transferConfirm) { model.circles.takeJuz(juz, in: live.id, from: from.id) }
+                    Button(Copy.Common.cancel, role: .cancel) {}
+                } message: { from in
+                    Text(Copy.Circle.transferNote(from.name))
+                }
                 // inkSoft, not ink2: the sheet's face is the sky wash, where grey ink2 measured
                 // about 3:1 on the afternoon's peach (autoNote above already uses it).
-                Text(Copy.Circle.takeNote).font(Typo.small).foregroundStyle(Palette.inkSoft)
+                Text(holder.map { Copy.Circle.transferNote($0.name) } ?? Copy.Circle.takeNote)
+                    .font(Typo.small).foregroundStyle(Palette.inkSoft)
             }
         }
         .onAppear { if openedRound == nil { openedRound = circle.khatmahsCompleted } }
+        .task {
+            guard ScreenshotMode.screen == "juz-transfer" else { return }
+            try? await Task.sleep(for: .milliseconds(1200))
+            if let i = circle.members.firstIndex(where: { $0.id == circle.khatmah.first { $0.juz == juz }?.memberID }) {
+                transferFrom = circle.members[i]
+            }
+        }
         .padding(22)
         .scrollIfTooTall()
         .environment(\.layoutDirection, .rightToLeft)

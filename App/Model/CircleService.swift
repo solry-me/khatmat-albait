@@ -533,9 +533,12 @@ final class CircleService {
         return n
     }
 
-    func takeJuz(_ juz: Int, in circleID: String) {
+    /// Takes a part from `holder` (nil: a free part). The holder is the one named when it was
+    /// offered: if the part has moved since, nothing changes and the family's list is said to be new.
+    func takeJuz(_ juz: Int, in circleID: String, from holder: String?) {
         guard let slot = circles.first(where: { $0.id == circleID })?.khatmah.first(where: { $0.juz == juz }), !slot.done else { return }
-        enqueue(Action(kind: "take", circleID: circleID, juz: juz, expected: slot.memberID))
+        guard slot.memberID == holder else { lastError = Copy.Circle.takenElsewhere; return }
+        enqueue(Action(kind: "take", circleID: circleID, juz: juz, expected: holder))
     }
 
     func releaseJuz(_ juz: Int, in circleID: String) {

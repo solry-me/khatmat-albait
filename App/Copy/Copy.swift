@@ -259,6 +259,10 @@ enum Copy {
         static func familyPart(_ n: Int) -> String { "\(juz(n)) من الختمة المشتركة" }
         static let versesDone = "تمّت قراءة الآيات"
         static let partDone = "تمّ الجزء"
+        /// The family part open in the reader stopped being yours: the page stays put (r36 #4).
+        static let partMoved = "تغيّر توزيع الأجزاء"
+        static let familyFinished = "تمّت الختمة المشتركة، الحمد لله"
+        static let backToFamily = "العودة إلى العائلة"
         static func sura(_ name: String) -> String { "سورة \(name)" }
         static let markRead = "قرأتُ هذه الصفحة"
         static let marked = "قُرئت"
@@ -356,6 +360,12 @@ enum Copy {
         static let release = "أتركه لغيري"
         static let take = "أتولّى هذا الجزء"
         static let takeNote = "الجزء من نصيبك، والختمة للجميع."
+        /// Taking a part a relative holds: their name, and a question before it moves (r36 #5).
+        static func transferTitle(_ juz: Int) -> String { "نقل \(Reader.juz(juz)) إليّ؟" }
+        static func transferNote(_ name: String) -> String { "سينتقل الجزء من \(name) إليّ." }
+        static let transferConfirm = "نقل الجزء إليّ"
+        /// Details, only while some unfinished part has no one: so it isn't missed.
+        static let freeParts = "أجزاء متاحة"
         static let autoNote = "يُحسب الجزء تلقائيًا عند قراءة آياته، هنا أو في وِرد اليوم."
         static let yours = "جزؤك"
         static func with(_ name: String) -> String { "مع \(name)" }
@@ -369,6 +379,14 @@ enum Copy {
         static let khatmahAlmost = "الختمة تكتمل بكم."
         static let privacy = "يرى أهل البيت اسمك وأجزاءك وصفحات وِردك اليوم. صلاتك تبقى لك."  // the same pages and target go to each of your houses (zero on a paused day)
         static let houses = "بيوتي"
+        static let newHouse = "إنشاء بيت جديد"
+        /// Under «بيوتي» on the free plan, once its one house exists.
+        static let housesFree = "بيت واحد مجانًا، وحتى ١٠ بيوت مع بلس."
+        /// Under «بيوتي» at Plus's ceiling.
+        static let housesFull = "١٠ بيوت، وهو الحدّ الأقصى."
+        static let houseLimit = "اكتمل عدد البيوت المتاح."
+        /// VoiceOver: the house on screen, in the list of houses.
+        static let shownHouse = "البيت المعروض"
         static let sharingPaused = "مشاركة القراءة متوقّفة في هذا البيت."
         static let enableSharing = "مشاركة تقدّمي مع هذا البيت"
         static let leaving = "توقّفت المشاركة. ستكتمل المغادرة عند الاتصال."

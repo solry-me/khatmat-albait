@@ -46,6 +46,17 @@ public struct ReadingCircle: Codable, Hashable, Sendable, Identifiable {
 
     public var doneTodayCount: Int { members.filter(\.isDoneToday).count }
     public var juzDoneCount: Int { khatmah.filter(\.done).count }
+
+    /// Unfinished parts no one holds, in order.
+    public var freeParts: [JuzSlot] {
+        khatmah.filter { !$0.done && $0.memberID == nil }.sorted { $0.juz < $1.juz }
+    }
+
+    /// The part to offer someone helping: the first unfinished part no one holds; only when every
+    /// unfinished part is held, the first one someone else holds (taking it asks its holder's name).
+    public func helpPart(for myID: String) -> JuzSlot? {
+        freeParts.first ?? khatmah.sorted { $0.juz < $1.juz }.first { !$0.done && $0.memberID != myID }
+    }
 }
 
 public enum KhatmahSplit {
