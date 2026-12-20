@@ -128,8 +128,11 @@ struct HomeView: View {
         let pending = model.settings.pendingPause
         let pausing = model.settings.activePause != nil || pending != nil
         let slot = model.currentPrayer.flatMap { model.prayersPrayed.contains($0) ? nil : $0 }
-        let readNext = !pausing && slot == nil && model.targetToday > 0 && !model.isWirdDone
-            && !model.state.pausedDays.contains(model.today)
+        let paused = model.state.pausedDays.contains(model.today)
+        // A finished plan with no prayer due: the reading, not a pause for no prayer (r36 #8).
+        let finished = model.targetToday == 0 && !paused && model.state.isKhatmahGoalFinished
+        let readNext = !pausing && slot == nil && !paused
+            && ((model.targetToday > 0 && !model.isWirdDone) || finished)
         Button { if readNext { openReader() } else { showPause = true } } label: {
             if let slot = pending?.slot {
                 Label(Copy.Pause.confirm(slot), systemImage: "checkmark.circle")
@@ -144,7 +147,7 @@ struct HomeView: View {
         }
         .buttonStyle(PrimaryButtonStyle())
         .zoomSource("pause", in: zoom)
-        .accessibilityHint(readNext ? Copy.Home.pagesLeft(model.pagesLeftToday) : "")
+        .accessibilityHint(readNext && !finished ? Copy.Home.pagesLeft(model.pagesLeftToday) : "")
     }
 
     /// "-screenshot motion" (CI records it as video): the pause grows out of the main button and
@@ -183,7 +186,7 @@ struct HomeView: View {
     /// sides (it fills by its longer side), and never shorter than it used to be.
     private func heroHeight(_ geo: GeometryProxy) -> CGFloat {
         let moon = model.eidMoonLength != nil
-        let seasonLine = DayCard.hasSeasonLine(model.season, awaitsEidMoon: moon)
+        let seasonLine = DayCard.hasSeasonLine(model.season, awaitsEidMoon: moon, ramadanLeftover: model.ramadanLeftover != nil)
         let base = HouseScene.height(width: geo.size.width) - (seasonLine ? HouseScene.seasonLineRoom : 0)
         // Only the first layout needs an estimate. The pill takes at least 44 pt plus the
         // stack's 14 pt gap. All three measured heights depend on width, never on the hero.
@@ -260,12 +263,16 @@ struct DayCard: View {
     var openLastTen: () -> Void = {}
     /// Where the Last Ten sheet grows from (the line at the top of the card).
     var zoom: Namespace.ID? = nil
+    /// «إكمال ختمة رمضان», from the leftover row on Eid and Shawwal days.
+    @State private var showFinish = false
 
     /// Days that are different get a line at the top of the card (see `seasonLine`); the house
     /// above gives up `HouseScene.seasonLineRoom` for it, so the pray button stays above the tray.
-    static func hasSeasonLine(_ season: Season, awaitsEidMoon: Bool) -> Bool {
+    static func hasSeasonLine(_ season: Season, awaitsEidMoon: Bool, ramadanLeftover: Bool = false) -> Bool {
         switch season {
         case .preRamadan, .eid: return true
+        // Later in Shawwal, only Ramadan's leftover row (r36 #7).
+        case .shawwal: return ramadanLeftover
         default: return season.isLastTenNights || awaitsEidMoon
         }
     }
@@ -327,6 +334,15 @@ struct DayCard: View {
             }
         }
         .sticker(padding: 16, radius: Metrics.heroRadius, lift: 4)
+        .sheet(isPresented: $showFinish) {
+            FinishRamadanSheet().presentationDetents([.medium, .large]).paperSheet()
+        }
+        .task {
+            // "eid-finish", "eid-finish-two", "shawwal-finish": the sheet open over Home.
+            guard let screen = ScreenshotMode.screen, screen.hasSuffix("-finish") || screen.hasSuffix("-finish-two") else { return }
+            try? await Task.sleep(for: .milliseconds(1800))
+            if !Task.isCancelled, model.ramadanLeftover != nil { showFinish = true }
+        }
     }
 
     /// Only on days that are different: before Ramadan, the last ten nights, the 29th evening and
@@ -365,14 +381,22 @@ struct DayCard: View {
         } else if case let .preRamadan(daysLeft) = model.season {
             NoteLine(text: Copy.Season.preRamadan(daysLeft), size: 14, align: .leading)
         } else if case .eid = model.season {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 10) {
                 NoteLine(text: "\(Copy.Season.eid(1))، \(Copy.Season.eidBody)", size: 14, align: .leading)
-                // Ramadan's khatmah unfinished: today's pages are its rest, said in one flat line
-                // (they no longer shut the apps on Eid, r33).
-                if let left = model.ramadanLeftoverOnEid {
-                    NoteLine(text: Copy.Home.ramadanLeftover(left), size: 14, align: .leading)
-                }
+                leftoverRow
             }
+        } else if case .shawwal = model.season {
+            leftoverRow
+        }
+    }
+
+    /// Ramadan's khatmah unfinished past its day: what's left, as the way into its two finishes
+    /// («إكمال ختمة رمضان»). From Eid through Shawwal, so a family that skipped Eid finds it on
+    /// the 4th; gone once a new finish day is accepted (r36 #7).
+    @ViewBuilder private var leftoverRow: some View {
+        if let left = model.ramadanLeftover {
+            SeasonLineButton(text: Copy.Home.ramadanLeftover(left, rounds: model.khatmahRounds),
+                             hint: Copy.Shawwal.finishRamadanTitle) { showFinish = true }
         }
     }
 }
@@ -599,7 +623,9 @@ struct PrayerStrip: View {
     @State private var early: PrayerSlot?
 
     private var title: String {
-        guard model.settings.splitAfterPrayers else { return Copy.Home.prayersTitle }
+        // No pages to split today (a finished plan, a rest day): the prayers alone (r36 #8).
+        guard model.settings.splitAfterPrayers, model.targetToday > 0,
+              !model.state.pausedDays.contains(model.today) else { return Copy.Home.prayersTitle }
         let selected = model.settings.readingSlots.intersection(PrayerSlot.obligatory)
         return selected.isEmpty || selected.count == PrayerSlot.obligatory.count
             ? Copy.Home.afterEachPrayer : Copy.Home.afterSelectedPrayers

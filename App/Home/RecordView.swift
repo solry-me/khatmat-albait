@@ -3,10 +3,11 @@ import WirdCore
 
 /// «سجلّك», built only from the shared pieces (design/CONSISTENCY.md): the screen's header (a sheet,
 /// so no ✕: it closes with its handle); then one panel, this Hijri month, titled with one line
-/// saying what lights it and the streak in plain words in its corner (no pill: facts are text); a
+/// saying what lights it; the streak in plain words under the screen's title (no pill: facts are
+/// text); a
 /// day tile for each day, lit on each day whose reading was completed (the same tiles as the six
 /// fasts of Shawwal); and Plus offered with the same row as in Settings. Through Shawwal, Ramadan's
-/// panel comes first, with the line and the streak, and Shawwal's under it: on Eid the month just
+/// panel comes first, with the line, and Shawwal's under it: on Eid the month just
 /// lived must not give way to thirty unlit days (r33).
 struct RecordView: View {
     @Environment(AppModel.self) private var model
@@ -16,7 +17,10 @@ struct RecordView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                ScreenHeader(title: Copy.Record.title)
+                // The live streak is the record's, not a month's: through Shawwal it runs across
+                // both months, so it sits under the title, above them (r36).
+                ScreenHeader(title: Copy.Record.title,
+                             subtitle: model.streak > 0 ? Copy.Home.streak(model.streak) : nil)
                     .padding(.top, 22)
                 months
                 if model.isPremium {
@@ -51,7 +55,7 @@ struct RecordView: View {
     }
 
     /// A Hijri month: a display panel. Only lit days draw the eye, so it needs no legend. The lead
-    /// panel carries the line saying what lights a day and the streak; one under it only its name.
+    /// panel carries the line saying what lights a day; one under it only its name.
     private func month(_ month: Int, year: Int, start: DayKey, length: Int, lead: Bool) -> some View {
         let days = (0..<length).map { start.adding(days: $0) }
         let monthName = ArabicDate.monthName(month)
@@ -64,11 +68,7 @@ struct RecordView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Spacer(minLength: 8)
-                if lead, model.streak > 0 {
-                    NoteLine(text: Copy.Home.streak(model.streak), size: 13)
-                        .padding(.top, 3)
-                }
+                Spacer(minLength: 0)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 6), spacing: 8) {
                 ForEach(Array(days.enumerated()), id: \.offset) { i, day in
