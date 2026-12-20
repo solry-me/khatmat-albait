@@ -144,7 +144,6 @@ final class AppModel {
     var hijri: HijriCalendar { HijriCalendar(adjustment: settings.hijriAdjustment, timeZone: timeZone) }
     var civilToday: DayKey { DayKey(now, timeZone: timeZone) }
     var hijriToday: HijriDate { hijri.date(for: civilToday) }
-    var canStartShawwal: Bool { hijri.canStartShawwal(civil: civilToday, reading: today) }
 
     func tick() {
         lock.refresh()
@@ -219,7 +218,9 @@ final class AppModel {
     /// Shares today's reading with the lock and puts the shields up or down to match.
     func syncLock() {
         guard FeatureFlags.lock else { return }
-        let on = settings.lockEnabled && targetToday > 0
+        // Eid morning with Ramadan's khatmah unfinished: its leftover pages don't shut the apps
+        // (r33). A finish date chosen since makes it a live plan again, which locks as usual.
+        let on = settings.lockEnabled && targetToday > 0 && ramadanLeftoverOnEid == nil
         lock.sync(day: today, pagesRead: isWirdDone ? max(pagesReadToday, targetToday) : pagesReadToday,
                   target: targetToday, on: on, paused: state.pausedDays.contains(today),
                   emergencyPerDay: isPremium ? 3 : 2, resetLocal: resetOnDeviceClock)
@@ -268,6 +269,33 @@ final class AppModel {
         guard !state.pausedDays.contains(today) else { return nil }
         return WirdPlanner.catchUp(for: state.goal, on: today,
                                    pagesReadBefore: state.goalPagesCovered(before: today))
+    }
+
+    /// On Eid (1–3 Shawwal), the pages still unread in a khatmah whose finish day has passed.
+    var ramadanLeftoverOnEid: Int? {
+        guard case .eid = season else { return nil }
+        return state.pagesLeftAfterFinishDay(on: today)
+    }
+
+    /// A khatmah whose day has passed: the finish day that keeps its pace, and that day's target.
+    var keepPaceFinish: (end: DayKey, perDay: Int)? {
+        WirdPlanner.keepPaceFinish(for: state.goal, on: today, pagesReadBefore: state.goalPagesCovered(before: today))
+    }
+
+    /// «٢١ صفحة يوميًا حتى ٦ شوّال»: the rest of a past khatmah at its own pace, to a new date.
+    func finishAtSamePace() {
+        syncClock()
+        guard let plan = keepPaceFinish else { return }
+        finishMovedAt = nil
+        state.moveFinish(to: plan.end, today: today)
+        refreshAndReschedule()
+        Analytics.track(.goalSet, ["goal": "khatmah", "moved": "pace"])
+    }
+
+    /// The evening of 29 Ramadan (a 29-day month by the calendar): Eid only if the moon is seen.
+    var awaitsEidMoon: Bool {
+        let afterMaghrib = prayerTimes?.time(.maghrib).map { now >= $0 } ?? false
+        return season.awaitsEidMoon(afterMaghrib: afterMaghrib)
     }
 
     /// Lighter load: finish the khatmah a week later. Nothing already read is lost.
@@ -681,6 +709,8 @@ final class AppModel {
     }
 
     func toggleShawwalFast(_ index: Int) {
+        // No fasting on Eid day itself (the boxes are faded then, r33).
+        guard season != .eid(day: 1) else { return }
         state.toggleShawwalFast(index, hijriYear: hijriToday.year)
     }
 
@@ -734,9 +764,12 @@ final class AppModel {
         }
     }
 
-    func startShawwalGoal() {
+    /// «٥ صفحات يوميًا»: a light daily wird after a khatmah, finished (in Ramadan or after) or
+    /// left over at Eid. Any season: Home offered it only in Shawwal, and a finished plan sat on
+    /// «لا وِرد محدّد اليوم» the rest of the year (r33).
+    func startLightWird() {
         syncClock()
-        guard canStartShawwal, state.goal.isKhatmah else { return }
+        guard state.goal.isKhatmah else { return }
         setGoal(.daily(pages: 5))
     }
 }

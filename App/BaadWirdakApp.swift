@@ -59,6 +59,8 @@ struct RootView: View {
     @State private var tab: AppTab = .today
     @State private var paywall = false
     @State private var showSettings = false
+    /// A row Settings scrolls to as it opens (Home's link to the Hijri adjustment).
+    @State private var settingsFocus: SettingsView.Focus?
     @State private var joinCode: String?
 
     var body: some View {
@@ -125,7 +127,8 @@ struct RootView: View {
         TabView(selection: $tab) {
             HomeView(showReader: { tab = .mushaf },
                      openSettings: { showSettings = true },
-                     openFamily: { tab = .circle })
+                     openFamily: { tab = .circle },
+                     openHijriAdjust: { settingsFocus = .hijri; showSettings = true })
                 .tabItem { Label(AppTab.today.title, systemImage: AppTab.today.symbol) }
                 .tag(AppTab.today)
             if FeatureFlags.lock {
@@ -145,7 +148,9 @@ struct RootView: View {
         .tint(Palette.tabTint)
         .tabBarShrinksOnScroll()
         .sensoryFeedback(.selection, trigger: tab)
-        .sheet(isPresented: $showSettings) { SettingsView().paperSheet() }
+        .sheet(isPresented: $showSettings, onDismiss: { settingsFocus = nil }) {
+            SettingsView(focus: settingsFocus).paperSheet()
+        }
         .onChange(of: tab) { previous, _ in
             model.readerFocus = false
             if previous == .mushaf, model.readerPart != nil { model.openReaderAtBookmark() }

@@ -5,7 +5,9 @@ import WirdCore
 /// so no ✕: it closes with its handle); then one panel, this Hijri month, titled with one line
 /// saying what lights it and the streak in plain words in its corner (no pill: facts are text); a
 /// day tile for each day, lit on each day whose reading was completed (the same tiles as the six
-/// fasts of Shawwal); and Plus offered with the same row as in Settings.
+/// fasts of Shawwal); and Plus offered with the same row as in Settings. Through Shawwal, Ramadan's
+/// panel comes first, with the line and the streak, and Shawwal's under it: on Eid the month just
+/// lived must not give way to thirty unlit days (r33).
 struct RecordView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -16,7 +18,7 @@ struct RecordView: View {
             VStack(alignment: .leading, spacing: 20) {
                 ScreenHeader(title: Copy.Record.title)
                     .padding(.top, 22)
-                month
+                months
                 if model.isPremium {
                     totals
                 } else {
@@ -34,22 +36,36 @@ struct RecordView: View {
         .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
     }
 
-    /// This Hijri month: a display panel. Only lit days draw the eye, so it needs no legend.
-    private var month: some View {
+    /// This Hijri month, after Ramadan's while it is Shawwal.
+    @ViewBuilder private var months: some View {
         let h = model.hijri.date(for: model.today)
-        let length = model.hijri.monthLength(year: h.year, month: h.month)
         let first = model.today.adding(days: 1 - h.day)
-        let days = (0..<length).map { first.adding(days: $0) }
-        let monthName = ArabicDate.monthName(h.month)
+        let length = model.hijri.monthLength(year: h.year, month: h.month)
+        if h.month == HijriDate.shawwal, let ramadan = model.hijri.ramadan(ofHijriYear: h.year) {
+            month(HijriDate.ramadan, year: h.year, start: ramadan.start,
+                  length: ramadan.end.days(since: ramadan.start) + 1, lead: true)
+            month(h.month, year: h.year, start: first, length: length, lead: false)
+        } else {
+            month(h.month, year: h.year, start: first, length: length, lead: true)
+        }
+    }
+
+    /// A Hijri month: a display panel. Only lit days draw the eye, so it needs no legend. The lead
+    /// panel carries the line saying what lights a day and the streak; one under it only its name.
+    private func month(_ month: Int, year: Int, start: DayKey, length: Int, lead: Bool) -> some View {
+        let days = (0..<length).map { start.adding(days: $0) }
+        let monthName = ArabicDate.monthName(month)
         return VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: "\(monthName) \(h.year.ar)").font(Typo.display(17)).foregroundStyle(Palette.ink)
-                    Text(Copy.Record.lights).font(Typo.caption).foregroundStyle(Palette.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: "\(monthName) \(year.ar)").font(Typo.display(17)).foregroundStyle(Palette.ink)
+                    if lead {
+                        Text(Copy.Record.lights).font(Typo.caption).foregroundStyle(Palette.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 Spacer(minLength: 8)
-                if model.streak > 0 {
+                if lead, model.streak > 0 {
                     NoteLine(text: Copy.Home.streak(model.streak), size: 13)
                         .padding(.top, 3)
                 }
