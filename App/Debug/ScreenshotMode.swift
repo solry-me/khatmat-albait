@@ -6,7 +6,17 @@ import WirdCore
 enum ScreenshotMode {
     /// The screen to open, without a "+ship" suffix.
     static var screen: String? {
-        raw.map { $0.hasSuffix(shipSuffix) ? String($0.dropLast(shipSuffix.count)) : $0 }
+        raw.map { r in
+            let s = r.hasSuffix(shipSuffix) ? String(r.dropLast(shipSuffix.count)) : r
+            return s.split(separator: "~", maxSplits: 1).first.map(String.init) ?? s
+        }
+    }
+    /// "settings~plain", "settings~wash": the same screen in a design variant, shot side by side
+    /// for the owner to choose (20 Dec 2026: is the sky wash right for every screen?).
+    static var variant: String? {
+        guard let r = raw, let tilde = r.firstIndex(of: "~") else { return nil }
+        let v = r[r.index(after: tilde)...]
+        return String(v.hasSuffix(shipSuffix) ? v.dropLast(shipSuffix.count) : v)
     }
     /// "home+ship": the screen as the shipping app shows it. Screenshot builds otherwise always
     /// show the lock for design review; App Store captures must not until Family Controls is

@@ -164,6 +164,7 @@ struct GlassPressStyle: ButtonStyle {
 struct SkyBackdrop: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.plainSurface) private var plain
     /// More of the page over the sky, for long reading (the mushaf, forms).
     var calm = false
     /// Forces night or day (the mushaf follows its own page theme, not the app's).
@@ -176,6 +177,18 @@ struct SkyBackdrop: View {
     var dayFrame: SkyFrame? = nil
 
     var body: some View {
+        if plain {
+            // The plain variant: one solid page, no sky (see PlainSurfaceKey).
+            ((dark ?? (scheme == .dark)) ? Palette.plainPageNight : Palette.plainPage)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        } else {
+            sky
+        }
+    }
+
+    @ViewBuilder private var sky: some View {
         let night = dark ?? (scheme == .dark)
         let real = model.skyMoment(system: scheme)
         // The real hour when its light agrees with the screen's theme; otherwise a still frame in
@@ -234,9 +247,27 @@ struct SkyBackdrop: View {
 struct FrostedCard: ViewModifier {
     var radius: CGFloat = Metrics.cardRadius
     var tint: Color? = nil
+    @Environment(\.plainSurface) private var plain
+    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        if plain {
+            // The plain variant: an opaque card on the solid page, a soft shadow by day, no rim.
+            content
+                .background {
+                    ZStack {
+                        shape.fill(scheme == .dark ? Palette.plainCardNight : Color.white)
+                        if let tint { shape.fill(tint) }
+                    }
+                    .shadow(color: Color(hex: 0x5A4220).opacity(scheme == .dark ? 0 : 0.07), radius: 10, y: 3)
+                }
+        } else {
+            frosted(content, shape: shape)
+        }
+    }
+
+    private func frosted(_ content: Content, shape: RoundedRectangle) -> some View {
         content
             .background {
                 ZStack {
@@ -294,5 +325,17 @@ struct CardShadow: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
         content.shadow(color: Color(hex: 0x5A4220).opacity(scheme == .dark ? 0 : 0.08), radius: 14, y: 5)
+    }
+}
+
+
+/// Screens without a painting on a solid page with opaque cards instead of the sky wash: a variant
+/// the owner is weighing (20 Dec 2026: "debating whether the blur effect on every screen is even a
+/// thing we should do"). Off everywhere except the "~plain" screenshot variant for now.
+private struct PlainSurfaceKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    var plainSurface: Bool {
+        get { self[PlainSurfaceKey.self] }
+        set { self[PlainSurfaceKey.self] = newValue }
     }
 }

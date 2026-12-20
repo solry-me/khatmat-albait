@@ -333,7 +333,21 @@ extension View {
     /// The sheet's painting behind its top, and the content starting on the painting's ground. Put
     /// it before the sheet's `SkyBackdrop` background, so the painting lies over the sky.
     func sheetPainting(_ place: SheetPainting.Place) -> some View {
-        self.safeAreaPadding(.top, SheetPainting.contentTop)
-            .background(alignment: .top) { SheetPainting(place: place) }
+        modifier(SheetPaintingModifier(place: place))
+    }
+}
+
+private struct SheetPaintingModifier: ViewModifier {
+    @Environment(\.plainSurface) private var plain
+    let place: SheetPainting.Place
+
+    func body(content: Content) -> some View {
+        // Off in the side-by-side variants: "~plain" (solid page) and "~wash" (the sky alone).
+        if plain || ScreenshotMode.variant == "wash" {
+            content
+        } else {
+            content.safeAreaPadding(.top, SheetPainting.contentTop)
+                .background(alignment: .top) { SheetPainting(place: place) }
+        }
     }
 }

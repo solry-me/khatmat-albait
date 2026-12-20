@@ -155,6 +155,10 @@ enum Palette {
 
     /// Sheets that are always at night (Last Ten, the paywall): the night page.
     static let night = Color(hex: 0x0B111C)
+    /// The plain variant's page and cards (PlainSurfaceKey): warm paper by day, the night's ink.
+    static let plainPage = Color(hex: 0xF4EFE7)
+    static let plainPageNight = Color(hex: 0x0E1420)
+    static let plainCardNight = Color(hex: 0x1A2231)
     static let onNight = Color(hex: 0xFFF6E3)
     static let whatsapp = Color(hex: 0x1F9D57)
 
