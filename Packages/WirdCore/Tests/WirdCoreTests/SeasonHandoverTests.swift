@@ -56,6 +56,88 @@ final class SeasonHandoverTests: XCTestCase {
         XCTAssertNil(WirdPlanner.keepPaceFinish(for: .daily(pages: 5), on: eid, pagesReadBefore: 0))
     }
 
+    /// Two rounds from 1 Ramadan, with `pages` read in order (past 604 the second round).
+    func twoRounds(read pages: Int) -> WirdState {
+        var s = WirdState(goal: .khatmah(count: 2, start: start, end: end))
+        for p in 0..<pages {
+            s.markRead(page: p % Quran.pageCount + 1, day: start.adding(days: p * 29 / max(1, pages)))
+        }
+        return s
+    }
+
+    func testLighterFinishKeepsTheRoundAtAboutFivePages() throws {
+        let s = ramadan(read: 480)
+        let keep = try XCTUnwrap(WirdPlanner.keepPaceFinish(for: s.goal, on: eid, pagesReadBefore: s.goalPagesCovered))
+        let light = try XCTUnwrap(WirdPlanner.lighterFinish(for: s.goal, on: eid, pagesReadBefore: s.goalPagesCovered))
+        XCTAssertEqual(light.end, eid.adding(days: 24))         // 25 Shawwal
+        XCTAssertEqual(light.perDay, 5)
+        XCTAssertLessThan(light.perDay, keep.perDay)
+
+        var t = s
+        t.moveFinish(to: light.end, today: eid)
+        XCTAssertEqual(t.record(for: eid).target, 5)
+        guard case let .khatmah(count, _, newEnd, _) = t.goal else { return XCTFail("still a khatmah") }
+        XCTAssertEqual(count, 1)
+        XCTAssertEqual(newEnd, light.end)
+        XCTAssertEqual(t.goalPagesCovered, 480)
+        // Accepted: nothing is left over past a finish day, so Home's row goes.
+        XCTAssertNil(t.pagesLeftAfterFinishDay(on: eid))
+        XCTAssertNil(WirdPlanner.keepPaceFinish(for: t.goal, on: eid, pagesReadBefore: t.goalPagesCovered))
+    }
+
+    func testBothFinishesKeepTwoRounds() throws {
+        // Partway through the first of two rounds: 500 of 1208.
+        let s = twoRounds(read: 500)
+        XCTAssertEqual(s.pagesLeftAfterFinishDay(on: eid), 708)
+        let keep = try XCTUnwrap(WirdPlanner.keepPaceFinish(for: s.goal, on: eid, pagesReadBefore: s.goalPagesCovered))
+        XCTAssertEqual(keep.end, eid.adding(days: 16))          // 708 at 42 a day: 17 days
+        XCTAssertEqual(keep.perDay, 42)
+        let light = try XCTUnwrap(WirdPlanner.lighterFinish(for: s.goal, on: eid, pagesReadBefore: s.goalPagesCovered))
+        XCTAssertEqual(light.end, eid.adding(days: 141))        // 708 at 5 a day: 142 days
+        XCTAssertEqual(light.perDay, 5)
+
+        for moved in [keep.end, light.end] {
+            var t = s
+            t.moveFinish(to: moved, today: eid)
+            guard case let .khatmah(count, _, _, _) = t.goal else { return XCTFail("still a khatmah") }
+            XCTAssertEqual(count, 2)                             // Settings still says «ختمتان»
+            XCTAssertEqual(t.goalPagesCovered, 500)
+            XCTAssertFalse(t.isKhatmahGoalFinished)
+        }
+
+        // One round done and some of the second: the rest of the second only.
+        let later = twoRounds(read: Quran.pageCount + 300)
+        XCTAssertEqual(later.goalRoundsCompleted, 1)
+        let rest = try XCTUnwrap(WirdPlanner.lighterFinish(for: later.goal, on: eid, pagesReadBefore: later.goalPagesCovered))
+        XCTAssertEqual(rest.end, eid.adding(days: 60))          // 304 at 5 a day: 61 days
+        var t = later
+        t.moveFinish(to: rest.end, today: eid)
+        XCTAssertEqual(t.goalRoundsCompleted, 1)
+        XCTAssertEqual(t.goalPagesCovered, Quran.pageCount + 300)
+    }
+
+    func testLargeBalanceStaysAtAboutFivePages() throws {
+        // Nothing read of two rounds: the whole 1208 at about 5 a day.
+        let s = WirdState(goal: .khatmah(count: 2, start: start, end: end))
+        let light = try XCTUnwrap(WirdPlanner.lighterFinish(for: s.goal, on: eid, pagesReadBefore: 0))
+        XCTAssertEqual(light.end, eid.adding(days: 241))        // 242 days
+        XCTAssertEqual(light.perDay, 5)
+    }
+
+    func testNoLighterOfferForAFewPages() throws {
+        // Four left: one day either way, so no "lighter" offer that asks the same.
+        let nearly = ramadan(read: 600)
+        XCTAssertNotNil(WirdPlanner.keepPaceFinish(for: nearly.goal, on: eid, pagesReadBefore: nearly.goalPagesCovered))
+        XCTAssertNil(WirdPlanner.lighterFinish(for: nearly.goal, on: eid, pagesReadBefore: nearly.goalPagesCovered))
+        // Five left: still a single day at five.
+        let five = ramadan(read: 599)
+        XCTAssertNil(WirdPlanner.lighterFinish(for: five.goal, on: eid, pagesReadBefore: five.goalPagesCovered))
+        // Nothing to finish, or not past the finish day: no offer at all.
+        let s = ramadan(read: 480)
+        XCTAssertNil(WirdPlanner.lighterFinish(for: s.goal, on: end, pagesReadBefore: s.goalPagesCovered))
+        XCTAssertNil(WirdPlanner.lighterFinish(for: .daily(pages: 5), on: eid, pagesReadBefore: 0))
+    }
+
     func testFinishedKhatmahLeavesNothingSet() {
         var s = ramadan(read: Quran.pageCount)
         XCTAssertEqual(s.record(for: start.adding(days: 30)).target, 0)
