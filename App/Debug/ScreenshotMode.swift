@@ -42,6 +42,7 @@ struct DemoScenario {
         var day = start.adding(days: 11)                           // 12 Ramadan
         var hour = 17, minute = 5
         var readToday = 12
+        var settings = AppSettings()
 
         switch screen {
         case "lastten", "home-lastten":                          // home-lastten: Home with its way into the Last Ten
@@ -87,6 +88,10 @@ struct DemoScenario {
         case "ramadan-last-evening":                               // 29 Ramadan at 21:30: Eid if the moon is seen
             day = start.adding(days: 28)
             hour = 21; minute = 30
+        case "ramadan-day-30", "eid-after-30":
+            settings.ramadanLength = [1448: 30]
+            day = start.adding(days: screen == "ramadan-day-30" ? 29 : 30)
+            hour = 9
         default:
             break
         }
@@ -107,13 +112,14 @@ struct DemoScenario {
             hour = cal.component(.hour, from: now); minute = cal.component(.minute, from: now)
         }
 
-        let end = start.adding(days: 28)                           // Ramadan 1448 has 29 days (Umm al-Qura)
-        var state = WirdState(goal: .khatmah(count: 1, start: start, end: end))
+        settings.location = riyadh
+        let window = settings.hijri.ramadan(ofHijriYear: 1448)!
+        var state = WirdState(goal: settings.hijri.ramadanGoal(count: 1, window: window))
         var page = 1
         var d = start
         // "home-moved": the behind days, just after «تأجيل الختمة أسبوعًا» (its undo showing).
         let behind = screen == "home-behind" || screen == "home-moved"
-        let isEid = ["eid", "eid-behind", "record-eid"].contains(screen)
+        let isEid = ["eid", "eid-behind", "record-eid", "eid-after-30"].contains(screen)
         while d < day {
             let target = state.record(for: d).target
             let i = d.days(since: start)
@@ -159,7 +165,6 @@ struct DemoScenario {
             for _ in 0..<3 { state.markRead(page: page, day: day); page += 1 }
         }
 
-        var settings = AppSettings()
         settings.onboardingDone = !screen.hasPrefix("onboarding")
         settings.displayName = screen == "onboarding-join" ? "" : "عبدالله"
         settings.lockEnabled = screen != "lock-off"
@@ -175,7 +180,6 @@ struct DemoScenario {
                                                start: now.addingTimeInterval(screen == "pause-done" ? -21 * 60 : -(6 * 60 + 17)),
                                                minutes: 20, locks: true, day: day)
         }
-        settings.location = riyadh
 
         let me = "me"
         var names = [(me, "عبدالله", 12, 20, 11, "son"), ("m2", "أم خالد", 20, 20, 12, "mama"), ("m3", "أبو خالد", 20, 20, 9, "baba"),

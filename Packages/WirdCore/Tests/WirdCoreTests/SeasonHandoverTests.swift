@@ -67,6 +67,8 @@ final class SeasonHandoverTests: XCTestCase {
     func testEidMoonOnlyOnTheEveningOfThe29th() {
         XCTAssertTrue(Season.ramadan(day: 29, length: 29, tonight: nil).awaitsEidMoon(afterMaghrib: true))
         XCTAssertFalse(Season.ramadan(day: 29, length: 29, tonight: nil).awaitsEidMoon(afterMaghrib: false))
+        XCTAssertTrue(Season.ramadan(day: 29, length: 30, tonight: 30).awaitsEidMoon(afterMaghrib: true))
+        XCTAssertFalse(Season.ramadan(day: 29, length: 30, tonight: 30).awaitsEidMoon(afterMaghrib: false))
         // A 30-day month: its last evening is surely Eid night.
         XCTAssertFalse(Season.ramadan(day: 30, length: 30, tonight: nil).awaitsEidMoon(afterMaghrib: true))
         XCTAssertFalse(Season.ramadan(day: 28, length: 29, tonight: 29).awaitsEidMoon(afterMaghrib: true))

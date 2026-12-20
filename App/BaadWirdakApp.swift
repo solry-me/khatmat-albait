@@ -59,8 +59,6 @@ struct RootView: View {
     @State private var tab: AppTab = .today
     @State private var paywall = false
     @State private var showSettings = false
-    /// A row Settings scrolls to as it opens (Home's link to the Hijri adjustment).
-    @State private var settingsFocus: SettingsView.Focus?
     @State private var joinCode: String?
 
     var body: some View {
@@ -127,8 +125,7 @@ struct RootView: View {
         TabView(selection: $tab) {
             HomeView(showReader: { tab = .mushaf },
                      openSettings: { showSettings = true },
-                     openFamily: { tab = .circle },
-                     openHijriAdjust: { settingsFocus = .hijri; showSettings = true })
+                     openFamily: { tab = .circle })
                 .tabItem { Label(AppTab.today.title, systemImage: AppTab.today.symbol) }
                 .tag(AppTab.today)
             if FeatureFlags.lock {
@@ -148,9 +145,7 @@ struct RootView: View {
         .tint(Palette.tabTint)
         .tabBarShrinksOnScroll()
         .sensoryFeedback(.selection, trigger: tab)
-        .sheet(isPresented: $showSettings, onDismiss: { settingsFocus = nil }) {
-            SettingsView(focus: settingsFocus).paperSheet()
-        }
+        .sheet(isPresented: $showSettings) { SettingsView().paperSheet() }
         .onChange(of: tab) { previous, _ in
             model.readerFocus = false
             if previous == .mushaf, model.readerPart != nil { model.openReaderAtBookmark() }
@@ -206,6 +201,7 @@ struct RootView: View {
             }
         case "reader-sura": model.openReader(at: 562); tab = .mushaf      // start of Al-Mulk, nothing read yet
         case "home-moved": model.moveFinishAWeekLater()
+        case "ramadan-last-evening", "ramadan-day-30", "eid-after-30": tab = .today
         case let s where s.hasPrefix("circle") || s.hasPrefix("juz"): tab = .circle
         case let s where s.hasPrefix("lock"): tab = .lock
         case let s where s.hasPrefix("settings"): presentLater { showSettings = true }

@@ -51,9 +51,11 @@ final class AppModel {
             let old = hijri
             settingsValue = newValue
             settingsValue.location = newValue.location?.roundedForStorage
-            let rebuild = trialChanged || oldOptions != newValue.reminderOptions || old.adjustment != hijri.adjustment
+            let calendarChanged = old.adjustment != hijri.adjustment || old.ramadanLength != hijri.ramadanLength
+            let rebuild = trialChanged || oldOptions != newValue.reminderOptions || calendarChanged
             if rebuild { now = frozenNow ?? .now }
-            if old.adjustment != hijri.adjustment {
+            if calendarChanged {
+                moonChangedAt = nil
                 // The plan's dates move, so a pending «تراجُع» no longer matches it (r34).
                 finishMovedAt = nil
                 postponedGoal = nil
@@ -144,7 +146,7 @@ final class AppModel {
     // MARK: Time
 
     var timeZone: TimeZone { settings.effectiveLocation.timeZone }
-    var hijri: HijriCalendar { HijriCalendar(adjustment: settings.hijriAdjustment, timeZone: timeZone) }
+    var hijri: HijriCalendar { settings.hijri }
     var civilToday: DayKey { DayKey(now, timeZone: timeZone) }
     var hijriToday: HijriDate { hijri.date(for: civilToday) }
 
@@ -312,10 +314,30 @@ final class AppModel {
         Analytics.track(.goalSet, ["goal": "khatmah", "moved": "pace"])
     }
 
-    /// The evening of 29 Ramadan (a 29-day month by the calendar): Eid only if the moon is seen.
-    var awaitsEidMoon: Bool {
-        let afterMaghrib = prayerTimes?.time(.maghrib).map { now >= $0 } ?? false
-        return season.awaitsEidMoon(afterMaghrib: afterMaghrib)
+    /// After midnight the civil date might already be Eid. The sighting still belongs
+    /// to the 29th until Fajr, even with a midnight reading reset.
+    var eidMoonLength: Int? {
+        guard let times = prayerDayTimes else { return nil }
+        let evening = nightDay == civilToday ? season : hijri.season(on: nightDay)
+        guard evening.awaitsEidMoon(afterMaghrib: now >= times.maghrib),
+              case let .ramadan(_, length, _) = evening else { return nil }
+        return length
+    }
+
+    private(set) var moonChangedAt: Date?
+
+    func changeEidMoon() {
+        syncClock()
+        guard let length = eidMoonLength else { return }
+        let undoing = moonChangedAt != nil
+        settings.setRamadanLength(length == 29 ? 30 : 29, for: hijriToday.year)
+        // The settings setter clears any stale confirmation when the calendar changes.
+        guard !undoing else { return }
+        let stamp = Date.now
+        moonChangedAt = stamp
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            if self?.moonChangedAt == stamp { self?.moonChangedAt = nil }
+        }
     }
 
     /// Lighter load: finish the khatmah a week later. Nothing already read is lost.

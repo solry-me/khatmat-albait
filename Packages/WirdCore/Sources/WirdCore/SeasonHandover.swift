@@ -40,10 +40,9 @@ extension WirdPlanner {
 }
 
 extension Season {
-    /// The evening of the 29th of a Ramadan the calendar gives 29 days: tonight is Eid night only
-    /// if the new moon is sighted, otherwise Ramadan has a 30th day. `afterMaghrib`: the sun has set.
+    /// Use the season of the evening that began this night, including after midnight.
     public func awaitsEidMoon(afterMaghrib: Bool) -> Bool {
-        guard afterMaghrib, case let .ramadan(day, length, nil) = self else { return false }
-        return length == 29 && day == length
+        guard afterMaghrib, case .ramadan(day: 29, length: _, tonight: _) = self else { return false }
+        return true
     }
 }

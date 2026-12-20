@@ -177,6 +177,23 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertTrue(plan(evening, hour: 9).isEmpty)
     }
 
+    func testMoonChoiceAddsOrRemovesNight30Reminder() throws {
+        let tz = riyadh.timeZone
+        var o = options(riyadh, .ummAlQura)
+        o.nightReminderMinute = 150
+        for year in [1447, 1448] {
+            let base = HijriCalendar(timeZone: tz)
+            let evening = try XCTUnwrap(base.ramadan(ofHijriYear: year)).start.adding(days: 28)
+            for length in [29, 30] {
+                let calendar = HijriCalendar(timeZone: tz, ramadanLength: [year: length])
+                let plan = ReminderPlanner.plan(o, state: WirdState(goal: .daily(pages: 5)), hijri: calendar,
+                                                now: at(evening, 21, 30, tz), days: 3)
+                let nights = plan.filter { $0.id.hasPrefix("night-") }
+                XCTAssertEqual(nights.map(\.kind), length == 30 ? [.night(number: 30)] : [])
+            }
+        }
+    }
+
     func testLastNightExcludesEidAndFitsWithOtherRequestsAndTrial() {
         let tz = riyadh.timeZone
         var o = options(riyadh, .ummAlQura)

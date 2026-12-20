@@ -243,6 +243,11 @@ enum Copy {
         static let eidBody = "تقبّل الله منا ومنكم"
         /// The evening of 29 Ramadan: tomorrow is Eid or the 30th, as the moon is sighted.
         static let eidMoon = "ليلة العيد إن ثبتت رؤية الهلال"
+        static let possibleEid = "قد يكون العيد غدًا إن ثبتت رؤية الهلال"
+        static let moonNotSeen = "لم يثبت الهلال: رمضان ٣٠ يومًا"
+        static let moonSeen = "ثبتت الرؤية: العيد غدًا"
+        static let eidTomorrow = "غدًا عيد الفطر"
+        static let ramadanTomorrow = "غدًا ٣٠ رمضان"
         static let shawwal = "شوّال"
     }
 

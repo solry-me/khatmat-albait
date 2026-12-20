@@ -6,8 +6,6 @@ struct HomeView: View {
     var showReader: () -> Void
     var openSettings: () -> Void
     var openFamily: () -> Void
-    /// Settings, scrolled to the Hijri adjustment (the 29th evening's link).
-    var openHijriAdjust: () -> Void = {}
     @Environment(\.timeZone) private var deviceZone
     @State private var showLastTen = false
     @State private var showRecord = false
@@ -40,8 +38,7 @@ struct HomeView: View {
                                     .padding(.horizontal, Metrics.gutter)
                             }
                             VStack(spacing: 16) {
-                                DayCard(openReader: openReader, openLastTen: { showLastTen = true },
-                                        openHijriAdjust: openHijriAdjust, zoom: zoom)
+                                DayCard(openReader: openReader, openLastTen: { showLastTen = true }, zoom: zoom)
                                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dayCardHeight = $0 }
                                 if model.settings.effectiveLocation.needsRefresh(in: deviceZone) {
                                     Button(Copy.Settings.locationChanged, action: openSettings)
@@ -185,12 +182,13 @@ struct HomeView: View {
     /// before (the button left the page). Capped so the square painting never loses much of its
     /// sides (it fills by its longer side), and never shorter than it used to be.
     private func heroHeight(_ geo: GeometryProxy) -> CGFloat {
-        let seasonLine = DayCard.hasSeasonLine(model.season, awaitsEidMoon: model.awaitsEidMoon)
+        let moon = model.eidMoonLength != nil
+        let seasonLine = DayCard.hasSeasonLine(model.season, awaitsEidMoon: moon)
         let base = HouseScene.height(width: geo.size.width) - (seasonLine ? HouseScene.seasonLineRoom : 0)
         // Only the first layout needs an estimate. The pill takes at least 44 pt plus the
         // stack's 14 pt gap. All three measured heights depend on width, never on the hero.
-        // The 29th evening's line has its link under it (a 44 pt row).
-        let seasonEstimate: CGFloat = model.season.isLastTenNights ? 58 : (seasonLine ? 46 : 0)
+        let seasonEstimate: CGFloat = (model.season.isLastTenNights ? 58 : (seasonLine && !moon ? 46 : 0))
+            + (moon ? 84 : 0)
         let card = dayCardHeight ?? (255 + seasonEstimate)
         let bar = actionHeight + 28
         // Keep the shorter band on catch-up days.
@@ -260,7 +258,6 @@ struct DayCard: View {
     @Environment(AppModel.self) private var model
     var openReader: () -> Void
     var openLastTen: () -> Void = {}
-    var openHijriAdjust: () -> Void = {}
     /// Where the Last Ten sheet grows from (the line at the top of the card).
     var zoom: Namespace.ID? = nil
 
@@ -336,17 +333,35 @@ struct DayCard: View {
     /// Eid. In the last ten it is the way into the nights' page, so it is raised with a chevron
     /// (PRESSABLE); the others only say what day it is, so they lie flat.
     @ViewBuilder private var seasonLine: some View {
-        switch model.season {
-        case let .ramadan(_, _, tonight?) where model.season.isLastTenNights:
+        // Keep the trail accessible on night 30, alongside the quieter sighting action.
+        if case let .ramadan(_, _, tonight?) = model.season, model.season.isLastTenNights {
             LastTenButton(text: model.season.isOddLastTenNight
                           ? "\(Copy.Season.night(tonight))، \(Copy.Season.maybeQadr)"
                           : Copy.Season.lastTenNight(tonight),
                           action: openLastTen)
             .modifier(OptionalZoomSource(id: "lastten", namespace: zoom))
-        // Said in words, no saffron pill (saffron is for what you press; the owner, 18 Dec 2026).
-        case let .preRamadan(daysLeft):
+        }
+
+        if let length = model.eidMoonLength {
+            if model.moonChangedAt != nil {
+                HStack(spacing: 12) {
+                    NoteLine(text: length == 30 ? Copy.Season.ramadanTomorrow : Copy.Season.eidTomorrow,
+                             size: 14, align: .leading)
+                    Button(Copy.Circle.undo, action: model.changeEidMoon)
+                        .buttonStyle(QuietButtonStyle())
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    NoteLine(text: length == 29 ? Copy.Season.eidMoon : Copy.Season.possibleEid,
+                             size: 14, align: .leading)
+                    Button(length == 29 ? Copy.Season.moonNotSeen : Copy.Season.moonSeen, action: model.changeEidMoon)
+                        .buttonStyle(QuietButtonStyle())
+                        .multilineTextAlignment(.leading)
+                }
+            }
+        } else if case let .preRamadan(daysLeft) = model.season {
             NoteLine(text: Copy.Season.preRamadan(daysLeft), size: 14, align: .leading)
-        case .eid:
+        } else if case .eid = model.season {
             VStack(alignment: .leading, spacing: 4) {
                 NoteLine(text: "\(Copy.Season.eid(1))، \(Copy.Season.eidBody)", size: 14, align: .leading)
                 // Ramadan's khatmah unfinished: today's pages are its rest, said in one flat line
@@ -355,15 +370,6 @@ struct DayCard: View {
                     NoteLine(text: Copy.Home.ramadanLeftover(left), size: 14, align: .leading)
                 }
             }
-        // The 29th evening: tonight is Eid only if the moon is seen. Where the calendar is a day
-        // off, the Hijri adjustment fixes it (r33).
-        case .ramadan where model.awaitsEidMoon:
-            // A plain line. The link to the Hijri adjustment is gone (r34): the offset shifts the
-            // whole month, so «−1» to wait for a 30th day dropped 1 Ramadan instead of adding one.
-            // A real "Ramadan had 30 days" control is a later job.
-            NoteLine(text: Copy.Season.eidMoon, size: 14, align: .leading)
-        default:
-            EmptyView()
         }
     }
 }
