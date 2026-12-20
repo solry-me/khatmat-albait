@@ -47,6 +47,8 @@ final class EidMoonTests: XCTestCase {
         let goal = observed.ramadanGoal(count: 1, window: window)
         let light = try XCTUnwrap(WirdPlanner.lighterFinish(for: goal, on: window.end.next, pagesReadBefore: 449, hijri: observed))
         XCTAssertEqual(light.end, DayKey(year: 2030, month: 3, day: 5))
+        // The stored goal also works with the default calendar, which still calls Eid Ramadan 30.
+        XCTAssertEqual(WirdPlanner.lighterFinish(for: goal, on: window.end.next, pagesReadBefore: 449)?.end, light.end)
         XCTAssertEqual(observed.monthLength(year: 1451, month: 10), 30)
         XCTAssertNil(observed.day(for: HijriDate(year: 1451, month: 10, day: 31)))
         let first = HijriDate(year: 1451, month: 11, day: 1)

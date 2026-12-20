@@ -51,9 +51,11 @@ extension WirdPlanner {
     /// Nil when that would no longer lighten the load.
     public static func lighterFinish(for goal: WirdGoal, on day: DayKey, pagesReadBefore: Int,
                                      hijri: HijriCalendar = HijriCalendar()) -> (end: DayKey, perDay: Int)? {
-        guard case let .khatmah(count, _, _, _) = goal,
+        // Anchor the limit to the plan's Ramadan. A different sighting may still put the
+        // first day of the extension in Ramadan, or the reader may return a year later.
+        guard case let .khatmah(count, start, _, _) = goal,
               let keep = keepPaceFinish(for: goal, on: day, pagesReadBefore: pagesReadBefore),
-              let next = hijri.currentOrNextRamadan(from: day) else { return nil }
+              let next = hijri.ramadan(ofHijriYear: hijri.date(for: start).year + 1) else { return nil }
         let days = next.start.days(since: day) - HijriCalendar.ramadanLeadDays
         guard days > 0 else { return nil }
         let remaining = count * Quran.pageCount - pagesReadBefore
