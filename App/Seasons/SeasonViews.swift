@@ -436,7 +436,8 @@ struct LastTenPainting: View {
     }
 }
 
-/// After Ramadan: six fasts of Shawwal and a lighter wird so the habit continues.
+/// After Ramadan: the six fasts of Shawwal. With Ramadan's khatmah unfinished at Eid, also the
+/// two ways to finish it (a finished khatmah's light wird is offered on the day card instead, r33).
 struct ShawwalCard: View {
     @Environment(AppModel.self) private var model
 
@@ -446,6 +447,8 @@ struct ShawwalCard: View {
         // The six are a count, not six dated days: the fasts kept light up from the first, so
         // tapping the fourth box first can't leave the first three looking missed.
         let kept = done.count
+        // No fasting on Eid day: the boxes wait, faded as anything that can't be pressed yet.
+        let eidDay = model.season == .eid(day: 1)
         VStack(alignment: .leading, spacing: 14) {
             Text(Copy.Shawwal.sixTitle).font(Typo.display(17)).foregroundStyle(Palette.ink)
             HStack(spacing: 8) {
@@ -459,20 +462,38 @@ struct ShawwalCard: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            if model.state.goal.isKhatmah, model.canStartShawwal {
+            .disabled(eidDay)
+            .opacity(eidDay ? 0.45 : 1)
+            if eidDay {
+                NoteLine(text: Copy.Shawwal.fromSecond, size: 13, align: .leading)
+                    .padding(.top, -4)
+            }
+            // Ramadan's khatmah unfinished past its day: from Eid on (the card shows only in Shawwal),
+            // so a family that skipped Eid still finds the choice on the 4th.
+            if let plan = model.keepPaceFinish {
                 // The offer's title and its line read as one: they sat 14 pt apart, as far as the
                 // fasts above. The line is softened ink: grey ink 2 measured 4.4:1 here, where the
                 // card floats over the deeper foot of the wash.
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(Copy.Shawwal.continueTitle).font(Typo.display(16)).foregroundStyle(Palette.ink)
-                    Text(Copy.Shawwal.continueBody).font(Typo.caption).foregroundStyle(Palette.inkSoft)
+                    Text(Copy.Shawwal.finishRamadanTitle).font(Typo.display(16)).foregroundStyle(Palette.ink)
+                    Text(Copy.Shawwal.finishRamadanBody).font(Typo.caption).foregroundStyle(Palette.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.top, 4)
                 // Secondary: the screen's one primary action floats above the tab bar, and a second
-                // saffron button right under it read as the offer's own (r44 review).
-                Button(Copy.Shawwal.continueButton) { model.startShawwalGoal() }
+                // saffron button right under it read as the offer's own (r44 review). Two equal
+                // choices, so the same face; their words differ in what they say first.
+                let finish = model.hijri.date(for: plan.end)
+                VStack(spacing: 10) {
+                    Button(Copy.Shawwal.keepPace(plan.perDay, day: finish.day, month: ArabicDate.monthName(finish.month))) {
+                        withAnimation(.spring(response: 0.4)) { model.finishAtSamePace() }
+                    }
                     .buttonStyle(SecondaryButtonStyle())
+                    Button(Copy.Home.lightWird) {
+                        withAnimation(.spring(response: 0.4)) { model.startLightWird() }
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                }
             }
         }
         .sticker(padding: 16)

@@ -76,9 +76,17 @@ struct DemoScenario {
         case "shawwal", "shawwal-more":                           // shawwal-more: scrolled to the fasts card
             day = start.adding(days: 36)
             hour = 10
-        case "eid":                                                // 1 Shawwal: this Ramadan has 29 days
+        // 1 Shawwal: this Ramadan has 29 days. "eid-behind": Ramadan's khatmah unfinished (480
+        // of 604 read). "record-eid": the record on Eid, Ramadan's month above Shawwal's.
+        case "eid", "eid-behind", "record-eid":
             day = start.adding(days: 29)
             hour = 9
+        case "home-finished":                                      // 27 Ramadan, the khatmah read by the 26th
+            day = start.adding(days: 26)
+            readToday = 0
+        case "ramadan-last-evening":                               // 29 Ramadan at 21:30: Eid if the moon is seen
+            day = start.adding(days: 28)
+            hour = 21; minute = 30
         default:
             break
         }
@@ -105,8 +113,22 @@ struct DemoScenario {
         var d = start
         // "home-moved": the behind days, just after «تأجيل الختمة أسبوعًا» (its undo showing).
         let behind = screen == "home-behind" || screen == "home-moved"
+        let isEid = ["eid", "eid-behind", "record-eid"].contains(screen)
         while d < day {
             let target = state.record(for: d).target
+            let i = d.days(since: start)
+            // "eid-behind": a little under the plan every day, 480 pages by the month's end.
+            if screen == "eid-behind" {
+                for _ in 0..<(480 * (i + 1) / 29 - 480 * i / 29) { state.markRead(page: page, day: d); page += 1 }
+                d = d.next
+                continue
+            }
+            // "home-finished": a few pages over the plan every day, so the last is read on the 26th.
+            if screen == "home-finished" {
+                for _ in 0..<min(24, Quran.pageCount + 1 - page) { state.markRead(page: page, day: d); page += 1 }
+                d = d.next
+                continue
+            }
             // "home-behind": a few busy days with nothing read, to show the catch-up note.
             // The record reads the same days as Home: a missed day there alone made its streak say
             // seven while Home's header and the completion said eleven in the same set of shots.
@@ -114,7 +136,7 @@ struct DemoScenario {
             if !skipped { for _ in 0..<target { state.markRead(page: page, day: d); page += 1 } }
             d = d.next
         }
-        if screen != "preramadan" && screen != "eid" && !screen.hasPrefix("shawwal") && !screen.hasPrefix("onboarding") {
+        if screen != "preramadan" && !isEid && !screen.hasPrefix("shawwal") && !screen.hasPrefix("onboarding") {
             for _ in 0..<(behind ? 4 : readToday) { state.markRead(page: page, day: day); page += 1 }
             // Only prayers whose time has come are logged (Riyadh, 19 Feb 2027: 5:06, 12:07, 3:24 pm, 5:50 pm).
             let mins = hour * 60 + minute

@@ -141,6 +141,12 @@ enum Copy {
         static let startToday = "نبدأ اليوم"
         /// A day with no pages set (no goal yet, or a goal already finished).
         static let noWirdToday = "لا وِرد محدّد اليوم"
+        /// After a finished khatmah (in Ramadan once it's read early, or any time after): a light
+        /// daily wird keeps the habit, with one button for it.
+        static let khatmahDoneLight = "تمّت الختمة. وِرد خفيف يحفظ العادة"
+        static let lightWird = "\(Common.pages(5)) يوميًا"
+        /// Eid with the Ramadan khatmah unfinished: what's left of it.
+        static func ramadanLeftover(_ pages: Int) -> String { "بقيت \(Common.pages(pages)) من ختمة رمضان" }
         static let restToday = "استراحة من الوِرد اليوم"
         static let pausedToday = "اليوم استراحة من الوِرد، ومواظبتك محفوظة"
         static let khatmahTitle = "ختمتك"
@@ -235,6 +241,8 @@ enum Copy {
         static let preRamadanBody = "عادة صغيرة من الآن، ليأتي رمضان والقلب مستعد."
         static func eid(_ day: Int) -> String { "عيدكم مبارك" }
         static let eidBody = "تقبّل الله منا ومنكم"
+        /// The evening of 29 Ramadan: tomorrow is Eid or the 30th, as the moon is sighted.
+        static let eidMoon = "ليلة العيد إن ثبتت رؤية الهلال"
         static let shawwal = "شوّال"
     }
 
@@ -490,9 +498,15 @@ enum Copy {
         static let sixTitle = "صيام الستّ من شوّال"
         /// One of the six boxes, for VoiceOver. New: the owner proofreads.
         static func fast(_ n: Int) -> String { "يوم الصيام \(n.ar) من \(6.ar)" }
-        static let continueTitle = "الاستمرار بعد رمضان"
-        static let continueBody = "وِرد أخف يحفظ العادة: ٥ صفحات يوميًا، أي صفحة بعد كل صلاة."
-        static let continueButton = "وِردي ٥ صفحات"
+        /// Fasting is not allowed on Eid day itself: the boxes wait.
+        static let fromSecond = "من ٢ شوّال، بعد يوم العيد"
+        /// Eid with the Ramadan khatmah unfinished. New: the owner proofreads.
+        static let finishRamadanTitle = "إكمال ختمة رمضان"
+        static let finishRamadanBody = "يمكن إكمالها على الوتيرة نفسها أو بوِرد أخف."
+        /// «٢١ صفحة يوميًا حتى ٦ شوّال»
+        static func keepPace(_ perDay: Int, day: Int, month: String) -> String {
+            "\(Common.pages(perDay)) يوميًا حتى \(day.ar) \(month)"
+        }
     }
 
     enum Prayer {
