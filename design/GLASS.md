@@ -8,15 +8,23 @@ This file replaces the sticker language («نجد» v3: ink outlines, hard steps
 - WWDC26: *Communicate your brand identity on iOS*, *Principles of great design*, *What's new in SwiftUI*.
 - Codex's survey of apps that did this well: `research/glass-research-codex.md`.
 
-## Glass everywhere, over the sky of the hour (owner, 16 Dec 2026)
+## The sky only under a painting; a plain page everywhere else (owner, 20 Dec 2026)
+
+The sky wash was first behind every screen and sheet (below). Without a painting above it, it read as a bland peach blur ("some of these blur effects look really bad. Especially when there is no illustration"), and a painted band forced onto Settings and the sheets looked "meh". From a side-by-side of the same screens (the wash alone, a painted band, a plain page) the owner chose the plain page: *"yeah looks good with C. Also you dont gotta shove a painting into every screen."*
+
+- **A screen with a painting** keeps the sky of the hour, continuing the painting's own sky, with frosted glass cards over it: Home, the family majlis, the welcome, the prayer pause, the completion, the paywall, and Last Ten (its own night gradient). Use `.skyBackdrop()`, which draws `SkyBackdrop` and sets `skySurface` so the cards turn to glass.
+- **Every other screen and every sheet** stands on one solid page (`PlainPage` / `.plainPage()`: warm paper `plainPage` by day, `plainPageNight` after Maghrib), with **opaque cards** (white by day, `plainCardNight` at night, a soft shadow by day, no rim). `paperSheet()` resets `skySurface`, so a sheet over a painted screen is plain too; the paywall brings its own sky.
+- **No painting is added to a screen just to decorate it.** A picture belongs where it means something (the house, the majlis, the trail). The onboarding's reward house is a framed picture on the plain page, as the family's house card is.
+- The mushaf follows its own page theme: `plainPage(dark: night)` and opaque verse cards.
+
+## Glass everywhere, over the sky of the hour (owner, 16 Dec 2026; narrowed on 20 Dec, above)
 
 After the first pass the owner asked: *"make everything take the glassy look. Something like Revolut while keeping the core identity."* Revolut floats frosted cards and pills on a rich coloured wallpaper. Ours means something:
 
-- **The backdrop is the sky of this hour** (`SkyBackdrop`, built by `scripts/build_backdrops.py`), behind every screen and sheet, blending between prayers as the house does. Nothing is blurred on the phone, so it costs nothing as the sky moves.
+- **The backdrop is the sky of this hour** (`SkyBackdrop`, built by `scripts/build_backdrops.py`), behind the screens with a painting, blending between prayers as the house does. Nothing is blurred on the phone, so it costs nothing as the sky moves.
   - **At night** it is the painting's own colours falling to dark: lilac at dawn, ember at sunset, deep blue at Isha. The owner loves these: "more immersive".
   - **By day** it is built the way light falls (`backdrop-day-*`): luminous at the top with a soft glow on the sun's side, deepening to a richer colour of the same hour at the bottom (Asr: pale gold to rose terracotta), with a fine grain (`grain`) so it reads painted. It **never fades to cream**: the owner, 17 Dec 2026, the old day wash (the hour's colour fading to the cream page) looked "a very cheap gradient". On the deeper foot, the cream cards float and the gold button stands off it, as on the night screens.
-  - The mushaf and long forms (`calm`) keep a pale page over the sky.
-- **Every content surface is frosted glass** (`FrostedCard` / `.frosted()`): cards, panels, options, fields, verse cards and deed tiles. Each is a standard material with a little milk (`Palette.frost`) and a bright rim along its top (`rimTop` → `rimBottom`). A tint stains the milk when it means something (the reader's teal, a chosen option's saffron, the lock's state).
+- **On a painted screen, every content surface is frosted glass** (`FrostedCard` / `.frosted()`; opaque on the plain page): cards, panels, options, fields, verse cards and deed tiles. Each is a standard material with a little milk (`Palette.frost`) and a bright rim along its top (`rimTop` → `rimBottom`). A tint stains the milk when it means something (the reader's teal, a chosen option's saffron, the lock's state).
 - **Controls stay real Liquid Glass**: the tab bar, buttons, header controls and chips.
 
 This keeps Apple's rule in spirit. Content uses *standard materials*, which Apple endorses for the content layer, and only controls use Liquid Glass, so glass controls on a frosted card are never glass on glass.
@@ -31,7 +39,7 @@ Small wells inside a card (a neutral icon tile, a quiet day) are see-through (`P
 - **Secondary text straight on the wash is `inkSoft`** (ink at 80% by day). The day wash deepens towards the bottom, where grey `ink2` sank to 2.5:1; `inkSoft` holds 4.5:1 there. Text-only buttons under the main action are full ink. `ink2`/`ink3` stay for text on cards.
 - **A glyph on glass over a coloured card takes the card's deep colour** (the reader's teal card: deep-teal glyphs). The glass reads pale there, so cream glyphs failed.
 - **A state drawn on content must match the truth**: an app shows its padlock only while the shield holds.
-- **A painting at a fixed hour gets the wash of that hour** (`SkyBackdrop(moment:)`), so the picture dissolves into its own light (the welcome's Asr).
+- **A painting at a fixed hour gets the wash of that hour** (`.skyBackdrop(dayFrame:)`), so the picture dissolves into its own light (the welcome's Asr).
 
 ## The idea: two layers
 
@@ -53,12 +61,12 @@ Apple now builds every screen from two layers. We follow it exactly:
 | Two or three options in settings | Apple's segmented control (its thumb turns to glass as you slide) | `Segments` |
 | A switch | Apple's switch, palm when on | `SwitchStyle` |
 | Controls in a screen's corner (settings, the streak, back) | Round or capsule **clear glass**, ink glyph, grouped when side by side | `GlassIconButton`, `HeaderTile`, `StreakTile`, `BackTile` |
-| A card, a group of rows, a display | **Content**: frosted glass over the sky backdrop, rounded, a bright top rim, **no outline and no step** | `.sticker()`, `GroupCard`, `.panel()`, `.frosted()` |
+| A card, a group of rows, a display | **Content**: an opaque card on the plain page (frosted glass with a bright top rim over a painted screen's sky), rounded, **no outline and no step** | `.sticker()`, `GroupCard`, `.panel()`, `.frosted()` |
 | A chosen option | Frost stained soft saffron, a bare check at the end (no ring) (the same place on every option, the paywall's plans too) | `OptionCard` |
 | A tile you tap in the content (a prayer, a deed) | Its picture under a clear glass rim (bright top-left, fainter bottom-right, a soft sheen inside); it gives a little when pressed. A prayer's sky is faded until prayed, then lights up; a deed's tile fills palm when done. Nothing on its corner | `PrayerStep` + `glassRim`, `DeedTile` |
 | A label on a painting (the pause clock) | A dark **frosted material** plate (a standard material, not glass: it's content) | `PrayerPause` |
-| A sheet | Apple's sheet with its handle and swipe to close; no ✕. Full height, its face is the sky backdrop. A short sheet (the reader's settings) is Apple's inset Liquid Glass sheet | `paperSheet()`, `glassSheet()` |
-| A screen's background | The sky of the hour, blurred (`SkyBackdrop`); calmer under the mushaf | `SkyBackdrop` |
+| A sheet | Apple's sheet with its handle and swipe to close; no ✕. Full height, its face is the plain page. A short sheet (the reader's settings) is Apple's inset Liquid Glass sheet | `paperSheet()`, `glassSheet()` |
+| A screen's background | The plain page; under a painting, the sky of the hour continuing it | `.plainPage()`, `.skyBackdrop()` |
 | A note still to do | Dashed, flat | `.dashed()` |
 
 ## Rules

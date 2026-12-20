@@ -78,7 +78,7 @@ struct PaywallView: View {
                 if !typeSize.isAccessibilitySize { dock }
             }
         }
-        .background(SkyBackdrop())
+        .skyBackdrop()
         .environment(\.layoutDirection, .rightToLeft)
         .sheet(isPresented: $showCantAfford) {
             CantAffordSheet { finish() }.paperSheet()
@@ -384,7 +384,7 @@ struct CantAffordSheet: View {
         }
         .padding(24)
         .scrollIfTooTall()
-        .background(SkyBackdrop())
+        .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.height(340)])
     }

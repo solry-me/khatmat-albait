@@ -108,6 +108,8 @@ struct LastTenView: View {
         }
         .background(LinearGradient(colors: [Color(hex: 0x10172B), DuneWash.foot], startPoint: .top, endPoint: .bottom)
             .ignoresSafeArea())
+        // The nights' painting above: its deeds are frosted glass, like Home's cards over its sky.
+        .environment(\.skySurface, true)
         .environment(\.colorScheme, .dark)
         .environment(\.layoutDirection, .rightToLeft)
     }

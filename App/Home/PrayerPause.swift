@@ -28,7 +28,7 @@ struct PrayerPauseFlow: View {
         }
         .padding(.horizontal, Metrics.gutter)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(SkyBackdrop())
+        .skyBackdrop()
         .onAppear {
             minutes = model.settings.pauseMinutes
             shown = model.settings.activePause ?? model.settings.pendingPause

@@ -77,7 +77,7 @@ struct CompletionView: View {
                 .offset(y: opened || reduceMotion ? 0 : 20)
             }
         }
-        .background(SkyBackdrop())
+        .skyBackdrop()
         .environment(\.colorScheme, dark ? .dark : .light)
         .sensoryFeedback(.success, trigger: opened)
         .onAppear {

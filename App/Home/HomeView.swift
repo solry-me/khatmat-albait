@@ -92,7 +92,7 @@ struct HomeView: View {
                     }
                 }
             }
-            .background(SkyBackdrop())
+            .skyBackdrop()
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showLastTen) { LastTenView().paperSheet(Palette.night).zooms(from: "lastten", in: zoom) }
             .sheet(isPresented: $showRecord) { RecordView().presentationDetents([.large]).paperSheet().zooms(from: "record", in: zoom) }

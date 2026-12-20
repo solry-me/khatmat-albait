@@ -111,7 +111,7 @@ struct VerseReader: View {
         .sheet(isPresented: $showIndex) {
             SuraIndexSheet(current: sura) { goToSura($0) }
                 .presentationDetents([.large])
-                .paperSheet(calm: true)
+                .paperSheet()
         }
         .sheet(isPresented: $showRead) {
             ReadVersesSheet(sura: sura)
@@ -465,9 +465,10 @@ struct VerseCard: View {
         .padding(.leading, 16)
         .padding(.trailing, 12)
         .padding(.vertical, 12)
-        .frosted(radius: 22, tint: fill.opacity(night ? 0.55 : 0.66))
-        // Frosted glass over the calm sky (GLASS.md), more milk than other cards: it holds the
-        // Quran. Read, not pressed. The current verse is its filled number and full ink, never a
+        .frosted(radius: 22, tint: fill)
+        // A solid card on the reader's own page, paper or night whatever the app's theme (its fill
+        // is opaque so the night page never shows a white card under it): it holds the Quran.
+        // Read, not pressed. The current verse is its filled number and full ink, never a
         // yellow outline (owner, 18 Dec 2026: "idk whats with you and the yellow outline on the cards").
         .contentShape(Rectangle())
         .onTapGesture(perform: tap)

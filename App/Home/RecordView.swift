@@ -35,7 +35,7 @@ struct RecordView: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
-        .background(SkyBackdrop())
+        .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
         .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
     }

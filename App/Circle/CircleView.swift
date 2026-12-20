@@ -23,7 +23,7 @@ struct CircleView: View {
                     emptyState(moment: moment)
                 }
             }
-            .background(SkyBackdrop())
+            .skyBackdrop()
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $creating) { CreateCircleSheet().paperSheet() }
             .sheet(isPresented: $joining) { JoinCircleSheet(pendingJoinCode: $pendingJoinCode).paperSheet() }
@@ -992,7 +992,7 @@ struct CreateCircleSheet: View {
             }
             .padding(24)
         }
-        .background(SkyBackdrop())
+        .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.large])
         .onAppear {
@@ -1113,7 +1113,7 @@ struct JoinCircleSheet: View {
             .padding(24)
             .disabled(joining)
         }
-        .background(SkyBackdrop())
+        .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.large])
         .interactiveDismissDisabled(joining)
@@ -1191,8 +1191,7 @@ struct HouseSettingsSheet: View {
         }
         // The house from outside: at half height the family tab's majlis shows above the sheet, and
         // the same painting twice read as a mistake.
-        .sheetPainting(.house)
-        .background(SkyBackdrop())
+        .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
         // Half height: «بيوتي» comes first, then this house's own rows.
         .presentationDetents(ScreenshotMode.screen?.hasPrefix("circle-houses") == true ? [.large] : [.medium, .large])

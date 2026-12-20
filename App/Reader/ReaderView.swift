@@ -23,7 +23,7 @@ struct ReaderView: View {
         // page stays where it is (it used to jump to the personal bookmark, an unrelated passage:
         // r36 #4); the reader says what changed and offers the way back (FamilyPartNotice).
         .id(model.readerPart)
-        .background(SkyBackdrop(calm: true, dark: night))
+        .plainPage(dark: night)
         .sheet(isPresented: $showSettings) { ReaderSettingsSheet().presentationDetents([.height(470)]).glassSheet() }
         .task { if ScreenshotMode.screen == "reader-settings" { showSettings = true } }
     }

@@ -238,8 +238,7 @@ struct SettingsView: View {
         // Menus read in ink (palm means done; the switches carry their own palm).
         .tint(Palette.ink)
         .toggleStyle(SwitchStyle())
-        .sheetPainting(.house)
-        .background(SkyBackdrop())
+        .plainPage()
         .sheet(isPresented: $record) { RecordView().paperSheet() }
         .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
         .onDisappear { locator.cancel() }
@@ -364,7 +363,7 @@ struct GoalEditor: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
-        .background(SkyBackdrop())
+        .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.medium, .large])
     }

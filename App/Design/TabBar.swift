@@ -44,14 +44,16 @@ struct RoundStepButton: View {
 
 extension View {
     /// Every sheet: the handle at the top, and it closes by swiping down; there's no ✕ (owner,
-    /// 16 Dec 2026). Its face is the sky backdrop (the hour's light, blurred), so a sheet is one
-    /// more pane of the same glass; a sheet that's always at night passes its colour (Last Ten).
-    /// On iOS 26 the corners are the system's, concentric with the screen.
+    /// 16 Dec 2026). Its face is the plain page with opaque cards, even over a painted screen (a
+    /// sheet with a painting, the paywall, brings its own sky); a sheet that's always at night
+    /// passes its colour (Last Ten). On iOS 26 the corners are the system's, concentric with the
+    /// screen.
     @ViewBuilder
-    func paperSheet(_ color: Color? = nil, calm: Bool = false) -> some View {
+    func paperSheet(_ color: Color? = nil) -> some View {
         let sheet = Group {
-            if let color { self.presentationBackground(color) } else { self.presentationBackground { SkyBackdrop(calm: calm) } }
+            if let color { self.presentationBackground(color) } else { self.presentationBackground { PlainPage() } }
         }
+        .environment(\.skySurface, false)
         if #available(iOS 26.0, *) {
             sheet.presentationDragIndicator(.visible)
         } else {

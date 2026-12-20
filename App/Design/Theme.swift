@@ -155,7 +155,8 @@ enum Palette {
 
     /// Sheets that are always at night (Last Ten, the paywall): the night page.
     static let night = Color(hex: 0x0B111C)
-    /// The plain variant's page and cards (PlainSurfaceKey): warm paper by day, the night's ink.
+    /// The plain page and its opaque cards, every screen without a painting (`PlainPage`): warm
+    /// paper by day, the night's ink after Maghrib.
     static let plainPage = Color(hex: 0xF4EFE7)
     static let plainPageNight = Color(hex: 0x0E1420)
     static let plainCardNight = Color(hex: 0x1A2231)

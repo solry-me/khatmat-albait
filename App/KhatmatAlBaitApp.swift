@@ -43,7 +43,6 @@ struct KhatmatAlBaitApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
-                .environment(\.plainSurface, ScreenshotMode.variant == "plain")
                 // The app is Arabic-only: always right-to-left, Arabic formatting.
                 .environment(\.layoutDirection, .rightToLeft)
                 .environment(\.locale, Locale(identifier: "ar"))

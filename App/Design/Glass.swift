@@ -154,54 +154,32 @@ struct GlassPressStyle: ButtonStyle {
     }
 }
 
-/// The app's backdrop (owner, 16 Dec 2026: "make everything take the glassy look, something like
-/// Revolut, while keeping the core identity"). Revolut floats frosted cards on a rich wallpaper;
-/// ours is the house's sky at this very hour, as a clean gradient of its light (orange at Asr,
-/// lilac at dawn, deep blue at night) behind every screen. The cards are frosted glass over it, so
-/// the whole app carries the light of the prayer instead of a colour that means nothing. Its foot
-/// softens into the page, so the floating action and the tab bar stand on calm ground and keep
-/// their contrast (owner, 17 Dec 2026: the bottom section "needs work in terms of accessibility").
+/// The backdrop of a screen with a painting (owner, 16 Dec 2026: "make everything take the glassy
+/// look, something like Revolut, while keeping the core identity"): the house's sky at this very
+/// hour, as a clean gradient of its light (orange at Asr, lilac at dawn, deep blue at night),
+/// continuing the painting's own sky down the screen, with frosted glass cards over it. Only where
+/// there is a painting: alone, the wash read as bland peach (owner, 20 Dec 2026, who picked the
+/// plain page for every other screen from a side-by-side). Use `skyBackdrop()`, which also turns
+/// the screen's cards to glass; every other screen stands on `PlainPage`.
 struct SkyBackdrop: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.plainSurface) private var plain
-    /// More of the page over the sky, for long reading (the mushaf, forms).
-    var calm = false
-    /// Forces night or day (the mushaf follows its own page theme, not the app's).
-    var dark: Bool? = nil
-    /// A fixed light, when the screen shows a painting at a fixed hour (onboarding's welcome is
-    /// at Asr), so the wash continues it.
-    var moment: SkyMoment? = nil
-    /// A fixed light by day (night stays Isha), for a flow that keeps one light throughout
-    /// (onboarding stays in its welcome's Asr instead of jumping to the noon blue).
+    /// A fixed light by day (night stays Isha), for a painting at a fixed hour (onboarding's
+    /// welcome is at Asr), so the wash continues it.
     var dayFrame: SkyFrame? = nil
 
     var body: some View {
-        if plain {
-            // The plain variant: one solid page, no sky (see PlainSurfaceKey).
-            ((dark ?? (scheme == .dark)) ? Palette.plainPageNight : Palette.plainPage)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        } else {
-            sky
-        }
-    }
-
-    @ViewBuilder private var sky: some View {
-        let night = dark ?? (scheme == .dark)
+        let night = scheme == .dark
         let real = model.skyMoment(system: scheme)
         // The real hour when its light agrees with the screen's theme; otherwise a still frame in
         // the theme (light text must never sit on a pale sky, or dark text on the night).
-        let fixed: SkyMoment? = self.moment ?? dayFrame.map { .still(night ? .isha : $0) }
+        let fixed: SkyMoment? = dayFrame.map { .still(night ? .isha : $0) }
         let moment = fixed ?? (real.dominant.isDark == night ? real : .still(night ? .isha : .dhuhr))
-        let page = night ? Palette.night : Color(hex: 0xFBF4E6)
         // Each prayer's light, stretched to the screen and blended between neighbouring prayers as
         // the house is (scripts/build_backdrops.py; nothing is blurred on the phone). At night: the
         // painting's own colours falling to dark. By day: luminous at the top, deeper towards the
         // bottom, with a fine grain, never fading to cream (owner, 17 Dec 2026: the day gradient
-        // read cheap beside the immersive night). Long reading (`calm`) keeps a pale page.
-        let veiled = night || calm
+        // read cheap beside the immersive night).
         Color.clear
             .overlay {
                 ZStack {
@@ -219,19 +197,24 @@ struct SkyBackdrop: View {
                         .blendMode(.overlay)
                 }
             }
-            .overlay((night ? Color(hex: 0x070C16) : Color(hex: 0xFBF4E6)).opacity(veiled ? (calm ? 0.62 : 0.28) : 0))
-            // The foot of the screen settles into the page at night and on calm pages: calm under
-            // the tab bar and the main action, whatever the hour's colour. The day's own washes
-            // already deepen there, so the cards and the gold button stand off them.
-            .overlay(LinearGradient(stops: [.init(color: page.opacity(0), location: 0.5),
-                                            .init(color: page.opacity(night ? 0.7 : 0.82), location: 0.9),
-                                            .init(color: page.opacity(night ? 0.8 : 0.9), location: 1)],
-                                    startPoint: .top, endPoint: .bottom)
-                .opacity(veiled ? 1 : 0))
+            .overlay {
+                if night {
+                    // At night the foot of the screen settles into the page: calm under the tab bar
+                    // and the main action, whatever the hour's colour. The day's own washes already
+                    // deepen there, so the cards and the gold button stand off them.
+                    ZStack {
+                        Color(hex: 0x070C16).opacity(0.28)
+                        LinearGradient(stops: [.init(color: Palette.night.opacity(0), location: 0.5),
+                                               .init(color: Palette.night.opacity(0.7), location: 0.9),
+                                               .init(color: Palette.night.opacity(0.8), location: 1)],
+                                       startPoint: .top, endPoint: .bottom)
+                    }
+                }
+            }
             .animation(.easeInOut(duration: 1.5), value: moment)
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private func wash(_ frame: SkyFrame, night: Bool) -> some View {
@@ -240,20 +223,20 @@ struct SkyBackdrop: View {
     }
 }
 
-/// A frosted glass card over the sky backdrop: a standard material, a little milk, and a bright rim
-/// that catches the light along its top. Content, so it's a material, not Liquid Glass (glass
-/// controls can sit on it without glass on glass). `tint` colours the milk (the reader's teal
-/// card, a chosen option's saffron).
+/// The app's card. On the plain page (most screens): opaque, white by day and the night's ink after
+/// Maghrib, with a soft shadow by day and no rim. Over a painting's sky (`skyBackdrop()`): frosted
+/// glass, a standard material with a little milk and a bright rim that catches the light along its
+/// top; content, so a material, not Liquid Glass (glass controls sit on it without glass on
+/// glass). `tint` colours the card (the reader's teal card, a chosen option's saffron).
 struct FrostedCard: ViewModifier {
     var radius: CGFloat = Metrics.cardRadius
     var tint: Color? = nil
-    @Environment(\.plainSurface) private var plain
+    @Environment(\.skySurface) private var sky
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        if plain {
-            // The plain variant: an opaque card on the solid page, a soft shadow by day, no rim.
+        if !sky {
             content
                 .background {
                     ZStack {
@@ -329,13 +312,41 @@ struct CardShadow: ViewModifier {
 }
 
 
-/// Screens without a painting on a solid page with opaque cards instead of the sky wash: a variant
-/// the owner is weighing (20 Dec 2026: "debating whether the blur effect on every screen is even a
-/// thing we should do"). Off everywhere except the "~plain" screenshot variant for now.
-private struct PlainSurfaceKey: EnvironmentKey { static let defaultValue = false }
+/// The page of every screen without a painting (owner, 20 Dec 2026, choosing from a side-by-side
+/// of the sky wash, a painted band and this: "C", and "you don't gotta shove a painting into every
+/// screen"): one solid warm paper by day, the night's ink after Maghrib, with opaque cards on it.
+/// `dark` forces the night or the day (the mushaf follows its own page theme).
+struct PlainPage: View {
+    @Environment(\.colorScheme) private var scheme
+    var dark: Bool? = nil
+
+    var body: some View {
+        ((dark ?? (scheme == .dark)) ? Palette.plainPageNight : Palette.plainPage)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// True under a screen with a painting (`skyBackdrop()`): its cards are frosted glass over the sky.
+/// Everywhere else (the default) cards are opaque on `PlainPage`. Sheets reset it (`paperSheet`).
+private struct SkySurfaceKey: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues {
-    var plainSurface: Bool {
-        get { self[PlainSurfaceKey.self] }
-        set { self[PlainSurfaceKey.self] = newValue }
+    var skySurface: Bool {
+        get { self[SkySurfaceKey.self] }
+        set { self[SkySurfaceKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// A screen with a painting: the hour's sky behind it, continuing the painting's sky, and
+    /// frosted glass cards. Put it before the screen's `.sheet`s; they stand on the plain page.
+    func skyBackdrop(dayFrame: SkyFrame? = nil) -> some View {
+        background(SkyBackdrop(dayFrame: dayFrame)).environment(\.skySurface, true)
+    }
+
+    /// Every screen without a painting: the solid page (`PlainPage`).
+    func plainPage(dark: Bool? = nil) -> some View {
+        background(PlainPage(dark: dark))
     }
 }

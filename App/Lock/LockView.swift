@@ -39,7 +39,7 @@ struct LockView: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
-        .background(SkyBackdrop())
+        .plainPage()
         .familyActivityPicker(isPresented: $picking, selection: $draft)
         .onChange(of: picking) { _, open in
             if open { draft = lock.selection; return }

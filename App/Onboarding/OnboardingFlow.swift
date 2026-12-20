@@ -303,7 +303,7 @@ private struct StepScaffold<Content: View>: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 10)
-        .background(SkyBackdrop(dayFrame: .asr))
+        .plainPage()
     }
 }
 
@@ -388,7 +388,7 @@ private struct WelcomeStep: View {
         }
         // The sky runs up behind the status bar (it showed a seam there inside the old fallback).
         .ignoresSafeArea(edges: .top)
-        .background(SkyBackdrop(dayFrame: .asr))
+        .skyBackdrop(dayFrame: .asr)
         .onAppear { withAnimation(.easeOut(duration: 0.9).delay(0.1)) { appear = true } }
     }
 }
@@ -856,15 +856,15 @@ private struct TryItStep: View {
                 if done {
                     // The reward, after the reading: Home's house (Asr, for Surat al-Asr; Isha at
                     // night), and its door swings open, as Home's will when a day's reading is done.
+                    // A framed picture on the plain page, as the family's house card shows it.
                     GeometryReader { g in
                         SkyPainting(moment: .still(scheme == .dark ? .isha : .asr), size: g.size, doorOpen: doorOpen)
                             .frame(width: g.size.width, height: g.size.height)
                     }
                     .aspectRatio(1 / 0.62, contentMode: .fit)
-                    .clipped()
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .padding(.horizontal, -22)
+                    .clipShape(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous))
+                    .modifier(CardShadow())
+                    .padding(.top, 6)
                     .transition(.opacity)
                     .accessibilityHidden(true)
                     .onAppear { withAnimation(.easeInOut(duration: 1.2).delay(0.5)) { doorOpen = true } }
@@ -1022,7 +1022,7 @@ struct CityPicker: View {
                 }
             }
         }
-        .background(SkyBackdrop(dayFrame: .asr))
+        .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
     }
 }
@@ -1212,7 +1212,7 @@ private struct ReadyStep: View {
             }
             .padding(.horizontal, 22)
             .frame(maxWidth: .infinity)
-            .background(SkyBackdrop(dayFrame: .asr))
+            .plainPage()
             .task {
                 for i in 1...checklist.count {
                     try? await Task.sleep(for: .milliseconds(650))
