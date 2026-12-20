@@ -201,7 +201,7 @@ struct RootView: View {
             }
         case "reader-sura": model.openReader(at: 562); tab = .mushaf      // start of Al-Mulk, nothing read yet
         case "home-moved": model.moveFinishAWeekLater()
-        case "ramadan-last-evening", "ramadan-day-30", "eid-after-30": tab = .today
+        case "ramadan-last-evening", "ramadan-moon-chosen", "ramadan-day-30", "eid-after-30": tab = .today
         case let s where s.hasPrefix("circle") || s.hasPrefix("juz"): tab = .circle
         case let s where s.hasPrefix("lock"): tab = .lock
         case let s where s.hasPrefix("settings"): presentLater { showSettings = true }

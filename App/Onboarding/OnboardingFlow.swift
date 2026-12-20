@@ -1164,13 +1164,12 @@ private struct ReadyStep: View {
         }
     }
 
-    /// Only what is true: the reminders once iOS allowed them, and a house ready to invite to only
-    /// for whoever is making one (someone invited joins a house instead).
+    /// Only what is true: the reminders once iOS allowed them. No «house ready» tick: the house is
+    /// made later, on the family tab (r36).
     private var checklist: [String] {
         var items = [Copy.Onboarding.buildingPrayerTimes(model.settings.effectiveLocation.cityName ?? ""),
                      Copy.Onboarding.buildingSplit(pages)]
         if reminders { items.append(Copy.Onboarding.buildingReminders) }
-        if intent == .family { items.append(Copy.Onboarding.buildingHouse) }
         return items
     }
 

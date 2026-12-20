@@ -970,6 +970,8 @@ struct JoinCircleSheet: View {
     @State private var avatar: AvatarKind = .son
     @State private var joining = false
     @State private var message: String?
+    /// A pasted sentence with no code in it: say so instead of leaving the button silently off.
+    @State private var unreadablePaste = false
 
     private var trimmedName: String { myName.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -980,7 +982,7 @@ struct JoinCircleSheet: View {
                 FormField(label: Copy.Circle.codeLabel) {
                     TextField(text: Binding(
                         get: { Copy.Circle.formattedCode(code) },
-                        set: { code = normalizedCode($0) }
+                        set: { code = normalizedCode($0); unreadablePaste = InviteCode.isUnreadablePaste($0) }
                     ), prompt: Text(Copy.Circle.codePlaceholder).font(Typo.body).foregroundStyle(Palette.placeholder)) { Text(Copy.Circle.codeLabel) }
                         // Text styles (footnote 13, title2 22) so the code scales with Dynamic Type.
                         .font(.system(.title2, design: .monospaced, weight: .bold))
@@ -991,6 +993,7 @@ struct JoinCircleSheet: View {
                         .frosted(radius: 18)
                         .environment(\.layoutDirection, .leftToRight)
                 }
+                if unreadablePaste { Text(Copy.Circle.codeUnreadable).font(Typo.captionBold).foregroundStyle(Palette.ink) }
                 FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName) }
                 if trimmedName.isEmpty { NameHint() }
                 FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
@@ -1019,7 +1022,7 @@ struct JoinCircleSheet: View {
                     if joining { ProgressView().tint(Palette.onAccent) } else { Text(Copy.Circle.joinAction) }
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(code.count != 8 || trimmedName.isEmpty)
+                .disabled(!InviteCode.isValid(code) || trimmedName.isEmpty)
                 .padding(.top, 6)
             }
             .padding(24)
@@ -1041,9 +1044,8 @@ struct JoinCircleSheet: View {
         }
     }
 
-    private func normalizedCode(_ input: String) -> String {
-        String(input.uppercased().filter { !$0.isWhitespace && $0 != "-" }.prefix(8))
-    }
+    /// The bare code, its link or the whole WhatsApp invitation all give the same eight characters.
+    private func normalizedCode(_ input: String) -> String { InviteCode.extract(from: input) }
 }
 
 struct HouseSettingsSheet: View {

@@ -45,7 +45,7 @@ struct DemoScenario {
         var settings = AppSettings()
 
         switch screen {
-        case "lastten", "home-lastten":                          // home-lastten: Home with its way into the Last Ten
+        case "lastten", "home-lastten", "lastten-day":           // home-lastten: Home with its way into the Last Ten; -day: 10:00, tiles wait for Maghrib
             day = start.adding(days: 21)                           // 22 Ramadan evening -> tonight is night 23
             hour = 21; minute = 40
         case "lastten-late":                                       // later in the ten, one night missed
@@ -85,7 +85,9 @@ struct DemoScenario {
         case "home-finished":                                      // 27 Ramadan, the khatmah read by the 26th
             day = start.adding(days: 26)
             readToday = 0
-        case "ramadan-last-evening":                               // 29 Ramadan at 21:30: Eid if the moon is seen
+        case "ramadan-last-evening", "ramadan-moon-chosen":        // 29 Ramadan at 21:30: Eid if the moon is seen
+            // "ramadan-moon-chosen": the family already said the moon wasn't seen (r36).
+            if screen == "ramadan-moon-chosen" { settings.ramadanLength = [1448: 30] }
             day = start.adding(days: 28)
             hour = 21; minute = 30
         case "ramadan-day-30", "eid-after-30":
@@ -155,12 +157,14 @@ struct DemoScenario {
             let kept: [(Int, [NightDeed])] = screen == "lastten-late"
                 ? [(-6, [.qiyam]), (-5, [.quran, .dua]), (-4, [.quran]), (-2, [.sadaqah, .dua]), (-1, [.qiyam, .quran]), (0, [.quran])]
                 : [(-2, [.qiyam, .dua]), (-1, [.quran]), (0, [.quran, .dua])]
-            for (offset, deeds) in kept {
+            for (offset, deeds) in kept where !(screen == "lastten-day" && offset == 0) {
                 for deed in deeds { state.toggleNightDeed(deed, day: day.adding(days: offset)) }
             }
         }
         if screen == "preramadan" {
             state = WirdState(goal: .daily(pages: 5))
+            // The warm-up before a planned Ramadan khatmah, so Home shows «ختمة رمضان» (r36).
+            settings.scheduledGoal = .khatmah(count: 1, start: start, end: start.adding(days: 28))
             for i in 0..<6 { let dd = day.adding(days: -6 + i); for _ in 0..<5 { state.markRead(page: page, day: dd); page += 1 } }
             for _ in 0..<3 { state.markRead(page: page, day: day); page += 1 }
         }

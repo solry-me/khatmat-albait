@@ -248,6 +248,8 @@ enum Copy {
         static let moonSeen = "ثبتت الرؤية: العيد غدًا"
         static let eidTomorrow = "غدًا عيد الفطر"
         static let ramadanTomorrow = "غدًا ٣٠ رمضان"
+        static let moonChange = "تغيير"
+        static let moonChangeLabel = "تغيير موعد العيد"
         static let shawwal = "شوّال"
     }
 
@@ -377,7 +379,8 @@ enum Copy {
 
         static let defaultName = "ختمة العائلة"
         static let avatarTitle = "صورتك في البيت"
-        static let codePlaceholder = "يُرجى إدخال رمز الدعوة"
+        static let codePlaceholder = "رمز الدعوة أو رسالتها كاملة"
+        static let codeUnreadable = "لم نجد رمز البيت في هذا النص."
         static func formattedCode(_ code: String) -> String {
             code.filter { !$0.isWhitespace && $0 != "-" }.enumerated()
                 .map { $0.offset == 4 ? " " + String($0.element) : String($0.element) }.joined()
@@ -475,6 +478,7 @@ enum Copy {
         static let dua = "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي"
         static let duaSource = "رواه الترمذي — ٣٥١٣"
         static let deedsTitle = "أعمال الليلة"
+        static let deedsAfterMaghrib = "تُسجَّل أعمال الليلة بعد المغرب"
         static let oddNight = "ليلة وترية، لعلّها ليلة القدر"
         static let tonight = "الليلة"
         static func deedLong(_ d: NightDeed) -> String {
@@ -674,10 +678,17 @@ enum Copy {
         static let resetMidnight = "منتصف الليل"
         static let pauseDays = "أيام الإيقاف المؤقت"
         static let pauseToday = "إيقاف اليوم"
-        /// What pausing today really does: no reading due (a khatmah spreads today's pages over the
-        /// days left), the lock opens if it is on, and the streak carries on.
-        static func pauseHint(khatmah: Bool, lock: Bool) -> String {
-            var parts = [khatmah ? "تتوزّع صفحات اليوم على الأيام الباقية" : "لا وِرد مطلوب اليوم"]
+        /// What pausing today really does: no reading due, the lock opens if it is on, and the
+        /// streak carries on. Only a khatmah with days still ahead spreads today's pages; on its last
+        /// day or after it, the pages simply wait (r36).
+        enum PauseEffect { case spreads, waits, rest }
+        static func pauseHint(pause: PauseEffect, lock: Bool) -> String {
+            var parts: [String]
+            switch pause {
+            case .spreads: parts = ["تتوزّع صفحات اليوم على الأيام الباقية"]
+            case .waits: parts = ["لا وِرد مطلوب اليوم", "وتبقى الصفحات لإكمالها لاحقًا"]
+            case .rest: parts = ["لا وِرد مطلوب اليوم"]
+            }
             if lock { parts.append("ويُفتح القفل") }
             parts.append("ولا تنقطع مواظبتك")
             return parts.joined(separator: "، ") + "."
@@ -875,7 +886,6 @@ extension Copy.Onboarding {
     static func buildingPrayerTimes(_ city: String) -> String { "أوقات الصلاة في \(city)" }
     static func buildingSplit(_ pages: Int) -> String { "توزيع \(Copy.Common.pages(pages, afterPreposition: true)) على الصلوات" }
     static let buildingReminders = "تذكير بعد كل صلاة"
-    static let buildingHouse = "بيت العائلة جاهز للدعوة"
     static func readyTitle(_ name: String) -> String { name.isEmpty ? "خطتك جاهزة" : "خطة \(name) جاهزة" }
     static let readySubtitle = "بداية هادئة، والخطة قابلة للتغيير متى شئت."
     static let readyFamily = "بعد هذه الخطوات: إنشاء بيت العائلة ودعوة الأهل إليه."

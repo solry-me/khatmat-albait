@@ -326,6 +326,18 @@ final class AppModel {
 
     private(set) var moonChangedAt: Date?
 
+    /// This year's sighting was chosen on this phone. Home then states the result plainly
+    /// rather than offering the opposite sighting, which read as a newer announcement (r36).
+    var eidMoonChosen: Bool { settings.ramadanLength?[hijriToday.year] != nil }
+
+    /// «تغيير» under a chosen sighting: back to the computed calendar and its open question,
+    /// without the undo flash.
+    func clearEidMoonChoice() {
+        syncClock()
+        guard let length = eidMoonLength, eidMoonChosen else { return }
+        settings.setRamadanLength(length == 29 ? 30 : 29, for: hijriToday.year)
+    }
+
     func changeEidMoon() {
         syncClock()
         guard let length = eidMoonLength else { return }
@@ -446,7 +458,7 @@ final class AppModel {
         state = updated
         // A page read on one of the ten nights (after Maghrib, or before Fajr) also lights the
         // night's «قراءة القرآن»: the same reading was logged twice (r33). A tap still undoes it.
-        let atNight = currentPrayer == .maghrib || currentPrayer == .isha || (prayerTimes.map { now < $0.fajr } ?? false)
+        let atNight = isNightNow
         // Only on a night whose record exists (or today's): creating last night's record after
         // the reading planned it at zero erased a missed target (r34).
         if result != .alreadyCounted, season.isLastTenNights, atNight,
@@ -765,11 +777,18 @@ final class AppModel {
         Task { await rescheduleNotifications() }
     }
 
+    /// Between Maghrib and Fajr. Only then has the night the checklist belongs to begun: by day the
+    /// tiles waited for tonight, and last night's qiyam logged after school lit the wrong night (r36).
+    var isNightNow: Bool {
+        guard prayerTimes != nil else { return true }
+        return currentPrayer == .maghrib || currentPrayer == .isha || (prayerTimes.map { now < $0.fajr } ?? false)
+    }
+
     func toggleNightDeed(_ deed: NightDeed) {
         // Same as a prayer: a tap on a night checklist that turned over at Fajr is not applied.
         let shown = nightDay
         syncClock()
-        guard nightDay == shown else { return }
+        guard nightDay == shown, isNightNow else { return }
         state.toggleNightDeed(deed, day: nightDay)
     }
 

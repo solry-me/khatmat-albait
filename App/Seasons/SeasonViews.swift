@@ -181,8 +181,13 @@ struct LastTenView: View {
     /// palm once done. No count: the filled tiles are the count.
     private var deeds: some View {
         let done = model.state.days[model.nightDay]?.night ?? []
+        // By day the night hasn't begun: the tiles wait for Maghrib, said in one plain line (r36).
+        let open = model.isNightNow
         return VStack(alignment: .leading, spacing: 12) {
-            Text(Copy.LastTen.deedsTitle).font(Typo.display(19)).foregroundStyle(Palette.ink)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Copy.LastTen.deedsTitle).font(Typo.display(19)).foregroundStyle(Palette.ink)
+                if !open { Text(Copy.LastTen.deedsAfterMaghrib).font(Typo.small).foregroundStyle(Palette.inkSoft) }
+            }
             HStack(alignment: .top, spacing: 0) {
                 ForEach(NightDeed.allCases, id: \.self) { deed in
                     DeedTile(deed: deed, done: done.contains(deed)) {
@@ -191,6 +196,8 @@ struct LastTenView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
+            .disabled(!open)
+            .opacity(open ? 1 : 0.5)
             .padding(.top, 16).padding(.bottom, 14).padding(.horizontal, 10)
             .panel(padding: 0)
         }

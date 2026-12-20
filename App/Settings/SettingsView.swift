@@ -59,13 +59,16 @@ struct SettingsView: View {
                             // «بعد الفجر» broke mid-word and the row spilled into the next (r63).
                             .fixedSize()
                         }
-                        DashedDivider()
-                        ListRow(symbol: "pause.fill", title: Copy.Settings.pauseToday,
-                                    subtitle: Copy.Settings.pauseHint(khatmah: model.state.goal.isKhatmah,
-                                                                      lock: FeatureFlags.lock && model.settings.lockEnabled)) {
-                            Toggle(Copy.Settings.pauseToday, isOn: Binding(get: { model.state.pausedDays.contains(model.today) },
-                                                                           set: { _ in model.pauseToday() }))
-                                .labelsHidden()
+                        // Nothing due today (a finished plan): no pause to offer, unless one is on (r36).
+                        if model.targetToday > 0 || model.isPausedToday {
+                            DashedDivider()
+                            ListRow(symbol: "pause.fill", title: Copy.Settings.pauseToday,
+                                        subtitle: Copy.Settings.pauseHint(pause: pauseEffect,
+                                                                          lock: FeatureFlags.lock && model.settings.lockEnabled)) {
+                                Toggle(Copy.Settings.pauseToday, isOn: Binding(get: { model.isPausedToday },
+                                                                               set: { _ in model.pauseToday() }))
+                                    .labelsHidden()
+                            }
                         }
                     }
 
@@ -299,6 +302,13 @@ struct SettingsView: View {
 
     /// What Home and the plan say: before Ramadan the warm-up and then the khatmah; a khatmah
     /// with its real finish day, so a week's delay into Shawwal shows here too (r31).
+    /// What «إيقاف اليوم» does to today's pages: spread over a khatmah's days ahead, wait for later
+    /// on its last day or after it, or nothing at all for a daily wird.
+    private var pauseEffect: Copy.Settings.PauseEffect {
+        guard let end = model.khatmahEnd, !model.state.isKhatmahGoalFinished else { return .rest }
+        return end > model.today ? .spreads : .waits
+    }
+
     private var goalDescription: String {
         if let scheduled = model.settings.scheduledGoal, case let .khatmah(n, _, _, _) = scheduled,
            case let .daily(p) = model.state.goal {
