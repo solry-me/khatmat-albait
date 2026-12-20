@@ -347,15 +347,18 @@ struct DayCard: View {
                 HStack(spacing: 12) {
                     NoteLine(text: length == 30 ? Copy.Season.ramadanTomorrow : Copy.Season.eidTomorrow,
                              size: 14, align: .leading)
+                    Spacer(minLength: 8)
                     Button(Copy.Circle.undo, action: model.changeEidMoon)
-                        .buttonStyle(QuietButtonStyle())
+                        .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
                 }
             } else {
-                VStack(alignment: .leading, spacing: 0) {
+                // The choice is a glass capsule like the day card's other small actions: as quiet
+                // text it read as a bold label under the line (r35).
+                VStack(alignment: .leading, spacing: 8) {
                     NoteLine(text: length == 29 ? Copy.Season.eidMoon : Copy.Season.possibleEid,
                              size: 14, align: .leading)
                     Button(length == 29 ? Copy.Season.moonNotSeen : Copy.Season.moonSeen, action: model.changeEidMoon)
-                        .buttonStyle(QuietButtonStyle())
+                        .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
                         .multilineTextAlignment(.leading)
                 }
             }
