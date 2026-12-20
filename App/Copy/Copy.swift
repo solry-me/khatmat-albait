@@ -97,8 +97,8 @@ enum Copy {
         static let plusFreeHeader = "مجاني دائمًا"
         /// What stays free: one short sentence, then its limits in a quieter line.
         static let plusFreeLead = "المصحف وخطة القراءة والتذكير وبيت العائلة مجانًا دائمًا."
-        static let plusFreeLimits = "بيت يتّسع لعشرة أشخاص، والعشر الأواخر وشوّال."
-        static let plusFreeLimitsWithLock = "قفل حتى ٣ تطبيقات، وبيت يتّسع لعشرة أشخاص، والعشر الأواخر وشوّال."
+        static let plusFreeLimits = "بيت واحد حتى ١٠ أشخاص، والعشر الأواخر وشوّال."
+        static let plusFreeLimitsWithLock = "قفل حتى ٣ تطبيقات، وبيت واحد حتى ١٠ أشخاص، والعشر الأواخر وشوّال."
         static let plusPaidHeader = "بلس"
         static let startFree = "البدء مجانًا"
         /// The quiet choice beside «البدء مجانًا»: named for Plus, so the two never both say free.
@@ -577,13 +577,13 @@ enum Copy {
         static func headlineTrial(_ duration: String) -> String { "\(duration) من بلس مجانًا" }
         /// What Plus adds, as three short columns (two lines each).
         static let featureApps = "قفل التطبيقات\nبلا حدود"
-        static let featureHouse = "بيت لثلاثين شخصًا\nبدل عشرة"
+        static let featureHouse = "حتى ١٠ بيوت\nفي كلٍّ ٣٠ شخصًا"
         static let featureRecord = "سجلّ القراءة\nالكامل"
         /// The yearly plan against twelve months, rounded down.
         static func saving(_ percent: Int) -> String { "توفير \(percent.ar)٪" }
         static let headline = "أدوات تعينك على الثبات"
         static let benefitApps = "قفل عدد غير محدود من التطبيقات"
-        static let benefitCircles = "بيت يتّسع لثلاثين شخصًا بدل عشرة"
+        static let benefitCircles = "حتى ١٠ بيوت، في كل بيت حتى ٣٠ شخصًا"
         static let benefitStats = "سجلّ القراءة الكامل"
         static let perYearUnit = "/ سنة"
         static let perMonthUnit = "/ شهر"

@@ -61,7 +61,9 @@ struct HomeView: View {
                                 // already shows (inviting lives on the Family tab).
                                 HomeKhatmahCard(showReader: showReader)
                                 if let circle = model.circles.primary, circle.members.count > 1 {
-                                    HomeFamilyCard(circle: circle, myID: model.circles.myID, openFamily: openFamily)
+                                    // Opens the house this card shows, whichever the family tab last showed.
+                                    HomeFamilyCard(circle: circle, myID: model.circles.myID,
+                                                   openFamily: { model.circles.select(circle.id); openFamily() })
                                         .id("home-more")
                                 }
                                 switch model.season {

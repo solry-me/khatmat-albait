@@ -123,8 +123,8 @@ struct PaywallView: View {
                 .padding(.top, 6)
 
             // What Plus adds: three columns on the page, each on a neutral tile (lilac stays for
-            // the word «بلس», so the plan and the button lead). The house says the free size too
-            // («بدل عشرة»): a family of eight sees it already fits without paying.
+            // the word «بلس», so the plan and the button lead). The houses column says what Plus
+            // now opens: up to ten houses (made or joined from «بيوتي»), thirty people in each.
             HStack(alignment: .top, spacing: 8) {
                 let features: [(String, String)] = (FeatureFlags.lock ? [("lock.fill", Copy.Paywall.featureApps)] : [])
                     + [("person.2.fill", Copy.Paywall.featureHouse), ("calendar", Copy.Paywall.featureRecord)]
