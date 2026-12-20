@@ -38,7 +38,9 @@ struct DemoScenario {
     static func make(for screen: String) -> DemoScenario {
         let tz = TimeZone(identifier: "Asia/Riyadh")!
         var cal = Calendar(identifier: .gregorian); cal.timeZone = tz
-        let start = DayKey(year: 2027, month: 2, day: 8)          // 1 Ramadan 1448
+        let shortRamadan = screen == "eid-short-finish" || screen == "record-short"
+        let year = shortRamadan ? 1451 : 1448
+        let start = HijriCalendar(timeZone: tz).ramadan(ofHijriYear: year)!.start
         var day = start.adding(days: 11)                           // 12 Ramadan
         var hour = 17, minute = 5
         var readToday = 12
@@ -86,7 +88,16 @@ struct DemoScenario {
         // of 604 read), its leftover row on the day card; "eid-finish" with «إكمال ختمة رمضان»
         // open; "eid-finish-two": the same for two planned rounds, 500 of 1208 read.
         // "record-eid": the record on Eid, the streak above Ramadan's month and Shawwal's.
-        case "eid", "eid-behind", "eid-finish", "eid-finish-two", "record-eid":
+        case "shawwal-overdue":                                  // 26 Shawwal, missed the last five days
+            day = start.adding(days: 54)
+            hour = 10
+        case "settings-next-goal":                              // A saved three-round finish overlaps Ramadan 1449
+            day = DayKey(year: 2028, month: 1, day: 27)
+        case "eid-short-finish", "record-short":                 // 155 pages left, finish on 1 Dhu al-Qa’dah
+            settings.ramadanLength = [year: 29]
+            day = start.adding(days: 29)
+            hour = 9
+        case "eid", "eid-behind", "eid-finish", "eid-finish-two", "eid-three-finish", "record-eid":
             day = start.adding(days: 29)
             hour = 9
         // 27 Ramadan, the khatmah read by the 26th: after Asr is logged (reading, r36 #8), and
@@ -125,26 +136,42 @@ struct DemoScenario {
         }
 
         settings.location = riyadh
-        let window = settings.hijri.ramadan(ofHijriYear: 1448)!
-        let rounds = screen == "eid-finish-two" ? 2 : 1
+        let window = settings.hijri.ramadan(ofHijriYear: year)!
+        let threeRounds = screen == "eid-three-finish" || screen == "settings-next-goal"
+        let rounds = threeRounds ? 3 : (screen == "eid-finish-two" ? 2 : 1)
         var state = WirdState(goal: settings.hijri.ramadanGoal(count: rounds, window: window))
         var page = 1
         var d = start
         // "home-moved": the behind days, just after «تأجيل الختمة أسبوعًا» (its undo showing).
         let behind = screen == "home-behind" || screen == "home-moved"
         let isEid = ["eid", "eid-behind", "eid-finish", "eid-finish-two", "record-eid", "eid-after-30"].contains(screen)
-        // Ramadan's khatmah left unfinished: 480 of 604 by the month's end (500 of two rounds).
-        let leftover = ["eid-behind", "eid-finish", "eid-finish-two", "shawwal-behind", "shawwal-finish"].contains(screen)
-        let readInRamadan = screen == "eid-finish-two" ? 500 : 480
+        let readInRamadan: Int?
+        switch screen {
+        case "eid-behind", "eid-finish", "shawwal-behind", "shawwal-finish", "shawwal-overdue": readInRamadan = 480
+        case "eid-finish-two": readInRamadan = 500
+        case "eid-three-finish", "settings-next-goal": readInRamadan = 100
+        case "eid-short-finish", "record-short": readInRamadan = 449
+        default: readInRamadan = nil
+        }
         while d < day {
             let target = state.record(for: d).target
             let i = d.days(since: start)
             // "eid-behind": a little under the plan every day, 480 pages by the month's end; nothing
             // on the days of Eid ("shawwal-behind" skipped them).
-            if leftover {
+            if let readInRamadan {
                 if i < 29 {
                     let n = readInRamadan * (i + 1) / 29 - readInRamadan * i / 29
                     for _ in 0..<n { state.markRead(page: page, day: d); page += 1 }
+                } else if screen == "shawwal-overdue" && i < 49 {
+                    if i == 29, let plan = WirdPlanner.lighterFinish(for: state.goal, on: d,
+                                                                   pagesReadBefore: readInRamadan, hijri: settings.hijri) {
+                        state.moveFinish(to: plan.end, today: d)
+                    }
+                    for _ in 0..<5 { state.markRead(page: page, day: d); page += 1 }
+                } else if screen == "settings-next-goal" {
+                    // The old lighter finish stored only these dates.
+                    state.goal = .khatmah(count: 3, start: start, end: DayKey(year: 2028, month: 2, day: 14))
+                    break
                 }
                 d = d.next
                 continue
@@ -162,7 +189,7 @@ struct DemoScenario {
             if !skipped { for _ in 0..<target { state.markRead(page: page, day: d); page += 1 } }
             d = d.next
         }
-        if screen != "preramadan" && !isEid && !screen.hasPrefix("shawwal") && !screen.hasPrefix("onboarding") {
+        if readInRamadan == nil && screen != "preramadan" && !isEid && !screen.hasPrefix("shawwal") && !screen.hasPrefix("onboarding") {
             for _ in 0..<(behind ? 4 : readToday) { state.markRead(page: page, day: day); page += 1 }
             // Only prayers whose time has come are logged (Riyadh, 19 Feb 2027: 5:06, 12:07, 3:24 pm, 5:50 pm).
             let mins = hour * 60 + minute
