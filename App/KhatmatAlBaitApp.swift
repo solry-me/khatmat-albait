@@ -138,7 +138,8 @@ struct RootView: View {
                 .tag(AppTab.circle)
             ReaderView(openFamily: {
                 // Back to the house the open part belongs to; leaving the mushaf closes the part.
-                if let id = model.readerPart?.circleID { model.circles.select(id) }
+                // A house made offline may have its real id by now (r37 #6).
+                if let id = model.readerPart?.circleID { model.circles.select(model.circles.resolvedID(id)) }
                 tab = .circle
             })
                 // While reading, the bar steps aside so nothing sits on the mushaf; a tap brings it back.

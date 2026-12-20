@@ -543,7 +543,9 @@ final class AppModel {
     /// page, stops marking, and offers the way back to the family instead of jumping elsewhere.
     var readerPartChange: FamilyPartChange? {
         guard let part = readerPart, circles.assignment(part) == nil else { return nil }
-        if let house = circles.circles.first(where: { $0.id == part.circleID }), house.khatmahsCompleted > part.round {
+        // Only the server's roster advances a house's round (r37 #3), and a house made offline is
+        // found under its real id once it has one (r37 #6).
+        if let house = circles.house(for: part), house.khatmahsCompleted > part.round {
             return .finished
         }
         return .redistributed
