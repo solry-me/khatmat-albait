@@ -522,6 +522,9 @@ struct FinishRamadanSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        // Scrolls, so large text grows the buttons onto two lines instead of ending them in «…»
+        // inside the half-height sheet (r37 AX check).
+        ScrollView {
         VStack(alignment: .leading, spacing: 20) {
             ScreenHeader(title: Copy.Shawwal.finishRamadanTitle,
                          subtitle: model.ramadanLeftover.map { Copy.Home.ramadanLeftover($0, rounds: model.khatmahRounds) })
@@ -529,8 +532,9 @@ struct FinishRamadanSheet: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(Copy.Shawwal.keepPacePerDay(keep.perDay))
                         .font(Typo.ui(14, .medium)).foregroundStyle(Palette.inkSoft)
-                    Button(Copy.Shawwal.keepPace(until: model.hijriDayMonth(keep.end))) {
-                        choose { model.finishAtSamePace() }
+                    Button { choose { model.finishAtSamePace() } } label: {
+                        Text(Copy.Shawwal.keepPace(until: model.hijriDayMonth(keep.end)))
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .buttonStyle(PrimaryButtonStyle())
                 }
@@ -540,17 +544,20 @@ struct FinishRamadanSheet: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(Copy.Shawwal.keepPacePerDay(light.perDay))
                             .font(Typo.ui(14, .medium)).foregroundStyle(Palette.inkSoft)
-                        Button(Copy.Shawwal.lighter(until: model.hijriDayMonth(light.end))) {
-                            choose { model.finishLighter() }
+                        Button { choose { model.finishLighter() } } label: {
+                            Text(Copy.Shawwal.lighter(until: model.hijriDayMonth(light.end)))
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .buttonStyle(SecondaryButtonStyle())
                     }
                 }
             }
-            Spacer(minLength: 0)
         }
         .padding(.horizontal, Metrics.gutter)
         .padding(.top, 28)
+        .padding(.bottom, 24)
+        }
+        .scrollBounceBehavior(.basedOnSize)
         .environment(\.layoutDirection, .rightToLeft)
     }
 
