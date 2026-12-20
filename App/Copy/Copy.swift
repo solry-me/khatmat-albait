@@ -78,7 +78,7 @@ enum Copy {
         static func planLine(_ pages: Int) -> String { "\(Common.pages(pages)) يوميًا" }
         static func planLineRamadan(_ pages: Int) -> String { "في رمضان: \(Copy.Common.pages(pages)) يوميًا" }
         /// Before Ramadan the plan's first lines are about now: the light warm-up, then when the khatmah starts.
-        static func readyRamadan(_ days: Int) -> String { "٥ صفحات يوميًا استعدادًا لرمضان. بعد \(inDays(days)) يبدأ الشهر وتبدأ الختمة تلقائيًا." }
+        static func readyRamadan(_ days: Int) -> String { "٥ صفحات يوميًا استعدادًا لرمضان. بعد \(inDays(days)) يبدأ الشهر وتبدأ الختمة من الفاتحة تلقائيًا." }
         static func planSplit(_ perPrayer: Int) -> String { "أي \(Common.pages(perPrayer)) بعد كل صلاة" }
         static func planSplitUneven(_ min: Int, _ max: Int) -> String { "عدد الصفحات بعد كل صلاة: \(min.ar)–\(max.ar)" }
         static let planReassure = "إن فاتك يوم، نوزّع الباقي على الأيام القادمة بهدوء."
@@ -116,11 +116,13 @@ enum Copy {
         /// "٦ من ٢١": words, not a slash, so it can't be read backwards in a right-to-left line.
         static func progress(_ read: Int, _ target: Int) -> String { "\(read.ar) من \(target.ar)" }
         static let wirdLabel = "وِرد اليوم"
-        static func catchUpTitle(_ perDay: Int, _ daysLeft: Int) -> String {
-            "وزّعنا ما فاتك على الأيام الباقية: \(Common.pages(perDay)) يوميًا، وبقي \(Common.days(daysLeft))."
+        // Dates, not counts: «أسبوعًا» didn't say the finish moves past Eid, and the card had two
+        // different 18s, days left and pages a day (r33).
+        static func catchUpTitle(_ perDay: Int, until: String) -> String {
+            "وزّعنا ما فات على الأيام الباقية: \(Common.pages(perDay)) يوميًا حتى \(until)."
         }
-        static let finishMoved = "أُجّلت الختمة أسبوعًا."
-        static func catchUpLighter(_ perDay: Int) -> String { "تأجيل الختمة أسبوعًا: \(Common.pages(perDay)) يوميًا" }
+        static func finishMoved(until: String) -> String { "موعد الختمة الآن \(until)." }
+        static func catchUpLighter(_ perDay: Int, until: String) -> String { "إتمام الختمة في \(until): \(Common.pages(perDay)) يوميًا" }
         static func pagesLeft(_ n: Int) -> String { "المتبقّي: \(Common.pages(n))" }
         static let wirdDone = "اكتمل وِرد اليوم"
         /// Asked when a prayer is tapped before its time (it can still be logged, for joining prayers).
@@ -142,6 +144,10 @@ enum Copy {
         static let restToday = "استراحة من الوِرد اليوم"
         static let pausedToday = "اليوم استراحة من الوِرد، ومواظبتك محفوظة"
         static let khatmahTitle = "ختمتك"
+        /// Before Ramadan, on the warm-up: the khatmah card says what is coming, not warm-up
+        /// progress that 1 Ramadan would take back to zero (r33).
+        static let ramadanKhatmahTitle = "ختمة رمضان"
+        static let ramadanKhatmahStarts = "تبدأ من الفاتحة في أول يوم من رمضان."
         static func khatmahFinish(_ day: Int, month: String) -> String { "موعد الختمة: \(day.ar) \(month)" }
         /// Parts read out of every part in the plan: «قرأت ١٢ من ٣٠ جزءًا», or «من ٦٠» for two
         /// khatmahs, so the words match the bar under the same title.
@@ -337,7 +343,7 @@ enum Copy {
         static let release = "أتركه لغيري"
         static let take = "أتولّى هذا الجزء"
         static let takeNote = "الجزء من نصيبك، والختمة للجميع."
-        static let autoNote = "يُحسب الجزء تلقائيًا عند قراءة آياته هنا."
+        static let autoNote = "يُحسب الجزء تلقائيًا عند قراءة آياته، هنا أو في وِرد اليوم."
         static let yours = "جزؤك"
         static func with(_ name: String) -> String { "مع \(name)" }
         static func pageRange(_ from: Int, _ to: Int) -> String { "من صفحة \(from.ar) إلى \(to.ar)" }
@@ -832,7 +838,7 @@ extension Copy.Onboarding {
     static let phoneBenefitWithLock = (icon: "lock.fill", title: "القرآن أولًا", body: "تبقى تطبيقاتك المُلهية مقفلة حتى يكتمل وِردك، ليبدأ يومك بالقرآن.")
 
     static let planWhenTitle = "أوقات القراءة"
-    static let planRamadanNote = "حتى رمضان: ٥ صفحات يوميًا للتهيئة، ثم تبدأ الخطة في أول يوم من رمضان."
+    static let planRamadanNote = "حتى رمضان: ٥ صفحات يوميًا للتهيئة، ثم تبدأ الختمة من الفاتحة في أول يوم من رمضان."
     static let planWhenSubtitle = "يمكن اختيار صلوات للقراءة بعدها، وسنوزّع الصفحات عليها."
     static let planPickOne = "اختيار صلاة واحدة على الأقل."
 

@@ -287,6 +287,18 @@ final class AppModel {
         }
     }
 
+    /// A day as «٧ شوّال», for the plan's dates on Home.
+    func hijriDayMonth(_ day: DayKey) -> String {
+        let h = hijri.date(for: day)
+        return "\(h.day.ar) \(ArabicDate.monthName(h.month))"
+    }
+
+    /// The khatmah's finish day, if the goal is one.
+    var khatmahEnd: DayKey? {
+        if case let .khatmah(_, _, end, _) = state.goal { return end }
+        return nil
+    }
+
     /// Set for a few seconds after «تأجيل الختمة أسبوعًا», while Home offers to undo it.
     private(set) var finishMovedAt: Date?
     @ObservationIgnored private var postponedGoal: WirdGoal?
@@ -362,6 +374,13 @@ final class AppModel {
         let result = updated.markRead(page: page, day: today, at: now, coversNewRound: swipedAgain)
         if keepBookmark { updated.nextPage = state.nextPage }
         state = updated
+        // A page read on one of the ten nights (after Maghrib, or before Fajr) also lights the
+        // night's «قراءة القرآن»: the same reading was logged twice (r33). A tap still undoes it.
+        let atNight = currentPrayer == .maghrib || currentPrayer == .isha || (prayerTimes.map { now < $0.fajr } ?? false)
+        if result != .alreadyCounted, season.isLastTenNights, atNight,
+           !(state.days[nightDay]?.night.contains(.quran) ?? false) {
+            state.toggleNightDeed(.quran, day: nightDay)
+        }
         handleReading(result)
         circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
         syncLock()

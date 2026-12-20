@@ -239,6 +239,30 @@ final class WirdStateTests: XCTestCase {
         XCTAssertEqual(s.markRead(page: 1, day: d0, coversNewRound: true), .alreadyCounted)
     }
 
+    func testEidDaysWithoutTheAppKeepTheStreakAfterAFinishedKhatmah() {
+        // Finish on the last day, then open the app on 1 and 4 Shawwal only (r33).
+        let end = d0.adding(days: 28)
+        var s = WirdState(goal: .khatmah(count: 1, start: d0, end: end))
+        var page = 1
+        var day = d0
+        while day <= end {
+            let target = s.record(for: day).target
+            for _ in 0..<target where page <= Quran.pageCount { s.markRead(page: page, day: day); page += 1 }
+            day = day.next
+        }
+        XCTAssertEqual(s.goalRoundsCompleted, 1)
+        XCTAssertEqual(s.streak(asOf: end), 29)
+        _ = s.record(for: end.adding(days: 1))
+        _ = s.record(for: end.adding(days: 4))
+        XCTAssertEqual(s.streak(asOf: end.adding(days: 4)), 29, "days 2 and 3 of Shawwal had no goal to miss")
+        XCTAssertEqual(s.longestStreak(), 29)
+        // Under a live daily goal a skipped day still breaks it.
+        var daily = WirdState(goal: .daily(pages: 1))
+        daily.markRead(page: 1, day: d0)
+        daily.markRead(page: 2, day: d0.adding(days: 2))
+        XCTAssertEqual(daily.streak(asOf: d0.adding(days: 2)), 1)
+    }
+
     func testPostponingAWeekCanBeUndone() {
         // Home's «تراجُع» after «تأجيل الختمة أسبوعًا» moves the finish back exactly (r29).
         let goal = WirdGoal.khatmah(count: 1, start: d0, end: d0.adding(days: 28), deadline: .ramadan(year: 1448, extraDays: 0))

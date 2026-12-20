@@ -325,6 +325,14 @@ public struct WirdState: Codable, Equatable, Sendable {
 
     // MARK: Streak
 
+    /// A day the app wasn't opened after the khatmah plan was finished: there was no goal to miss,
+    /// so it bridges the streak like a day with no target. Skipping a day of Eid wiped the streak,
+    /// while opening the app kept it (r33). Under a live goal a missing day still breaks it.
+    private func isGoalFreeGap(_ day: DayKey) -> Bool {
+        guard days[day] == nil, case let .khatmah(count, _, end, _) = goal, day > end else { return false }
+        return goalRoundsCompleted >= count
+    }
+
     /// Consecutive completed days ending today (or yesterday, if today isn't done yet).
     /// Paused days bridge the streak without adding to it.
     public func streak(asOf today: DayKey) -> Int {
@@ -334,7 +342,7 @@ public struct WirdState: Codable, Equatable, Sendable {
         var guardDays = 0
         while guardDays < 5000 {
             guardDays += 1
-            if !pausedDays.contains(day), days[day]?.target != 0 {
+            if !pausedDays.contains(day), days[day]?.target != 0, !isGoalFreeGap(day) {
                 guard days[day]?.isComplete == true else { break }
                 count += 1
             }
@@ -350,7 +358,7 @@ public struct WirdState: Codable, Equatable, Sendable {
         var best = 0, current = 0
         var day = first
         while day <= last {
-            if !pausedDays.contains(day), days[day]?.target != 0 {
+            if !pausedDays.contains(day), days[day]?.target != 0, !isGoalFreeGap(day) {
                 current = days[day]?.isComplete == true ? current + 1 : 0
                 best = max(best, current)
             }

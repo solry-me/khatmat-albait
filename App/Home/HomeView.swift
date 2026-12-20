@@ -356,7 +356,8 @@ struct CatchUpNote: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(Copy.Home.catchUpTitle(info.perDay, info.daysLeft))
+            let end = model.khatmahEnd
+            Text(Copy.Home.catchUpTitle(info.perDay, until: end.map(model.hijriDayMonth) ?? ""))
                 .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if model.finishMovedAt != nil {
@@ -365,7 +366,7 @@ struct CatchUpNote: View {
                 Button {
                     withAnimation(.spring(response: 0.4)) { model.moveFinishAWeekLater() }
                 } label: {
-                    Text(Copy.Home.catchUpLighter(info.perDayIfExtended))
+                    Text(Copy.Home.catchUpLighter(info.perDayIfExtended, until: end.map { model.hijriDayMonth($0.adding(days: 7)) } ?? ""))
                         .font(Typo.ui(14, .bold))
                         // Two lines at large text sizes rather than «…».
                         .lineLimit(2).minimumScaleFactor(0.8)
@@ -385,7 +386,7 @@ private struct FinishMovedLine: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(Copy.Home.finishMoved).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
+            Text(Copy.Home.finishMoved(until: model.khatmahEnd.map(model.hijriDayMonth) ?? "")).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             Button(Copy.Circle.undo) {
@@ -414,11 +415,27 @@ private struct HomeKhatmahCard: View {
     @State private var confirmingPaper = false
 
     var body: some View {
+        if model.settings.scheduledGoal != nil {
+            // The warm-up's pages don't carry into Ramadan's khatmah (startFreshRound), so before
+            // it starts the card says when and where it begins instead of a juz count (r33).
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader(title: Copy.Home.ramadanKhatmahTitle, trailing: nil)
+                Text(Copy.Home.ramadanKhatmahStarts).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .panel(padding: 16)
+        } else {
+            plan
+        }
+    }
+
+    private var plan: some View {
         let state = model.state
         let progress = WirdPlanner.khatmahProgress(for: state)
         // A finished plan says so alone; the next round's gap isn't this plan's (r28 #12).
         let gap = progress.isComplete ? nil : state.firstKhatmahGap
-        VStack(alignment: .leading, spacing: 0) {
+        return VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 SectionHeader(title: Copy.Home.khatmahTitle, trailing: finishLine(complete: progress.isComplete))
                 KhatmahBar(fraction: progress.fraction).padding(.top, 14)
