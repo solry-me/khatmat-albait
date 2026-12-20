@@ -4,6 +4,8 @@ import Foundation
 public enum WirdGoal: Codable, Hashable, Sendable {
     public enum Deadline: Codable, Hashable, Sendable {
         case fixed
+        /// A finish accepted after the old deadline, at the pace shown on the sheet.
+        case extended(pace: Int)
         case ramadan(year: Int, extraDays: Int)
     }
 
@@ -11,6 +13,11 @@ public enum WirdGoal: Codable, Hashable, Sendable {
     case khatmah(count: Int, start: DayKey, end: DayKey, deadline: Deadline? = .fixed)
     /// A fixed number of pages every day.
     case daily(pages: Int)
+
+    var acceptedPace: Int? {
+        guard case let .khatmah(_, _, _, .extended(pace)?) = self else { return nil }
+        return pace
+    }
 
     public var isKhatmah: Bool { if case .khatmah = self { return true } else { return false } }
 }
@@ -40,10 +47,9 @@ public enum WirdPlanner {
             let total = count * Quran.pageCount
             let remaining = max(0, total - pagesReadBefore)
             if remaining == 0 { return 0 }
-            // After the finish date, carry on at the original pace rather than asking for the
-            // whole unfinished khatmah at once.
+            // An accepted finish sets its own pace for the remaining pages.
             if day > end {
-                return min(remaining, pagesPerDay(khatmahs: count, days: end.days(since: start) + 1))
+                return min(remaining, goal.acceptedPace ?? pagesPerDay(khatmahs: count, days: end.days(since: start) + 1))
             }
             let from = max(day, start)
             let daysLeft = max(1, end.days(since: from) + 1)
@@ -65,7 +71,7 @@ public enum WirdPlanner {
     /// Nil when on pace (a page or so above pace is just rounding).
     public static func catchUp(for goal: WirdGoal, on day: DayKey, pagesReadBefore: Int) -> CatchUp? {
         guard case let .khatmah(count, start, end, _) = goal, day >= start, day <= end else { return nil }
-        let pace = pagesPerDay(khatmahs: count, days: end.days(since: start) + 1)
+        let pace = goal.acceptedPace ?? pagesPerDay(khatmahs: count, days: end.days(since: start) + 1)
         let today = target(for: goal, on: day, pagesReadBefore: pagesReadBefore)
         guard today >= pace + 2 else { return nil }
         let daysLeft = end.days(since: day) + 1
@@ -227,8 +233,15 @@ public struct WirdState: Codable, Equatable, Sendable {
     /// Moves a khatmah's finish day, keeping every page already read. Today's target is re-planned
     /// (pages already read today still count).
     public mutating func moveFinish(to newEnd: DayKey, today: DayKey) {
-        guard case let .khatmah(count, start, _, _) = goal else { return }
-        replan(.khatmah(count: count, start: start, end: newEnd), today: today)
+        guard case let .khatmah(count, start, end, _) = goal else { return }
+        let moved = WirdGoal.khatmah(count: count, start: start, end: newEnd)
+        if today > end, newEnd >= today {
+            // The offer includes today's reading in today's target, even if accepted mid-day.
+            let pace = WirdPlanner.target(for: moved, on: today, pagesReadBefore: goalPagesCovered(before: today))
+            replan(.khatmah(count: count, start: start, end: newEnd, deadline: .extended(pace: pace)), today: today)
+        } else {
+            replan(moved, today: today)
+        }
     }
 
     public mutating func extendFinish(days: Int, today: DayKey) {

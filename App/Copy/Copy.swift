@@ -703,6 +703,7 @@ enum Copy {
         static let goal = "الهدف"
         /// The goal editor's section of khatmah goals.
         static let goalRamadan = "رمضان"
+        static let ramadanReplacesPlan = "تحلّ الخطة الجديدة محلّ الخطة الحالية في أول يوم من رمضان، وتبدأ من الفاتحة."
         static let resetTime = "يبدأ اليوم الجديد"
         static let resetAfterFajr = "بعد الفجر"
         static let resetMidnight = "منتصف الليل"

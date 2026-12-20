@@ -43,7 +43,7 @@ public struct HijriCalendar: Sendable {
     public var adjustment: Int
     public var timeZone: TimeZone
 
-    /// Observed length by Hijri year. Only the boundary between Ramadan and Shawwal moves.
+    /// Observed Ramadan length by Hijri year.
     public let ramadanLength: [Int: Int]
 
     public init(adjustment: Int = 0, timeZone: TimeZone = .current, ramadanLength: [Int: Int] = [:]) {
@@ -58,44 +58,61 @@ public struct HijriCalendar: Sendable {
         return c
     }
 
+    /// Start offset from Umm al-Qura and actual length, through the first month that can
+    /// absorb a one-day difference. An early Eid can lengthen a 29-day month, a late Eid
+    /// can shorten a 30-day one. The shift can pass through Dhu al-Hijjah into the new year.
+    private func observedMonth(year: Int, month: Int) -> (offset: Int, length: Int)? {
+        guard !ramadanLength.isEmpty, (1...12).contains(month) else { return nil }
+        let origin = month >= HijriDate.ramadan ? year : year - 1
+        guard let ramadan = ramadanLength[origin] else { return nil }
+        if month == HijriDate.ramadan { return (0, ramadan) }
+
+        var offset = ramadan - computedLength(year: origin, month: HijriDate.ramadan)
+        var y = origin, m = HijriDate.shawwal
+        while offset != 0 {
+            let computed = computedLength(year: y, month: m)
+            let length = min(30, max(29, computed - offset))
+            if y == year && m == month { return (offset, length) }
+            offset += length - computed
+            m += 1
+            if m > 12 { m = 1; y += 1 }
+        }
+        return nil
+    }
+
     public func date(for day: DayKey) -> HijriDate {
         let shifted = day.adding(days: adjustment).startDate(in: timeZone).addingTimeInterval(12 * 3600)
         let c = islamic.dateComponents([.year, .month, .day], from: shifted)
-        let date = HijriDate(year: c.year!, month: c.month!, day: c.day!)
-        guard let length = ramadanLength[date.year],
-              date.month == HijriDate.ramadan || date.month == HijriDate.shawwal else { return date }
-
-        // Number the two months together, then split them at the observed end of Ramadan.
-        let n = date.day + (date.month == HijriDate.shawwal ? computedLength(year: date.year, month: HijriDate.ramadan) : 0)
-        return n <= length
-            ? HijriDate(year: date.year, month: HijriDate.ramadan, day: n)
-            : HijriDate(year: date.year, month: HijriDate.shawwal, day: n - length)
+        let year = c.year!, month = c.month!, number = c.day!
+        guard let observed = observedMonth(year: year, month: month) else {
+            return HijriDate(year: year, month: month, day: number)
+        }
+        let n = number - observed.offset
+        if n < 1 {
+            let y = month == 1 ? year - 1 : year
+            let m = month == 1 ? 12 : month - 1
+            return HijriDate(year: y, month: m, day: monthLength(year: y, month: m))
+        }
+        if n > observed.length {
+            return HijriDate(year: month == 12 ? year + 1 : year, month: month == 12 ? 1 : month + 1, day: 1)
+        }
+        return HijriDate(year: year, month: month, day: n)
     }
 
     /// The Gregorian day for a Hijri date (inverse of `date(for:)`).
     public func day(for hijri: HijriDate) -> DayKey? {
-        var components = DateComponents(year: hijri.year, month: hijri.month, day: hijri.day, hour: 12)
-        var offset = 0
-        if let length = ramadanLength[hijri.year], hijri.month == HijriDate.ramadan || hijri.month == HijriDate.shawwal {
-            guard (1...monthLength(year: hijri.year, month: hijri.month)).contains(hijri.day) else { return nil }
-            components.month = HijriDate.ramadan
-            components.day = 1
-            offset = hijri.day - 1 + (hijri.month == HijriDate.shawwal ? length : 0)
+        guard (1...12).contains(hijri.month), (1...30).contains(hijri.day) else { return nil }
+        let observed = observedMonth(year: hijri.year, month: hijri.month)
+        if hijri.day == 30, (observed?.length ?? computedLength(year: hijri.year, month: hijri.month)) < 30 {
+            return nil
         }
-        guard let d = islamic.date(from: components) else { return nil }
-        return DayKey(d, timeZone: timeZone).adding(days: offset - adjustment)
+        let first = DateComponents(year: hijri.year, month: hijri.month, day: 1, hour: 12)
+        guard let d = islamic.date(from: first) else { return nil }
+        return DayKey(d, timeZone: timeZone).adding(days: (observed?.offset ?? 0) + hijri.day - 1 - adjustment)
     }
 
     public func monthLength(year: Int, month: Int) -> Int {
-        if let length = ramadanLength[year] {
-            if month == HijriDate.ramadan { return length }
-            if month == HijriDate.shawwal {
-                // Keep 1 Dhu al-Qa’dah fixed even if this leaves Shawwal with 28 or 31 days.
-                return computedLength(year: year, month: HijriDate.ramadan)
-                    + computedLength(year: year, month: HijriDate.shawwal) - length
-            }
-        }
-        return computedLength(year: year, month: month)
+        observedMonth(year: year, month: month)?.length ?? computedLength(year: year, month: month)
     }
 
     private func computedLength(year: Int, month: Int) -> Int {
@@ -140,9 +157,11 @@ public struct HijriCalendar: Sendable {
 }
 
 extension HijriCalendar {
+    static let ramadanLeadDays = 45
+
     /// Offers follow the civil season, but the plan starts on a reading day.
     public func ramadanWindow(civil: DayKey, reading: DayKey) -> (start: DayKey, end: DayKey)? {
-        guard let window = currentOrNextRamadan(from: civil), window.start.days(since: civil) <= 45 else { return nil }
+        guard let window = currentOrNextRamadan(from: civil), window.start.days(since: civil) <= Self.ramadanLeadDays else { return nil }
         return (max(window.start, reading), window.end)
     }
 
@@ -157,6 +176,18 @@ extension HijriCalendar {
 }
 
 extension WirdGoal {
+    /// The editor protects progress on a repeated choice. Older saves can have a fixed
+    /// finish extending into next Ramadan, but still belong to the year they started.
+    public func matchesGoalChoice(_ offered: WirdGoal, hijri: HijriCalendar) -> Bool {
+        switch (self, offered) {
+        case let (.daily(a), .daily(b)): return a == b
+        case let (.khatmah(a, start, end, _), .khatmah(b, offeredStart, offeredEnd, _)):
+            return a == b && start <= offeredEnd && end >= offeredStart
+                && hijri.date(for: start).year == hijri.date(for: offeredStart).year
+        default: return false
+        }
+    }
+
     public func adjustedRamadan(from old: HijriCalendar, to new: HijriCalendar, pending: Bool) -> WirdGoal {
         guard case let .khatmah(count, start, end, deadline) = self else { return self }
         let link: Deadline

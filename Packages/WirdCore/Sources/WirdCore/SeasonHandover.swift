@@ -11,6 +11,15 @@ extension WirdState {
         return goalPagesCovered >= count * Quran.pageCount
     }
 
+    /// The original Eid offer closes once either finish is accepted, even if that date passes too.
+    public func ramadanLeftover(on day: DayKey, season: Season) -> Int? {
+        guard goal.acceptedPace == nil else { return nil }
+        switch season {
+        case .eid, .shawwal: return pagesLeftAfterFinishDay(on: day)
+        default: return nil
+        }
+    }
+
     /// Pages still unread in a dated khatmah whose finish day is before `day`; nil when the plan
     /// is not a khatmah, is finished, or still has days left.
     public func pagesLeftAfterFinishDay(on day: DayKey) -> Int? {
@@ -31,18 +40,27 @@ extension WirdPlanner {
     public static func keepPaceFinish(for goal: WirdGoal, on day: DayKey,
                                       pagesReadBefore: Int) -> (end: DayKey, perDay: Int)? {
         guard case let .khatmah(count, start, end, _) = goal else { return nil }
-        let pace = pagesPerDay(khatmahs: count, days: end.days(since: start) + 1)
+        let pace = goal.acceptedPace ?? pagesPerDay(khatmahs: count, days: end.days(since: start) + 1)
         return finish(for: goal, on: day, pagesReadBefore: pagesReadBefore, pace: pace)
     }
 
     /// The lighter way to finish the same khatmah: every round still in the plan, at about
     /// `lightPace` pages a day, so the finish day moves later (124 pages from 1 Shawwal: 25 Shawwal
     /// at 5 a day). Two rounds keep both rounds; only the date and the pace change (r36 #3).
-    /// Nil when it would not lighten the load (a few pages left finish in a day either way).
-    public static func lighterFinish(for goal: WirdGoal, on day: DayKey,
-                                     pagesReadBefore: Int) -> (end: DayKey, perDay: Int)? {
-        guard let keep = keepPaceFinish(for: goal, on: day, pagesReadBefore: pagesReadBefore),
-              let light = finish(for: goal, on: day, pagesReadBefore: pagesReadBefore, pace: lightPace),
+    /// Use the lowest whole pace that still finishes before next Ramadan's goal choices open.
+    /// Nil when that would no longer lighten the load.
+    public static func lighterFinish(for goal: WirdGoal, on day: DayKey, pagesReadBefore: Int,
+                                     hijri: HijriCalendar = HijriCalendar()) -> (end: DayKey, perDay: Int)? {
+        // Anchor the limit to the plan's Ramadan. A different sighting may still put the
+        // first day of the extension in Ramadan, or the reader may return a year later.
+        guard case let .khatmah(count, start, _, _) = goal,
+              let keep = keepPaceFinish(for: goal, on: day, pagesReadBefore: pagesReadBefore),
+              let next = hijri.ramadan(ofHijriYear: hijri.date(for: start).year + 1) else { return nil }
+        let days = next.start.days(since: day) - HijriCalendar.ramadanLeadDays
+        guard days > 0 else { return nil }
+        let remaining = count * Quran.pageCount - pagesReadBefore
+        let pace = max(lightPace, (remaining + days - 1) / days)
+        guard let light = finish(for: goal, on: day, pagesReadBefore: pagesReadBefore, pace: pace),
               light.perDay < keep.perDay, light.end > keep.end else { return nil }
         return light
     }

@@ -41,14 +41,32 @@ final class EidMoonTests: XCTestCase {
         XCTAssertNil(observed.ramadanWindow(civil: window.end, reading: last))
     }
 
-    func testBothMonthsRoundTripAndRejoinAtDhulQadahWithAdjustment() throws {
+    func testShortenedRamadanDoesNotOffer31Shawwal() throws {
+        let observed = HijriCalendar(timeZone: zone, ramadanLength: [1451: 29])
+        let window = try XCTUnwrap(observed.ramadan(ofHijriYear: 1451))
+        let goal = observed.ramadanGoal(count: 1, window: window)
+        let light = try XCTUnwrap(WirdPlanner.lighterFinish(for: goal, on: window.end.next, pagesReadBefore: 449, hijri: observed))
+        XCTAssertEqual(light.end, DayKey(year: 2030, month: 3, day: 5))
+        // The stored goal also works with the default calendar, which still calls Eid Ramadan 30.
+        XCTAssertEqual(WirdPlanner.lighterFinish(for: goal, on: window.end.next, pagesReadBefore: 449)?.end, light.end)
+        XCTAssertEqual(observed.monthLength(year: 1451, month: 10), 30)
+        XCTAssertNil(observed.day(for: HijriDate(year: 1451, month: 10, day: 31)))
+        let first = HijriDate(year: 1451, month: 11, day: 1)
+        XCTAssertEqual(observed.date(for: light.end), first)
+        XCTAssertEqual(observed.day(for: first), light.end)
+    }
+
+    func testBothMonthsRoundTripAndRejoinAtDhulQadahWhenPossibleWithAdjustment() throws {
         for shift in [-2, 0, 1] {
             let base = HijriCalendar(adjustment: shift, timeZone: zone)
             for year in 1440...1460 {
                 let r = try XCTUnwrap(base.ramadan(ofHijriYear: year))
                 let length = base.monthLength(year: year, month: 9) == 29 ? 30 : 29
                 let observed = HijriCalendar(adjustment: shift, timeZone: zone, ramadanLength: [year: length])
-                let next = try XCTUnwrap(base.day(for: HijriDate(year: year, month: 11, day: 1)))
+                let computedNext = try XCTUnwrap(base.day(for: HijriDate(year: year, month: 11, day: 1)))
+                // Keep the original boundary whenever Shawwal can absorb the change.
+                let shawwal = min(30, max(29, computedNext.days(since: r.start) - length))
+                let next = r.start.adding(days: length + shawwal)
                 XCTAssertEqual(observed.date(for: r.start.previous), base.date(for: r.start.previous))
                 XCTAssertEqual(observed.monthLength(year: year, month: 9), length)
                 XCTAssertEqual(observed.monthLength(year: year, month: 10), next.days(since: r.start) - length)

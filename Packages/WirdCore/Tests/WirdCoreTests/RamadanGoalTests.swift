@@ -31,6 +31,23 @@ final class RamadanGoalTests: XCTestCase {
         XCTAssertEqual(state.goal, .khatmah(count: 1, start: start, end: end))
     }
 
+    func testOldOverlappingFinishDoesNotCheckNextRamadansChoice() throws {
+        let json = #"{"khatmah":{"count":3,"start":"2027-02-08","end":"2028-02-14","deadline":{"fixed":{}}}}"#
+        let prior = try JSONDecoder().decode(WirdGoal.self, from: Data(json.utf8))
+        let day = DayKey(year: 2028, month: 1, day: 27)
+        let window = try XCTUnwrap(original.ramadanWindow(civil: day, reading: day))
+        let offered = original.ramadanGoal(count: 3, window: window)
+        XCTAssertFalse(prior.matchesGoalChoice(offered, hijri: original))
+        XCTAssertTrue(offered.matchesGoalChoice(offered, hijri: original))
+
+        // The editor still protects progress when the same year's plan starts earlier.
+        let later = original.ramadanGoal(count: 3, window: (window.start.next, window.end))
+        var state = WirdState(goal: offered)
+        state.extendFinish(days: 7, today: window.start)
+        XCTAssertTrue(state.goal.matchesGoalChoice(later, hijri: original))
+        XCTAssertFalse(state.goal.matchesGoalChoice(original.ramadanGoal(count: 2, window: window), hijri: original))
+    }
+
     func testOldSavedPlanRecoversTheOriginalYearAndWeekExtension() throws {
         let json = #"{"khatmah":{"count":1,"start":"2027-02-08","end":"2027-03-15"}}"#
         let legacy = try JSONDecoder().decode(WirdGoal.self, from: Data(json.utf8))

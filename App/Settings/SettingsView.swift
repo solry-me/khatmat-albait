@@ -336,6 +336,11 @@ struct GoalEditor: View {
                     .padding(.bottom, 8)
                 if let w = model.ramadanWindow {
                     SectionHeader(title: Copy.Settings.goalRamadan)
+                    if model.today < w.start, let end = model.khatmahEnd, end >= w.start, !model.state.isKhatmahGoalFinished {
+                        Text(Copy.Settings.ramadanReplacesPlan)
+                            .font(Typo.caption).foregroundStyle(Palette.inkSoft)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     ForEach(model.ramadanKhatmahChoices, id: \.self) { n in
                         let goal = model.hijri.ramadanGoal(count: n, window: w)
                         OptionCard(title: Copy.Onboarding.khatmahsBy(n), selected: isCurrent(goal)) {
@@ -366,13 +371,6 @@ struct GoalEditor: View {
     /// The goal in force (or waiting for Ramadan) matches this one: the same kind and amount.
     private func isCurrent(_ goal: WirdGoal) -> Bool {
         let current = model.settings.scheduledGoal ?? model.state.goal
-        switch (current, goal) {
-        case let (.daily(a), .daily(b)): return a == b
-        case let (.khatmah(a, start, end, _), .khatmah(b, offeredStart, offeredEnd, _)):
-            // The current plan can have begun earlier or been extended by a week. An old,
-            // non-overlapping Ramadan is a different plan even if its count was the same.
-            return a == b && start <= offeredEnd && end >= offeredStart
-        default: return false
-        }
+        return current.matchesGoalChoice(goal, hijri: model.hijri)
     }
 }
