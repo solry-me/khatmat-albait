@@ -146,9 +146,18 @@ struct ChoiceChipStyle: ButtonStyle {
     var on: Bool
     var height: CGFloat = 44
     @Environment(\.skySurface) private var sky
+    /// iOS's Differentiate Without Color: the chosen chip also wears a bare check, since saffron
+    /// and sand are only 1.5:1 apart by day (r39 #14).
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColour
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        HStack(spacing: 4) {
+            if on && withoutColour {
+                Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy))
+                    .accessibilityHidden(true)
+            }
+            configuration.label
+        }
             .foregroundStyle(on ? Palette.onAccent : Palette.ink)
             // Four or five share a row, so a long word at a large text size shrinks a little rather
             // than end in «…».
@@ -187,8 +196,9 @@ struct QuietButtonStyle: ButtonStyle {
             .font(Typo.bodyBold)
             .foregroundStyle(color)
             .padding(.vertical, 10)
-            // The whole line answers the finger, at least 44 pt tall: only the letters did.
-            .frame(minHeight: 44)
+            // The whole line answers the finger, at least 44 pt each way: only the letters did, and
+            // a short word («تجاوُز») was 31 pt wide (r39 #16).
+            .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.6 : 1)
     }
@@ -576,8 +586,9 @@ struct DashedDivider: View {
 /// The label is drawn only when asked (`showsLabel`); otherwise it is the switch's spoken name.
 struct SwitchStyle: ToggleStyle {
     var showsLabel = false
-    /// Kept for call sites (the lock's teal card); the system switch reads on any card.
-    var edgeOnColour: Color? = nil
+    /// The colour when on, where palm doesn't stand off the card: on the lock's teal card palm was
+    /// 1.45:1 against the teal (r39 #5), so it takes the teal card's saffron.
+    var onTint: Color? = nil
 
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 12) {
@@ -588,7 +599,7 @@ struct SwitchStyle: ToggleStyle {
             Toggle(isOn: configuration.$isOn) { configuration.label }
                 .toggleStyle(.switch)
                 .labelsHidden()
-                .tint(Palette.palm)
+                .tint(onTint ?? Palette.palm)
         }
         .sensoryFeedback(.selection, trigger: configuration.isOn)
     }

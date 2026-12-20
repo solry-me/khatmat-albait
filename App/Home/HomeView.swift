@@ -698,6 +698,9 @@ struct PrayerStep: View {
     let pages: Int
     let prayed: Bool
     let isNow: Bool
+    /// iOS's Differentiate Without Color: a prayed prayer also shows a bare check by its name, not
+    /// only its lit picture (r39 #14).
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColour
     let asRow: Bool
     let action: () -> Void
 
@@ -741,9 +744,15 @@ struct PrayerStep: View {
             .buttonStyle(StepButtonStyle())
             // Each sits in a fifth of the card: at large text sizes the names ran into each other
             // and «٤ صفحات» broke mid-word (r62), so they shrink to fit on one line instead.
-            Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, isNow ? .bold : .medium))
-                .foregroundStyle(isNow ? Palette.ink : Palette.ink2)
-                .lineLimit(1).minimumScaleFactor(0.5)
+            HStack(spacing: 3) {
+                if prayed && withoutColour {
+                    Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy))
+                        .foregroundStyle(Palette.palmDeep)
+                }
+                Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, isNow ? .bold : .medium))
+                    .foregroundStyle(isNow ? Palette.ink : Palette.ink2)
+                    .lineLimit(1).minimumScaleFactor(0.5)
+            }
             if pages > 0 {
                 Text(Copy.Common.pages(pages)).font(Typo.smallBold).foregroundStyle(Palette.ink2)
                     .lineLimit(1).minimumScaleFactor(0.5)

@@ -910,7 +910,7 @@ extension Copy.Onboarding {
 
     static let tryTitle = "تجربة سريعة"
     static let trySubtitle = "سورة العصر آيةً آيةً. بعد قراءة كل آية، تُسحب إلى أيّ جانب."
-    static let tryWait = "بعد قراءة السورة"
+    static let tryWait = "يُتاح «التالي» بعد قراءة السورة"
     static let tryDone = "هكذا كل يوم: تتمّ القراءة، فيُفتح الباب."
 
     static let notifyNoAds = "لا نرسل عروضًا أو إعلانات، ولا نستخدم بياناتك لتتبّعك."

@@ -159,6 +159,15 @@ struct CircleDetail: View {
                     ZStack(alignment: .top) {
                         MajlisScene(moment: moment)
                             .frame(height: geo.size.width * 0.94)
+                        if !moment.dominant.isDark {
+                            // By day a soft light falls from the top behind the title: dark ink
+                            // crossed a dark ceiling beam at 2.2:1 (r39 #6). Gone before the window.
+                            LinearGradient(colors: [Color(hex: 0xFFFCF5).opacity(0.42), Color(hex: 0xFFFCF5).opacity(0)],
+                                           startPoint: .top, endPoint: .bottom)
+                                .frame(height: geo.safeAreaInsets.top + 96)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
                         header(dark: moment.dominant.isDark)
                             .padding(.top, geo.safeAreaInsets.top + 6)
                             .padding(.horizontal, Metrics.gutter)
@@ -966,11 +975,11 @@ struct CreateCircleSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 ScreenHeader(title: Copy.Circle.createTitle).padding(.bottom, 4)
-                FormField(label: Copy.Circle.nameLabel) { FieldBox(placeholder: Copy.Circle.namePlaceholder, text: $name) }
-                FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName) }
+                FormField(label: Copy.Circle.nameLabel) { FieldBox(placeholder: Copy.Circle.namePlaceholder, text: $name, label: Copy.Circle.nameLabel) }
+                FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName, label: Copy.Circle.yourNameLabel) }
                 if trimmedName.isEmpty { NameHint() }
                 FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
-                FormField(label: Copy.Circle.dedicationLabel) { FieldBox(placeholder: Copy.Circle.dedicationPlaceholder, text: $dedication) }
+                FormField(label: Copy.Circle.dedicationLabel) { FieldBox(placeholder: Copy.Circle.dedicationPlaceholder, text: $dedication, label: Copy.Circle.dedicationLabel) }
                 Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
                 Button(Copy.Circle.createButton) {
                     // The family sees this name. «أنت» is only ever the local label for oneself,
@@ -1026,13 +1035,16 @@ struct FormField<Field: View>: View {
     }
 }
 
-/// The one text box: card fill, control edge, an example as the placeholder.
+/// The one text box: card fill, control edge, an example as the placeholder. `label` is the field's
+/// spoken name (its caption above): the example alone told VoiceOver «مثلًا: …» with no purpose
+/// (r39 #17).
 struct FieldBox: View {
     let placeholder: String
     @Binding var text: String
+    var label: String? = nil
 
     var body: some View {
-        TextField(text: $text, prompt: Text(placeholder).foregroundStyle(Palette.placeholder)) { Text(placeholder) }
+        TextField(text: $text, prompt: Text(placeholder).foregroundStyle(Palette.placeholder)) { Text(label ?? placeholder) }
             .font(Typo.body)
             .padding(14)
             .frosted(radius: 18)
@@ -1074,7 +1086,7 @@ struct JoinCircleSheet: View {
                         .environment(\.layoutDirection, .leftToRight)
                 }
                 if unreadablePaste { Text(Copy.Circle.codeUnreadable).font(Typo.captionBold).foregroundStyle(Palette.ink) }
-                FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName) }
+                FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName, label: Copy.Circle.yourNameLabel) }
                 if trimmedName.isEmpty { NameHint() }
                 FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
                 Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)

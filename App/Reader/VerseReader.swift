@@ -500,11 +500,16 @@ struct PageDivider: View {
         let gold = Color(night ? Palette.markerNight : Palette.markerPaper)
         HStack(spacing: 10) {
             Rectangle().fill(gold.opacity(0.35)).frame(height: 1)
-            Text(Copy.Reader.page(page)).font(Typo.small).foregroundStyle(gold).fixedSize()
+            // The number in a deeper amber by day: the paper's gold was 3.4:1 for this small print.
+            Text(Copy.Reader.page(page)).font(Typo.small)
+                .foregroundStyle(night ? gold : Color(Palette.markerPaperText)).fixedSize()
             Rectangle().fill(gold.opacity(0.35)).frame(height: 1)
         }
         .padding(.vertical, 2)
-        .accessibilityHidden(true)
+        // The page turn is said once; the hairlines are silent (it was hidden, so someone reading
+        // ahead with VoiceOver missed where a page began; r39 #9).
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Copy.Reader.page(page))
     }
 }
 

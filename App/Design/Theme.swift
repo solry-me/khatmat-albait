@@ -76,8 +76,9 @@ enum Palette {
     /// on a card and inkSoft on the wash, never ink3 (it can't reach 4.5:1 and stay faint).
     static let ink3 = Color(light: 0x797167, dark: 0xA3A19C)
     /// Secondary text that sits straight on the sky wash, not on a card. By day the wash deepens
-    /// towards the foot, where grey `ink2` sank to 2.5:1; softened ink holds 4.5:1 down there.
-    static let inkSoft = Color(light: 0x141414, 0.8, dark: 0xC6C3BD, 1)
+    /// towards the foot, where grey `ink2` sank to 2.5:1; softened ink holds 4.5:1 down there. At
+    /// 80% the family's privacy line on the majlis rug was 4.3:1; 88% holds about 5.7 (r39 #6).
+    static let inkSoft = Color(light: 0x141414, 0.88, dark: 0xC6C3BD, 1)
     /// An example in an empty text box: still lighter than typed text, but it is text, so it reads
     /// at 4.5:1 on a field's frosted face (8A847B measured 2.8:1 there; 67635B is the same grey-brown).
     static let placeholder = Color(light: 0x67635B, dark: 0xA39D92)
@@ -173,6 +174,9 @@ enum Palette {
     static let pageNight = UIColor(hex: 0x0B111C)
     static let pageNightInk = UIColor(hex: 0xEFE7D6)
     static let markerPaper = UIColor(hex: 0xA8772C)
+    /// Small print beside the paper's gold (a page number between verses): the deep amber of the
+    /// tab tint, 6.7:1 on the page where the gold is 3.4:1.
+    static let markerPaperText = UIColor(hex: 0x7A4705)
     static let markerNight = UIColor(hex: 0xD9AE62)
 
     /// Member colours in circles (the painted-door palette).

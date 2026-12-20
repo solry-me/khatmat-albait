@@ -110,7 +110,7 @@ struct LockView: View {
                 }
                 Spacer(minLength: 8)
                 Toggle(Copy.Lock.tab, isOn: Binding(get: { model.settings.lockEnabled }, set: { setOn($0) }))
-                    .toggleStyle(SwitchStyle(edgeOnColour: locked ? cream : nil))
+                    .toggleStyle(SwitchStyle(onTint: locked ? Palette.saffronOnTeal : nil))
             }
             if on && lock.progress.isPausedToday && !pause {
                 Button(Copy.Lock.resumeToday) { model.pauseToday() }
@@ -123,7 +123,9 @@ struct LockView: View {
             }
         }
         .padding(16)
-        .frosted(tint: locked ? Palette.teal.opacity(0.82) : (doneOpen ? Palette.palmSoft.opacity(0.6) : nil))
+        // The reader's teal (0.94): at 0.82 the cream pages-left line was 4.49:1 and the saffron
+        // fill 2.87:1 on the paler day face (r39 #4).
+        .frosted(tint: locked ? Palette.teal.opacity(0.94) : (doneOpen ? Palette.palmSoft.opacity(0.6) : nil))
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: locked)
     }
 

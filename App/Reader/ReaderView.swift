@@ -122,7 +122,9 @@ struct PageReader: View {
                     // Reading a family part: this count is still the personal day's (r31).
                     Text(model.readerPart != nil ? Copy.Reader.personalLabel : Copy.Home.wirdLabel)
                         .font(Typo.smallBold).foregroundStyle(ink.opacity(0.7))
-                    ReadingProgressBar(fraction: model.todayRecord.progress, fill: done ? Palette.palm : Palette.saffron, height: 14)
+                    // Deep amber, deep palm once done: saffron and palm were 1.8:1 and 2.9:1 on the
+                    // paper page (r39 #9); at night they resolve to their bright shades.
+                    ReadingProgressBar(fraction: model.todayRecord.progress, fill: done ? Palette.palmDeep : Palette.tabTint, height: 14)
                         .environment(\.colorScheme, night ? .dark : .light)
                         .scaleEffect(y: 0.8)
                         .accessibilityHidden(true)

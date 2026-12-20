@@ -204,7 +204,8 @@ extension EnvironmentValues {
     }
 }
 
-/// Back button and a clean progress bar (deep saffron in a quiet track).
+/// Back button and the app's progress bar (deep amber, then a gap and the remaining track), so the
+/// whole length reads: the quiet well behind it was 1.13:1 on the page (r39 #10).
 private struct OnboardingHeader: View {
     @Environment(\.onboardingNav) private var nav
 
@@ -213,17 +214,8 @@ private struct OnboardingHeader: View {
             if let back = nav.back {
                 BackTile(action: back)
             }
-            GeometryReader { g in
-                let f = CGFloat(nav.index) / CGFloat(max(1, nav.total))
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Palette.well)
-                    // Deep saffron: plain saffron measured 1.3:1 on its track over the pale wash.
-                    Capsule().fill(Palette.tabTint)
-                        .frame(width: max(8, g.size.width * f))
-                }
+            ReadingProgressBar(fraction: Double(nav.index) / Double(max(1, nav.total)), fill: Palette.tabTint, height: 12)
                 .environment(\.layoutDirection, .rightToLeft)
-            }
-            .frame(height: 14)
             .animation(.spring(response: 0.5, dampingFraction: 0.8), value: nav.index)
             .accessibilityElement()
             .accessibilityLabel(Copy.Home.progress(nav.index, nav.total))
@@ -248,6 +240,9 @@ private struct StepScaffold<Content: View>: View {
     /// The title and content sit in the middle of the space above the button, not at its top: a
     /// short step left half the screen empty under its last line (owner, 20 Dec 2026).
     var centered = false
+    /// What the faded main action waits for, in full ink above it: inside the faded button it
+    /// measured 2.8:1 (r39 #7).
+    var waiting: String? = nil
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -285,11 +280,20 @@ private struct StepScaffold<Content: View>: View {
                 Color.black
                 LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 22)
             })
+            if let waiting, primaryDisabled {
+                Text(waiting)
+                    .font(Typo.captionBold).foregroundStyle(Palette.ink)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, 10)
+                    .transition(.opacity)
+            }
             if let primary {
                 Button(primary, action: onPrimary)
                     // Waiting reads as waiting the app's one way: the main button fades (CONSISTENCY).
-                    // Swapping to plaster as well faded grey ink on grey, and the waiting label («بعد
-                    // قراءة السورة») is the instruction, so it must stay readable.
+                    // What it waits for is said above it in full ink (`waiting`), not on the faded
+                    // glass.
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(primaryDisabled)
                     .animation(.easeInOut(duration: 0.2), value: primaryDisabled)
@@ -539,7 +543,8 @@ private struct PhoneStep: View {
                 }
                 .frame(maxWidth: .infinity)
                 Slider(value: Binding(get: { Double(hours) }, set: { hours = Int($0.rounded()) }), in: 1...10, step: 1)
-                    .tint(Palette.saffron)
+                    // Deep amber: saffron on the white card was 2.0:1 (r39 #10).
+                    .tint(Palette.tabTint)
                     // Without these VoiceOver said only "adjustable, 4".
                     .accessibilityLabel(Copy.Onboarding.phoneTitle)
                     .accessibilityValue(Copy.Common.hours(hours))
@@ -834,7 +839,7 @@ private struct TryItStep: View {
         let count = quran.sura(sura).ayas
         let done = read.count == count
         StepScaffold(title: Copy.Onboarding.tryTitle, subtitle: done ? Copy.Onboarding.tryDone : Copy.Onboarding.trySubtitle,
-                     primary: done ? Copy.Common.next : Copy.Onboarding.tryWait, primaryDisabled: !done,
+                     primary: Copy.Common.next, primaryDisabled: !done, waiting: Copy.Onboarding.tryWait,
                      // Never a compulsory puzzle: the tutorial can be passed over.
                      secondary: done ? nil : Copy.Common.skip, onPrimary: next, onSecondary: done ? nil : next) {
             VStack(spacing: 12) {
@@ -988,7 +993,8 @@ struct CityPicker: View {
         VStack(alignment: .leading, spacing: 12) {
             ScreenHeader(title: Copy.Onboarding.pickCity)
                 .padding(.horizontal, Metrics.gutter).padding(.top, 22)
-            TextField(Copy.Common.search, text: $query)
+            // The app's placeholder ink (the system's grey prompt was unmeasured on the white field).
+            TextField(text: $query, prompt: Text(Copy.Common.search).foregroundStyle(Palette.placeholder)) { Text(Copy.Common.search) }
                 .font(Typo.body)
                 .padding(14)
                 .frosted(radius: 24)
@@ -1128,8 +1134,8 @@ private struct NotifyStep: View {
                 notificationPreview(title: Copy.Prayer.name(slot),
                                     body: pages > 0 ? Copy.Notify.prayerWithPages(slot, pages: pages) : Copy.Notify.prayer(slot),
                                     time: Copy.Onboarding.notifyPreviewNow)
+                // Set back a little by size only: a fade took its small print to 3.4:1 (r39 #8).
                 notificationPreview(title: Copy.Notify.wirdTitle, body: Copy.Notify.wirdBody, time: Copy.Onboarding.notifyPreviewEvening)
-                    .opacity(0.7)
                     .scaleEffect(0.96)
                 Label(Copy.Onboarding.notifyNoAds, systemImage: "hand.raised.fill")
                     .font(Typo.captionBold).foregroundStyle(Palette.ink)
