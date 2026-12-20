@@ -30,16 +30,11 @@ extension View {
         }
     }
 
-    /// The screen's top edge as content scrolls under its floating controls: Apple's soft scroll
-    /// edge effect on iOS 26 (nothing before it).
-    @ViewBuilder
-    func softTopEdge() -> some View {
-        if #available(iOS 26.0, *) {
-            self.scrollEdgeEffectStyle(.soft, for: .top)
-        } else {
-            self
-        }
-    }
+    /// A tab's scroll view without a navigation bar: once its content scrolls up, a soft frost
+    /// gathers under the status bar so the clock never sits on a card's words (Apple's edge effect
+    /// only shows under bars, and Home, the family and the lock have none). At rest it's gone, so
+    /// the painting's sky runs clear to the top. Put it on the ScrollView itself.
+    func statusBarScrim() -> some View { modifier(StatusBarScrim()) }
 
     /// The tab bar shrinks while you scroll down a long page and comes back when you scroll up.
     @ViewBuilder
@@ -348,5 +343,36 @@ extension View {
     /// Every screen without a painting: the solid page (`PlainPage`).
     func plainPage(dark: Bool? = nil) -> some View {
         background(PlainPage(dark: dark))
+    }
+}
+
+private struct StatusBarScrim: ViewModifier {
+    @State private var scrolled = false
+
+    func body(content: Content) -> some View {
+        Group {
+            if #available(iOS 18.0, *) {
+                content.onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 8 } action: { _, now in
+                    scrolled = now
+                }
+            } else {
+                // No scroll geometry before iOS 18: the frost stays (over a calm sky it barely shows).
+                content.onAppear { scrolled = true }
+            }
+        }
+        .overlay {
+            GeometryReader { g in
+                Rectangle().fill(.ultraThinMaterial)
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.5),
+                                                 .init(color: .clear, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .frame(height: g.safeAreaInsets.top + 8)
+                    .opacity(scrolled ? 1 : 0)
+                    .animation(.easeOut(duration: 0.2), value: scrolled)
+            }
+            .ignoresSafeArea(edges: .top)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 }

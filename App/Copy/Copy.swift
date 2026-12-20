@@ -715,6 +715,9 @@ enum Copy {
         static let automatic = "تلقائية"
         static let asrHanafi = "العصر حسب المذهب الحنفي"
         static let hijriAdjust = "تعديل التاريخ الهجري"
+        static let ramadanLength = "مدة رمضان هذا العام"
+        static let ramadanLengthHint = "كما أُعلن في بلدك. يحدّد يوم العيد."
+        static func ramadanDays(_ n: Int) -> String { n == 29 ? "٢٩ يومًا" : "٣٠ يومًا" }
         static let location = "المدينة"
         static let locationChanged = "تغيّرت المنطقة الزمنية. يمكن تحديث مدينة الصلاة من الإعدادات."
         static let locating = "جارٍ تحديد الموقع…"
@@ -785,6 +788,8 @@ enum Copy {
         static let noAccessBody = "التطبيقات مفتوحة. يمكن متابعة طلب إذن Apple من البطاقة أعلاه."
         static let noAppsTitle = "لم تُختَر تطبيقات"
         static let noAppsBody = "التطبيقات مفتوحة. يبدأ القفل باختيار التطبيقات من البطاقة أدناه."
+        static let eidTitle = "مفتوحة في أيام العيد"
+        static let eidBody = "عيدكم مبارك. يعود القفل بعد العيد، والقراءة تُحتسب كالمعتاد."
         static let pausedTitle = "القفل متوقّف اليوم"
         static let pausedBody = "التطبيقات مفتوحة اليوم، ويعود القفل مع يوم القراءة الجديد."
         /// Resuming brings back today's pages as well as the lock, so it says both (r31).

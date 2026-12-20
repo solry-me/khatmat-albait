@@ -18,6 +18,10 @@ struct SharedProgress: Codable, Equatable {
     var emergencyUntil: Date?
     /// A prayer pause («وقفة للصلاة») shields the chosen apps until this time, whatever the reading.
     var prayerPauseUntil: Date?
+    /// The days of Eid, from one reading-day reset to another: no reading shield inside them, but
+    /// the daily schedule keeps running, so the lock returns by itself after Eid (r34 #4). Until the
+    /// sighting is chosen it spans every day Eid could fall on.
+    var quiet: [DateInterval]?
 
     static let groupID = "group.app.khatmatalbait"
     static let emergencyMinutes = 5
@@ -30,7 +34,8 @@ struct SharedProgress: Codable, Equatable {
     /// Whether the chosen apps should be shielded right now: during a prayer pause, or until today's
     /// reading is done (a short unlock lifts only the reading lock, never a prayer pause).
     var isPausedToday: Bool { pausedDay != nil && pausedDay == day }
-    var shouldShield: Bool { inPrayerPause || (lockOn && target > 0 && !isPausedToday && !isDone && !inEmergency) }
+    var inQuiet: Bool { quiet?.contains { $0.contains(Date()) } ?? false }
+    var shouldShield: Bool { inPrayerPause || (lockOn && target > 0 && !isPausedToday && !isDone && !inEmergency && !inQuiet) }
 
     static var defaults: UserDefaults? { UserDefaults(suiteName: groupID) }
 

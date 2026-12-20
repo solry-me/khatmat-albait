@@ -107,6 +107,19 @@ struct SettingsView: View {
                             Stepper(Copy.Settings.hijriAdjust, value: $model.settings.hijriAdjustment, in: -2...2).labelsHidden()
                         }
                         .id(Focus.hijri)
+                        if let year = model.ramadanLengthYear {
+                            DashedDivider()
+                            ListRow(symbol: "moon.stars.fill", title: Copy.Settings.ramadanLength,
+                                    subtitle: Copy.Settings.ramadanLengthHint, stacksAtLargeText: true) {
+                                Picker(Copy.Settings.ramadanLength, selection: Binding(
+                                    get: { model.hijri.monthLength(year: year, month: HijriDate.ramadan) },
+                                    set: { model.settings.setRamadanLength($0, for: year) })) {
+                                    Text(Copy.Settings.ramadanDays(29)).tag(29)
+                                    Text(Copy.Settings.ramadanDays(30)).tag(30)
+                                }
+                                .labelsHidden()
+                            }
+                        }
                         DashedDivider()
                         ListRow(symbol: "bell.fill", title: Copy.Settings.reminders,
                                     subtitle: Copy.Settings.remindersHint) {
@@ -229,8 +242,9 @@ struct SettingsView: View {
             // "-screenshot settings-data" opens at the end, on «بياناتك».
             .defaultScrollAnchor(ScreenshotMode.screen == "settings-data" ? .bottom : nil)
             .task(id: focus) {
-                // Home's link lands on its row once the sheet has settled.
-                guard let focus else { return }
+                // Home's link lands on its row once the sheet has settled ("settings-eid": the
+                // Ramadan length row beside it).
+                guard let focus = focus ?? (ScreenshotMode.screen == "settings-eid" ? .hijri : nil) else { return }
                 try? await Task.sleep(for: .milliseconds(450))
                 withAnimation { proxy.scrollTo(focus, anchor: .center) }
             }

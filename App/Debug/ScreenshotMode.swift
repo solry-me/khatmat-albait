@@ -97,7 +97,7 @@ struct DemoScenario {
             settings.ramadanLength = [year: 29]
             day = start.adding(days: 29)
             hour = 9
-        case "eid", "eid-behind", "eid-finish", "eid-finish-two", "eid-three-finish", "record-eid":
+        case "eid", "eid-behind", "eid-finish", "eid-finish-two", "eid-three-finish", "record-eid", "settings-eid", "lock-eid":    // settings-eid: the Ramadan length row
             day = start.adding(days: 29)
             hour = 9
         // 27 Ramadan, the khatmah read by the 26th: after Asr is logged (reading, r36 #8), and
@@ -144,7 +144,7 @@ struct DemoScenario {
         var d = start
         // "home-moved": the behind days, just after «تأجيل الختمة أسبوعًا» (its undo showing).
         let behind = screen == "home-behind" || screen == "home-moved"
-        let isEid = ["eid", "eid-behind", "eid-finish", "eid-finish-two", "record-eid", "eid-after-30"].contains(screen)
+        let isEid = ["eid", "eid-behind", "eid-finish", "eid-finish-two", "record-eid", "eid-after-30", "settings-eid", "lock-eid"].contains(screen)
         let readInRamadan: Int?
         switch screen {
         case "eid-behind", "eid-finish", "shawwal-behind", "shawwal-finish", "shawwal-overdue": readInRamadan = 480

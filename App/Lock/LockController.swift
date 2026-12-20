@@ -104,7 +104,8 @@ final class LockController {
     /// Writes today's reading for the extensions and puts the shields up or down.
     /// - Parameters:
     ///   - resetLocal: the daily reset as hour and minute on the device's clock.
-    func sync(day: DayKey, pagesRead: Int, target: Int, on: Bool, paused: Bool, emergencyPerDay: Int, resetLocal: (hour: Int, minute: Int)) {
+    func sync(day: DayKey, pagesRead: Int, target: Int, on: Bool, paused: Bool, quiet: [DateInterval],
+              emergencyPerDay: Int, resetLocal: (hour: Int, minute: Int)) {
         refresh()
         var p = live ? SharedProgress.load() : progress
         if p.day != day.description {
@@ -115,6 +116,7 @@ final class LockController {
         p.pausedDay = paused ? day.description : nil
         p.pagesRead = pagesRead
         p.target = target
+        p.quiet = quiet.isEmpty ? nil : quiet
         p.lockOn = on && access == .approved
         if !p.lockOn { p.emergencyUntil = nil }
         p.emergencyPerDay = emergencyPerDay

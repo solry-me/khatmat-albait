@@ -228,15 +228,33 @@ final class AppModel {
     /// Shares today's reading with the lock and puts the shields up or down to match.
     func syncLock() {
         guard FeatureFlags.lock else { return }
-        // No lock on the days of Eid (1–3 Shawwal), whatever the plan: leftover Ramadan pages, or
-        // a finish date chosen on Eid morning, don't shut a family's apps on Eid (r33, the lead's
-        // call). Reading still counts; the lock returns after Eid.
-        var isEid = false
-        if case .eid = season { isEid = true }
-        let on = settings.lockEnabled && targetToday > 0 && !isEid
+        // The daily schedule stays on whenever the lock is: switching it off on a day with nothing
+        // to read, or on Eid, left a phone that stayed closed afterwards without its lock (r34 #4).
+        // A day with no target shields nothing anyway, and the days of Eid are passed to the
+        // extension as quiet intervals.
         lock.sync(day: today, pagesRead: isWirdDone ? max(pagesReadToday, targetToday) : pagesReadToday,
-                  target: targetToday, on: on, paused: state.pausedDays.contains(today),
-                  emergencyPerDay: isPremium ? 3 : 2, resetLocal: resetOnDeviceClock)
+                  target: targetToday, on: settings.lockEnabled, paused: state.pausedDays.contains(today),
+                  quiet: eidQuiet, emergencyPerDay: isPremium ? 3 : 2, resetLocal: resetOnDeviceClock)
+    }
+
+    /// No lock on the days of Eid (1–3 Shawwal), whatever the plan: leftover Ramadan pages, or a
+    /// finish date chosen on Eid morning, don't shut a family's apps on Eid (r33, the lead's call).
+    /// Reading still counts. From reset to reset: the chosen sighting's three days, or, before
+    /// anyone chose, every day Eid could be (Ramadan of 29 or 30 days: four days, so a phone left
+    /// closed never locks on Eid morning; the 30th of Ramadan goes unlocked if it comes).
+    var eidQuiet: [DateInterval] {
+        let h = hijriToday
+        let year = h.month > HijriDate.shawwal ? h.year + 1 : h.year
+        guard let ramadan = hijri.ramadan(ofHijriYear: year) else { return [] }
+        let first: DayKey, last: DayKey
+        if settings.ramadanLength?[year] != nil {
+            first = ramadan.end.adding(days: 1)
+            last = ramadan.end.adding(days: 3)
+        } else {
+            first = ramadan.start.adding(days: 29)
+            last = ramadan.start.adding(days: 32)
+        }
+        return [DateInterval(start: clock.start(of: first), end: clock.start(of: last.adding(days: 1)))]
     }
 
     /// The daily reset (after Fajr, or midnight) as hour and minute on the device's own clock,
@@ -348,6 +366,16 @@ final class AppModel {
     }
 
     private(set) var moonChangedAt: Date?
+
+    /// From Ramadan 29 to the first week of Shawwal: this year's Ramadan length can be set in
+    /// Settings, for anyone who missed the 29th evening's question on Home (the computed calendar
+    /// had decided, and Eid could land a day off).
+    var ramadanLengthYear: Int? {
+        let d = hijriToday
+        if d.month == HijriDate.ramadan && d.day >= 29 { return d.year }
+        if d.month == HijriDate.shawwal && d.day <= 7 { return d.year }
+        return nil
+    }
 
     /// This year's sighting was chosen on this phone. Home then states the result plainly
     /// rather than offering the opposite sighting, which read as a newer announcement (r36).

@@ -100,6 +100,7 @@ struct CircleView: View {
             }
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
+            .statusBarScrim()
         }
     }
 }
@@ -207,6 +208,7 @@ struct CircleDetail: View {
             }
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
+            .statusBarScrim()
             // Your next juz floats above the tab bar, where Home's main button is (it sat squeezed
             // between the khatmah and the family: the owner, 18 Dec 2026).
             .floatingAction {

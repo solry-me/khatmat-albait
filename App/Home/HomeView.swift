@@ -78,6 +78,7 @@ struct HomeView: View {
                     }
                     .ignoresSafeArea(edges: .top)
                     .scrollIndicators(.hidden)
+                    .statusBarScrim()
                     .floatingAction {
                         mainAction
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionHeight = $0 }

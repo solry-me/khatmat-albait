@@ -60,8 +60,10 @@ Your chosen apps stay locked each day until today's reading is done. The code is
 
 **15 January decision (from SPEC.md):** if the distribution approval hasn't arrived, ship with `lockEntitled = false`. Everything else works without the lock, and the lock can switch on in an update.
 
-**Before the lock ships: Eid (r34 #4).** The app keeps the lock off on 1–3 Shawwal (`AppModel.syncLock`), but the
-monitor extension (`Extensions/LockMonitor/WirdMonitor.swift`) still shields at the daily reset from its stored target,
-so a phone left closed after Ramadan's last day shields on Eid morning. Opening the app on Eid then writes the flag off and
-stops daily monitoring, so the lock can't resume after Eid without opening the app. Fix: share the adjusted Eid interval with
-the extension, keep the daily schedule alive, and suppress only the reading shield inside that interval.
+**Eid (r34 #4), fixed 21 Dec 2026.** The app used to switch the lock off on 1–3 Shawwal (and on any day with no
+target), which stopped the daily schedule: a phone left closed after Ramadan's last day shielded on Eid morning, and
+one opened on Eid never locked again until the app was reopened. Now the daily schedule stays on whenever the lock is
+enabled, and `SharedProgress.quiet` carries the Eid days as reset-to-reset intervals (`AppModel.eidQuiet`): the chosen
+sighting's three days, or before anyone chose, all four days Eid could fall on. `shouldShield` drops only the reading
+shield inside them, so the monitor clears shields on Eid and puts them back at the first reset after it. Verify on a
+device once Family Controls is granted.
