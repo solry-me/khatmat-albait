@@ -1,0 +1,670 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		01DF5DA678DFAC3E9B31D8DA /* SeasonViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD9297C452EBDC3B7E87E720 /* SeasonViews.swift */; };
+		041D0DBB9DAAF2A67406FDAF /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9047D15180F1595287CCA17C /* AppSettings.swift */; };
+		06399DDCA335E179BCA83C77 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 570713FA5DB762C881223337 /* HomeView.swift */; };
+		0A4733AE4AB0E6D2742CD1DF /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09CE4716429AACCBD205D311 /* ReaderView.swift */; };
+		0C8D7D40160E7DF6AF36C7A4 /* Arch.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEE28F9FBDC95A84A0CC7E0D /* Arch.swift */; };
+		0CCDBEE846BF5CC1B2C20FB3 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F800635BF350C17E7F4ABB /* Theme.swift */; };
+		0FC157D665A09CE94F36EB41 /* ScreenshotMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3394C8D56C98AED1BB21B10D /* ScreenshotMode.swift */; };
+		1227728DC1C7928B8F60F235 /* LockController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2E9411CC7116396B318EE96 /* LockController.swift */; };
+		1CA8FFE40CAC227277A00BFC /* RecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D861473B01E4DC06AAD3AAA /* RecordView.swift */; };
+		1CDCB2B0909876D42070AC67 /* PrayerPause.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A0C737D936FFE81A3983614 /* PrayerPause.swift */; };
+		24A6BA9F8F24573818C7988D /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = D26D2A60C357F991588763BF /* Glass.swift */; };
+		3FD750C733475F5DF34DDAE3 /* BalooBhaijaan2-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E91A41B6208E18F2BA482188 /* BalooBhaijaan2-SemiBold.ttf */; };
+		41D44DD0785299EB0E8A15FF /* Analytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 451401A0EF58B42A98A116E0 /* Analytics.swift */; };
+		429D81BC2F0567DCA563CA29 /* BalooBhaijaan2-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DB511EE6AA1B85C15361D2D1 /* BalooBhaijaan2-ExtraBold.ttf */; };
+		4757778116FF134B469964BE /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E9B184FB0DBC524D40BA463 /* AppModel.swift */; };
+		51DBE1B1306F5CB25E7E342F /* Amiri-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 436059C79D67658AA3E9367D /* Amiri-Bold.ttf */; };
+		54B8502706F251DCD55C3DF9 /* IBMPlexSansArabic-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 247FB9623ECDE002E654008C /* IBMPlexSansArabic-Regular.ttf */; };
+		579BF8892C483700F8CDB6FD /* LockText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C0CF51660455E68EB7A4891 /* LockText.swift */; };
+		58060824B2A53716E9F8443C /* Amiri-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1B400254173A8E1F7C3A3C21 /* Amiri-Regular.ttf */; };
+		5876BF892F8AE58E030B6441 /* CompletionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C157BCBC4FC08EB34389378 /* CompletionView.swift */; };
+		5A70CD5FF61715DDDC914AAC /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 509CCA283B8DCC00461FB62C /* InfoPlist.strings */; };
+		7A852605F0255F266DA45928 /* IBMPlexSansArabic-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 30E0152415B5A7F4D97B031F /* IBMPlexSansArabic-Medium.ttf */; };
+		8083568F99921EA0D3756828 /* Products.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 6285788FA8853C82A43EB048 /* Products.storekit */; };
+		851DDA92A47B7E5EF7896166 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73218F4BC9DB9D29C4A4DC2B /* SettingsView.swift */; };
+		8FA1792DF547A33ECB8E6622 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 40FF2D85E6C3F11BAE047B4B /* Assets.xcassets */; };
+		9AE9283B113747FCF908230B /* Storage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09509C2558D0DECF705383ED /* Storage.swift */; };
+		9CCE168E1B3A3C013EE80612 /* CircleService.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA47E1909879AB427EE28665 /* CircleService.swift */; };
+		9EA7CE8DE4D59FE43879E2F0 /* NotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD66102819FFFEA3E62DA7B /* NotificationScheduler.swift */; };
+		9F74C9DD20011E610FBA0943 /* AmiriQuran.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 4575C49918F1653761F5DA72 /* AmiriQuran.ttf */; };
+		A860487CAB1DD6809A76E72A /* IBMPlexSansArabic-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BE9A5022057C890DE3424AFA /* IBMPlexSansArabic-Bold.ttf */; };
+		AAFE57F54632ED6AACC48177 /* QuranPageContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46BCFB8836A37FC7AFCFC0B9 /* QuranPageContent.swift */; };
+		AEBA5348C8CB67BE323C939B /* TabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F7B29D1EAC9426276FD94EB /* TabBar.swift */; };
+		B61DF44068D9586502672101 /* VerseReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDBFD8956E1DF46292856B4D /* VerseReader.swift */; };
+		BAC71F1213C3C7650D8E4C5E /* LockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A469669F85D1BA0209BCA2F3 /* LockView.swift */; };
+		BC062ED24C26B4B94CC2FB13 /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17B28223BCBE50D9F124E5C6 /* PaywallView.swift */; };
+		BEC2FADC17414F6CD5331FF2 /* SkyScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = A87566338CB04299419E992D /* SkyScene.swift */; };
+		C623288F63930723FD7B7341 /* CircleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FE78CE430BE77087877F0E2 /* CircleView.swift */; };
+		CE6C69B0EFF2A8A1E355E466 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ECA279FD660820999C22C2E /* Components.swift */; };
+		D5D73DD4E47F3FA70F0DFFF8 /* WirdCore in Frameworks */ = {isa = PBXBuildFile; productRef = 052591E9C7DEE8D2C5A8C7F9 /* WirdCore */; };
+		D8A5C969EF16EC1799CC7FD1 /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E7CC572369C6FF3D7AD379F /* LocationService.swift */; };
+		DB1FE7D3CBEB43E230916B0E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E113363FA738433291BE4467 /* PrivacyInfo.xcprivacy */; };
+		DD449A5A83EFA4BF4B6AE58C /* SharedProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 967205B6B36A65B93686186E /* SharedProgress.swift */; };
+		E3052DF2D1B4C4FF8F8C95F2 /* StoreService.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAB057B5D1D1BE87C700B352 /* StoreService.swift */; };
+		ED5D50D3851CB5D48DCADF29 /* OnboardingFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 960FADCA87A7916889520CA4 /* OnboardingFlow.swift */; };
+		EE33002AC175BCD11C3BCCB9 /* LockShield.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B322E1CABD93ABF81ABD9E /* LockShield.swift */; };
+		F7D2BB9FCD5697EC469C1830 /* Copy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69788A0DED9B0A032B615658 /* Copy.swift */; };
+		F9A9B4DF6C1991969EEF6FBD /* KhatmatAlBaitApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD768F6AD4362C201190873C /* KhatmatAlBaitApp.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		09509C2558D0DECF705383ED /* Storage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Storage.swift; sourceTree = "<group>"; };
+		09CE4716429AACCBD205D311 /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
+		0FE78CE430BE77087877F0E2 /* CircleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircleView.swift; sourceTree = "<group>"; };
+		17B28223BCBE50D9F124E5C6 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
+		19B322E1CABD93ABF81ABD9E /* LockShield.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockShield.swift; sourceTree = "<group>"; };
+		1B400254173A8E1F7C3A3C21 /* Amiri-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Amiri-Regular.ttf"; sourceTree = "<group>"; };
+		1E9B184FB0DBC524D40BA463 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		1F7B29D1EAC9426276FD94EB /* TabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabBar.swift; sourceTree = "<group>"; };
+		247FB9623ECDE002E654008C /* IBMPlexSansArabic-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-Regular.ttf"; sourceTree = "<group>"; };
+		30E0152415B5A7F4D97B031F /* IBMPlexSansArabic-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-Medium.ttf"; sourceTree = "<group>"; };
+		3394C8D56C98AED1BB21B10D /* ScreenshotMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotMode.swift; sourceTree = "<group>"; };
+		3A0C737D936FFE81A3983614 /* PrayerPause.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerPause.swift; sourceTree = "<group>"; };
+		3ECA279FD660820999C22C2E /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		40FF2D85E6C3F11BAE047B4B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		436059C79D67658AA3E9367D /* Amiri-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Amiri-Bold.ttf"; sourceTree = "<group>"; };
+		451401A0EF58B42A98A116E0 /* Analytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analytics.swift; sourceTree = "<group>"; };
+		4575C49918F1653761F5DA72 /* AmiriQuran.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = AmiriQuran.ttf; sourceTree = "<group>"; };
+		46BCFB8836A37FC7AFCFC0B9 /* QuranPageContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuranPageContent.swift; sourceTree = "<group>"; };
+		51F258016268F02CB231B9F4 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		570713FA5DB762C881223337 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		5E7CC572369C6FF3D7AD379F /* LocationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationService.swift; sourceTree = "<group>"; };
+		6285788FA8853C82A43EB048 /* Products.storekit */ = {isa = PBXFileReference; path = Products.storekit; sourceTree = "<group>"; };
+		69788A0DED9B0A032B615658 /* Copy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Copy.swift; sourceTree = "<group>"; };
+		6C157BCBC4FC08EB34389378 /* CompletionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionView.swift; sourceTree = "<group>"; };
+		73218F4BC9DB9D29C4A4DC2B /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		7C0CF51660455E68EB7A4891 /* LockText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockText.swift; sourceTree = "<group>"; };
+		7D861473B01E4DC06AAD3AAA /* RecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordView.swift; sourceTree = "<group>"; };
+		9047D15180F1595287CCA17C /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		960FADCA87A7916889520CA4 /* OnboardingFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingFlow.swift; sourceTree = "<group>"; };
+		967205B6B36A65B93686186E /* SharedProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedProgress.swift; sourceTree = "<group>"; };
+		A2F800635BF350C17E7F4ABB /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A469669F85D1BA0209BCA2F3 /* LockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockView.swift; sourceTree = "<group>"; };
+		A87566338CB04299419E992D /* SkyScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyScene.swift; sourceTree = "<group>"; };
+		AD543A90CB2C314BE3C4E061 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		AD768F6AD4362C201190873C /* KhatmatAlBaitApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KhatmatAlBaitApp.swift; sourceTree = "<group>"; };
+		AD9297C452EBDC3B7E87E720 /* SeasonViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonViews.swift; sourceTree = "<group>"; };
+		BE9A5022057C890DE3424AFA /* IBMPlexSansArabic-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-Bold.ttf"; sourceTree = "<group>"; };
+		C16571815D56EB02EEF6607C /* KhatmatAlBait.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KhatmatAlBait.entitlements; sourceTree = "<group>"; };
+		D26D2A60C357F991588763BF /* Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
+		DB511EE6AA1B85C15361D2D1 /* BalooBhaijaan2-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BalooBhaijaan2-ExtraBold.ttf"; sourceTree = "<group>"; };
+		E113363FA738433291BE4467 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		E2E9411CC7116396B318EE96 /* LockController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockController.swift; sourceTree = "<group>"; };
+		E91A41B6208E18F2BA482188 /* BalooBhaijaan2-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BalooBhaijaan2-SemiBold.ttf"; sourceTree = "<group>"; };
+		EA47E1909879AB427EE28665 /* CircleService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircleService.swift; sourceTree = "<group>"; };
+		EAB057B5D1D1BE87C700B352 /* StoreService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreService.swift; sourceTree = "<group>"; };
+		EBD66102819FFFEA3E62DA7B /* NotificationScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationScheduler.swift; sourceTree = "<group>"; };
+		F03C7EB4090B9752037388A9 /* KhatmatAlBait.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KhatmatAlBait.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F73A5E019D415C3908F57AF8 /* WirdCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = WirdCore; path = Packages/WirdCore; sourceTree = SOURCE_ROOT; };
+		FDBFD8956E1DF46292856B4D /* VerseReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerseReader.swift; sourceTree = "<group>"; };
+		FEE28F9FBDC95A84A0CC7E0D /* Arch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Arch.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		703D7F13CE32AD908BC58187 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D5D73DD4E47F3FA70F0DFFF8 /* WirdCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0605FC2AE54A1265BF23A298 /* Onboarding */ = {
+			isa = PBXGroup;
+			children = (
+				960FADCA87A7916889520CA4 /* OnboardingFlow.swift */,
+			);
+			path = Onboarding;
+			sourceTree = "<group>";
+		};
+		3E90D9CD23A029C0EDCC2A5F /* Lock */ = {
+			isa = PBXGroup;
+			children = (
+				E2E9411CC7116396B318EE96 /* LockController.swift */,
+				A469669F85D1BA0209BCA2F3 /* LockView.swift */,
+			);
+			path = Lock;
+			sourceTree = "<group>";
+		};
+		50A7AA60AC476C943C70F2FC /* Design */ = {
+			isa = PBXGroup;
+			children = (
+				FEE28F9FBDC95A84A0CC7E0D /* Arch.swift */,
+				3ECA279FD660820999C22C2E /* Components.swift */,
+				D26D2A60C357F991588763BF /* Glass.swift */,
+				1F7B29D1EAC9426276FD94EB /* TabBar.swift */,
+				A2F800635BF350C17E7F4ABB /* Theme.swift */,
+			);
+			path = Design;
+			sourceTree = "<group>";
+		};
+		601595EE922D1C55CAC300C1 = {
+			isa = PBXGroup;
+			children = (
+				980CEEFC2897BBB0330F1DF5 /* App */,
+				E6CC18231C4FAD9C4B9CAC76 /* Packages */,
+				94B050883F3B06531B55BC90 /* Shared */,
+				60E5D6B50B1DC54582168220 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		60E5D6B50B1DC54582168220 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F03C7EB4090B9752037388A9 /* KhatmatAlBait.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		643EF33BF5635C486BA3EFAF /* Copy */ = {
+			isa = PBXGroup;
+			children = (
+				69788A0DED9B0A032B615658 /* Copy.swift */,
+			);
+			path = Copy;
+			sourceTree = "<group>";
+		};
+		82436A72C527A62B6A347762 /* Paywall */ = {
+			isa = PBXGroup;
+			children = (
+				17B28223BCBE50D9F124E5C6 /* PaywallView.swift */,
+			);
+			path = Paywall;
+			sourceTree = "<group>";
+		};
+		8ADC507828FEA8F7412A6D7B /* Circle */ = {
+			isa = PBXGroup;
+			children = (
+				0FE78CE430BE77087877F0E2 /* CircleView.swift */,
+			);
+			path = Circle;
+			sourceTree = "<group>";
+		};
+		8C40F6580072B7D5FE62B7A7 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				436059C79D67658AA3E9367D /* Amiri-Bold.ttf */,
+				1B400254173A8E1F7C3A3C21 /* Amiri-Regular.ttf */,
+				4575C49918F1653761F5DA72 /* AmiriQuran.ttf */,
+				DB511EE6AA1B85C15361D2D1 /* BalooBhaijaan2-ExtraBold.ttf */,
+				E91A41B6208E18F2BA482188 /* BalooBhaijaan2-SemiBold.ttf */,
+				BE9A5022057C890DE3424AFA /* IBMPlexSansArabic-Bold.ttf */,
+				30E0152415B5A7F4D97B031F /* IBMPlexSansArabic-Medium.ttf */,
+				247FB9623ECDE002E654008C /* IBMPlexSansArabic-Regular.ttf */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
+		94B050883F3B06531B55BC90 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				19B322E1CABD93ABF81ABD9E /* LockShield.swift */,
+				7C0CF51660455E68EB7A4891 /* LockText.swift */,
+				967205B6B36A65B93686186E /* SharedProgress.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		980CEEFC2897BBB0330F1DF5 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				8ADC507828FEA8F7412A6D7B /* Circle */,
+				643EF33BF5635C486BA3EFAF /* Copy */,
+				F4627B989AF91B41C7757095 /* Debug */,
+				50A7AA60AC476C943C70F2FC /* Design */,
+				9E96DABDF7721B115BC1427A /* Home */,
+				3E90D9CD23A029C0EDCC2A5F /* Lock */,
+				ABF16BA683E9DA25AC2F6CB7 /* Model */,
+				0605FC2AE54A1265BF23A298 /* Onboarding */,
+				82436A72C527A62B6A347762 /* Paywall */,
+				A165966987FE57C5566D250B /* Reader */,
+				E0A646B06891CCFF19592899 /* Resources */,
+				BA067F79D56804613703F700 /* Seasons */,
+				FFBB6BEDA94F82576A693D22 /* Settings */,
+				51F258016268F02CB231B9F4 /* Info.plist */,
+				C16571815D56EB02EEF6607C /* KhatmatAlBait.entitlements */,
+				AD768F6AD4362C201190873C /* KhatmatAlBaitApp.swift */,
+				E113363FA738433291BE4467 /* PrivacyInfo.xcprivacy */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		9E96DABDF7721B115BC1427A /* Home */ = {
+			isa = PBXGroup;
+			children = (
+				6C157BCBC4FC08EB34389378 /* CompletionView.swift */,
+				570713FA5DB762C881223337 /* HomeView.swift */,
+				3A0C737D936FFE81A3983614 /* PrayerPause.swift */,
+				7D861473B01E4DC06AAD3AAA /* RecordView.swift */,
+				A87566338CB04299419E992D /* SkyScene.swift */,
+			);
+			path = Home;
+			sourceTree = "<group>";
+		};
+		A165966987FE57C5566D250B /* Reader */ = {
+			isa = PBXGroup;
+			children = (
+				46BCFB8836A37FC7AFCFC0B9 /* QuranPageContent.swift */,
+				09CE4716429AACCBD205D311 /* ReaderView.swift */,
+				FDBFD8956E1DF46292856B4D /* VerseReader.swift */,
+			);
+			path = Reader;
+			sourceTree = "<group>";
+		};
+		ABF16BA683E9DA25AC2F6CB7 /* Model */ = {
+			isa = PBXGroup;
+			children = (
+				451401A0EF58B42A98A116E0 /* Analytics.swift */,
+				1E9B184FB0DBC524D40BA463 /* AppModel.swift */,
+				9047D15180F1595287CCA17C /* AppSettings.swift */,
+				EA47E1909879AB427EE28665 /* CircleService.swift */,
+				5E7CC572369C6FF3D7AD379F /* LocationService.swift */,
+				EBD66102819FFFEA3E62DA7B /* NotificationScheduler.swift */,
+				09509C2558D0DECF705383ED /* Storage.swift */,
+				EAB057B5D1D1BE87C700B352 /* StoreService.swift */,
+			);
+			path = Model;
+			sourceTree = "<group>";
+		};
+		BA067F79D56804613703F700 /* Seasons */ = {
+			isa = PBXGroup;
+			children = (
+				AD9297C452EBDC3B7E87E720 /* SeasonViews.swift */,
+			);
+			path = Seasons;
+			sourceTree = "<group>";
+		};
+		E0A646B06891CCFF19592899 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				8C40F6580072B7D5FE62B7A7 /* Fonts */,
+				509CCA283B8DCC00461FB62C /* InfoPlist.strings */,
+				40FF2D85E6C3F11BAE047B4B /* Assets.xcassets */,
+				6285788FA8853C82A43EB048 /* Products.storekit */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		E6CC18231C4FAD9C4B9CAC76 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				F73A5E019D415C3908F57AF8 /* WirdCore */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		F4627B989AF91B41C7757095 /* Debug */ = {
+			isa = PBXGroup;
+			children = (
+				3394C8D56C98AED1BB21B10D /* ScreenshotMode.swift */,
+			);
+			path = Debug;
+			sourceTree = "<group>";
+		};
+		FFBB6BEDA94F82576A693D22 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				73218F4BC9DB9D29C4A4DC2B /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B283F665B98BC3E3D85A456F /* KhatmatAlBait */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 42C357AD70E2C1B83ADEF0BF /* Build configuration list for PBXNativeTarget "KhatmatAlBait" */;
+			buildPhases = (
+				909102FA2B743CD81262706B /* Sources */,
+				51A26595B0F87B2736E26271 /* Resources */,
+				703D7F13CE32AD908BC58187 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KhatmatAlBait;
+			packageProductDependencies = (
+				052591E9C7DEE8D2C5A8C7F9 /* WirdCore */,
+			);
+			productName = KhatmatAlBait;
+			productReference = F03C7EB4090B9752037388A9 /* KhatmatAlBait.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		679AAFF131B7C0C6E53846D9 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					B283F665B98BC3E3D85A456F = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 2D54F5F24BCF64A43C97358B /* Build configuration list for PBXProject "KhatmatAlBait" */;
+			developmentRegion = ar;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				ar,
+			);
+			mainGroup = 601595EE922D1C55CAC300C1;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4546B6950492D04811E8FAF5 /* XCLocalSwiftPackageReference "Packages/WirdCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 60E5D6B50B1DC54582168220 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B283F665B98BC3E3D85A456F /* KhatmatAlBait */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		51A26595B0F87B2736E26271 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				51DBE1B1306F5CB25E7E342F /* Amiri-Bold.ttf in Resources */,
+				58060824B2A53716E9F8443C /* Amiri-Regular.ttf in Resources */,
+				9F74C9DD20011E610FBA0943 /* AmiriQuran.ttf in Resources */,
+				8FA1792DF547A33ECB8E6622 /* Assets.xcassets in Resources */,
+				429D81BC2F0567DCA563CA29 /* BalooBhaijaan2-ExtraBold.ttf in Resources */,
+				3FD750C733475F5DF34DDAE3 /* BalooBhaijaan2-SemiBold.ttf in Resources */,
+				A860487CAB1DD6809A76E72A /* IBMPlexSansArabic-Bold.ttf in Resources */,
+				7A852605F0255F266DA45928 /* IBMPlexSansArabic-Medium.ttf in Resources */,
+				54B8502706F251DCD55C3DF9 /* IBMPlexSansArabic-Regular.ttf in Resources */,
+				5A70CD5FF61715DDDC914AAC /* InfoPlist.strings in Resources */,
+				DB1FE7D3CBEB43E230916B0E /* PrivacyInfo.xcprivacy in Resources */,
+				8083568F99921EA0D3756828 /* Products.storekit in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		909102FA2B743CD81262706B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				41D44DD0785299EB0E8A15FF /* Analytics.swift in Sources */,
+				4757778116FF134B469964BE /* AppModel.swift in Sources */,
+				041D0DBB9DAAF2A67406FDAF /* AppSettings.swift in Sources */,
+				0C8D7D40160E7DF6AF36C7A4 /* Arch.swift in Sources */,
+				9CCE168E1B3A3C013EE80612 /* CircleService.swift in Sources */,
+				C623288F63930723FD7B7341 /* CircleView.swift in Sources */,
+				5876BF892F8AE58E030B6441 /* CompletionView.swift in Sources */,
+				CE6C69B0EFF2A8A1E355E466 /* Components.swift in Sources */,
+				F7D2BB9FCD5697EC469C1830 /* Copy.swift in Sources */,
+				24A6BA9F8F24573818C7988D /* Glass.swift in Sources */,
+				06399DDCA335E179BCA83C77 /* HomeView.swift in Sources */,
+				F9A9B4DF6C1991969EEF6FBD /* KhatmatAlBaitApp.swift in Sources */,
+				D8A5C969EF16EC1799CC7FD1 /* LocationService.swift in Sources */,
+				1227728DC1C7928B8F60F235 /* LockController.swift in Sources */,
+				EE33002AC175BCD11C3BCCB9 /* LockShield.swift in Sources */,
+				579BF8892C483700F8CDB6FD /* LockText.swift in Sources */,
+				BAC71F1213C3C7650D8E4C5E /* LockView.swift in Sources */,
+				9EA7CE8DE4D59FE43879E2F0 /* NotificationScheduler.swift in Sources */,
+				ED5D50D3851CB5D48DCADF29 /* OnboardingFlow.swift in Sources */,
+				BC062ED24C26B4B94CC2FB13 /* PaywallView.swift in Sources */,
+				1CDCB2B0909876D42070AC67 /* PrayerPause.swift in Sources */,
+				AAFE57F54632ED6AACC48177 /* QuranPageContent.swift in Sources */,
+				0A4733AE4AB0E6D2742CD1DF /* ReaderView.swift in Sources */,
+				1CA8FFE40CAC227277A00BFC /* RecordView.swift in Sources */,
+				0FC157D665A09CE94F36EB41 /* ScreenshotMode.swift in Sources */,
+				01DF5DA678DFAC3E9B31D8DA /* SeasonViews.swift in Sources */,
+				851DDA92A47B7E5EF7896166 /* SettingsView.swift in Sources */,
+				DD449A5A83EFA4BF4B6AE58C /* SharedProgress.swift in Sources */,
+				BEC2FADC17414F6CD5331FF2 /* SkyScene.swift in Sources */,
+				9AE9283B113747FCF908230B /* Storage.swift in Sources */,
+				E3052DF2D1B4C4FF8F8C95F2 /* StoreService.swift in Sources */,
+				AEBA5348C8CB67BE323C939B /* TabBar.swift in Sources */,
+				0CCDBEE846BF5CC1B2C20FB3 /* Theme.swift in Sources */,
+				B61DF44068D9586502672101 /* VerseReader.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		509CCA283B8DCC00461FB62C /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				AD543A90CB2C314BE3C4E061 /* ar */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		2A0F65E8DC18ADEDFB4CBA37 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = App/KhatmatAlBait.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.khatmatalbait.ios;
+				PRODUCT_NAME = KhatmatAlBait;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		53BE9CCF5A37FFAA9092CAF2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		58F5BD1B12ADEE938CC17B52 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		830B8D64C00EA517AD2546C2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = App/KhatmatAlBait.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.khatmatalbait.ios;
+				PRODUCT_NAME = KhatmatAlBait;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		2D54F5F24BCF64A43C97358B /* Build configuration list for PBXProject "KhatmatAlBait" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				53BE9CCF5A37FFAA9092CAF2 /* Debug */,
+				58F5BD1B12ADEE938CC17B52 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		42C357AD70E2C1B83ADEF0BF /* Build configuration list for PBXNativeTarget "KhatmatAlBait" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				830B8D64C00EA517AD2546C2 /* Debug */,
+				2A0F65E8DC18ADEDFB4CBA37 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		4546B6950492D04811E8FAF5 /* XCLocalSwiftPackageReference "Packages/WirdCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/WirdCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		052591E9C7DEE8D2C5A8C7F9 /* WirdCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WirdCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 679AAFF131B7C0C6E53846D9 /* Project object */;
+}

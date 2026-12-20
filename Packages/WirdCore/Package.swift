@@ -1,5 +1,5 @@
 // swift-tools-version:5.9
-// WirdCore: everything in بعد وِردك that isn't UI. It builds and tests on Linux too:
+// WirdCore: everything in ختمة البيت that isn't UI. It builds and tests on Linux too:
 //   docker run --rm -v "$PWD":/w -w /w/Packages/WirdCore swift:6.2-noble swift test
 import PackageDescription
 

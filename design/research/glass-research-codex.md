@@ -1,4 +1,4 @@
-# Liquid Glass for بعد وِردك
+# Liquid Glass for ختمة البيت
 
 16 December 2026 · iPhone · SwiftUI
 

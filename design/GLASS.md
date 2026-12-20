@@ -46,7 +46,7 @@ Apple now builds every screen from two layers. We follow it exactly:
 
 | Job | Look | Piece |
 |---|---|---|
-| Moving between the app's places | Apple's tab bar: floating glass, shrinks while a long page scrolls, the selected tab in `tabTint` (deep amber; lamplight at night) | `TabView` in `BaadWirdakApp` |
+| Moving between the app's places | Apple's tab bar: floating glass, shrinks while a long page scrolls, the selected tab in `tabTint` (deep amber; lamplight at night) | `TabView` in `KhatmatAlBaitApp` |
 | A screen's one main action | A capsule of **saffron-stained glass**, dark Baloo words. The glass flexes and lights up under the finger. **One per screen.** | `PrimaryButtonStyle` |
 | A second action | Clear glass capsule, ink words | `SecondaryButtonStyle` |
 | A choice among a few | Clear glass capsules; the chosen one stained saffron. Grouped, so the stain slides between them | `ChoiceChipStyle` in a `GlassGroup` |

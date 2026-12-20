@@ -9,7 +9,7 @@ Then the apps are unblinded, and the best ideas and worst faults go into the ste
 
 ## Round 1 (7 Dec 2026)
 
-**The letters were A = Opal, B = Khatmah, C = Wagiff, D = Khatmatuna, E = بعد وِردك (ours), F = FivePrayer, G = Siratum, H = Sukoon, I = Ayah.**
+**The letters were A = Opal, B = Khatmah, C = Wagiff, D = Khatmatuna, E = ختمة البيت (ours), F = FivePrayer, G = Siratum, H = Sukoon, I = Ayah.**
 
 | Critic | Ours | Next best |
 |---|---|---|

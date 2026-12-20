@@ -52,7 +52,7 @@ enum Copy {
     }
 
     enum Onboarding {
-        static let welcomeTitle = "القرآن أولًا،\nوجوالك بعد وِردك"
+        static let welcomeTitle = "القرآن أولًا،\nثم جوالك"
         /// Until the lock ships, the welcome promises only what the app does.
         static let welcomeTitleNoLock = "قرآنك كل يوم،\nبعد كل صلاة"
         static let welcomeBody = "صفحات قليلة بعد كل صلاة، وتذكير لطيف، وختمة تجمع أهل البيت."

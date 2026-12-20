@@ -16,10 +16,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "E3C7373CFEE68A54CCA52D2D"
-               BuildableName = "BaadWirdak.app"
-               BlueprintName = "BaadWirdak"
-               ReferencedContainer = "container:BaadWirdak.xcodeproj">
+               BlueprintIdentifier = "B283F665B98BC3E3D85A456F"
+               BuildableName = "KhatmatAlBait.app"
+               BlueprintName = "KhatmatAlBait"
+               ReferencedContainer = "container:KhatmatAlBait.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,10 +33,10 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "E3C7373CFEE68A54CCA52D2D"
-            BuildableName = "BaadWirdak.app"
-            BlueprintName = "BaadWirdak"
-            ReferencedContainer = "container:BaadWirdak.xcodeproj">
+            BlueprintIdentifier = "B283F665B98BC3E3D85A456F"
+            BuildableName = "KhatmatAlBait.app"
+            BlueprintName = "KhatmatAlBait"
+            ReferencedContainer = "container:KhatmatAlBait.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -56,10 +56,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "E3C7373CFEE68A54CCA52D2D"
-            BuildableName = "BaadWirdak.app"
-            BlueprintName = "BaadWirdak"
-            ReferencedContainer = "container:BaadWirdak.xcodeproj">
+            BlueprintIdentifier = "B283F665B98BC3E3D85A456F"
+            BuildableName = "KhatmatAlBait.app"
+            BlueprintName = "KhatmatAlBait"
+            ReferencedContainer = "container:KhatmatAlBait.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -78,10 +78,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "E3C7373CFEE68A54CCA52D2D"
-            BuildableName = "BaadWirdak.app"
-            BlueprintName = "BaadWirdak"
-            ReferencedContainer = "container:BaadWirdak.xcodeproj">
+            BlueprintIdentifier = "B283F665B98BC3E3D85A456F"
+            BuildableName = "KhatmatAlBait.app"
+            BlueprintName = "KhatmatAlBait"
+            ReferencedContainer = "container:KhatmatAlBait.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

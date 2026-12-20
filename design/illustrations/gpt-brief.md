@@ -3,7 +3,7 @@
 Use the built-in image generation tool. Save every final image as PNG into the folder `gpt/` next to this file, using the exact filenames below. After each image, check it against the rules. Regenerate if it breaks one, up to 2 retries per image.
 
 ## The app
-«بعد وِردك» ("after your wird") is an Arabic Quran-habit iPhone app for Saudi and Gulf families:
+«ختمة البيت» ("the household khatmah") is an Arabic Quran-habit iPhone app for Saudi and Gulf families:
 - Your distracting apps stay locked until you've read today's Quran pages.
 - Families split the Quran's 30 parts (juz) between them.
 - The core metaphor is a painted wooden **Najdi door**, like the old houses of Diriyah. It stays closed until you've read, then opens to warm light.

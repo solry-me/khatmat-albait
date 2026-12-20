@@ -1,7 +1,9 @@
-# بعد وِردك (working name): product spec v1
+# ختمة البيت: product spec v1
+
+> This spec began as a lock-first idea under a working name. The app is now «ختمة البيت»: the family khatmah and the daily wird lead, and the lock is a later add-on (LOCK.md). Later decisions live in the code and design/.
 
 **One line:** your distracting apps stay locked each day until you've read your Quran portion (wird).
-Arabic tagline: **«جوالك يفتح بعد وِردك»**
+Arabic tagline (lock build): **«القرآن أولًا، ثم جوالك»**
 
 - **Who it's for:** Arabic-speaking Muslims with iPhones. Marketing goes to the Gulf first, but the app is released in every country.
 - **What it is:** a daily wird and prayer habit app that people use all year. Ramadan is the launch campaign and a special mode inside the app, not the whole product.
@@ -47,7 +49,7 @@ Everything here runs on your own iPhone using Xcode's free account.
    - `FamilyActivityPicker`: the user chooses apps and categories.
    - `ManagedSettings`: shields the chosen apps until today's wird is done, then removes the shields.
    - `DeviceActivity`: resets each day at a time the user picks. The default is after Fajr.
-   - **ShieldConfiguration extension:** custom lock screen showing the title «بعد وِردك», today's pages left and a progress bar.
+   - **ShieldConfiguration extension:** custom lock screen showing today's pages left and a progress bar.
    - **ShieldAction extension:** iOS doesn't let the lock screen open your app directly, so tapping the button sends a notification that opens the reader. Check this behaviour on a real device.
    - **Emergency unlock:** «فتح مؤقت لـ ٥ دقائق», 2 times a day. The count goes up by 1 with Premium.
 3. **Sign in with Apple** (optional), to keep circle membership across phones.
@@ -99,7 +101,7 @@ Write in plain, warm Arabic that every Arab understands. Keep dialect for market
 - Members with today's progress bars
 - Shared khatmah: a grid of the 30 juz showing who has each one and whether it's done
 - Invite button: «ادعُ أهلك وأصحابك»
-- WhatsApp message: «انضمّ لحلقتي في تطبيق بعد وِردك، نختم القرآن معًا هذا رمضان 🤍 الرمز: ABCD12 — [رابط]»
+- WhatsApp message: «دعوة للانضمام إلى بيتنا في «ختمة البيت»، لنختم القرآن معًا في رمضان 🤍 الرمز: ABCD12 — [رابط]»
 
 ### Last 10 nights (free)
 - Night prayer reminder at a time the user picks
@@ -117,7 +119,7 @@ Write in plain, warm Arabic that every Arab understands. Keep dialect for market
 - Subscription management, restore purchases, can't-afford option, privacy policy, terms, Tanzil credit
 
 ### Paywall
-- Title: «بعد وِردك بلس»
+- Title: «ختمة البيت بلس»
 - Benefits (tools only):
   - «قفل عدد غير محدود من التطبيقات»
   - «حلقات أكبر — حتى ٣٠ شخصًا»
@@ -159,10 +161,10 @@ Analytics events: `onboarding_done`, `goal_set`, `lock_enabled`, `paywall_shown`
 ---
 
 ## 6. App Store listing (draft)
-- **Name:** «بعد وِردك – قفل التطبيقات والختمة» (30 characters maximum, so check the length)
-- **Subtitle:** «جوالك يفتح بعد وِردك اليومي»
+- **Name:** «ختمة البيت» (the current listing lives in the private appstore folder)
+- **Subtitle:** «وِرد القرآن اليومي وخطة رمضان»
 - **Keywords to cover:** ختمة، رمضان، ورد، قرآن، مصحف، قفل التطبيقات، صلاة، أذكار، حلقة، تحدي
-- **Screenshots:** (1) the lock screen «بعد وِردك», (2) today's progress ring, (3) the shared khatmah grid, (4) the last 10 nights, (5) "4 pages after each prayer"
+- **Screenshots:** (1) the lock screen, (2) today's progress ring, (3) the shared khatmah grid, (4) the last 10 nights, (5) "4 pages after each prayer"
 
 ---
 
@@ -182,6 +184,6 @@ Analytics events: `onboarding_done`, `goal_set`, `lock_enabled`, `paywall_shown`
 ---
 
 ## 8. Still to decide
-- The final name. «بعد وِردك» is free on the Saudi App Store. «ورد» on its own clashes with flower shops and Microsoft Word in search.
+- ~~The final name.~~ Decided: «ختمة البيت». («ورد» on its own clashes with flower shops and Microsoft Word in search.)
 - Whether the daily reset is after Fajr or at midnight. After Fajr is the default for now.
 - Whether "swipe past after a few seconds" counts as reading, or only the explicit tap.

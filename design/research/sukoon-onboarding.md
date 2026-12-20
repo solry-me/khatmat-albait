@@ -40,7 +40,7 @@ The owner captured the 20 screens on his phone, in flow order. They are kept pri
 - **The lock.** They lead with it. We can't promise it until it ships.
 
 ## What we're taking, in our own visual language
-| Sukoon | بعد وِردك version |
+| Sukoon | ختمة البيت version |
 |---|---|
 | Who is this for (me / family) | «لي» / «لي ولأهلي». The family path ends by creating the house. |
 | "This is my child's device" | «عندي رمز دعوة من أهلي»: a short path for invited relatives (name → goal → join the house). |

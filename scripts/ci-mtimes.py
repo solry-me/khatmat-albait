@@ -14,7 +14,7 @@ import json
 import os
 import sys
 
-ROOTS = ["App", "Shared", "Extensions", "Packages/WirdCore", "BaadWirdak.xcodeproj"]
+ROOTS = ["App", "Shared", "Extensions", "Packages/WirdCore", "KhatmatAlBait.xcodeproj"]
 SKIP = {".build", ".swiftpm"}
 
 

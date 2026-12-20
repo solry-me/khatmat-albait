@@ -1,11 +1,11 @@
 # The project with the Screen Time lock (LOCK.md): the three extensions embedded and the Family
 # Controls entitlement on the app. Generate it once Apple grants Family Controls for distribution
 # and FeatureFlags.lockEntitled is switched on: `xcodegen --spec project.lock.yml` on a Mac, or
-# `scripts/gen-project.sh lock` on Linux. The committed BaadWirdak.xcodeproj comes from project.yml.
+# `scripts/gen-project.sh lock` on Linux. The committed KhatmatAlBait.xcodeproj comes from project.yml.
 include:
   - project.yml
 targets:
-  BaadWirdak:
+  KhatmatAlBait:
     dependencies:
       - target: LockScreen
       - target: LockAction

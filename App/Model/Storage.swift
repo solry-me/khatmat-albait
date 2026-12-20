@@ -7,14 +7,14 @@ struct Storage {
 
     static let live: Storage = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let dir = base.appendingPathComponent("BaadWirdak", isDirectory: true)
+        let dir = base.appendingPathComponent("KhatmatAlBait", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return Storage(directory: dir)
     }()
 
     /// Used by screenshot/demo mode so it never touches real data.
     static let scratch: Storage = {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("BaadWirdakDemo", isDirectory: true)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("KhatmatAlBaitDemo", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return Storage(directory: dir)
     }()

@@ -1,6 +1,6 @@
 # The app lock: everything is built, only Apple's permission is left
 
-> **Building with or without the lock (19 Dec 2026).** The committed `BaadWirdak.xcodeproj` is
+> **Building with or without the lock (19 Dec 2026).** The committed `KhatmatAlBait.xcodeproj` is
 > generated from `project.yml`, which leaves the three lock extensions and the Family Controls
 > entitlement out: without Apple's Family Controls *distribution* approval, an App Store build
 > carrying them can't be signed. Once Apple approves, set `FeatureFlags.lockEntitled = true` and

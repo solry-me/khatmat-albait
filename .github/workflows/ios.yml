@@ -114,7 +114,7 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
-          xcodebuild -project BaadWirdak.xcodeproj -scheme BaadWirdak -configuration Debug \
+          xcodebuild -project KhatmatAlBait.xcodeproj -scheme KhatmatAlBait -configuration Debug \
             -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO \
             build 2>&1 | tee build.log | xcbeautify --renderer github-actions
@@ -208,7 +208,7 @@ jobs:
           ls -la shots
           # Crash reports from this run, if any, go up with the shots.
           mkdir -p shots/crashes
-          find ~/Library/Logs/DiagnosticReports -name 'BaadWirdak*' -newer build.log -exec cp {} shots/crashes/ \; 2>/dev/null || true
+          find ~/Library/Logs/DiagnosticReports -name 'KhatmatAlBait*' -newer build.log -exec cp {} shots/crashes/ \; 2>/dev/null || true
           ls shots/crashes
 
       - uses: actions/upload-artifact@v4

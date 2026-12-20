@@ -1,4 +1,4 @@
--- بعد وِردك: circles backend (Supabase free tier).
+-- ختمة البيت: circles backend (Supabase free tier).
 -- Run once in the Supabase SQL editor. Then enable "Anonymous sign-ins" under
 -- Authentication → Providers, and put the project URL + anon key in App/Model/AppSettings.swift (Config).
 --

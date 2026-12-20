@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerates BaadWirdak.xcodeproj from project.yml on Linux, using XcodeGen built in Docker.
+# Regenerates KhatmatAlBait.xcodeproj from project.yml on Linux, using XcodeGen built in Docker.
 # On a Mac, just run `xcodegen` instead.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -13,4 +13,4 @@ fi
 SPEC=project.yml
 [ "${1:-}" = "lock" ] && SPEC=project.lock.yml
 docker run --rm -e USER=builder -e LOGNAME=builder -v "$PWD":/p -v /tmp/tools:/w -w /p swift:6.2-noble /w/XcodeGen/.build/release/xcodegen generate --spec "$SPEC"
-sudo chown -R "$(id -u):$(id -g)" BaadWirdak.xcodeproj 2>/dev/null || true
+sudo chown -R "$(id -u):$(id -g)" KhatmatAlBait.xcodeproj 2>/dev/null || true
