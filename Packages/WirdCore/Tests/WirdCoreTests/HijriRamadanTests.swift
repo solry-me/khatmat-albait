@@ -14,6 +14,42 @@ final class HijriRamadanTests: XCTestCase {
         }
     }
 
+    func testConsecutiveOverridesCarryOnlyUntilAMonthCanAbsorbTheShift() throws {
+        let years = 1440...1460
+        let lengths = Dictionary(uniqueKeysWithValues: years.map { ($0, 59 - cal.monthLength(year: $0, month: 9)) })
+        let observed = HijriCalendar(adjustment: 1, timeZone: riyadh, ramadanLength: lengths)
+        let base = HijriCalendar(adjustment: 1, timeZone: riyadh)
+
+        for year in years {
+            var cursor = try XCTUnwrap(base.ramadan(ofHijriYear: year)).start
+            var shift = 0
+            for offset in 0..<12 {
+                let y = offset < 4 ? year : year + 1
+                let m = (8 + offset) % 12 + 1
+                let computed = base.monthLength(year: y, month: m)
+                let length = observed.monthLength(year: y, month: m)
+                XCTAssertTrue((29...30).contains(length))
+                if offset == 0 {
+                    XCTAssertEqual(length, lengths[year])
+                } else if (29...30).contains(computed - shift) {
+                    XCTAssertEqual(length, computed - shift)
+                } else {
+                    XCTAssertEqual(length, computed)
+                }
+                for day in 1...length {
+                    let h = HijriDate(year: y, month: m, day: day)
+                    XCTAssertEqual(observed.date(for: cursor), h)
+                    XCTAssertEqual(observed.day(for: h), cursor)
+                    cursor = cursor.next
+                }
+                XCTAssertNil(observed.day(for: HijriDate(year: y, month: m, day: length + 1)))
+                shift += length - computed
+            }
+            XCTAssertEqual(shift, 0)
+            XCTAssertEqual(cursor, base.ramadan(ofHijriYear: year + 1)?.start)
+        }
+    }
+
     /// Umm al-Qura's Ramadan, as Saudi Arabia observed it: first day and length.
     func testKnownRamadans() {
         let known: [(year: Int, start: DayKey, length: Int)] = [
