@@ -128,6 +128,22 @@ public struct HijriCalendar: Sendable {
         return (start, start.adding(days: length - 1))
     }
 
+    /// The Hijri year whose Eid al-Fitr is current or next on `day`.
+    public func eidYear(on day: DayKey) -> Int {
+        let h = date(for: day)
+        return h.month > HijriDate.shawwal ? h.year + 1 : h.year
+    }
+
+    /// The reading days of Eid al-Fitr (1–3 Shawwal) in `year`, when the app keeps the lock off:
+    /// the sighting's three days once Ramadan's length is known (`sighted`), otherwise every day
+    /// Eid could be after a Ramadan of 29 or 30 days (four days), so a phone left closed never
+    /// locks on Eid morning.
+    public func eidDays(year: Int, sighted: Bool) -> ClosedRange<DayKey>? {
+        guard let ramadan = ramadan(ofHijriYear: year) else { return nil }
+        return sighted ? ramadan.end.adding(days: 1)...ramadan.end.adding(days: 3)
+                       : ramadan.start.adding(days: 29)...ramadan.start.adding(days: 32)
+    }
+
     /// The current Ramadan if we're in it, otherwise the next one.
     public func currentOrNextRamadan(from today: DayKey) -> (start: DayKey, end: DayKey)? {
         let h = date(for: today)

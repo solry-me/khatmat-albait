@@ -124,4 +124,33 @@ final class EidMoonTests: XCTestCase {
         settings.ramadanLength = [1447: 29, 1448: 30]
         XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings)), settings)
     }
+
+    // The lock's Eid days (r34 #4): three days once sighted, and before that every day Eid could
+    // be, so neither a 29- nor a 30-day Ramadan locks a phone on any of Eid's three days.
+    func testEidDaysCoverBothSightings() throws {
+        for year in 1447...1452 {
+            let base = HijriCalendar(timeZone: zone)
+            let unsighted = try XCTUnwrap(base.eidDays(year: year, sighted: false))
+            XCTAssertEqual(unsighted.upperBound.days(since: unsighted.lowerBound), 3)
+            for length in [29, 30] {
+                let cal = HijriCalendar(timeZone: zone, ramadanLength: [year: length])
+                let sighted = try XCTUnwrap(cal.eidDays(year: year, sighted: true))
+                XCTAssertEqual(sighted.upperBound.days(since: sighted.lowerBound), 2)
+                XCTAssertEqual(cal.date(for: sighted.lowerBound), HijriDate(year: year, month: HijriDate.shawwal, day: 1))
+                XCTAssertEqual(cal.date(for: sighted.upperBound), HijriDate(year: year, month: HijriDate.shawwal, day: 3))
+                XCTAssertTrue(unsighted.contains(sighted.lowerBound) && unsighted.contains(sighted.upperBound),
+                              "\(year), \(length) days: Eid falls outside the unsighted days")
+                let lastOfRamadan = try XCTUnwrap(cal.ramadan(ofHijriYear: year)).end
+                XCTAssertFalse(sighted.contains(lastOfRamadan))
+            }
+        }
+    }
+
+    func testEidYearTurnsAfterShawwal() throws {
+        let cal = HijriCalendar(timeZone: zone)
+        let r = try XCTUnwrap(cal.ramadan(ofHijriYear: 1448))
+        XCTAssertEqual(cal.eidYear(on: r.start), 1448)
+        XCTAssertEqual(cal.eidYear(on: r.end.adding(days: 20)), 1448)      // Shawwal
+        XCTAssertEqual(cal.eidYear(on: r.end.adding(days: 45)), 1449)      // Dhu al-Qa'dah
+    }
 }

@@ -246,18 +246,9 @@ final class AppModel {
     var inEidQuiet: Bool { eidQuiet.contains { $0.contains(now) } }
 
     var eidQuiet: [DateInterval] {
-        let h = hijriToday
-        let year = h.month > HijriDate.shawwal ? h.year + 1 : h.year
-        guard let ramadan = hijri.ramadan(ofHijriYear: year) else { return [] }
-        let first: DayKey, last: DayKey
-        if settings.ramadanLength?[year] != nil {
-            first = ramadan.end.adding(days: 1)
-            last = ramadan.end.adding(days: 3)
-        } else {
-            first = ramadan.start.adding(days: 29)
-            last = ramadan.start.adding(days: 32)
-        }
-        return [DateInterval(start: clock.start(of: first), end: clock.start(of: last.adding(days: 1)))]
+        let year = hijri.eidYear(on: civilToday)
+        guard let days = hijri.eidDays(year: year, sighted: settings.ramadanLength?[year] != nil) else { return [] }
+        return [DateInterval(start: clock.start(of: days.lowerBound), end: clock.start(of: days.upperBound.adding(days: 1)))]
     }
 
     /// The daily reset (after Fajr, or midnight) as hour and minute on the device's own clock,
