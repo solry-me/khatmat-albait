@@ -5,7 +5,8 @@ import WirdCore
 /// Local notifications: the five prayers (with the pages to read after each one) and a gentle
 /// evening wird reminder. What goes out when is worked out by `ReminderPlanner` in WirdCore (so it
 /// is tested on Linux); this only turns the plan into iOS requests. iOS allows 64 pending
-/// notifications, so the plan covers a week and is rebuilt whenever the app opens.
+/// notifications, so the nudges cover a week, the prayers as long as the room allows (then one
+/// notice asks for the app to be opened), and the plan is rebuilt whenever the app opens.
 @MainActor
 final class NotificationScheduler {
     private let center = UNUserNotificationCenter.current()
@@ -43,7 +44,15 @@ final class NotificationScheduler {
         let location = settings.effectiveLocation
         let options = settings.reminderOptions
         var requests: [UNNotificationRequest] = []
-        for planned in ReminderPlanner.plan(options, state: state, hijri: hijri, now: Date()) {
+        // Two days before expiry: ahead of Apple's 24-hour cancellation deadline.
+        if settings.trialEnabled, let ends = settings.trialEndsAt, ends.addingTimeInterval(-48 * 3600) > .now {
+            let content = UNMutableNotificationContent()
+            content.title = Copy.Notify.trialTitle
+            content.body = Copy.Notify.trialBody
+            requests.append(request("trial-reminder", content, at: ends.addingTimeInterval(-48 * 3600), tz: location.timeZone))
+        }
+        let budget = ReminderPlanner.requestCap - requests.count
+        for planned in ReminderPlanner.plan(options, state: state, hijri: hijri, now: Date(), budget: budget) {
             let content = UNMutableNotificationContent()
             content.userInfo = ["open": "reader"]
             switch planned.kind {
@@ -59,17 +68,15 @@ final class NotificationScheduler {
                 content.body = Copy.Season.lastTenNight(number)
                 content.sound = .default
                 content.userInfo = [:]
+            case .reopen:
+                content.title = Copy.appName
+                content.body = Copy.Notify.reopenBody
+                // Opening the app is all it takes: launch rebuilds the queue.
+                content.userInfo = [:]
             }
             requests.append(request(planned.id, content, at: planned.date, tz: location.timeZone))
         }
-        // Two days before expiry: ahead of Apple's 24-hour cancellation deadline.
-        if settings.trialEnabled, let ends = settings.trialEndsAt, ends.addingTimeInterval(-48 * 3600) > .now {
-            let content = UNMutableNotificationContent()
-            content.title = Copy.Notify.trialTitle
-            content.body = Copy.Notify.trialBody
-            requests.insert(request("trial-reminder", content, at: ends.addingTimeInterval(-48 * 3600), tz: location.timeZone), at: 0)
-        }
-        for r in requests.prefix(60) { try? await center.add(r) }
+        for r in requests.prefix(ReminderPlanner.requestCap) { try? await center.add(r) }
     }
 
     func cancelTodayNudge(_ today: DayKey) {
