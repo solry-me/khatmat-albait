@@ -207,7 +207,8 @@ struct SettingsView: View {
                         Button(Copy.Settings.deleteConfirm, role: .destructive) {
                             Task {
                                 let ok = await model.circles.deleteMyData()
-                                deleteResult = ok ? Copy.Settings.deleted : (model.circles.lastError ?? Copy.Circle.connectionFailed)
+                                deleteResult = ok ? (model.circles.deletedOnPhoneOnly ? Copy.Settings.deletedOnPhone : Copy.Settings.deleted)
+                                    : (model.circles.lastError ?? Copy.Circle.connectionFailed)
                             }
                         }
                         Button(Copy.Common.cancel, role: .cancel) {}

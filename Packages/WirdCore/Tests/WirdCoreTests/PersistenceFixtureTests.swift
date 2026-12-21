@@ -109,6 +109,24 @@ final class PersistenceFixtureTests: XCTestCase {
         XCTAssertEqual(w.pausedDays, [DayKey(year: 2027, month: 2, day: 13)])
     }
 
+    /// A save read in full says so; one with a value this version couldn't read says that too, so
+    /// Storage keeps a copy aside and leaves the backup alone (r44 #4).
+    func testLossyDecodingIsReported() throws {
+        func lossy<T: Decodable>(_ type: T.Type, _ json: String) throws -> Bool {
+            let flag = LossyDecoding()
+            let decoder = JSONDecoder()
+            decoder.userInfo[.lossy] = flag
+            _ = try decoder.decode(type, from: Data(json.utf8))
+            return flag.happened
+        }
+        XCTAssertFalse(try lossy(AppSettings.self, Self.settingsV1))
+        XCTAssertFalse(try lossy(WirdState.self, Self.wirdV1))
+        XCTAssertFalse(try lossy(AppSettings.self, "{}"))
+        XCTAssertTrue(try lossy(AppSettings.self, Self.settingsV1.replacingOccurrences(of: #""readerTheme":"night""#, with: #""readerTheme":"sepia""#)))
+        XCTAssertTrue(try lossy(WirdState.self, Self.wirdV1.replacingOccurrences(of: #""prayers":["fajr","isha"]"#, with: #""prayers":["fajr","duha"]"#)))
+        XCTAssertTrue(try lossy(WirdState.self, Self.wirdV1.replacingOccurrences(of: #""goal":{"khatmah""#, with: #""goal":{"juzPerDay""#)))
+    }
+
     /// Keys missing (an older save) take their defaults; optionals that migrate from nil stay nil.
     func testMissingKeysTakeDefaults() throws {
         let s = try decode(AppSettings.self, "{}")

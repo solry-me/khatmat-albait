@@ -60,6 +60,11 @@ final class SessionRecoveryTests: XCTestCase {
         let gone = await remote.session
         XCTAssertTrue(lost)
         XCTAssertNil(gone)
+        // Nothing signs in on its own while the app hasn't forgotten the old account (r44 #1).
+        do { _ = try await remote.myCircles(); XCTFail("expected authLost") }
+        catch { XCTAssertEqual(error as? SupabaseCircles.Failure, .authLost) }
+        XCTAssertEqual(QueuedHTTP.seen(), ["/auth/v1/token"])
+        await remote.startOver()
         let user = try await remote.userID()
         XCTAssertEqual(user, "new-user")
         XCTAssertEqual(QueuedHTTP.seen(), ["/auth/v1/token", "/auth/v1/signup"])

@@ -16,7 +16,7 @@ public struct AppSettings: Codable, Equatable {
     /// Every field on its own: a value this version can't read (an unknown case, a changed type)
     /// takes its default and the rest of the settings stay (Lenient.swift).
     public init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let c = try LenientReader(decoder, keyedBy: CodingKeys.self)
         let d = AppSettings()
         onboardingDone = c.value(.onboardingDone, or: d.onboardingDone)
         displayName = c.value(.displayName, or: d.displayName)

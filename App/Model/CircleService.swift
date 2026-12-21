@@ -18,6 +18,8 @@ struct FamilyPart: Hashable {
 final class CircleService {
     var circles: [ReadingCircle] = []
     var lastError: String?
+    /// The last «حذف بياناتي» could only clear this phone: the server had ended its session (r44 #2).
+    private(set) var deletedOnPhoneOnly = false
     private let files: CircleFiles
     private let project: String
     private var unavailable = false
@@ -249,7 +251,10 @@ final class CircleService {
         syncing = task
         await task.value
         syncing = nil
-        if await remote.sessionLost, !myID.isEmpty { forgetLostAccount() }
+        if await remote.sessionLost {
+            forgetLostAccount()
+            await remote.startOver()
+        }
     }
 
     /// The server ended this phone's session for good (r43 #2): its houses can't be reached as
@@ -527,6 +532,8 @@ final class CircleService {
 
     func create(name: String, myName: String, avatar: String? = nil, dedication: String? = nil, premium: Bool = false) {
         guard !unavailable, !deleting else { return }
+        // A name the server would refuse once clipped: the refusal deleted the draft (r44 #8).
+        guard !myName.clipped(toScalars: 40).isEmpty else { lastError = Copy.Circle.nameTooLong; return }
         guard canAddHouse(premium: premium) else { lastError = Copy.Circle.houseLimit; return }
         if isRemote && myID.isEmpty && draftID == nil {
             do { draftID = try CircleSessionKeychain.beginDraft(project: project) }
@@ -554,6 +561,8 @@ final class CircleService {
 
     func join(code: String, myName: String, avatar: String?, premium: Bool) async -> Bool {
         guard !unavailable else { lastError = Copy.Circle.storageFailed; return false }
+        // A name the server would refuse once clipped (r44 #8).
+        guard !myName.clipped(toScalars: 40).isEmpty else { lastError = Copy.Circle.nameTooLong; return false }
         // Joining a house again (its code) is allowed at the limit; a new one is not.
         guard house(withCode: code) != nil || canAddHouse(premium: premium) else { lastError = Copy.Circle.houseLimit; return false }
         guard let remote else { lastError = Copy.Circle.joinSoon; return false }
@@ -579,6 +588,10 @@ final class CircleService {
             return true
         } catch SupabaseCircles.Failure.codeNotFound {
             lastError = Copy.Circle.joinFailed
+        } catch SupabaseCircles.Failure.authLost {
+            // Forget the lost account first; joining again starts a new one (r44 #1).
+            forgetLostAccount()
+            await remote.startOver()
         } catch { lastError = Copy.Circle.connectionFailed }
         return false
     }
@@ -755,6 +768,7 @@ final class CircleService {
     /// account, and after local cleanup. Failed server requests leave the account intact.
     func deleteMyData() async -> Bool {
         guard !unavailable, !deleting else { return false }
+        deletedOnPhoneOnly = false
         // Set before the first wait, so no sync or join can start while this runs.
         deleting = true
         defer { deleting = false }
@@ -764,9 +778,13 @@ final class CircleService {
             // on the server while `myID` is still empty.
             let deleted: String?
             do { deleted = try await remote.deleteExistingAccount() }
-            // The session was ended by the server: nothing more can be asked of it, so the phone
-            // forgets its copy (the server's is cleared by the inactive-account cleanup; r43 #2).
-            catch SupabaseCircles.Failure.authLost { deleted = nil }
+            // The session was ended by the server: nothing more can be asked of it there, so only
+            // this phone's copy goes, and it says so honestly (r44 #2).
+            catch SupabaseCircles.Failure.authLost {
+                deleted = nil
+                deletedOnPhoneOnly = true
+                await remote.startOver()
+            }
             catch { lastError = Copy.Settings.deleteFailed; return false }
             // The server confirmed. If the phone refuses to forget the credentials, remember
             // which account was deleted so a relaunch never resumes it.

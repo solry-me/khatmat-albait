@@ -742,8 +742,30 @@ final class AppModel {
         })
     }
 
+    /// The files couldn't be read at launch (the phone not yet unlocked since it started): the app
+    /// waits on a plain page rather than showing onboarding to someone with a record (r44 #3).
+    var storageLocked: Bool { frozenNow == nil && storage.hasBlocked }
+
+    /// Reads the files again once the phone is unlocked, and only then lets the day, the reminders
+    /// and the saves go on (they were blocked so nothing overwrote the real data).
+    func reloadAfterUnlock() {
+        guard frozenNow == nil, storage.hasBlocked else { return }
+        storage.retryBlocked()
+        let settings = storage.load(AppSettings.self, from: "settings")
+        let state = storage.load(WirdState.self, from: "wird")
+        let verses = storage.load(Set<VerseRef>.self, from: "verses")
+        guard !storage.hasBlocked else { return }
+        settingsValue = settings ?? AppSettings()
+        stateValue = state ?? AppModel.defaultState()
+        readVersesValue = verses ?? []
+        refreshDay()
+        Task { await rescheduleNotifications() }
+    }
+
     func rescheduleNotifications() async {
-        guard frozenNow == nil else { return }
+        // Never plan from the empty defaults of a run that couldn't read its files yet: that
+        // removed every pending reminder (r44 #3).
+        guard frozenNow == nil, !storage.hasBlocked else { return }
         await notifications.reschedule(settings: settings, state: state, hijri: hijri)
     }
 

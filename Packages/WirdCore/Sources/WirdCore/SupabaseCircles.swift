@@ -60,8 +60,9 @@ public actor SupabaseCircles {
         var attempt = 0
         while true {
             do {
+                // A short timeout, so a retry still lands inside the server's reuse window (r44 #5).
                 let data = try await send(path: "auth/v1/token", query: [URLQueryItem(name: "grant_type", value: "refresh_token")],
-                                          body: ["refresh_token": s.refreshToken], auth: false)
+                                          body: ["refresh_token": s.refreshToken], auth: false, timeout: 10)
                 return try store(data)
             } catch is URLError where attempt < 2 {
                 // The reply was lost, so the server may already have rotated the token. Asked again
@@ -79,6 +80,9 @@ public actor SupabaseCircles {
             }
         }
     }
+
+    /// The app has forgotten the lost account: the next request may sign in afresh.
+    public func startOver() { sessionLost = false }
 
     /// The auth server's answers that end a session for good.
     static func endsSession(_ body: String) -> Bool {
@@ -100,6 +104,9 @@ public actor SupabaseCircles {
     }
 
     private func validSession() async throws -> Session {
+        // After a lost session nothing signs in on its own: a request would quietly become a new
+        // account under the app (r44 #1). The app forgets the old one, then calls `startOver()`.
+        if sessionLost { throw Failure.authLost }
         if let s = session, s.expiresAt > Date() {
             if sessionNeedsSave { try saveSession(s); sessionNeedsSave = false }
             return s
@@ -234,6 +241,8 @@ public actor SupabaseCircles {
     public func deleteExistingAccount() async throws -> String? {
         // A sign-up or refresh already in flight decides which account is the saved one.
         if let authentication { _ = try? await authentication.value }
+        // A lost session isn't "never had an account": the server still holds it (r44 #2).
+        if sessionLost { throw Failure.authLost }
         guard let saved = session else { return nil }
         // An empty id is the app's stand-in for credentials it could not read (a locked
         // Keychain). That is not "no account", so refuse rather than report success.
@@ -303,11 +312,12 @@ public actor SupabaseCircles {
     }
 
     private func send(path: String, method: String = "POST", query: [URLQueryItem] = [], body: Any? = nil, auth: Bool = true,
-                      retried: Bool = false) async throws -> Data {
+                      timeout: TimeInterval? = nil, retried: Bool = false) async throws -> Data {
         var components = URLComponents(url: baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
         if !query.isEmpty { components.queryItems = query }
         var request = URLRequest(url: components.url!)
         request.httpMethod = method
+        if let timeout { request.timeoutInterval = timeout }
         request.setValue(anonKey, forHTTPHeaderField: "apikey")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let token = auth ? try await validSession().accessToken : anonKey
@@ -321,7 +331,7 @@ public actor SupabaseCircles {
         // early): refresh once and try again, rather than "offline" until it expires here (r43 #9).
         if status == 401, auth, !retried, session != nil {
             session?.expiresAt = .distantPast
-            return try await send(path: path, method: method, query: query, body: body, auth: auth, retried: true)
+            return try await send(path: path, method: method, query: query, body: body, auth: auth, timeout: timeout, retried: true)
         }
         guard (200..<300).contains(status) else { throw Failure.http(status, String(decoding: data, as: UTF8.self)) }
         return data

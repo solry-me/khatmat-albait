@@ -358,6 +358,7 @@ enum Copy {
         static let leaveNotSaved = "تعذّر حفظ طلب المغادرة. يُرجى إعادة المحاولة قبل إغلاق التطبيق."
         static let storageFailed = "تعذّر الوصول إلى بيانات البيت. يُرجى فتح التطبيق من جديد."
         static let connectionLost = "انقطع ارتباط هذا الجهاز بالبيت. يمكن الانضمام من جديد برمز البيت."
+        static let nameTooLong = "الاسم طويل جدًا. يُرجى اختصاره."
         static let offline = "تعذّر الاتصال الآن. حُفظت تغييرات الأجزاء للمحاولة التالية."
         static let rejected = "تعذّر حفظ أحد التغييرات، فأُلغي. يُرجى المحاولة مرة أخرى."
         static func members(_ n: Int, _ limit: Int) -> String { "\(n.ar) من \(limit.ar)" }
@@ -711,6 +712,8 @@ enum Copy {
         static let deleteConfirmBody = "يُحذف اسمك وتقدّمك من كل البيوت، وتعود الأجزاء إلى أهلها، ويُحذف الحساب المجهول. يبقى سجلّ القراءة على جوالك، والحذف نهائي."
         static let deleteConfirm = "حذف"
         static let deleted = "حُذفت البيانات من الخادم."
+        /// The server had already ended this phone's session, so it couldn't be asked to delete.
+        static let deletedOnPhone = "حُذفت بياناتك من هذا الجهاز. انقطع ارتباطه بالخادم، فقد يبقى اسمك في البيت حتى يزيله صاحبه. للحذف من الخادم يمكن مراسلتنا: hi@solry.me"
         /// Shown when the server did not confirm: nothing was deleted, nothing was forgotten.
         static let deleteFailed = "لم تُحذف البيانات بعد، فقد تعذّر الوصول إلى الخادم. يُرجى المحاولة مرة أخرى عند توفّر الاتصال."
         static let version = "الإصدار"

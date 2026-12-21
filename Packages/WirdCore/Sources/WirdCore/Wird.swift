@@ -138,7 +138,7 @@ public struct DayRecord: Codable, Equatable, Sendable {
 
     /// Field by field (Lenient.swift): a prayer or deed this version doesn't know drops alone.
     public init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let c = try LenientReader(decoder, keyedBy: CodingKeys.self)
         target = c.value(.target, or: 0)
         pages = c.value(.pages, or: [])
         newlyCoveredPages = c.optional(.newlyCoveredPages)
@@ -195,7 +195,7 @@ public struct WirdState: Codable, Equatable, Sendable {
     /// Field by field, and the days one by one (Lenient.swift): one day this version can't read is
     /// dropped alone, never the other 364; a plan it can't read becomes the five-page wird.
     public init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let c = try LenientReader(decoder, keyedBy: CodingKeys.self)
         goal = c.value(.goal, or: .daily(pages: 5))
         nextPage = min(max(c.value(.nextPage, or: 1), 1), Quran.pageCount)
         khatmahsCompleted = c.value(.khatmahsCompleted, or: 0)

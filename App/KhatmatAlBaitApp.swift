@@ -67,6 +67,7 @@ struct KhatmatAlBaitApp: App {
         }
         .backgroundTask(.appRefresh(ReminderRefresh.identifier)) {
             ReminderRefresh.schedule()
+            await model.reloadAfterUnlock()
             await model.tick()
             await model.rescheduleNotifications()
         }
@@ -86,7 +87,10 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if model.settings.onboardingDone {
+            if model.storageLocked {
+                // Waiting for the phone's first unlock to read the record (r44 #3).
+                PlainPage()
+            } else if model.settings.onboardingDone {
                 tabs
             } else {
                 OnboardingFlow(startStep: ScreenshotMode.screen.flatMap(OnboardingFlow.Step.init(screen:)) ?? .welcome,
@@ -116,6 +120,7 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { ReminderRefresh.schedule() }
             if phase == .active {
+                model.reloadAfterUnlock()
                 model.tick()
                 Task {
                     await model.updateNotificationPermission()
@@ -136,6 +141,10 @@ struct RootView: View {
         // Midnight, a time-zone or daylight-saving change, or a clock edit: catch up at once.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             model.tick()
+        }
+        // A run started before the phone's first unlock reads its files once it's unlocked (r44 #3).
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in
+            model.reloadAfterUnlock()
         }
         .onReceive(NotificationCenter.default.publisher(for: .openReader)) { _ in
             model.openReaderAtBookmark()
