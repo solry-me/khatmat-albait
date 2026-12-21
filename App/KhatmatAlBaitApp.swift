@@ -1,6 +1,22 @@
+import BackgroundTasks
 import SwiftUI
 import UserNotifications
 import WirdCore
+
+/// Renews the reminders in the background every couple of days, so they keep coming for someone
+/// who only reads the notifications (they're planned about 12 days ahead, and used to stop a week
+/// after the last open; launch audit r43 #5). iOS runs it when it sees fit; the last reminder
+/// still asks to open the app in case it doesn't.
+enum ReminderRefresh {
+    static let identifier = "app.khatmatalbait.ios.reminders"
+
+    static func schedule() {
+        guard ScreenshotMode.screen == nil else { return }
+        let request = BGAppRefreshTaskRequest(identifier: identifier)
+        request.earliestBeginDate = Date().addingTimeInterval(2 * 86_400)
+        try? BGTaskScheduler.shared.submit(request)
+    }
+}
 
 extension Notification.Name {
     static let openReader = Notification.Name("openReader")
@@ -49,6 +65,11 @@ struct KhatmatAlBaitApp: App {
                 .font(Typo.body)
                 .tint(Palette.ink)
         }
+        .backgroundTask(.appRefresh(ReminderRefresh.identifier)) {
+            ReminderRefresh.schedule()
+            await model.tick()
+            await model.rescheduleNotifications()
+        }
     }
 }
 
@@ -93,6 +114,7 @@ struct RootView: View {
             if done, model.settings.pendingIntent != nil || joinCode != nil { tab = .circle }
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase == .background { ReminderRefresh.schedule() }
             if phase == .active {
                 model.tick()
                 Task {

@@ -62,6 +62,9 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: app.khatmatalbait.invite
             CFBundleURLSchemes: [khatmatalbait]
+        # Background refresh renews the reminders when the app isn't opened (launch audit r43 #5).
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [app.khatmatalbait.ios.reminders]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.khatmatalbait.ios
