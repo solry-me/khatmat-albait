@@ -286,6 +286,8 @@ private struct StepScaffold<Content: View>: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
+                    // Clear of the verses' fade above it: it sat on the fading third verse (r41 #11).
+                    .padding(.top, 12)
                     .padding(.bottom, 10)
                     .transition(.opacity)
             }

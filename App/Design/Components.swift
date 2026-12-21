@@ -594,9 +594,6 @@ struct DashedDivider: View {
 /// The label is drawn only when asked (`showsLabel`); otherwise it is the switch's spoken name.
 struct SwitchStyle: ToggleStyle {
     var showsLabel = false
-    /// The colour when on, where palm doesn't stand off the card: on the lock's teal card palm was
-    /// 1.45:1 against the teal (r39 #5), so it takes the teal card's saffron.
-    var onTint: Color? = nil
 
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 12) {
@@ -607,7 +604,7 @@ struct SwitchStyle: ToggleStyle {
             Toggle(isOn: configuration.$isOn) { configuration.label }
                 .toggleStyle(.switch)
                 .labelsHidden()
-                .tint(onTint ?? Palette.palm)
+                .tint(Palette.palm)
         }
         .sensoryFeedback(.selection, trigger: configuration.isOn)
     }

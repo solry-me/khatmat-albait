@@ -86,9 +86,14 @@ struct SettingsView: View {
                         }
                         .disabled(locator.locating)
                         DashedDivider()
-                        ListRow(symbol: "clock.fill", title: Copy.Settings.method, stacksAtLargeText: true) {
+                        // Automatic shows «تلقائية» in the menu and names the method under the row:
+                        // «تلقائية (أم القرى)» broke over two lines, splitting the bracket (r41 #7).
+                        ListRow(symbol: "clock.fill", title: Copy.Settings.method,
+                                subtitle: model.settings.method == nil
+                                    ? Copy.Settings.automaticMethod(Copy.Prayer.method(model.settings.effectiveLocation.automaticMethod)) : nil,
+                                stacksAtLargeText: true) {
                             Picker(Copy.Settings.method, selection: $model.settings.method) {
-                                Text(verbatim: "\(Copy.Settings.automatic) (\(Copy.Prayer.method(model.settings.effectiveLocation.automaticMethod)))")
+                                Text(Copy.Settings.automatic)
                                     .tag(PrayerMethod?.none)
                                 ForEach(PrayerMethod.allCases, id: \.self) { m in
                                     Text(Copy.Prayer.method(m)).tag(PrayerMethod?.some(m))

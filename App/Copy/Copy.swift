@@ -635,11 +635,6 @@ enum Copy {
         static let monthly = "شهري"
         static let best = "الأوفر"
         static func trialBadge(_ duration: String) -> String { "\(duration) مجانًا" }
-        /// The yearly plan's facts, a plain line under its name: «٣ أيام مجانًا، وتوفير ٧١٪».
-        static func yearlyNote(trial: String?, saving percent: Int?) -> String? {
-            let parts = [trial.map(trialBadge), percent.map(saving)].compactMap { $0 }
-            return parts.isEmpty ? nil : parts.joined(separator: "، و")
-        }
         static func trialWeeks(_ n: Int) -> String { Common.counted(n, one: "أسبوع واحد", two: "أسبوعان", plural: "أسابيع", singular: "أسبوع", countedSingular: "أسبوعًا") }
         static func trialMonths(_ n: Int) -> String { Common.counted(n, one: "شهر واحد", two: "شهران", plural: "أشهر", singular: "شهر", countedSingular: "شهرًا") }
         static func trialYears(_ n: Int) -> String { Common.counted(n, one: "سنة واحدة", two: "سنتان", plural: "سنوات", singular: "سنة") }
@@ -712,6 +707,7 @@ enum Copy {
         static let version = "الإصدار"
         static let prayer = "الصلاة"
         static let method = "طريقة الحساب"
+        static func automaticMethod(_ name: String) -> String { "حسب المدينة: \(name)" }
         static let automatic = "تلقائية"
         static let asrHanafi = "العصر حسب المذهب الحنفي"
         static let hijriAdjust = "تعديل التاريخ الهجري"
@@ -763,9 +759,10 @@ enum Copy {
     }
 
     enum Lock {
+        static let shortTitle = "فتح مؤقت"
         static func emergencyLeft(_ n: Int) -> String {
-            n == 0 ? "انتهى الفتح المؤقت لهذا اليوم"
-                : "المتبقّي من الفتح المؤقت اليوم: " + Common.counted(n, one: "مرة واحدة", two: "مرتان", plural: "مرات", singular: "مرة")
+            n == 0 ? "انتهى لهذا اليوم"
+                : "المتبقّي اليوم: " + Common.counted(n, one: "مرة واحدة", two: "مرتان", plural: "مرات", singular: "مرة")
         }
         // The «القفل» tab (new: proofread).
         static let tab = "القفل"
@@ -805,6 +802,9 @@ enum Copy {
         static let changeApps = "تعديل الاختيار"
         static func freeLimit(_ n: Int) -> String { "يمكن قفل حتى \(Common.counted(n, one: "تطبيق واحد", two: "تطبيقين", plural: "تطبيقات", singular: "تطبيق", countedSingular: "تطبيقًا")) مجانًا، ومع بلس بلا حدّ." }
         static let shortButton = "فتح مؤقت لمدة ٥ دقائق"
+        static let enableTitle = "قفل التطبيقات"
+        static let enableBody = "تبقى مقفلة حتى يكتمل وِرد اليوم."
+        static let turnOn = "تفعيل القفل"
         static let resetTitle = "يبدأ القفل كل يوم"
         static let resetBody = "مع بداية يوم القراءة الجديد."
         static let privacy = "قائمة التطبيقات تبقى على جوالك ولا تصلنا."

@@ -110,9 +110,14 @@ struct LockView: View {
                         .font(Typo.caption).foregroundStyle(locked ? cream : Palette.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 8)
-                Toggle(Copy.Lock.tab, isOn: Binding(get: { model.settings.lockEnabled }, set: { setOn($0) }))
-                    .toggleStyle(SwitchStyle(onTint: locked ? Palette.saffronOnTeal : nil))
+                Spacer(minLength: 0)
+            }
+            // The card states what the lock is doing; its on/off switch lives in the settings card
+            // below. Beside «مقفلة الآن» it read as a one-tap way out, and beside «مفتوحة في أيام
+            // العيد» as "Eid opening: on" (r41 #2). Off, the way back on is this card's one action.
+            if !on && lock.access == .approved {
+                Button(Copy.Lock.turnOn) { setOn(true) }
+                    .buttonStyle(PrimaryButtonStyle(height: 50, radius: 18))
             }
             if on && lock.progress.isPausedToday && !pause {
                 Button(Copy.Lock.resumeToday) { model.pauseToday() }
@@ -211,10 +216,15 @@ struct LockView: View {
     private var shortUnlockCard: some View {
         let left = model.lock.progress.emergencyLeft
         return VStack(alignment: .leading, spacing: 12) {
+            // A title and its caption, like the cards around it (it led with the count; r41 #9).
             HStack(spacing: 12) {
                 IconTile(symbol: "timer")
-                Text(Copy.Lock.emergencyLeft(left)).font(Typo.caption).foregroundStyle(Palette.ink2)
-                Spacer()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Copy.Lock.shortTitle).font(Typo.title).foregroundStyle(Palette.ink)
+                    Text(Copy.Lock.emergencyLeft(left)).font(Typo.caption).foregroundStyle(Palette.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
             }
             Button(Copy.Lock.shortButton) { model.lock.shortUnlock(); model.syncLock() }
                 .buttonStyle(SecondaryButtonStyle())
@@ -223,10 +233,22 @@ struct LockView: View {
         .sticker(padding: 16, radius: Metrics.cardRadius, lift: 4)
     }
 
-    /// When the lock starts again each day.
+    /// The lock's settings: on or off, and when it starts again each day.
     private var resetCard: some View {
         @Bindable var model = model
         return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                IconTile(symbol: "lock.fill")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Copy.Lock.enableTitle).font(Typo.title).foregroundStyle(Palette.ink)
+                    Text(Copy.Lock.enableBody).font(Typo.caption).foregroundStyle(Palette.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Toggle(Copy.Lock.enableTitle, isOn: Binding(get: { model.settings.lockEnabled }, set: { setOn($0) }))
+                    .toggleStyle(SwitchStyle())
+            }
+            DashedDivider()
             HStack(spacing: 12) {
                 IconTile(symbol: "clock.arrow.circlepath")
                 VStack(alignment: .leading, spacing: 2) {

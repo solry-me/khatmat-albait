@@ -92,7 +92,8 @@ struct LastTenView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         deeds
                         dua.padding(.top, 28)
-                        NightReminderControl().padding(.top, 20)
+                        // In a card like every other list row (it lay bare on the dunes; r41 #10).
+                        GroupCard { NightReminderControl() }.padding(.top, 20)
                         if model.remindersDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                             Link(Copy.Settings.notificationSettings, destination: url).font(Typo.caption)
                         }

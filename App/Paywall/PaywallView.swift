@@ -103,7 +103,8 @@ struct PaywallView: View {
 
     /// terms; at 262 the plans sat behind them (r59).
 
-    static func heroHeight(for height: CGFloat) -> CGFloat { min(262, max(140, height - 500)) }
+    /// On an SE the monthly plan sat under the button's fade again (r41 #1), so it gives up more.
+    static func heroHeight(for height: CGFloat) -> CGFloat { min(262, max(110, height - 540)) }
 
     /// Plus's name over the sky, «بلس» in its colour (a label: flat). The sheet closes with its handle.
     private func header(dark: Bool) -> some View {
@@ -147,8 +148,9 @@ struct PaywallView: View {
                 VStack(spacing: 12) {
                     if !yearlyPrice.isEmpty {
                         planCard(.yearly, title: Copy.Paywall.yearly,
-                                 note: Copy.Paywall.yearlyNote(trial: model.store.offersTrial ? model.store.trialLength : nil,
-                                                               saving: yearlySaving),
+                                 // The saving only: the trial is in the headline, the button and the
+                                 // terms already (four times was clutter; r41 #14).
+                                 note: yearlySaving.map(Copy.Paywall.saving),
                                  price: yearlyPrice, per: Copy.Paywall.perYearUnit,
                                  equivalent: yearlyPerMonth.map(Copy.Paywall.monthlyEquivalent))
                     }
@@ -182,8 +184,9 @@ struct PaywallView: View {
             .multilineTextAlignment(.center)
     }
 
+    /// Underlined and bold, so they read as links rather than more of the terms above (r41 #6).
     private func footLink(_ title: String) -> some View {
-        Text(title)
+        Text(title).underline()
             .fixedSize(horizontal: false, vertical: typeSize.isAccessibilitySize)
             // 44 pt wide as well as tall: «الشروط» alone was about 34 pt on an SE (r32).
             .frame(minWidth: 44, maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
@@ -259,7 +262,7 @@ struct PaywallView: View {
                 }
             }
             .buttonStyle(.plain)
-            .font(Typo.ui(12, .medium)).foregroundStyle(Palette.inkSoft)
+            .font(Typo.ui(12, .bold)).foregroundStyle(Palette.ink)
         }
         .padding(.horizontal, Metrics.gutter)
         .padding(.top, 18)

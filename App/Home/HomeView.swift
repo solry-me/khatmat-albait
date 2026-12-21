@@ -137,6 +137,15 @@ struct HomeView: View {
         let finished = model.targetToday == 0 && !paused && model.state.isKhatmahGoalFinished
         let readNext = !pausing && slot == nil && !paused
             && ((model.targetToday > 0 && !model.isWirdDone) || finished)
+        if model.lightWirdLeads {
+            // A finished plan with nothing due: the next step is the light wird, so it is the
+            // day's one big button (a vague «متابعة القراءة» led, the real step sat small; r41 #3).
+            Button(Copy.Home.lightWird) {
+                withAnimation(.spring(response: 0.4)) { model.startLightWird() }
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .zoomSource("pause", in: zoom)
+        } else {
         Button { if readNext { openReader() } else { showPause = true } } label: {
             if let slot = pending?.slot {
                 Label(Copy.Pause.confirm(slot), systemImage: "checkmark.circle")
@@ -152,6 +161,7 @@ struct HomeView: View {
         .buttonStyle(PrimaryButtonStyle())
         .zoomSource("pause", in: zoom)
         .accessibilityHint(readNext && !finished ? Copy.Home.pagesLeft(model.pagesLeftToday) : "")
+        }
     }
 
     /// "-screenshot motion" (CI records it as video): the pause grows out of the main button and
@@ -329,8 +339,8 @@ struct DayCard: View {
             .buttonStyle(.plain)
             .accessibilityValue(none || paused ? "" : Copy.Home.progress(model.pagesReadToday, model.targetToday))
             .accessibilityHint(Copy.Home.continueReading)
-            if finished {
-                // Secondary: the day's one primary action floats above the tab bar.
+            if finished && !model.lightWirdLeads {
+                // While a prayer is due the big button is its pause, so the light wird waits here.
                 Button(Copy.Home.lightWird) {
                     withAnimation(.spring(response: 0.4)) { model.startLightWird() }
                 }
@@ -769,9 +779,11 @@ struct PrayerStep: View {
                 // no badge (owner, 17 Dec 2026: the corner tick and the yellow ring looked bad). The
                 // prayer of now is the one with its name in full ink and its pages under it. The
                 // glass rim stays clear over a faded sky: a pane waiting for its light.
+                // The prayer of now fades only a little: at Isha the half-faded night sky took the
+                // card's own navy, and the one tile the screen is about looked empty (r41 #4).
                 PrayerSky(slot: slot, side: 54)
-                    .saturation(prayed ? 1 : 0.25)
-                    .opacity(prayed ? 1 : 0.5)
+                    .saturation(prayed ? 1 : (isNow ? 0.6 : 0.25))
+                    .opacity(prayed ? 1 : (isNow ? 0.85 : 0.5))
                     .glassRim(radius: 16)
                     .animation(.easeInOut(duration: 0.5), value: prayed)
             }
@@ -796,5 +808,16 @@ struct PrayerStep: View {
         // picture did, and at Isha the pale name stood out more than the faded sky (r31).
         .contentShape(Rectangle())
         .onTapGesture(perform: action)
+    }
+}
+
+extension AppModel {
+    /// A finished plan, no pages set, and no prayer or pause due: Home's big button starts the
+    /// light wird rather than offering to read on (r41 #3).
+    var lightWirdLeads: Bool {
+        let pausing = settings.activePause != nil || settings.pendingPause != nil
+        let slot = currentPrayer.flatMap { prayersPrayed.contains($0) ? nil : $0 }
+        return !pausing && slot == nil && !state.pausedDays.contains(today)
+            && targetToday == 0 && state.isKhatmahGoalFinished
     }
 }
