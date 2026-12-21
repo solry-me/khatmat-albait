@@ -65,5 +65,9 @@ target), which stopped the daily schedule: a phone left closed after Ramadan's l
 one opened on Eid never locked again until the app was reopened. Now the daily schedule stays on whenever the lock is
 enabled, and `SharedProgress.quiet` carries the Eid days as reset-to-reset intervals (`AppModel.eidQuiet`): the chosen
 sighting's three days, or before anyone chose, all four days Eid could fall on. `shouldShield` drops only the reading
-shield inside them, so the monitor clears shields on Eid and puts them back at the first reset after it. Verify on a
-device once Family Controls is granted.
+shield inside them, so the monitor clears shields on Eid and puts them back at the first reset after it. Once the
+29th's evening has passed and the app is open, its own calendar decides the three days (r42). The app also writes the
+plan's target for the next seven days (`SharedProgress.upcoming`), which the monitor takes at each reset, so a phone
+left closed after Eid doesn't lock with Ramadan's target. And a reset that fires within two minutes of the app
+registering the schedule (`registeredAt`: a cold launch, Fajr's minute moving) is not a new day: it keeps today's
+pages, unlocks and shields (r42 #6). Verify all of this on a device once Family Controls is granted.

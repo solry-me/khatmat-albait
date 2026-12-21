@@ -20,6 +20,8 @@ struct ReaderView: View {
             case .pages: PageReader(night: night, openFamily: openFamily) { showSettings = true }
             }
         }
+        // Room at the foot for that button, so it never covers «قرأتُ هذه الصفحة» (r42 #2).
+        .contentMargins(.bottom, tabsHidden ? 56 : 0, for: .scrollContent)
         // While the bar steps aside for reading, a small glass button sits where it was and brings
         // it back (a tap anywhere does too). In the sura card it made the card change size and the
         // verses jump each time the bar hid (r40 #2).

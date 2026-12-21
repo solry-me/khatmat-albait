@@ -22,6 +22,13 @@ struct SharedProgress: Codable, Equatable {
     /// the daily schedule keeps running, so the lock returns by itself after Eid (r34 #4). Until the
     /// sighting is chosen it spans every day Eid could fall on.
     var quiet: [DateInterval]?
+    /// The plan's reading target for the coming days, by day key ("2027-03-12"), so a phone left
+    /// closed for days locks with that day's own target (none once a khatmah is finished), not the
+    /// last one the app wrote (r42 #3).
+    var upcoming: [String: Int]?
+    /// When the app last registered the daily schedule: iOS can start an interval the moment it's
+    /// registered, and that mustn't begin a new reading day in the middle of one (r42 #6).
+    var registeredAt: Date?
 
     static let groupID = "group.app.khatmatalbait"
     static let emergencyMinutes = 5
@@ -38,6 +45,14 @@ struct SharedProgress: Codable, Equatable {
     var shouldShield: Bool { inPrayerPause || (lockOn && target > 0 && !isPausedToday && !isDone && !inEmergency && !inQuiet) }
 
     static var defaults: UserDefaults? { UserDefaults(suiteName: groupID) }
+
+    /// A date's key in `upcoming`, on the phone's own Gregorian calendar.
+    static func dayKey(_ date: Date) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let c = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
 
     static func load() -> SharedProgress {
         guard let data = defaults?.data(forKey: "progress"),

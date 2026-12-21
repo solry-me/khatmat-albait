@@ -234,7 +234,19 @@ final class AppModel {
         // extension as quiet intervals.
         lock.sync(day: today, pagesRead: isWirdDone ? max(pagesReadToday, targetToday) : pagesReadToday,
                   target: targetToday, on: settings.lockEnabled, paused: state.pausedDays.contains(today),
-                  quiet: eidQuiet, emergencyPerDay: isPremium ? 3 : 2, resetLocal: resetOnDeviceClock)
+                  quiet: eidQuiet, upcoming: upcomingTargets, emergencyPerDay: isPremium ? 3 : 2,
+                  resetLocal: resetOnDeviceClock)
+    }
+
+    /// The plan's target for each of the next seven days, as if nothing more were read, for the
+    /// lock's monitor to start those days with when the app isn't opened (r42 #3).
+    private var upcomingTargets: [String: Int] {
+        var targets: [String: Int] = [:]
+        for offset in 1...7 {
+            let day = today.adding(days: offset)
+            targets[day.description] = WirdPlanner.target(for: state.goal, on: day, pagesReadBefore: state.goalPagesCovered)
+        }
+        return targets
     }
 
     /// No lock on the days of Eid (1–3 Shawwal), whatever the plan: leftover Ramadan pages, or a
@@ -247,7 +259,12 @@ final class AppModel {
 
     var eidQuiet: [DateInterval] {
         let year = hijri.eidYear(on: civilToday)
-        guard let days = hijri.eidDays(year: year, sighted: settings.ramadanLength?[year] != nil) else { return [] }
+        // Known once chosen, or once the 29th's evening has passed and the app is open on the day
+        // after: then the app's own calendar decides (a choice equal to the computed length isn't
+        // stored, so most years were still "unsighted" and left Ramadan 30 or 4 Shawwal open; r42).
+        let start = hijri.ramadan(ofHijriYear: year)?.start
+        let known = settings.ramadanLength?[year] != nil || start.map { today >= $0.adding(days: 29) } == true
+        guard let days = hijri.eidDays(year: year, sighted: known) else { return [] }
         return [DateInterval(start: clock.start(of: days.lowerBound), end: clock.start(of: days.upperBound.adding(days: 1)))]
     }
 

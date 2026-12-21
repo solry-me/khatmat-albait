@@ -83,7 +83,8 @@ struct LockView: View {
         let done = model.isWirdDone
         let brief = lock.progress.inEmergency
         let cream = Color(hex: 0xFFF6E3)
-        let locked = lock.shieldsUp
+        // The app's clock decides Eid (the screenshots' too); a prayer pause still locks on Eid.
+        let locked = lock.shieldsUp && !(model.inEidQuiet && !lock.progress.inPrayerPause)
         let pause = locked && lock.progress.inPrayerPause
         let status: (title: String, body: String)
         // Open because today's reading is done: the only state drawn in palm (palm means done).
@@ -115,7 +116,7 @@ struct LockView: View {
             // The card states what the lock is doing; its on/off switch lives in the settings card
             // below. Beside «مقفلة الآن» it read as a one-tap way out, and beside «مفتوحة في أيام
             // العيد» as "Eid opening: on" (r41 #2). Off, the way back on is this card's one action.
-            if !on && lock.access == .approved {
+            if !on && lock.access == .approved && !pause {
                 Button(Copy.Lock.turnOn) { setOn(true) }
                     .buttonStyle(PrimaryButtonStyle(height: 50, radius: 18))
             }

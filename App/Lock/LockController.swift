@@ -105,7 +105,7 @@ final class LockController {
     /// - Parameters:
     ///   - resetLocal: the daily reset as hour and minute on the device's clock.
     func sync(day: DayKey, pagesRead: Int, target: Int, on: Bool, paused: Bool, quiet: [DateInterval],
-              emergencyPerDay: Int, resetLocal: (hour: Int, minute: Int)) {
+              upcoming: [String: Int], emergencyPerDay: Int, resetLocal: (hour: Int, minute: Int)) {
         refresh()
         var p = live ? SharedProgress.load() : progress
         if p.day != day.description {
@@ -117,6 +117,7 @@ final class LockController {
         p.pagesRead = pagesRead
         p.target = target
         p.quiet = quiet.isEmpty ? nil : quiet
+        p.upcoming = upcoming.isEmpty ? nil : upcoming
         p.lockOn = on && access == .approved
         if !p.lockOn { p.emergencyUntil = nil }
         p.emergencyPerDay = emergencyPerDay
