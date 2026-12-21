@@ -211,4 +211,33 @@ select pg_temp.assert(count(*)=10,'retries are free') from circle_creations wher
 update circle_creations set created_at=now()-interval '2 hours' where user_id=auth.uid();
 select pg_temp.assert(create_circle('next','c') is not null,'creation budget resets');
 rollback;
+-- r43 #8: an owner gone 30 days hands the house on at the next member's report.
+insert into auth.users values ('44444444-4444-4444-4444-444444444444'), ('55555555-5555-5555-5555-555555555555'),
+  ('66666666-6666-6666-6666-666666666666');
+set request.jwt.claim.sub='44444444-4444-4444-4444-444444444444';
+select create_circle('handover','d') as ho \gset
+select code as ho_code from circles where id = :'ho' \gset
+set request.jwt.claim.sub='55555555-5555-5555-5555-555555555555';
+select join_circle(:'ho_code','e');
+set request.jwt.claim.sub='66666666-6666-6666-6666-666666666666';
+select join_circle(:'ho_code','f');
+-- Backdate the owner's last report past the stamp trigger.
+set session_replication_role = replica;
+update circle_members set updated_at = now() - interval '29 days' where circle_id = :'ho' and user_id = '44444444-4444-4444-4444-444444444444';
+set session_replication_role = origin;
+update circle_members set today_pages = 1 where circle_id = :'ho' and user_id = auth.uid();
+select pg_temp.assert((select created_by = '44444444-4444-4444-4444-444444444444' from circles where id = :'ho'), 'an owner away 29 days keeps the house');
+set session_replication_role = replica;
+update circle_members set updated_at = now() - interval '31 days' where circle_id = :'ho' and user_id = '44444444-4444-4444-4444-444444444444';
+set session_replication_role = origin;
+update circle_members set today_pages = 2 where circle_id = :'ho' and user_id = auth.uid();
+select pg_temp.assert((select created_by = '55555555-5555-5555-5555-555555555555' and create_request_id is null from circles where id = :'ho'),
+  'an owner away 31 days hands on to the earliest active member, not the reporter');
+set request.jwt.claim.sub='55555555-5555-5555-5555-555555555555';
+select pg_temp.assert(rotate_code(:'ho') is not null, 'the new owner can change the code');
+set request.jwt.claim.sub='44444444-4444-4444-4444-444444444444';
+update circle_members set today_pages = 3 where circle_id = :'ho' and user_id = auth.uid();
+select pg_temp.assert((select created_by = '55555555-5555-5555-5555-555555555555' from circles where id = :'ho'), 'the old owner coming back does not take it back');
+delete from circles where id = :'ho';
+delete from auth.users where id in ('44444444-4444-4444-4444-444444444444','55555555-5555-5555-5555-555555555555','66666666-6666-6666-6666-666666666666');
 select 'circles assertions passed' as result;

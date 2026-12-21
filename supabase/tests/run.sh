@@ -35,6 +35,8 @@ psql -d upgraded -f /sql/migrations/20261220_free_house_ten.sql >/dev/null
 psql -d upgraded -f /sql/migrations/20261220_free_house_ten.sql >/dev/null
 psql -d upgraded -f /sql/migrations/20261220_round_checked_parts.sql >/dev/null
 psql -d upgraded -f /sql/migrations/20261220_round_checked_parts.sql >/dev/null
+psql -d upgraded -f /sql/migrations/20261221_owner_handover.sql >/dev/null
+psql -d upgraded -f /sql/migrations/20261221_owner_handover.sql >/dev/null
 psql -d upgraded -v orphan_code="$orphan_code" <<'SQL' >/dev/null
 do $$ begin
   if not exists(select from circles where id='dddddddd-dddd-dddd-dddd-dddddddddddd' and length(code)=8)
