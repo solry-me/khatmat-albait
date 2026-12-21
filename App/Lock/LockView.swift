@@ -237,18 +237,22 @@ struct LockView: View {
     private var resetCard: some View {
         @Bindable var model = model
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                IconTile(symbol: "lock.fill")
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Copy.Lock.enableTitle).font(Typo.title).foregroundStyle(Palette.ink)
-                    Text(Copy.Lock.enableBody).font(Typo.caption).foregroundStyle(Palette.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
+            // The switch shows once the lock is on (to turn it off). Off, the status card's
+            // «تفعيل القفل» is the one way on: two controls for one job read as two things.
+            if model.settings.lockEnabled {
+                HStack(spacing: 12) {
+                    IconTile(symbol: "lock.fill")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Copy.Lock.enableTitle).font(Typo.title).foregroundStyle(Palette.ink)
+                        Text(Copy.Lock.enableBody).font(Typo.caption).foregroundStyle(Palette.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 8)
+                    Toggle(Copy.Lock.enableTitle, isOn: Binding(get: { model.settings.lockEnabled }, set: { setOn($0) }))
+                        .toggleStyle(SwitchStyle())
                 }
-                Spacer(minLength: 8)
-                Toggle(Copy.Lock.enableTitle, isOn: Binding(get: { model.settings.lockEnabled }, set: { setOn($0) }))
-                    .toggleStyle(SwitchStyle())
+                DashedDivider()
             }
-            DashedDivider()
             HStack(spacing: 12) {
                 IconTile(symbol: "clock.arrow.circlepath")
                 VStack(alignment: .leading, spacing: 2) {
