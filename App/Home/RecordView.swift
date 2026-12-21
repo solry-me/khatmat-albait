@@ -84,7 +84,8 @@ struct RecordView: View {
                     DayTile(number: i + 1, mark: state, today: today, later: later,
                             stretch: differentiate, size: differentiate ? dayHeight : 42)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Text(verbatim: "\((i + 1).ar) \(monthName)"))
+                        // The month genitive after a day number: «١ ذي القعدة» (r38, r42).
+                        .accessibilityLabel(Text(verbatim: "\((i + 1).ar) \(ArabicDate.monthName(month, genitive: true))"))
                         .accessibilityValue(dayValue(state, today: today, later: later,
                                                      hadGoal: (model.state.days[day]?.target ?? 0) > 0))
                 }

@@ -265,9 +265,9 @@ enum Copy {
         static let showTabs = "إظهار شريط التبويب"
         static func spokenVerse(_ n: Int, _ body: String) -> String { "الآية \(n.ar)، \(body)" }
         static let currentVerse = "الآية الحالية"
-        static let startHere = "بدء القراءة من هنا"
+        static let startHere = "تبدأ القراءة من هذه الآية."
         static let continueBasmala = "متابعة"
-        static let basmalaHint = "تُخفى البسملة بإجراء «متابعة»."
+        static let basmalaHint = "يُنتقل إلى أول آية بإجراء «متابعة»."
         static func page(_ n: Int) -> String { "صفحة \(n.ar)" }
         static func juz(_ n: Int) -> String { "الجزء \(n.ar)" }
         /// «ختمة البيت» is the app's name; the house's khatmah is «الختمة المشتركة» (r30).
@@ -454,14 +454,20 @@ enum Copy {
         static func readParts(_ completed: [Int], total: Int) -> String {
             guard !completed.isEmpty, completed.count < total else { return "" }
             let parts = completed.sorted()
+            // Three or more in a row as a span; one or two as themselves, all joined by «و» so they
+            // stay apart when VoiceOver doesn't pause at commas: «١ و٣ ومن ٥ إلى ٨» (r42).
             var runs: [String] = []
             var start = 0
             for end in parts.indices {
                 if end + 1 < parts.count && parts[end + 1] == parts[end] + 1 { continue }
-                runs.append(start == end ? parts[end].ar : "من \(parts[start].ar) إلى \(parts[end].ar)")
+                if end - start >= 2 {
+                    runs.append("من \(parts[start].ar) إلى \(parts[end].ar)")
+                } else {
+                    runs.append(contentsOf: parts[start...end].map(\.ar))
+                }
                 start = end + 1
             }
-            return (parts.count == 1 ? "الجزء المقروء: " : "الأجزاء المقروءة: ") + runs.joined(separator: "، ")
+            return (parts.count == 1 ? "الجزء المقروء: " : "الأجزاء المقروءة: ") + runs.joined(separator: " و")
         }
         /// The same on every phone (r31: excluding only the viewer's day off made two relatives
         /// see different totals). «٢ من ٥» only when everyone has a goal today; when anyone's
@@ -712,7 +718,7 @@ enum Copy {
         static let asrHanafi = "العصر حسب المذهب الحنفي"
         static let hijriAdjust = "تعديل التاريخ الهجري"
         static let ramadanLength = "مدة رمضان هذا العام"
-        static let ramadanLengthHint = "كما أُعلن في بلدك. يحدّد يوم العيد."
+        static let ramadanLengthHint = "حسب ما يُعلَن في بلدك، وبه يُحدَّد يوم العيد."
         static func ramadanDays(_ n: Int) -> String { n == 29 ? "٢٩ يومًا" : "٣٠ يومًا" }
         static let location = "المدينة"
         static let locationChanged = "تغيّرت المنطقة الزمنية. يمكن تحديث مدينة الصلاة من الإعدادات."
@@ -761,7 +767,7 @@ enum Copy {
     enum Lock {
         static let shortTitle = "فتح مؤقت"
         static func emergencyLeft(_ n: Int) -> String {
-            n == 0 ? "انتهى لهذا اليوم"
+            n == 0 ? "المتبقّي اليوم: لا شيء"
                 : "المتبقّي اليوم: " + Common.counted(n, one: "مرة واحدة", two: "مرتان", plural: "مرات", singular: "مرة")
         }
         // The «القفل» tab (new: proofread).
@@ -801,7 +807,7 @@ enum Copy {
         static let chooseApps = "اختيار التطبيقات"
         static let changeApps = "تعديل الاختيار"
         static func freeLimit(_ n: Int) -> String { "يمكن قفل حتى \(Common.counted(n, one: "تطبيق واحد", two: "تطبيقين", plural: "تطبيقات", singular: "تطبيق", countedSingular: "تطبيقًا")) مجانًا، ومع بلس بلا حدّ." }
-        static let shortButton = "فتح مؤقت لمدة ٥ دقائق"
+        static let shortButton = "فتح لمدة ٥ دقائق"
         static let enableTitle = "قفل التطبيقات"
         static let enableBody = "تبقى مقفلة حتى يكتمل وِرد اليوم."
         static let turnOn = "تفعيل القفل"

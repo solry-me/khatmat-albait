@@ -468,8 +468,8 @@ struct VerseCard: View {
         } else {
             Button(action: select) { face }
                 .buttonStyle(.plain)
+                // The button's own action starts here; a named action said it twice (r42).
                 .accessibilityHint(Copy.Reader.startHere)
-                .accessibilityAction(named: Text(Copy.Reader.startHere), select)
         }
     }
 
