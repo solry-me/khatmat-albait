@@ -113,6 +113,7 @@ final class AppModel {
             self.settingsValue = saved
             self.stateValue = storage.load(WirdState.self, from: "wird") ?? AppModel.defaultState()
             self.readVersesValue = storage.load(Set<VerseRef>.self, from: "verses") ?? []
+            self.storageLocked = storage.hasBlocked
             self.frozenNow = nil
         }
         self.circles = circles
@@ -744,7 +745,8 @@ final class AppModel {
 
     /// The files couldn't be read at launch (the phone not yet unlocked since it started): the app
     /// waits on a plain page rather than showing onboarding to someone with a record (r44 #3).
-    var storageLocked: Bool { frozenNow == nil && storage.hasBlocked }
+    /// Stored, so the page is observed and goes once the files are read.
+    private(set) var storageLocked = false
 
     /// Reads the files again once the phone is unlocked, and only then lets the day, the reminders
     /// and the saves go on (they were blocked so nothing overwrote the real data).
@@ -758,6 +760,7 @@ final class AppModel {
         settingsValue = settings ?? AppSettings()
         stateValue = state ?? AppModel.defaultState()
         readVersesValue = verses ?? []
+        storageLocked = false
         refreshDay()
         Task { await rescheduleNotifications() }
     }
