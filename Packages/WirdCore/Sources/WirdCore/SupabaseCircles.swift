@@ -18,7 +18,9 @@ public actor SupabaseCircles {
         }
     }
 
-    public enum Failure: Error, Equatable { case http(Int, String), notConfigured, decoding, codeNotFound }
+    /// `authLost`: the server ended this phone's session for good (a refresh token used twice,
+    /// the user gone). The next request signs in afresh as a new account (r43 #2).
+    public enum Failure: Error, Equatable { case http(Int, String), notConfigured, decoding, codeNotFound, authLost }
 
     private let baseURL: URL
     private let anonKey: String
@@ -26,6 +28,8 @@ public actor SupabaseCircles {
     public private(set) var session: Session?
     private var authentication: Task<Session, Error>?
     private var sessionNeedsSave = false
+    /// The last refresh ended the session for good (`Failure.authLost`); a new sign-in clears it.
+    public private(set) var sessionLost = false
     private let saveSession: @Sendable (Session) throws -> Void
 
     public init(baseURL: URL, anonKey: String, session: Session?, urlSession: URLSession = .shared,
@@ -53,9 +57,33 @@ public actor SupabaseCircles {
     }
 
     private func refresh(_ s: Session) async throws -> Session {
-        let data = try await send(path: "auth/v1/token", query: [URLQueryItem(name: "grant_type", value: "refresh_token")],
-                                  body: ["refresh_token": s.refreshToken], auth: false)
-        return try store(data)
+        var attempt = 0
+        while true {
+            do {
+                let data = try await send(path: "auth/v1/token", query: [URLQueryItem(name: "grant_type", value: "refresh_token")],
+                                          body: ["refresh_token": s.refreshToken], auth: false)
+                return try store(data)
+            } catch is URLError where attempt < 2 {
+                // The reply was lost, so the server may already have rotated the token. Asked again
+                // within its reuse window it answers with the current one; asked later it revokes
+                // the whole session (r43 #2).
+                attempt += 1
+                try await Task.sleep(nanoseconds: 600_000_000 * UInt64(attempt))
+            } catch Failure.http(let status, let body) where [400, 401, 403].contains(status) && Self.endsSession(body) {
+                // Revoked for good: forget it, so the next request starts a new account instead of
+                // failing as "offline" forever.
+                session = nil
+                sessionNeedsSave = false
+                sessionLost = true
+                throw Failure.authLost
+            }
+        }
+    }
+
+    /// The auth server's answers that end a session for good.
+    static func endsSession(_ body: String) -> Bool {
+        ["refresh_token_already_used", "refresh_token_not_found", "session_not_found", "user_not_found",
+         "session_expired", "Invalid Refresh Token"].contains { body.contains($0) }
     }
 
     private func store(_ data: Data) throws -> Session {
@@ -64,6 +92,7 @@ public actor SupabaseCircles {
         let s = Session(accessToken: r.access_token, refreshToken: r.refresh_token, userID: r.user.id,
                         expiresAt: Date().addingTimeInterval(r.expires_in - 60))
         session = s
+        sessionLost = false
         sessionNeedsSave = true
         try saveSession(s)
         sessionNeedsSave = false
@@ -273,7 +302,8 @@ public actor SupabaseCircles {
         try await send(path: "rest/v1/rpc/\(name)", body: args)
     }
 
-    private func send(path: String, method: String = "POST", query: [URLQueryItem] = [], body: Any? = nil, auth: Bool = true) async throws -> Data {
+    private func send(path: String, method: String = "POST", query: [URLQueryItem] = [], body: Any? = nil, auth: Bool = true,
+                      retried: Bool = false) async throws -> Data {
         var components = URLComponents(url: baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
         if !query.isEmpty { components.queryItems = query }
         var request = URLRequest(url: components.url!)
@@ -287,6 +317,12 @@ public actor SupabaseCircles {
         try Task.checkCancellation()
         let (data, response) = try await urlSession.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        // A token the phone still thinks valid was refused (the clock moved back, the server ended it
+        // early): refresh once and try again, rather than "offline" until it expires here (r43 #9).
+        if status == 401, auth, !retried, session != nil {
+            session?.expiresAt = .distantPast
+            return try await send(path: path, method: method, query: query, body: body, auth: auth, retried: true)
+        }
         guard (200..<300).contains(status) else { throw Failure.http(status, String(decoding: data, as: UTF8.self)) }
         return data
     }

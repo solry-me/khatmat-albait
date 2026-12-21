@@ -357,6 +357,7 @@ enum Copy {
         static let unmatched = "لم تُستعد بيانات البيت. يُرجى التحقّق من العضوية."
         static let leaveNotSaved = "تعذّر حفظ طلب المغادرة. يُرجى إعادة المحاولة قبل إغلاق التطبيق."
         static let storageFailed = "تعذّر الوصول إلى بيانات البيت. يُرجى فتح التطبيق من جديد."
+        static let connectionLost = "انقطع ارتباط هذا الجهاز بالبيت. يمكن الانضمام من جديد برمز البيت."
         static let offline = "تعذّر الاتصال الآن. حُفظت تغييرات الأجزاء للمحاولة التالية."
         static let rejected = "تعذّر حفظ أحد التغييرات، فأُلغي. يُرجى المحاولة مرة أخرى."
         static func members(_ n: Int, _ limit: Int) -> String { "\(n.ar) من \(limit.ar)" }

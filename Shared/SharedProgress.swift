@@ -65,3 +65,33 @@ struct SharedProgress: Codable, Equatable {
         Self.defaults?.set(data, forKey: "progress")
     }
 }
+
+// Field by field: a value one version can't read takes its default alone, so the extension of an
+// updated app still reads what the old app wrote (synthesized decoding failed the whole blob, and
+// the lock stayed off until the app was opened; r43 #10). In an extension, the memberwise init stays.
+extension SharedProgress {
+    enum CodingKeys: String, CodingKey {
+        case day, pagesRead, target, pausedDay, lockOn, emergencyPerDay, emergencyUsed, emergencyUntil
+        case prayerPauseUntil, quiet, upcoming, registeredAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func value<T: Decodable>(_ key: CodingKeys, _ fallback: T) -> T { (try? c.decodeIfPresent(T.self, forKey: key)) ?? fallback }
+        func optional<T: Decodable>(_ key: CodingKeys) -> T? { (try? c.decodeIfPresent(T.self, forKey: key)) ?? nil }
+        let d = SharedProgress()
+        self.init()
+        day = value(.day, d.day)
+        pagesRead = value(.pagesRead, d.pagesRead)
+        target = value(.target, d.target)
+        pausedDay = optional(.pausedDay)
+        lockOn = value(.lockOn, d.lockOn)
+        emergencyPerDay = value(.emergencyPerDay, d.emergencyPerDay)
+        emergencyUsed = value(.emergencyUsed, d.emergencyUsed)
+        emergencyUntil = optional(.emergencyUntil)
+        prayerPauseUntil = optional(.prayerPauseUntil)
+        quiet = optional(.quiet)
+        upcoming = optional(.upcoming)
+        registeredAt = optional(.registeredAt)
+    }
+}

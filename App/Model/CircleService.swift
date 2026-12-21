@@ -129,10 +129,23 @@ final class CircleService {
         }
     }
 
+    /// A house file this version can't read: it was a dead end (every action refused, only a
+    /// reinstall out, and that wiped the personal record). The server keeps the houses and the
+    /// Keychain the account, so it's set aside and the next refresh brings them back; sharing is
+    /// asked again by the usual prompt. Only changes still queued are lost (r43 #3).
+    private func setAsideUnreadable() {
+        try? files.quarantineState()
+        lastError = Copy.Circle.unmatched
+    }
+
     private func restore() throws {
         let state: Snapshot
-        if let saved = try files.read(Snapshot.self, "state") {
-            guard saved.version == 1 else { throw SupabaseCircles.Failure.decoding }
+        let stored: Snapshot?
+        do { stored = try files.read(Snapshot.self, "state") }
+        catch is DecodingError { return setAsideUnreadable() }
+        if let saved = stored {
+            // Another version's format: set aside, as an undecodable one is (r43 #3).
+            guard saved.version == 1 else { return setAsideUnreadable() }
             let matches = myID.isEmpty ? saved.account == draftID && saved.draftsOnly : saved.account == myID
             guard saved.project == project, matches else {
                 try files.quarantineState()
@@ -236,6 +249,27 @@ final class CircleService {
         syncing = task
         await task.value
         syncing = nil
+        if await remote.sessionLost, !myID.isEmpty { forgetLostAccount() }
+    }
+
+    /// The server ended this phone's session for good (r43 #2): its houses can't be reached as
+    /// this account any more, and every sync said "offline" forever. The house data is set aside
+    /// and the credentials dropped, so the next join starts a new account, and it says why.
+    private func forgetLostAccount() {
+        try? files.quarantineState()
+        try? CircleSessionKeychain.delete()
+        myID = ""
+        draftID = nil
+        circles = []
+        pending = []
+        realIDs = [:]
+        juzLedger = [:]
+        desiredReport = nil
+        lastReported = [:]
+        sharing = [:]
+        today = nil
+        lastError = Copy.Circle.connectionLost
+        save()
     }
 
     /// The server refused this for good (bad input, gone, not allowed): retrying can't help.
@@ -270,7 +304,10 @@ final class CircleService {
                 do {
                     switch action.kind {
                     case "create":
-                        let id = try await remote.create(name: action.name!, memberName: action.memberName!, dedication: action.dedication,
+                        // A queued action missing what it needs (written by another version) is
+                        // dropped, not unwrapped: a crash here repeated on every open (r43 #7).
+                        guard let name = action.name, let memberName = action.memberName else { break }
+                        let id = try await remote.create(name: name, memberName: memberName, dedication: action.dedication,
                                                          maxMembers: action.limit ?? Self.memberLimit(premium: false), requestID: action.id)
                         memberships = nil
                         for i in pending.indices where pending[i].circleID == action.circleID { pending[i].circleID = id }
@@ -296,18 +333,21 @@ final class CircleService {
                         }
                     case "set":
                         if memberships?.contains(action.circleID) == true, sharesProgress(action.circleID) {
+                            guard let juz = action.juz, let done = action.done, let round = action.round else { break }
                             let accepted = try await sendProgress(to: action.circleID) {
-                                try await remote.setJuzDone(circleID: action.circleID, juz: action.juz!, done: action.done!, khatmah: action.round!)
+                                try await remote.setJuzDone(circleID: action.circleID, juz: juz, done: done, khatmah: round)
                             }
                             // A refused tick (the part moved, the round moved on) never stands here,
                             // even if the fetch below fails: nothing may announce it (r37 #3).
                             if !accepted { contested.append(action); revert(action) }
                         }
                     case "take":
-                        let applied = try await remote.takeJuz(circleID: action.circleID, juz: action.juz!, expected: action.expected, khatmah: action.round)
+                        guard let juz = action.juz else { break }
+                        let applied = try await remote.takeJuz(circleID: action.circleID, juz: juz, expected: action.expected, khatmah: action.round)
                         if !applied { contested.append(action); revert(action) }
                     case "release":
-                        let applied = try await remote.releaseJuz(circleID: action.circleID, juz: action.juz!, khatmah: action.round)
+                        guard let juz = action.juz else { break }
+                        let applied = try await remote.releaseJuz(circleID: action.circleID, juz: juz, khatmah: action.round)
                         if !applied { contested.append(action); revert(action) }
                     case "leave":
                         try await remote.leave(circleID: action.circleID)
@@ -494,9 +534,11 @@ final class CircleService {
         }
         // The database's limits (circles.name 60, members.name 40, dedication 80): longer input
         // would be refused for good.
-        let name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
-        let myName = String(myName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
-        let dedication = dedication.map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80)) }
+        // The server's limits count Unicode scalars (r43 #4); an empty name takes the default.
+        let clippedName = name.clipped(toScalars: 60)
+        let name = clippedName.isEmpty ? Copy.Circle.defaultName : clippedName
+        let myName = myName.clipped(toScalars: 40)
+        let dedication = dedication.map { $0.clipped(toScalars: 80) }
             .flatMap { $0.isEmpty ? nil : $0 }
         let id = UUID().uuidString
         let me = CircleMember(id: myID, name: myName, todayPages: 0, todayTarget: 0, streak: 0, avatar: avatar)
@@ -524,7 +566,7 @@ final class CircleService {
                 guard save() else { return false }
             }
             let id = try await remote.join(code: code.trimmingCharacters(in: .whitespacesAndNewlines),
-                                           memberName: String(myName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)))
+                                           memberName: myName.clipped(toScalars: 40))
             guard !deleting else { lastError = Copy.Circle.connectionFailed; return false }
             guard !isLeaving(id) else { lastError = Copy.Circle.leaving; return false }
             sharing[id] = myID
@@ -722,6 +764,9 @@ final class CircleService {
             // on the server while `myID` is still empty.
             let deleted: String?
             do { deleted = try await remote.deleteExistingAccount() }
+            // The session was ended by the server: nothing more can be asked of it, so the phone
+            // forgets its copy (the server's is cleared by the inactive-account cleanup; r43 #2).
+            catch SupabaseCircles.Failure.authLost { deleted = nil }
             catch { lastError = Copy.Settings.deleteFailed; return false }
             // The server confirmed. If the phone refuses to forget the credentials, remember
             // which account was deleted so a relaunch never resumes it.

@@ -4,6 +4,54 @@ import Foundation
 public struct AppSettings: Codable, Equatable {
     public init() {}
 
+    /// Pinned: these names are the keys in every user's settings.json (r43 #6).
+    enum CodingKeys: String, CodingKey {
+        case onboardingDone, displayName, avatar, location, method, hanafiAsr, hijriAdjustment, ramadanLength
+        case prayerReminders, readingReminders, trialReminders, splitAfterPrayers, readingPrayers, scheduledGoal
+        case resetRule, readerFontSize, readerTheme, readerLayoutChoice, followSky, nightReminders, nightReminderMinute
+        case pauseLength, activePause, pauseDeadline, pendingPause, lockEnabled, emergencyUnlocksUsed
+        case cantAffordGranted, trialEndsAt, onboardingAnswers, pendingIntent
+    }
+
+    /// Every field on its own: a value this version can't read (an unknown case, a changed type)
+    /// takes its default and the rest of the settings stay (Lenient.swift).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = AppSettings()
+        onboardingDone = c.value(.onboardingDone, or: d.onboardingDone)
+        displayName = c.value(.displayName, or: d.displayName)
+        avatar = c.optional(.avatar)
+        location = c.optional(.location)
+        method = c.optional(.method)
+        hanafiAsr = c.value(.hanafiAsr, or: d.hanafiAsr)
+        hijriAdjustment = c.value(.hijriAdjustment, or: d.hijriAdjustment)
+        ramadanLength = c.optional(.ramadanLength)
+        prayerReminders = c.value(.prayerReminders, or: d.prayerReminders)
+        // nil when missing, as before: older saves migrate from nil (readingEnabled, trialEnabled).
+        readingReminders = c.optional(.readingReminders)
+        trialReminders = c.optional(.trialReminders)
+        splitAfterPrayers = c.value(.splitAfterPrayers, or: d.splitAfterPrayers)
+        readingPrayers = c.lenientSet(.readingPrayers)
+        scheduledGoal = c.optional(.scheduledGoal)
+        resetRule = c.value(.resetRule, or: d.resetRule)
+        readerFontSize = c.value(.readerFontSize, or: d.readerFontSize)
+        readerTheme = c.value(.readerTheme, or: d.readerTheme)
+        readerLayoutChoice = c.optional(.readerLayoutChoice)
+        followSky = c.optional(.followSky)
+        nightReminders = c.optional(.nightReminders)
+        nightReminderMinute = c.value(.nightReminderMinute, or: d.nightReminderMinute)
+        pauseLength = c.optional(.pauseLength)
+        activePause = c.optional(.activePause)
+        pauseDeadline = c.optional(.pauseDeadline)
+        pendingPause = c.optional(.pendingPause)
+        lockEnabled = c.value(.lockEnabled, or: d.lockEnabled)
+        emergencyUnlocksUsed = c.value(.emergencyUnlocksUsed, or: d.emergencyUnlocksUsed)
+        cantAffordGranted = c.value(.cantAffordGranted, or: d.cantAffordGranted)
+        trialEndsAt = c.optional(.trialEndsAt)
+        onboardingAnswers = c.optional(.onboardingAnswers)
+        pendingIntent = c.optional(.pendingIntent)
+    }
+
     public enum ResetRule: String, Codable, CaseIterable { case afterFajr, midnight }
     public enum ReaderTheme: String, Codable, CaseIterable { case auto, paper, night }
 

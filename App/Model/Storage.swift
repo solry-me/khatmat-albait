@@ -4,6 +4,10 @@ import Foundation
 /// so the lock-screen extension can read today's progress.)
 struct Storage {
     let directory: URL
+    /// Files that exist but couldn't be read in this run (still locked before the first unlock):
+    /// never written over, so the user's data is there on the next launch (r43 #1).
+    private let blocked = Blocked()
+    private final class Blocked { var names: Set<String> = [] }
 
     static let live: Storage = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -19,16 +23,42 @@ struct Storage {
         return Storage(directory: dir)
     }()
 
+    /// The saved value, or nil for "nothing saved". A file this version can't decode is kept aside
+    /// (never overwritten) and the last good copy stands in; a file that can't be read yet is left
+    /// alone for this run. It used to read every failure as "new user", and the empty state was
+    /// saved over the real one before the first frame (r43 #1).
     func load<T: Decodable>(_ type: T.Type, from name: String) -> T? {
-        let url = directory.appendingPathComponent("\(name).json")
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(T.self, from: data)
+        let data: Data
+        do { data = try Data(contentsOf: file(name)) }
+        catch CocoaError.fileReadNoSuchFile { return backup(type, name) }
+        catch {
+            blocked.names.insert(name)
+            return nil
+        }
+        do { return try JSONDecoder().decode(T.self, from: data) }
+        catch {
+            try? data.write(to: directory.appendingPathComponent("\(name).unreadable-\(Int(Date().timeIntervalSince1970)).json"))
+            return backup(type, name)
+        }
     }
 
+    /// Writes atomically, then keeps a copy at most once a day for `load` to fall back on.
     func save<T: Encodable>(_ value: T, as name: String) {
-        let url = directory.appendingPathComponent("\(name).json")
-        guard let data = try? JSONEncoder().encode(value) else { return }
-        try? data.write(to: url, options: .atomic)
+        guard !blocked.names.contains(name), let data = try? JSONEncoder().encode(value),
+              (try? data.write(to: file(name), options: .atomic)) != nil else { return }
+        let copy = backupFile(name)
+        let written = (try? copy.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        if written.map({ Date().timeIntervalSince($0) > 86_400 }) ?? true {
+            try? data.write(to: copy, options: .atomic)
+        }
+    }
+
+    private func file(_ name: String) -> URL { directory.appendingPathComponent("\(name).json") }
+    private func backupFile(_ name: String) -> URL { directory.appendingPathComponent("\(name).bak.json") }
+
+    private func backup<T: Decodable>(_ type: T.Type, _ name: String) -> T? {
+        guard let data = try? Data(contentsOf: backupFile(name)) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
     }
 }
 

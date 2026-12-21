@@ -134,6 +134,19 @@ public struct DayRecord: Codable, Equatable, Sendable {
 
     public init(target: Int) { self.target = target }
 
+    enum CodingKeys: String, CodingKey { case target, pages, newlyCoveredPages, completedAt, prayers, night }
+
+    /// Field by field (Lenient.swift): a prayer or deed this version doesn't know drops alone.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        target = c.value(.target, or: 0)
+        pages = c.value(.pages, or: [])
+        newlyCoveredPages = c.optional(.newlyCoveredPages)
+        completedAt = c.optional(.completedAt)
+        prayers = c.lenientSet(.prayers) ?? []
+        night = c.lenientSet(.night) ?? []
+    }
+
     /// The wird for this day was finished (a day with a target of 0 is neither complete nor missed).
     public var isComplete: Bool { target > 0 && (completedAt != nil || pages.count >= target) }
     public var progress: Double { target == 0 ? 1 : min(1, Double(pages.count) / Double(target)) }
@@ -172,6 +185,34 @@ public struct WirdState: Codable, Equatable, Sendable {
     private var goalFinishedOnStore: DayKey?
     public var goalRoundsCompleted: Int { goalRoundsStore ?? 0 }
     public var goalPagesCovered: Int { goalRoundsCompleted * Quran.pageCount + khatmahPages.count }
+
+    /// Pinned: these names, the private ones too, are the keys in every user's wird.json (r43 #6).
+    enum CodingKeys: String, CodingKey {
+        case goal, nextPage, khatmahsCompleted, goalPagesRead, days, pausedDays, shawwalFasts
+        case khatmahPagesStore, goalRoundsStore, goalFinishedOnStore
+    }
+
+    /// Field by field, and the days one by one (Lenient.swift): one day this version can't read is
+    /// dropped alone, never the other 364; a plan it can't read becomes the five-page wird.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        goal = c.value(.goal, or: .daily(pages: 5))
+        nextPage = min(max(c.value(.nextPage, or: 1), 1), Quran.pageCount)
+        khatmahsCompleted = c.value(.khatmahsCompleted, or: 0)
+        goalPagesRead = c.value(.goalPagesRead, or: 0)
+        let rawDays: [String: Lenient<DayRecord>] = c.value(.days, or: [:])
+        var days: [DayKey: DayRecord] = [:]
+        for (key, record) in rawDays {
+            if let day = DayKey(string: key), let record = record.value { days[day] = record }
+        }
+        self.days = days
+        let paused: [Lenient<DayKey>] = c.value(.pausedDays, or: [])
+        pausedDays = Set(paused.compactMap(\.value))
+        shawwalFasts = c.value(.shawwalFasts, or: [:])
+        khatmahPagesStore = c.optional(.khatmahPagesStore)
+        goalRoundsStore = c.optional(.goalRoundsStore)
+        goalFinishedOnStore = c.optional(.goalFinishedOnStore)
+    }
 
     /// Only offer gap recovery once the reader has reached the end of the mushaf.
     public var firstKhatmahGap: Int? {
