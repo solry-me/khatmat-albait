@@ -220,8 +220,11 @@ struct HomeView: View {
         // at 721 to 777).
         let extra: CGFloat = behind ? (catchUpHeight ?? 102) + 16 : 0
         // Leave the next title in sight so it's clear there's more to scroll to. Keep the
-        // house's usual minimum height even when the title won't fit on a short phone.
-        let peek: CGFloat = 56
+        // house's usual minimum height even when the title won't fit on a short phone. 44, not
+        // 56: at 56 the khatmah card's green bar sat level with the button's top, and its end
+        // showed past the capsule's round corner like a glitch (r41 #15); 12 pt lower it lies
+        // where the capsule is full width, and the title row still clears it.
+        let peek: CGFloat = 44
         let fill = geo.size.height - bar - card - max(extra, peek) + HouseScene.overlap
         // The square painting fills the band by its height, so a taller band crops its sides; at
         // 1.06 × width all five vent clusters (x 8%–94% of the painting) stay in view to light.

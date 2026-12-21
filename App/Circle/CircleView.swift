@@ -374,6 +374,7 @@ struct FamilyToday: View {
     /// One face's column (FaceName's width), so a scrolling row has an even pitch.
     @ScaledMetric(relativeTo: .body) private var column: CGFloat = 56
     @State private var scrollWidth: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -394,6 +395,16 @@ struct FamilyToday: View {
             if let summary = Copy.Circle.todaySummary(circle) {
                 Text(summary).font(Typo.small).foregroundStyle(Palette.ink2)
             }
+            if typeSize.isAccessibilitySize {
+                // Large text: every face in rows, the invite seat last. The sideways row showed two
+                // faces and cut a third against the seat, hiding the rest (r41 #8).
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: column), spacing: 8, alignment: .top)],
+                          alignment: .leading, spacing: 14) {
+                    faces(fill: false, cut: false)
+                    invite
+                }
+                .padding(.top, 12)
+            } else {
             // The trailing seat stays on the left in RTL. Only the portraits can scroll.
             HStack(alignment: .top, spacing: 6) {
                 ViewThatFits(in: .horizontal) {
@@ -405,16 +416,21 @@ struct FamilyToday: View {
                     .scrollIndicators(.hidden)
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { scrollWidth = $0 }
                 }
-                if let inviteText {
-                    ShareLink(item: inviteText) { InviteFace() }
-                        .buttonStyle(FlatPressStyle())
-                        .fixedSize()
-                        .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared) })
-                }
+                invite
             }
             .padding(.top, 12)
+            }
         }
         .panel(padding: 16)
+    }
+
+    @ViewBuilder private var invite: some View {
+        if let inviteText {
+            ShareLink(item: inviteText) { InviteFace() }
+                .buttonStyle(FlatPressStyle())
+                .fixedSize()
+                .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared) })
+        }
     }
 
     /// Spacing that leaves half of the next face showing at the row's edge, so a row that scrolls
@@ -428,10 +444,11 @@ struct FamilyToday: View {
         return max(4, (room - whole * column) / whole)
     }
 
-    @ViewBuilder private func faces(fill: Bool, width: CGFloat? = nil) -> some View {
+    /// `cut`: the faces sit in a sideways scroll that can cut a name (default: when not filling).
+    @ViewBuilder private func faces(fill: Bool, width: CGFloat? = nil, cut: Bool? = nil) -> some View {
         ForEach(Array(circle.members.enumerated()), id: \.element.id) { i, m in
             Button(action: openDetails) {
-                FaceRing(member: m, index: i, label: m.id == myID ? Copy.Circle.you : m.name, hidesCutName: !fill)
+                FaceRing(member: m, index: i, label: m.id == myID ? Copy.Circle.you : m.name, hidesCutName: cut ?? !fill)
             }
             .buttonStyle(FlatPressStyle())
             .frame(width: width)
