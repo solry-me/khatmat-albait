@@ -618,6 +618,8 @@ enum Copy {
         }
         static let wirdTitle = "وِردك ينتظرك"
         static let wirdBody = "قراءة هادئة قبل النوم، ليكون ختام يومك بالقرآن."
+        /// After the last planned prayer reminder (iOS holds only so many): one tap carries them on.
+        static let reopenBody = "تستمرّ تذكيرات الصلاة بفتح التطبيق."
     }
 
     enum Paywall {
