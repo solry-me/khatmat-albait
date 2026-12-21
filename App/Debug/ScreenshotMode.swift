@@ -70,7 +70,7 @@ struct DemoScenario {
         case "home-night": hour = 21; minute = 30; readToday = 16
         case "home-prayers": hour = 13; minute = 30; readToday = 6
         case "home-prayers-night": hour = 21; minute = 30; readToday = 16
-        case "preramadan":
+        case "preramadan", "preramadan-gap":                      // -gap: the warm-up reached page 604 past a skipped stretch
             day = start.adding(days: -9)
             hour = 10; minute = 15
         case let s where s.hasPrefix("onboarding"):
@@ -189,7 +189,7 @@ struct DemoScenario {
             if !skipped { for _ in 0..<target { state.markRead(page: page, day: d); page += 1 } }
             d = d.next
         }
-        if readInRamadan == nil && screen != "preramadan" && !isEid && !screen.hasPrefix("shawwal") && !screen.hasPrefix("onboarding") {
+        if readInRamadan == nil && !screen.hasPrefix("preramadan") && !isEid && !screen.hasPrefix("shawwal") && !screen.hasPrefix("onboarding") {
             for _ in 0..<(behind ? 4 : readToday) { state.markRead(page: page, day: day); page += 1 }
             // Only prayers whose time has come are logged (Riyadh, 19 Feb 2027: 5:06, 12:07, 3:24 pm, 5:50 pm).
             let mins = hour * 60 + minute
@@ -210,12 +210,14 @@ struct DemoScenario {
             // Two of the six fasts kept: «يومان من ٦». "shawwal-done": all six (r38).
             for i in 0..<(screen == "shawwal-done" ? 6 : 2) { state.toggleShawwalFast(i, hijriYear: 1448) }
         }
-        if screen == "preramadan" {
+        if screen.hasPrefix("preramadan") {
             state = WirdState(goal: .daily(pages: 5))
             // The warm-up before a planned Ramadan khatmah, so Home shows «ختمة رمضان» (r36).
             settings.scheduledGoal = .khatmah(count: 1, start: start, end: start.adding(days: 28))
             for i in 0..<6 { let dd = day.adding(days: -6 + i); for _ in 0..<5 { state.markRead(page: page, day: dd); page += 1 } }
             for _ in 0..<3 { state.markRead(page: page, day: day); page += 1 }
+            // The round's last page, read ahead of the skipped ones: the gap card under «ختمة رمضان» (r34 #8).
+            if screen == "preramadan-gap" { state.markRead(page: Quran.pageCount, day: day) }
         }
 
         settings.onboardingDone = !screen.hasPrefix("onboarding")

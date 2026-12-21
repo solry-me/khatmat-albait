@@ -87,9 +87,10 @@ struct HomeView: View {
                     .task {
                         // Let the floating action take its space before framing the last card.
                         // "shawwal-more" frames the fasts card, which starts below the first screen.
-                        guard let screen = ScreenshotMode.screen, ["home-more", "shawwal-more", "shawwal-done"].contains(screen) else { return }
+                        guard let screen = ScreenshotMode.screen, ["home-more", "shawwal-more", "shawwal-done", "preramadan-gap"].contains(screen) else { return }
                         try? await Task.sleep(for: .milliseconds(350))
-                        if !Task.isCancelled { proxy.scrollTo(screen == "shawwal-done" ? "shawwal-more" : screen, anchor: .bottom) }
+                        let target = ["shawwal-done": "shawwal-more", "preramadan-gap": "home-more"][screen] ?? screen
+                        if !Task.isCancelled { proxy.scrollTo(target, anchor: .bottom) }
                     }
                 }
             }
@@ -500,18 +501,58 @@ private struct HomeKhatmahCard: View {
 
     var body: some View {
         if model.settings.scheduledGoal != nil {
-            // The warm-up's pages don't carry into Ramadan's khatmah (startFreshRound), so before
-            // it starts the card says when and where it begins instead of a juz count (r33).
-            VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(title: Copy.Home.ramadanKhatmahTitle, trailing: nil)
-                Text(Copy.Home.ramadanKhatmahStarts).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 16) {
+                // The warm-up's pages don't carry into Ramadan's khatmah (startFreshRound), so before
+                // it starts the card says when and where it begins instead of a juz count (r33).
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionHeader(title: Copy.Home.ramadanKhatmahTitle, trailing: nil)
+                    Text(Copy.Home.ramadanKhatmahStarts).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .panel(padding: 16)
+                // A round still open before Ramadan keeps its way to finish the pages it skipped,
+                // or confirm them read on paper: the scheduled card hid both, and 1 Ramadan starts
+                // afresh, so this is its last chance to count (r34 #8).
+                if let gap = openGap {
+                    VStack(alignment: .leading, spacing: 0) {
+                        SectionHeader(title: Copy.Home.khatmahTitle, trailing: nil)
+                        gapActions(gap)
+                    }
+                    .panel(padding: 16)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .panel(padding: 16)
         } else {
             plan
         }
+    }
+
+    /// The first page the open round skipped, unless the round is complete.
+    private var openGap: Int? {
+        WirdPlanner.khatmahProgress(for: model.state).isComplete ? nil : model.state.firstKhatmahGap
+    }
+
+    /// What's left of the round, the way back to it, and «قرأتُها ورقيًّا».
+    @ViewBuilder private func gapActions(_ gap: Int) -> some View {
+        Text(Copy.Home.khatmahRemaining(Quran.pageCount - model.state.khatmahPages.count))
+            .font(Typo.bodyBold).foregroundStyle(Palette.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 12)
+        Button(Copy.Home.continueRemaining) {
+            model.openPersonalReader(at: gap)
+            showReader()
+        }
+        .buttonStyle(SecondaryButtonStyle(height: 44))
+        Button(Copy.Home.readOnPaper) { confirmingPaper = true }
+            .buttonStyle(QuietButtonStyle())
+            .frame(maxWidth: .infinity)
+            .confirmationDialog(Copy.Home.confirmPaperTitle, isPresented: $confirmingPaper,
+                                titleVisibility: .visible) {
+                Button(Copy.Home.confirmPaper) { model.confirmPaperReading() }
+                Button(Copy.Common.cancel, role: .cancel) {}
+            } message: {
+                Text(Copy.Home.confirmPaperBody)
+            }
     }
 
     private var plan: some View {
@@ -548,27 +589,7 @@ private struct HomeKhatmahCard: View {
                 .padding(.top, 10)
             }
             .accessibilityElement(children: .combine)
-            if let gap {
-                Text(Copy.Home.khatmahRemaining(Quran.pageCount - state.khatmahPages.count))
-                    .font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, 12)
-                Button(Copy.Home.continueRemaining) {
-                    model.openPersonalReader(at: gap)
-                    showReader()
-                }
-                .buttonStyle(SecondaryButtonStyle(height: 44))
-                Button(Copy.Home.readOnPaper) { confirmingPaper = true }
-                    .buttonStyle(QuietButtonStyle())
-                    .frame(maxWidth: .infinity)
-                    .confirmationDialog(Copy.Home.confirmPaperTitle, isPresented: $confirmingPaper,
-                                        titleVisibility: .visible) {
-                        Button(Copy.Home.confirmPaper) { model.confirmPaperReading() }
-                        Button(Copy.Common.cancel, role: .cancel) {}
-                    } message: {
-                        Text(Copy.Home.confirmPaperBody)
-                    }
-            }
+            if let gap { gapActions(gap) }
         }
         .panel(padding: 16)
     }
