@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import SwiftUI
 import UserNotifications
+import WidgetKit
 import WirdCore
 
 /// The app's single source of truth: reading state, settings, today's prayer times and season.
@@ -222,6 +223,33 @@ final class AppModel {
         _ = state.record(for: today) // fixes today's target
         circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
         syncLock()
+        syncWidgets()
+    }
+
+    // MARK: Widgets
+
+    /// Leaves today's reading and the coming days for the widgets, and redraws them when any of it
+    /// changed. Never from a demo, nor from the empty defaults of a run whose files are still locked.
+    func syncWidgets() {
+        guard frozenNow == nil, !storage.hasBlocked, settings.onboardingDone else { return }
+        if widgetSnapshot.save(to: SharedProgress.defaults) { WidgetCenter.shared.reloadAllTimelines() }
+    }
+
+    var widgetSnapshot: WidgetSnapshot {
+        var upcoming: [DayKey: Int] = [:]
+        for offset in 1...14 {
+            let day = today.adding(days: offset)
+            upcoming[day] = state.plannedTarget(on: day, scheduled: settings.scheduledGoal)
+        }
+        return WidgetSnapshot(day: today, target: targetToday,
+                              // A day finished keeps its finish, however the target moved since.
+                              pagesRead: isWirdDone ? max(pagesReadToday, targetToday) : pagesReadToday,
+                              paused: isPausedToday, upcoming: upcoming,
+                              location: settings.effectiveLocation, method: settings.effectiveMethod,
+                              hanafiAsr: settings.hanafiAsr, resetsAtFajr: settings.resetRule == .afterFajr,
+                              hijriAdjustment: settings.hijriAdjustment, ramadanLength: settings.ramadanLength ?? [:],
+                              prayerDay: prayerDay, prayed: prayersPrayed,
+                              place: quran.headerSura(ofPage: state.nextPage).name)
     }
 
     // MARK: Lock
@@ -245,7 +273,9 @@ final class AppModel {
         var targets: [String: Int] = [:]
         for offset in 1...7 {
             let day = today.adding(days: offset)
-            targets[day.description] = WirdPlanner.target(for: state.goal, on: day, pagesReadBefore: state.goalPagesCovered)
+            // The khatmah waiting for 1 Ramadan included: a phone left closed over the month's
+            // start locked with the warm-up's five pages.
+            targets[day.description] = state.plannedTarget(on: day, scheduled: settings.scheduledGoal)
         }
         return targets
     }
@@ -544,12 +574,14 @@ final class AppModel {
         handleReading(result)
         circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
         syncLock()
+        syncWidgets()
     }
 
     func confirmPaperReading() {
         syncClock()
         let result = state.confirmPaperReading(on: today)
         handleReading(result)
+        syncWidgets()
     }
 
     private func handleReading(_ result: MarkResult) {
@@ -698,9 +730,19 @@ final class AppModel {
         if quran.verses(onPage: page).allSatisfy(readVerses.contains) { countPage(page, swipedAgain: true) }
     }
 
-    /// «الصفحة كلها»: every verse on the page at once.
-    func markPageVerses(_ page: Int) {
-        markRead(page: page)
+    /// «قرأتُ صفحة ١٠١» at a page's end in the verse reader: these verses, all on `page`, as if each
+    /// were swiped in turn, but saved, credited and counted once.
+    func markVerses(_ refs: [VerseRef], on page: Int) {
+        if let part = readerPart {
+            markFamilyRead(refs.filter { quran.juz(of: $0) == part.juz }, on: page, for: part)
+            return
+        }
+        syncClock()
+        let fresh = refs.filter { !readVerses.contains($0) }
+        guard !fresh.isEmpty else { return }
+        readVerses.formUnion(fresh)
+        circles.creditRead(fresh, quran: quran)
+        if isPageFullyRead(page) { countPage(page, swipedAgain: true) }
     }
 
     func isPageFullyRead(_ page: Int) -> Bool {
@@ -860,6 +902,7 @@ final class AppModel {
     func confirmPrayer(of pause: PrayerPause) {
         guard settings.activePause == pause || settings.pendingPause == pause else { return }
         if state.confirmPrayer(of: pause, fallbackDay: prayerDay) {
+            syncWidgets()
             Task { await rescheduleNotifications() }
         }
         if settings.activePause == pause {
@@ -887,6 +930,7 @@ final class AppModel {
         if let pending = settings.pendingPause, pending.day == prayerDay, pending.slot == slot {
             dismissConfirmation(of: pending)
         }
+        syncWidgets()
         // Logging removes the prayer's reminder; undoing brings it back if its time is still
         // ahead. The rebuild runs through the scheduler's serial queue, so taps can't race.
         Task { await rescheduleNotifications() }
@@ -932,6 +976,7 @@ final class AppModel {
     private func readingPlanChanged() {
         circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
         syncLock()
+        syncWidgets()
         Task { await rescheduleNotifications() }
     }
 

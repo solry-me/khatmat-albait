@@ -24,11 +24,14 @@ struct VerseReader: View {
     /// Suras whose basmala card has been dismissed this session (it isn't a numbered verse,
     /// so it isn't saved; it disappears for good once verse 1 is read).
     @State private var basmalaRead: Set<Int> = []
+    /// Bumped when a whole page is marked, for its tap of success.
+    @State private var pagesMarked = 0
 
     private enum Item: Identifiable {
         case basmala(Int)
         case page(Int)
         case verse(VerseRef)
+        case pageEnd(PageEnd)
         case done(Int, String)
         case next(Int)
 
@@ -37,10 +40,30 @@ struct VerseReader: View {
             case .basmala(let s): return "b\(s)"
             case .page(let p): return "p\(p)"
             case .verse(let r): return "v\(r.sura):\(r.aya)"
+            case .pageEnd(let e): return "e\(e.page)"
             case .done(let s, _): return "d\(s)"
             case .next(let s): return "n\(s)"
             }
         }
+    }
+
+    /// Where a page (or the sura, or the part) ends here, with two or more verses of it still to
+    /// mark. A day of twenty pages is some two hundred verses: swiping each one suits a few pages,
+    /// so whoever reads on by scrolling marks the page with one tap at its end.
+    private struct PageEnd: Equatable {
+        let page: Int
+        let refs: [VerseRef]
+        let title: String
+    }
+
+    private func pageEnd(_ refs: [VerseRef], on page: Int) -> PageEnd? {
+        guard refs.count > 1, let last = refs.last, model.readerPartChange == nil else { return nil }
+        // «قرأتُ صفحة ١٠١» only when the tap does finish that page: page 604 holds three suras.
+        let marks = model.readerMarks
+        let rest = model.quran.verses(onPage: page).filter { !marks.contains($0) && !refs.contains($0) }
+        let title = rest.isEmpty ? Copy.Reader.markPage(page)
+            : (last.aya == model.quran.sura(last.sura).ayas ? Copy.Reader.markToSuraEnd : Copy.Reader.markToHere)
+        return PageEnd(page: page, refs: refs, title: title)
     }
 
     /// The basmala opens the sura as its own card (At-Tawba has none; Al-Fatiha's is verse 1),
@@ -55,12 +78,22 @@ struct VerseReader: View {
         let s = section.sura
         var out: [Item] = showsBasmala(section) ? [.basmala(s)] : []
         var lastPage: Int?
+        var onPage: [VerseRef] = []
+        func closePage() {
+            if let lastPage, let end = pageEnd(onPage, on: lastPage) { out.append(.pageEnd(end)) }
+            onPage = []
+        }
         for ref in section.unread {
             let page = model.quran.page(of: ref)
-            if let lastPage, page != lastPage { out.append(.page(page)) }
+            if let last = lastPage, page != last {
+                closePage()
+                out.append(.page(page))
+            }
             lastPage = page
+            onPage.append(ref)
             out.append(.verse(ref))
         }
+        closePage()
         if section.unread.isEmpty { out.append(.done(s, section.doneText)) }
         if s < model.readerSuras.upperBound { out.append(.next(s + 1)) }
         return out
@@ -96,7 +129,7 @@ struct VerseReader: View {
                     DispatchQueue.main.async {
                         var transaction = Transaction(animation: reduceMotion ? nil : .easeInOut(duration: 0.3))
                         transaction.disablesAnimations = reduceMotion
-                        withTransaction(transaction) { proxy.scrollTo(id, anchor: .top) }
+                        withTransaction(transaction) { proxy.scrollTo(id, anchor: id.hasPrefix("e") ? .center : .top) }
                         scrollTarget = nil
                     }
                 }
@@ -113,10 +146,19 @@ struct VerseReader: View {
         .onChange(of: focus) { _, new in
             if let new { model.readerPage = model.quran.page(of: new) }
         }
+        .sensoryFeedback(.success, trigger: pagesMarked)
         .sheet(isPresented: $showIndex) {
-            SuraIndexSheet(current: sura) { goToSura($0) }
-                .presentationDetents([.large])
-                .paperSheet()
+            ReaderIndexSheet(sura: sura, page: model.readerPage) { place in
+                switch place {
+                case .sura(let s): goToSura(s)
+                case .juz(let j): go(to: model.quran.firstVerse(ofJuz: j))
+                case .page(let p):
+                    model.readerPage = p
+                    jump(to: p)
+                }
+            }
+            .presentationDetents([.large])
+            .paperSheet()
         }
         .sheet(isPresented: $showRead) {
             ReadVersesSheet(sura: sura)
@@ -124,7 +166,12 @@ struct VerseReader: View {
                 .paperSheet()
         }
         .task {
-            if ScreenshotMode.screen == "reader-index" { showIndex = true }
+            if ScreenshotMode.screen?.hasPrefix("reader-index") == true { showIndex = true }
+            if ScreenshotMode.screen == "reader-pageend" {
+                // Down to where this page ends, once the opening scroll has settled.
+                try? await Task.sleep(for: .milliseconds(1200))
+                scrollTarget = "e\(model.readerPage)"
+            }
             if ScreenshotMode.screen == "reader-verses" { showRead = true }
         }
     }
@@ -273,6 +320,13 @@ struct VerseReader: View {
                 model.toggleVerse(ref)
                 anchor = ref
             }
+        case .pageEnd(let end):
+            Button { markPageEnd(end) } label: {
+                Label(end.title, systemImage: "checkmark")
+            }
+            .buttonStyle(SecondaryButtonStyle(height: 48, fullWidth: false))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
         case .done(_, let text):
             // The words in ink with iOS's bare palm check: no seal tick, and a sentence is never
             // coloured (GLASS.md: colour stays on ticks and the main action).
@@ -319,6 +373,22 @@ struct VerseReader: View {
         }
     }
 
+    /// The whole page at once: its cards go and the next page's first verse comes to the top.
+    private func markPageEnd(_ end: PageEnd) {
+        guard model.readerPartChange == nil, let last = end.refs.last else { return }
+        var transaction = Transaction(animation: reduceMotion ? nil : .easeInOut(duration: 0.35))
+        transaction.disablesAnimations = reduceMotion
+        withTransaction(transaction) {
+            basmalaRead.insert(last.sura)
+            model.markVerses(end.refs, on: end.page)
+            anchor = last
+        }
+        pagesMarked += 1
+        let section = ReaderSection(sura, model: model)
+        scrollTarget = section.current(from: last).map { "v\($0.sura):\($0.aya)" } ?? "d\(sura)"
+        DispatchQueue.main.async { model.readerFocus = true }
+    }
+
     private func swipeButton(_ title: String, _ markRead: @escaping () -> Void) -> some View {
         Button(role: .destructive, action: markRead) {
             Label(title, systemImage: "checkmark")
@@ -357,10 +427,20 @@ struct VerseReader: View {
         model.readerPage = model.quran.page(of: first)
         scrollTarget = items(for: section).first?.id
     }
+
+    /// A verse to read from (a juz's opening), or the first unread one after it.
+    private func go(to ref: VerseRef) {
+        guard ref.aya > 1 else { return goToSura(ref.sura) }
+        sura = ref.sura
+        anchor = ref
+        model.readerPage = model.quran.page(of: ref)
+        let target = ReaderSection(ref.sura, model: model).current(from: ref) ?? ref
+        scrollTarget = "v\(target.sura):\(target.aya)"
+    }
 }
 
 /// The cards, progress, history and index all describe the same slice of the sura.
-private struct ReaderSection {
+struct ReaderSection {
     let sura: Int
     let first: VerseRef?
     let read: [VerseRef]
@@ -635,63 +715,5 @@ struct ReadVersesSheet: View {
         .tint(Color(hex: 0x8A8478))
         // A family part that has moved on keeps its marks as they were.
         .disabled(model.readerPartChange != nil)
-    }
-}
-
-/// The suras in this reading, with how far you are in each.
-struct SuraIndexSheet: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    let current: Int
-    var pick: (Int) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ScreenHeader(title: Copy.Reader.suraIndex)
-                .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 8)
-            ScrollViewReader { proxy in
-            List(model.readerSuras, id: \.self) { s in
-                let info = model.quran.sura(s)
-                let section = ReaderSection(s, model: model)
-                let read = section.read.count
-                Button {
-                    pick(s)
-                    dismiss()
-                } label: {
-                    HStack(spacing: 12) {
-                        Text(s.ar)
-                            .font(Typo.display(12))
-                            .lineLimit(1).minimumScaleFactor(0.5)      // a fixed 34 pt disc
-                            .foregroundStyle(s == current ? Palette.onAccent : Palette.ink)
-                            .frame(width: 34, height: 34)
-                            // Only the sura you're in is saffron (chosen); the rest are plain.
-                            .background(Circle().fill(s == current ? Palette.saffron : Palette.well))
-                        // One line under the name: the sura's length, or how far you are once
-                        // started. It said «١١١ آية» there and «٧٢ من ١١١ آية» again at the row's end.
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(Copy.Reader.sura(info.name)).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                            Text(read > 0 && read < section.total ? section.summary : Copy.Reader.ayas(section.total))
-                                .font(Typo.small).foregroundStyle(Palette.ink2)
-                        }
-                        Spacer()
-                        if read == section.total { ListCheck(kind: .done) }
-                        Chevron()
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(s == current ? .isSelected : [])
-                .accessibilityValue(read == section.total ? section.doneText : "")
-                .listRowBackground(Color.clear)
-                .id(s)
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            // Opens where you are, not at al-Fatiha: the sura before yours at the top, so the
-            // current one sits second and no half-cut row hangs under the title (r67).
-            .onAppear { proxy.scrollTo(max(model.readerSuras.lowerBound, current - 1), anchor: .top) }
-            }
-        }
-        .environment(\.layoutDirection, .rightToLeft)
     }
 }

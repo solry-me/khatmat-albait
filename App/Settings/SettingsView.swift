@@ -16,6 +16,7 @@ struct SettingsView: View {
     @State private var cityPicker = false
     @State private var goalSheet = false
     @State private var record = false
+    @State private var widgets = false
     @State private var confirmDelete = false
     @State private var deleteResult: String?
     @State private var restoreMessage: String?
@@ -59,6 +60,11 @@ struct SettingsView: View {
                             // «بعد الفجر» broke mid-word and the row spilled into the next (r63).
                             .fixedSize()
                         }
+                        DashedDivider()
+                        Button { widgets = true } label: {
+                            ListRow(symbol: "square.grid.2x2.fill", title: Copy.Widget.title, subtitle: Copy.Widget.hint) { Chevron() }
+                        }
+                        .buttonStyle(.plain)
                         // Nothing due today (a finished plan): no pause to offer, unless one is on (r36).
                         if model.targetToday > 0 || model.isPausedToday {
                             DashedDivider()
@@ -260,6 +266,7 @@ struct SettingsView: View {
         .toggleStyle(SwitchStyle())
         .plainPage()
         .sheet(isPresented: $record) { RecordView().paperSheet() }
+        .sheet(isPresented: $widgets) { WidgetsSheet().paperSheet() }
         .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
         .onDisappear { locator.cancel() }
         .sheet(isPresented: $cityPicker) {
@@ -274,6 +281,7 @@ struct SettingsView: View {
         .task {
             if ScreenshotMode.screen?.hasSuffix("-goal") == true { goalSheet = true }
             if ScreenshotMode.screen?.hasSuffix("-city") == true { cityPicker = true }
+            if ScreenshotMode.screen?.hasPrefix("settings-widgets") == true { widgets = true }
         }
     }
 

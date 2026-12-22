@@ -296,7 +296,18 @@ enum Copy {
         static let source = "نصّ المصحف من مشروع تنزيل (tanzil.net) — برواية حفص عن عاصم، بالرسم العثماني."
         static func todayCounter(_ read: Int, _ target: Int) -> String { "\(read.ar) من \(target.ar)" }
         // Verse cards (new: proofread).
-        static let suraIndex = "فهرس السور"
+        static let suraIndex = "الفهرس"
+        static let indexSuras = "السور"
+        static let indexParts = "الأجزاء"
+        static let indexSearch = "اسم السورة أو رقم الصفحة"
+        static let indexNothing = "لا نتائج. يمكن البحث باسم السورة، أو برقم الصفحة أو الجزء."
+        /// Under a juz in the index: where it opens.
+        static func juzOpens(_ sura: String, page n: Int) -> String { "من سورة \(sura)، \(page(n))" }
+        /// At a page's end in the verse reader: one tap for the whole page, or for what is left of the
+        /// sura or the part when it stops mid-page.
+        static func markPage(_ n: Int) -> String { "قرأتُ \(page(n))" }
+        static let markToSuraEnd = "قرأتُ إلى آخر السورة"
+        static let markToHere = "قرأتُ إلى هنا"
         static func suraProgress(_ read: Int, _ total: Int) -> String { "\(read.ar) من \(ayas(total, afterPreposition: true))" }
         static let suraDone = "تمّت السورة"
         /// VoiceOver: a sideways swipe moves focus there, so the hint names the action instead.
@@ -509,6 +520,32 @@ enum Copy {
         static let inviteShort = "دعوة"
         static let codeCopied = "نُسخ الرمز"
         static let copyHint = "نسخ الرمز"
+    }
+
+    /// The Home and Lock Screen widgets («الأدوات» in Apple's Arabic). New: the owner proofreads.
+    enum Widget {
+        static let left = "المتبقّي اليوم"
+        static let done = "اكتمل اليوم"
+        static let rest = "استراحة اليوم"
+        static let nothing = "لا وِرد اليوم"
+        static let nextPrayer = "الصلاة القادمة"
+        /// Before the app has ever been opened there is nothing to show.
+        static let empty = "تبدأ خطتك من التطبيق"
+        static let wirdName = "وِرد اليوم"
+        static let wirdDescription = "ما بقي من قراءتك اليوم، والبيت يضيء كلما قرأت."
+        static let prayersName = "مواقيت الصلاة"
+        static let prayersDescription = "الصلوات الخمس في سمائها، والصلاة القادمة."
+        /// In Settings: how to put one on the screen, in Apple's own words for each step.
+        static let title = "أدوات الشاشة"
+        static let hint = "وِردك وصلواتك على الشاشة الرئيسية وشاشة القفل"
+        static let homeSteps = ["ضغطة مطوّلة على مكان فارغ من الشاشة الرئيسية",
+                                "«تعديل»، ثم «إضافة أداة»",
+                                "البحث عن «ختمة البيت» واختيار الأداة"]
+        static let homeTitle = "على الشاشة الرئيسية"
+        static let lockTitle = "على شاشة القفل"
+        static let lockSteps = ["ضغطة مطوّلة على شاشة القفل، ثم «تخصيص»",
+                                "الضغط على مساحة الأدوات تحت الساعة",
+                                "اختيار «ختمة البيت»"]
     }
 
     enum Record {
@@ -847,6 +884,7 @@ extension Copy.Common {
     }
     static let back = "رجوع"
     static let search = "بحث"
+    static let clear = "مسح"
 }
 
 extension Copy.Onboarding {

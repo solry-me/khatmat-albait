@@ -223,6 +223,7 @@ struct DemoScenario {
         settings.onboardingDone = !screen.hasPrefix("onboarding")
         settings.displayName = screen == "onboarding-join" ? "" : "عبدالله"
         settings.lockEnabled = screen != "lock-off"
+        if screen.hasPrefix("reader-pages") { settings.readerLayoutChoice = .pages }
         if screen == "reader-dark" { settings.readerTheme = .night }      // the mushaf's own night page
         settings.cantAffordGranted = screen.contains("-plus")      // "record-plus": the Plus record
         // "pause": six minutes into a 20-minute Asr pause; "pause-done": timeout without prayer confirmation;

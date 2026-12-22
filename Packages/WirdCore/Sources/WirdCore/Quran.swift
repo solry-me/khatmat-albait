@@ -43,6 +43,8 @@ public final class Quran: @unchecked Sendable {
     public let basmala: String
 
     private let verses: [String]
+    /// Where each sura begins, kept: `ref(at:)` runs for every verse on a page and rebuilt it.
+    private let suraStarts: [Int]
     private let pageStarts: [Int]
     private let juzStarts: [Int]
     private let quarterStarts: [Int]
@@ -72,6 +74,7 @@ public final class Quran: @unchecked Sendable {
 
         self.suras = meta.suras
         self.verses = verses
+        self.suraStarts = meta.suras.map(\.start)
         self.basmala = verses[0]
         func index(_ pair: [Int]) -> Int { meta.suras[pair[0] - 1].start + pair[1] - 1 }
         self.pageStarts = meta.pages.map(index)
@@ -85,7 +88,7 @@ public final class Quran: @unchecked Sendable {
     public func index(of ref: VerseRef) -> Int { suras[ref.sura - 1].start + ref.aya - 1 }
 
     public func ref(at index: Int) -> VerseRef {
-        let s = Quran.lastIndex(in: suras.map(\.start), notAfter: index)
+        let s = Quran.lastIndex(in: suraStarts, notAfter: index)
         return VerseRef(s + 1, index - suras[s].start + 1)
     }
 

@@ -51,6 +51,7 @@ struct PageReader: View {
     var openSettings: () -> Void
     @State private var visiblePage: Int?
     @State private var arrivedAt = Date()
+    @State private var showIndex = false
     @Environment(\.scenePhase) private var scenePhase
 
     static let autoReadSeconds: TimeInterval = 20
@@ -80,6 +81,21 @@ struct PageReader: View {
             .simultaneousGesture(TapGesture().onEnded { if model.readerFocus { model.readerFocus = false } })
             .frame(minHeight: 144)
         }
+        .sheet(isPresented: $showIndex) {
+            let page = visiblePage ?? model.readerPage
+            ReaderIndexSheet(sura: (model.readerVerses(onPage: page).first ?? model.quran.firstVerse(onPage: page)).sura, page: page) { place in
+                switch place {
+                // Setting readerPage before the scroll moves keeps the page left from counting as
+                // read (it wasn't turned; `onChange(of: visiblePage)` credits only a turn).
+                case .page(let p): model.readerPage = p
+                case .sura(let s): model.readerPage = model.readerVerses(inSura: s).first.map(model.quran.page(of:)) ?? page
+                case .juz(let j): model.readerPage = model.quran.page(of: model.quran.firstVerse(ofJuz: j))
+                }
+            }
+            .presentationDetents([.large])
+            .paperSheet()
+        }
+        .task { if ScreenshotMode.screen == "reader-pages-index" { showIndex = true } }
         .onAppear {
             visiblePage = model.readerPage
             arrivedAt = .now
@@ -117,7 +133,13 @@ struct PageReader: View {
                 Text(verbatim: "\(part)، \(Copy.Reader.page(page))")
                     .font(Typo.caption).foregroundStyle(ink.opacity(0.78))
             }
-            let controls = RoundStepButton(symbol: "gearshape", label: Copy.Reader.settings, action: openSettings)
+            // The index too: this layout had no way to a sura, a juz or a page but turning to it.
+            let controls = GlassGroup(spacing: 10) {
+                HStack(spacing: 10) {
+                    RoundStepButton(symbol: "list.bullet", label: Copy.Reader.suraIndex) { showIndex = true }
+                    RoundStepButton(symbol: "gearshape", label: Copy.Reader.settings, action: openSettings)
+                }
+            }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
                     location.fixedSize()

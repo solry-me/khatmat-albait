@@ -1,0 +1,65 @@
+#!/bin/bash
+# Installs the built app on simulator $UDID and captures each screen in $SCREENS into shots/.
+APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
+xcrun simctl bootstatus "$UDID" -b
+xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+xcrun simctl install "$UDID" "$APP"
+# The app writes tmp/screenshot-ready once its screen (and any sheet) is up
+# (ScreenshotMode.markReady); each shot waits for it instead of guessing a delay.
+READY="$(xcrun simctl get_app_container "$UDID" app.khatmatalbait.ios data)/tmp/screenshot-ready"
+mkdir -p shots
+# The first launch after install is slow; warm it up so the first shot isn't blank. It
+# waits for the app's ready file (up to 40 s) rather than a fixed 25 s.
+rm -f "$READY"
+xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot home > /dev/null || true
+waited=0
+while [ ! -f "$READY" ] && [ $waited -lt 40 ]; do sleep 1; waited=$((waited + 1)); done
+echo "warm-up ready after ${waited}s"
+xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
+for s in $SCREENS; do
+  name=${s%@*}; mode=light
+  [[ "$s" == *@dark ]] && mode=dark
+  xcrun simctl ui "$UDID" appearance "$mode"
+  if [ "$name" = "motion" ]; then
+    # The motion demo (App/Home/HomeView.swift playMotionDemo) as a burst of frames, each
+    # named by its time in ms; they're stitched into a video afterwards. (simctl's
+    # recordVideo keeps a single frame on the headless runner.)
+    mkdir -p shots/motion
+    xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot motion > /dev/null
+    t0=$(python3 -c 'import time; print(int(time.time()*1000))')
+    while :; do
+      t=$(( $(python3 -c 'import time; print(int(time.time()*1000))') - t0 ))
+      [ $t -gt 34000 ] && break
+      xcrun simctl io "$UDID" screenshot --type=jpeg "shots/motion/$(printf %06d $t).jpg" > /dev/null 2>&1 || true
+    done
+    ls shots/motion | wc -l
+    xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
+    continue
+  fi
+  rm -f "$READY"
+  xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot "$name" > /dev/null
+  waited=0
+  while [ ! -f "$READY" ] && [ $waited -lt 30 ]; do sleep 1; waited=$((waited + 1)); done
+  [ -f "$READY" ] || echo "::warning::$s never reported ready (waited ${waited}s)"
+  sleep 1
+  out="shots/${s/@/-}.png"
+  xcrun simctl io "$UDID" screenshot "$out" > /dev/null
+  # Still on the plain launch screen (a tiny PNG)? Give it longer, then relaunch once.
+  for try in 1 2 3; do
+    [ "$(stat -f%z "$out")" -gt 200000 ] && break
+    if [ $try -eq 3 ]; then
+      echo "::warning::$s still blank; relaunching"
+      xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
+      xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot "$name" > /dev/null
+    fi
+    sleep 4
+    xcrun simctl io "$UDID" screenshot "$out" > /dev/null
+  done
+  [ "$(stat -f%z "$out")" -gt 200000 ] || echo "::warning::$s blank after retries"
+  xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
+done
+ls -la shots
+# Crash reports from this run, if any, go up with the shots.
+mkdir -p shots/crashes
+find ~/Library/Logs/DiagnosticReports -name 'KhatmatAlBait*' -newer build.log -exec cp {} shots/crashes/ \; 2>/dev/null || true
+ls shots/crashes

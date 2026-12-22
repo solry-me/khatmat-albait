@@ -147,16 +147,30 @@ struct RootView: View {
             model.reloadAfterUnlock()
         }
         .onReceive(NotificationCenter.default.publisher(for: .openReader)) { _ in
+            closeSheets()
             model.openReaderAtBookmark()
             tab = .mushaf
         }
         .onOpenURL { url in
+            // From a widget: khatmatalbait://read opens the mushaf where you stopped, //today Home.
+            if model.settings.onboardingDone, url.host == "read" || url.host == "today" {
+                closeSheets()
+                if url.host == "read" { model.openReaderAtBookmark() }
+                tab = url.host == "read" ? .mushaf : .today
+                return
+            }
             // khatmatalbait://join/K7Q2MX
             if url.host == "join", let code = url.pathComponents.last, code.count >= 4 {
                 joinCode = code
                 if model.settings.onboardingDone { tab = .circle }
             }
         }
+    }
+
+    /// Settings or the paywall left open would stay over the page a reminder or a widget opens.
+    private func closeSheets() {
+        showSettings = false
+        paywall = false
     }
 
     private var tabs: some View {
@@ -241,7 +255,8 @@ struct RootView: View {
     private func applyScreenshotRoute() {
         guard let screen = ScreenshotMode.screen else { return }
         switch screen {
-        case "reader", "reader-dark", "reader-settings", "reader-index", "reader-verses", "reader-done":
+        case "reader", "reader-dark", "reader-settings", "reader-verses", "reader-done",
+             "reader-index", "reader-index-juz", "reader-index-search", "reader-pages", "reader-pages-index", "reader-pageend":
             model.openReaderAtBookmark(); tab = .mushaf
         case "reader-family", "reader-family-moved", "reader-family-finished":
             if let house = model.circles.circles.first {

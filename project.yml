@@ -27,8 +27,10 @@ targets:
         excludes:
           - "Resources/Fonts/*.txt"
       - path: Shared
+      - path: Widgets
     dependencies:
       - package: WirdCore
+      - target: WirdWidgets
       # The Screen Time lock's three extensions and the Family Controls entitlement live in
       # project.lock.yml (see LOCK.md). Without Apple's Family Controls distribution approval an
       # App Store build that carries them can't be signed, so this default project leaves them out;
@@ -74,6 +76,49 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: NO
+        SWIFT_EMIT_LOC_STRINGS: NO
+  # The Home and Lock Screen widgets. They draw with the app's own pieces (listed one by one, so
+  # the extension stays small) and read the snapshot the app leaves in the App Group.
+  WirdWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Extensions/Widgets
+      - path: Widgets
+      - path: Shared/SharedProgress.swift
+      - path: App/Copy/Copy.swift
+      - path: App/Design/Theme.swift
+      - path: App/Design/SkyPainting.swift
+      - path: App/Design/ArabicDate.swift
+      - path: App/Design/ReadingProgressBar.swift
+      - path: App/Resources/Fonts
+        includes: ["BalooBhaijaan2-*.ttf", "IBMPlexSansArabic-Medium.ttf", "IBMPlexSansArabic-Bold.ttf"]
+    dependencies:
+      - package: WirdCore
+    info:
+      path: Extensions/Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: ختمة البيت
+        CFBundleDevelopmentRegion: ar
+        CFBundleLocalizations: [ar]
+        UIAppFonts:
+          - BalooBhaijaan2-ExtraBold.ttf
+          - BalooBhaijaan2-SemiBold.ttf
+          - IBMPlexSansArabic-Medium.ttf
+          - IBMPlexSansArabic-Bold.ttf
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Extensions/Widgets/Widgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.khatmatalbait]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.khatmatalbait.ios.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
         SWIFT_EMIT_LOC_STRINGS: NO
 schemes:
   KhatmatAlBait:

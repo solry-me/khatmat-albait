@@ -1,0 +1,153 @@
+import Foundation
+
+/// What the app leaves for its widgets (App Group): today's reading, the plan's coming days and
+/// what the prayer times need. The widgets work the rest out themselves, so they turn with the
+/// prayers and start each new reading day even while the app stays closed.
+public struct WidgetSnapshot: Codable, Equatable, Sendable {
+    public var day: DayKey
+    public var target: Int
+    public var pagesRead: Int
+    public var paused: Bool
+    /// The plan's target for each coming day, as if nothing more were read.
+    public var upcoming: [DayKey: Int]
+    public var location: PrayerLocation
+    public var method: PrayerMethod
+    public var hanafiAsr: Bool
+    public var resetsAtFajr: Bool
+    public var hijriAdjustment: Int
+    public var ramadanLength: [Int: Int]
+    /// The prayers ticked, and the day whose prayers they are (it turns at Fajr).
+    public var prayerDay: DayKey
+    public var prayed: Set<PrayerSlot>
+    /// The sura the reading carries on from.
+    public var place: String
+
+    public init(day: DayKey, target: Int, pagesRead: Int, paused: Bool, upcoming: [DayKey: Int],
+                location: PrayerLocation, method: PrayerMethod, hanafiAsr: Bool, resetsAtFajr: Bool,
+                hijriAdjustment: Int, ramadanLength: [Int: Int], prayerDay: DayKey, prayed: Set<PrayerSlot>, place: String) {
+        self.day = day; self.target = target; self.pagesRead = pagesRead; self.paused = paused
+        self.upcoming = upcoming; self.location = location; self.method = method; self.hanafiAsr = hanafiAsr
+        self.resetsAtFajr = resetsAtFajr; self.hijriAdjustment = hijriAdjustment; self.ramadanLength = ramadanLength
+        self.prayerDay = prayerDay; self.prayed = prayed; self.place = place
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case day, target, pagesRead, paused, upcoming, location, method, hanafiAsr, resetsAtFajr
+        case hijriAdjustment, ramadanLength, prayerDay, prayed, place
+    }
+
+    static let key = "widget"
+
+    public static func load(from defaults: UserDefaults?) -> WidgetSnapshot? {
+        defaults?.data(forKey: key).flatMap { try? JSONDecoder().decode(WidgetSnapshot.self, from: $0) }
+    }
+
+    /// Writes it, and says whether anything changed (so the widgets are redrawn only then).
+    @discardableResult
+    public func save(to defaults: UserDefaults?) -> Bool {
+        guard let defaults, Self.load(from: defaults) != self, let data = try? JSONEncoder().encode(self) else { return false }
+        defaults.set(data, forKey: Self.key)
+        return true
+    }
+}
+
+/// The widgets at one instant.
+public struct WidgetMoment: Equatable, Sendable {
+    public struct Prayer: Equatable, Sendable {
+        public let slot: PrayerSlot
+        public let time: Date
+    }
+
+    public let date: Date
+    public let target: Int
+    public let pagesRead: Int
+    public let paused: Bool
+    public let place: String
+    public let timeZone: TimeZone
+    public let sky: SkyMoment
+    /// The five prayers of the day shown, and which are ticked.
+    public let prayers: [Prayer]
+    public let prayed: Set<PrayerSlot>
+    public let current: PrayerSlot?
+    public let next: Prayer?
+
+    public var hasReading: Bool { target > 0 && !paused }
+    public var pagesLeft: Int { hasReading ? max(0, target - pagesRead) : 0 }
+    public var isDone: Bool { hasReading && pagesRead >= target }
+    public var progress: Double { target > 0 ? min(1, Double(pagesRead) / Double(target)) : 0 }
+    /// The house's lit vents, as on Home: today's reading in fifths, all five once it's done.
+    public var litVents: Int? {
+        guard target > 0 else { return nil }
+        return pagesRead >= target ? 5 : min(5, pagesRead * 5 / target)
+    }
+}
+
+public enum WidgetTimeline {
+    /// Redraws this far ahead; the system asks again after the last one.
+    public static let hours = 30
+
+    /// `now`, then every prayer, every turn of the reading day, and each hour between them (the
+    /// sky moves with the clock).
+    public static func moments(_ s: WidgetSnapshot, from now: Date) -> [WidgetMoment] {
+        let end = now.addingTimeInterval(Double(hours) * 3600)
+        let tz = s.location.timeZone
+        let today = DayKey(now, timeZone: tz)
+        var dates: Set<Date> = []
+        for offset in 0...2 {
+            let day = today.adding(days: offset)
+            if !s.resetsAtFajr { dates.insert(day.startDate(in: tz)) }
+            guard let t = times(day, s) else {
+                // No Fajr that day: the reading day still turns at the app's 04:00.
+                dates.insert(day.startDate(in: tz).addingTimeInterval(4 * 3600))
+                continue
+            }
+            dates.formUnion([t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha])
+        }
+        let firstHour = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 3600).rounded(.down) * 3600)
+        dates.formUnion((1...hours).map { firstHour.addingTimeInterval(Double($0) * 3600) })
+        return [moment(s, at: now)] + dates.filter { $0 > now && $0 <= end }.sorted().map { moment(s, at: $0) }
+    }
+
+    public static func moment(_ s: WidgetSnapshot, at date: Date) -> WidgetMoment {
+        let tz = s.location.timeZone
+        let civil = DayKey(date, timeZone: tz)
+        let day = ReadingDayRule(location: s.location, method: s.method, resetsAtFajr: s.resetsAtFajr).day(at: date)
+        // An unopened day starts from its own target with nothing read; past the days the app
+        // planned, the last known target stands.
+        let sameDay = day <= s.day
+        let target = sameDay ? s.target : (s.upcoming[day] ?? s.upcoming.max { $0.key < $1.key }?.value ?? s.target)
+
+        let today = times(civil, s)
+        let previous = times(civil.previous, s)
+        let beforeFajr = today.map { date < $0.fajr } ?? false
+        let shown = beforeFajr ? previous : today
+        let prayerDay = beforeFajr ? civil.previous : civil
+        let next = today?.next(after: date, includingPreviousNight: previous)
+            ?? times(civil.next, s).map { (slot: PrayerSlot.fajr, time: $0.fajr) }
+        return WidgetMoment(
+            date: date, target: target, pagesRead: sameDay ? s.pagesRead : 0,
+            paused: sameDay && s.paused, place: s.place, timeZone: tz,
+            sky: today.map { SkyMoment.at(date, times: $0) } ?? .still(.dhuhr),
+            prayers: PrayerSlot.obligatory.compactMap { slot in shown?.time(slot).map { .init(slot: slot, time: $0) } },
+            prayed: prayerDay == s.prayerDay ? s.prayed : [],
+            current: shown?.current(at: date),
+            next: next.map { .init(slot: $0.slot, time: $0.time) })
+    }
+
+    private static func times(_ day: DayKey, _ s: WidgetSnapshot) -> PrayerTimesDay? {
+        let hijri = HijriCalendar(adjustment: s.hijriAdjustment, timeZone: s.location.timeZone, ramadanLength: s.ramadanLength)
+        return PrayerCalculator.times(on: day, at: s.location, method: s.method, hanafiAsr: s.hanafiAsr,
+                                      inRamadan: hijri.date(for: day).month == HijriDate.ramadan)
+    }
+}
+
+public extension WirdState {
+    /// The target a coming day will open with if nothing more is read, a khatmah waiting for
+    /// 1 Ramadan included (it starts from the first page whatever the warm-up covered).
+    func plannedTarget(on day: DayKey, scheduled: WirdGoal? = nil) -> Int {
+        if let scheduled, case let .khatmah(_, start, _, _) = scheduled, day >= start {
+            return WirdPlanner.target(for: scheduled, on: day, pagesReadBefore: 0)
+        }
+        return WirdPlanner.target(for: goal, on: day, pagesReadBefore: goalPagesCovered)
+    }
+}
