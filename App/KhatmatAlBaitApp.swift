@@ -198,7 +198,7 @@ struct RootView: View {
     private var tabs: some View {
         // Apple's tab bar, floating on glass (GLASS.md). Owner's order: home, lock, family, then
         // the mushaf at the far end.
-        // Derive both controls from live settings, including when a service starts mid-page.
+        // From the live settings, including when VoiceOver starts mid-page.
         let keepTabs = voiceOver || switchControl
         let hideTabs = model.readerFocus && !keepTabs
         return TabView(selection: $tab) {
