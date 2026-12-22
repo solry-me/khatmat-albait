@@ -58,7 +58,10 @@ extension View {
     func scrollIfTooTall() -> some View {
         ViewThatFits(in: .vertical) {
             self
-            ScrollView { self }
+            // Out to the page's edges and back in, so the scroll view doesn't cut the soft shadows of
+            // what's in it into hard lines.
+            ScrollView { self.padding(.horizontal, Metrics.gutter) }
+                .padding(.horizontal, -Metrics.gutter)
         }
     }
 }
