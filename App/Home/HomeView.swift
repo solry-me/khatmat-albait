@@ -108,7 +108,7 @@ struct HomeView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showLastTen) { LastTenView().paperSheet(Palette.night).zooms(from: "lastten", in: zoom) }
-            .sheet(isPresented: $showRecord) { RecordView().paperSheet().zooms(from: "record", in: zoom) }
+            .sheet(isPresented: $showRecord) { RecordView(height: RecordView.fitting(model)).paperSheet().zooms(from: "record", in: zoom) }
             .fullScreenCover(isPresented: $showPause) { PrayerPauseFlow().zooms(from: "pause", in: zoom) }
             .task { if ScreenshotMode.screen == "motion" { await playMotionDemo() } }
             .task {

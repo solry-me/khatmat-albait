@@ -12,8 +12,26 @@ struct RecordView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var paywall = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// The page's own height, so the sheet stops where it does (an empty half read as unfinished).
-    @State private var height: CGFloat = 640
+    /// Known before the sheet opens (`fitting`): one that grows out of its button (Home's streak) keeps
+    /// the height it opened with, whatever it measures later.
+    @State private var height: CGFloat
+
+    init(height: CGFloat) { _height = State(initialValue: height) }
+
+    /// The height at the usual text size: the header, each month's weeks, then the totals or Plus's row.
+    static func fitting(_ model: AppModel) -> CGFloat {
+        let h = model.hijri.date(for: model.today)
+        func weeks(month: Int, start: DayKey) -> CGFloat {
+            CGFloat((start.weekday + model.hijri.monthLength(year: h.year, month: month) + 6) / 7)
+        }
+        var fits: CGFloat = 340 + 46 * weeks(month: h.month, start: model.today.adding(days: 1 - h.day))
+        if h.month == HijriDate.shawwal, let ramadan = model.hijri.ramadan(ofHijriYear: h.year) {
+            fits += 104 + 46 * weeks(month: HijriDate.ramadan, start: ramadan.start)
+        }
+        return fits + (model.isPremium ? 80 : 0)
+    }
 
     var body: some View {
         ScrollView {
@@ -39,7 +57,7 @@ struct RecordView: View {
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
         .plainPage()
-        .presentationDetents([.height(height)])
+        .presentationDetents(typeSize > .large ? [.large] : [.height(height)])
         .environment(\.layoutDirection, .rightToLeft)
         .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
     }

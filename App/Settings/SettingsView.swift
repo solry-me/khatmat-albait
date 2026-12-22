@@ -215,7 +215,7 @@ struct SettingsView: View {
         .tint(Palette.ink)
         .toggleStyle(SwitchStyle())
         .plainPage()
-        .sheet(isPresented: $record) { RecordView().paperSheet() }
+        .sheet(isPresented: $record) { RecordView(height: RecordView.fitting(model)).paperSheet() }
         .sheet(isPresented: $widgets) { WidgetsSheet().paperSheet() }
         .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
         .sheet(isPresented: $timesSheet) { CalculationSheet().paperSheet() }
