@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Finds uses of text, colours, fonts and art names that don't exist.
+
+`swiftc -parse` on Linux doesn't type-check, so removing a line of Copy that a screen still used only
+showed after a ten-minute CI build. Run it before pushing:
+
+    python3 -I scripts/check_refs.py
+"""
+import glob
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SOURCES = [f for d in ("App", "Shared", "Extensions", "Widgets")
+           for f in glob.glob(os.path.join(ROOT, d, "**", "*.swift"), recursive=True)]
+
+
+def clean(text):
+    """The code without comments or the words inside strings (their interpolations stay)."""
+    text = re.sub(r"//[^\n]*", "", text)
+    return text
+
+
+def members(text):
+    """Every `Outer.Inner.name` declared in enums and extensions, e.g. Copy.Home.title."""
+    found, path, depth = set(), [], 0
+    for line in clean(text).split("\n"):
+        bare = re.sub(r'"(?:\\.|[^"\\])*"', '""', line)
+        opened = re.match(r"\s*(?:public |private |fileprivate )?(?:enum|extension|struct) ([\w.]+)", bare)
+        if opened and "{" in bare:
+            path.append((opened.group(1), depth))
+            if bare.count("{") > bare.count("}"):
+                found.add(".".join(n for n, _ in path))
+        else:
+            m = re.match(r"\s*(?:@\w+ )?static (?:let|var|func) (\w+)", bare)
+            if m and path:
+                found.add(".".join(n for n, _ in path) + "." + m.group(1))
+            for case in re.findall(r"^\s*case ([\w, ]+)$", bare):
+                found.update(".".join(n for n, _ in path) + "." + c.strip() for c in case.split(","))
+        depth += bare.count("{") - bare.count("}")
+        while path and depth <= path[-1][1]:
+            path.pop()
+    return found
+
+
+def main():
+    texts = {f: open(f, encoding="utf-8").read() for f in SOURCES}
+    known = set()
+    for text in texts.values():
+        known |= {m for m in members(text) if m.split(".")[0] in ("Copy", "Palette", "Typo", "Art", "Metrics")}
+    bad = []
+    for f, text in texts.items():
+        for n, line in enumerate(clean(text).split("\n"), 1):
+            for ref in re.findall(r"\b(Copy(?:\.[A-Z]\w+)+\.[a-z]\w*|(?:Palette|Typo|Art|Metrics)\.[a-z]\w*)", line):
+                if ref not in known:
+                    bad.append(f"{os.path.relpath(f, ROOT)}:{n}: {ref}")
+    print("\n".join(bad) if bad else f"all references exist ({len(known)} names)")
+    sys.exit(bool(bad))
+
+
+if __name__ == "__main__":
+    main()

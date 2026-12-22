@@ -904,6 +904,7 @@ extension Copy.Onboarding {
     }
 
     static let planRamadanNote = "حتى رمضان: ٥ صفحات يوميًا للتهيئة، ثم تبدأ الختمة من الفاتحة في أول يوم من رمضان."
+    static let planWhenTitle = "أوقات القراءة"
     static let planWhenSubtitle = "الضغط على صلاة يُخرجها من القراءة أو يعيدها، وتتوزّع الصفحات من جديد."
 
     static let tryTitle = "تجربة سريعة"
