@@ -40,7 +40,15 @@ for s in $SCREENS; do
   xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot "$name" > /dev/null
   waited=0
   while [ ! -f "$READY" ] && [ $waited -lt 30 ]; do sleep 1; waited=$((waited + 1)); done
-  [ -f "$READY" ] || echo "::warning::$s never reported ready (waited ${waited}s)"
+  if [ ! -f "$READY" ]; then
+    # Late, or stuck? Two seconds of its main thread tell the two apart: a slow runner shows the app
+    # idle or still launching, a layout that never settles shows the same SwiftUI frames busy.
+    echo "::warning::$s never reported ready (waited ${waited}s)"
+    mkdir -p shots/late
+    PID=$(pgrep -f 'KhatmatAlBait.app/KhatmatAlBait' | head -1)
+    if [ -n "$PID" ]; then sample "$PID" 2 -file "shots/late/${s/@/-}.txt" > /dev/null 2>&1 || true
+    else echo "the app isn't running" > "shots/late/${s/@/-}.txt"; fi
+  fi
   sleep 1
   out="shots/${s/@/-}.png"
   xcrun simctl io "$UDID" screenshot "$out" > /dev/null
