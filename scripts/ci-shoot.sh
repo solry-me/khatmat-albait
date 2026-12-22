@@ -16,10 +16,29 @@ waited=0
 while [ ! -f "$READY" ] && [ $waited -lt 40 ]; do sleep 1; waited=$((waited + 1)); done
 echo "warm-up ready after ${waited}s"
 xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
+# A blank shot is the plain launch screen, a tiny PNG for the screen's size: under 200 KB on a Pro,
+# 64 KB on an SE (a fixed 200 KB called its plain onboarding pages blank).
+xcrun simctl io "$UDID" screenshot shots/.size.png > /dev/null
+BLANK=$(sips -g pixelWidth -g pixelHeight shots/.size.png | awk '/pixel/{p=p?p*$2:$2} END{print int(p/15.8)}'); rm -f shots/.size.png
+echo "a shot under $BLANK bytes is blank"
 for s in $SCREENS; do
   name=${s%@*}; mode=light
   [[ "$s" == *@dark ]] && mode=dark
   xcrun simctl ui "$UDID" appearance "$mode"
+  if [[ "$name" == launch-* ]]; then
+    # "launch-home-t2130": that screen's first ten seconds, frame by frame from a cold start, to see
+    # what someone opening the app sees before it settles.
+    mkdir -p "shots/$name"
+    xcrun simctl terminate "$UDID" app.khatmatalbait.ios > /dev/null 2>&1 || true
+    now() { python3 -c 'import time; print(int(time.time()*1000))'; }
+    t0=$(now); xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot "${name#launch-}" > /dev/null
+    while t=$(( $(now) - t0 )); [ $t -lt 10000 ]; do
+      xcrun simctl io "$UDID" screenshot --type=jpeg "shots/$name/$(printf %06d $t).jpg" > /dev/null 2>&1 || true
+    done
+    ls "shots/$name" | wc -l
+    xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
+    continue
+  fi
   if [ "$name" = "motion" ]; then
     # The motion demo (App/Home/HomeView.swift playMotionDemo) as a burst of frames, each
     # named by its time in ms; they're stitched into a video afterwards. (simctl's
@@ -54,7 +73,7 @@ for s in $SCREENS; do
   xcrun simctl io "$UDID" screenshot "$out" > /dev/null
   # Still on the plain launch screen (a tiny PNG)? Give it longer, then relaunch once.
   for try in 1 2 3; do
-    [ "$(stat -f%z "$out")" -gt 200000 ] && break
+    [ "$(stat -f%z "$out")" -gt "$BLANK" ] && break
     if [ $try -eq 3 ]; then
       echo "::warning::$s still blank; relaunching"
       xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
@@ -63,7 +82,7 @@ for s in $SCREENS; do
     sleep 4
     xcrun simctl io "$UDID" screenshot "$out" > /dev/null
   done
-  [ "$(stat -f%z "$out")" -gt 200000 ] || echo "::warning::$s blank after retries"
+  [ "$(stat -f%z "$out")" -gt "$BLANK" ] || echo "::warning::$s blank after retries"
   xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
 done
 ls -la shots
