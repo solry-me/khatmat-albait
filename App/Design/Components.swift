@@ -340,8 +340,8 @@ struct NoteLine: View {
 
 /// The check of a list row, as in iOS's own lists: a bare checkmark at the row's end, never a
 /// badge in a circle (owner, 17 Dec 2026: "i hate the green circle tick fundamentally"). `.done` is
-/// palm (a sura read, a member's reading), `.chosen` is the deep amber (the city,
-/// an option, a plan, what Plus includes). Tiles never carry it: a tile fills when done
+/// palm (a sura read, a member's reading), `.chosen` is ink (the city, an
+/// option, a plan, what Plus includes): you see it by brightness, not colour. Tiles never carry it: a tile fills when done
 /// (`DeedTile`), a prayer's sky lights up (`PrayerStep`), a face's ring closes (`FaceRing`).
 struct ListCheck: View {
     enum Kind { case done, chosen }
@@ -351,7 +351,7 @@ struct ListCheck: View {
     var body: some View {
         Image(systemName: "checkmark")
             .font(.system(size: size, weight: .bold))
-            .foregroundStyle(kind == .done ? Palette.palmDeep : Palette.amber)
+            .foregroundStyle(kind == .done ? Palette.palmDeep : Palette.ink)
             .accessibilityHidden(true)
     }
 }

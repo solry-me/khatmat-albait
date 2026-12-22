@@ -438,24 +438,42 @@ struct FamilyToday: View {
                 }
                 .padding(.top, 12)
             } else {
-            // The trailing seat stays on the left in RTL. Only the portraits can scroll.
-            HStack(alignment: .top, spacing: 6) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 4) { faces(fill: true) }
-                    ScrollView(.horizontal) {
-                        HStack(alignment: .top, spacing: peekSpacing) { faces(fill: false, width: column) }
-                            .padding(.horizontal, 2)
-                    }
-                    .scrollIndicators(.hidden)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { scrollWidth = $0 }
+            // The invite seat is the last face. A bigger family scrolls to the card's own edge and
+            // melts there: pinned at the end, the seat cut the fifth face in half like a mistake.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 4) {
+                    faces(fill: true)
+                    invite.frame(maxWidth: .infinity)
                 }
-                invite
+                ScrollView(.horizontal) {
+                    HStack(alignment: .top, spacing: peekSpacing) {
+                        faces(fill: false, width: column)
+                        invite
+                    }
+                    .padding(.leading, 16)
+                    .padding(.trailing, Self.melt + 4)
+                }
+                .scrollIndicators(.hidden)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { scrollWidth = $0 }
+                .mask {
+                    // The far end is the left in Arabic; laid out by hand so it can't turn round.
+                    HStack(spacing: 0) {
+                        LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: Self.melt)
+                        Color.black
+                    }
+                    .environment(\.layoutDirection, .leftToRight)
+                }
+                .padding(.horizontal, -16)
             }
             .padding(.top, 12)
             }
         }
         .panel(padding: 16)
     }
+
+    /// How wide a band the last face showing fades over.
+    private static let melt: CGFloat = 40
 
     @ViewBuilder private var invite: some View {
         if let inviteText {
@@ -470,7 +488,7 @@ struct FamilyToday: View {
     /// looks like one: nine faces once filled the width exactly, five whole and four out of sight
     /// with nothing to say so (r27). At least 4 pt between faces.
     private var peekSpacing: CGFloat {
-        let width = scrollWidth - 4                     // the row's own padding
+        let width = scrollWidth - 16                    // the row's own padding
         guard width > column * 2 else { return 8 }
         let room = width - column / 2
         let whole = max(1, (room / (column + 4)).rounded(.down))

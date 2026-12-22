@@ -731,9 +731,6 @@ struct PrayerStrip: View {
                            time: times?.time(slot)?.clock(model.timeZone).arabicDigits ?? "–",
                            pages: split[i],
                            showsPages: i == shown,
-                           // With no pages in the row (a finished day, a rest, Eid) the times take
-                           // their line; mixed with page counts they'd be two numbers to tell apart.
-                           showsTime: split.allSatisfy { $0 == 0 },
                            prayed: model.prayersPrayed.contains(slot),
                            isNow: isNow, asRow: asRow) {
                     if model.isAheadOfTime(slot) { early = slot } else { model.togglePrayer(slot) }
@@ -771,11 +768,12 @@ private struct Line: Shape {
 
 struct PrayerStep: View {
     let slot: PrayerSlot
+    /// Said by VoiceOver only: a time under all five was noise (the owner's calm screens), and the
+    /// row's heading opens the day's times.
     let time: String
     let pages: Int
     /// Only the prayer that matters now says its pages (the row layout, at large text, says all).
     var showsPages = true
-    var showsTime = false
     let prayed: Bool
     let isNow: Bool
     /// iOS's Differentiate Without Color: a prayed prayer also shows a bare check by its name, not
@@ -837,9 +835,6 @@ struct PrayerStep: View {
             }
             if pages > 0 && showsPages {
                 Text(Copy.Common.pages(pages)).font(Typo.smallBold).foregroundStyle(Palette.ink2)
-                    .lineLimit(1).minimumScaleFactor(0.5)
-            } else if showsTime {
-                Text(time).font(Typo.smallBold).foregroundStyle(Palette.ink2)
                     .lineLimit(1).minimumScaleFactor(0.5)
             }
         }

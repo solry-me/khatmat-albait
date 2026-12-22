@@ -133,9 +133,11 @@ enum Palette {
     /// Lighter saffron holds 3:1 even on the lock's more translucent day teal.
     static let saffronOnTeal = Color(light: 0xF2C36B, dark: 0xE6AE52)
     /// Deep amber for small marks and words that need saffron's meaning where saffron itself is too
-    /// pale: reading under way, a chosen row's check, an action in a list. Lamplight at night. (The tab
-    /// bar wore it until 23 Dec 2026; tabs are told apart by brightness now, `TabLabel`.)
-    static let amber = Color(light: 0x7A4705, dark: 0xF2C36B)
+    /// pale: reading under way, an action in a list. Lamplight at night. Bronze, not brown: at 0x7A4705
+    /// it was dark enough to lose its gold (23 Dec 2026). 5.1:1 on a white card, 4.5 on the page and 3.1
+    /// on the warmest frosted card. Where you are and what's chosen is said by brightness (`TabLabel`,
+    /// `ListCheck`), not by this.
+    static let amber = Color(light: 0xA05E00, dark: 0xF2C36B)
     /// Text drawn on saturated fills (always dark, in both themes).
     static let onAccent = Color(hex: 0x141414)
     /// Counts on a saffron-soft fill: ink by day, saffron at night (it glows on the dark amber).
@@ -165,7 +167,7 @@ enum Palette {
     static let markerPaper = UIColor(hex: 0xA8772C)
     /// Small print beside the paper's gold (a page number between verses): the deep amber of the
     /// tab tint, 6.7:1 on the page where the gold is 3.4:1.
-    static let markerPaperText = UIColor(hex: 0x7A4705)
+    static let markerPaperText = UIColor(hex: 0xA05E00)
     static let markerNight = UIColor(hex: 0xD9AE62)
 
     /// Member colours in circles (the painted-door palette).
