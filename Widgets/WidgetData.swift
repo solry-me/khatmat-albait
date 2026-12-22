@@ -15,6 +15,6 @@ extension WidgetSnapshot {
         let day = DayKey(.now, timeZone: PrayerLocation.makkah.timeZone)
         return WidgetSnapshot(day: day, target: 20, pagesRead: 12, paused: false, upcoming: [:], location: .makkah,
                               method: .ummAlQura, hanafiAsr: false, resetsAtFajr: false, hijriAdjustment: 0,
-                              ramadanLength: [:], prayerDay: day, prayed: [.fajr, .dhuhr], place: Quran.shared.sura(18).name)
+                              ramadanLength: [:], prayerDay: day, prayed: [.fajr, .dhuhr], place: "الكهف")       // not Quran.shared: the mushaf is a lot to load for a placeholder
     }
 }
