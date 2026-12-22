@@ -60,15 +60,4 @@ extension View {
             sheet.presentationCornerRadius(30).presentationDragIndicator(.visible)
         }
     }
-
-    /// A short sheet over the screen (the reader's settings): Apple's Liquid Glass sheet on iOS 26,
-    /// inset from the edges with the page showing around it; a card face before it.
-    @ViewBuilder
-    func glassSheet() -> some View {
-        if #available(iOS 26.0, *) {
-            self.presentationDragIndicator(.visible)
-        } else {
-            self.presentationBackground(Palette.card).presentationCornerRadius(30).presentationDragIndicator(.visible)
-        }
-    }
 }

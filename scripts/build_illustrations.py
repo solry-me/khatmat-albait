@@ -377,25 +377,13 @@ def main():
               open(os.path.join(ASSETS, "Contents.json"), "w"), indent=2)
     for a in ["avatar-baba", "avatar-mama", "avatar-son", "avatar-daughter", "avatar-jadd", "avatar-jaddah"]:
         avatar(a)
-    square("door-closed", 1024)
-    square("door-open", 1024)
-    for s in ["scene-family", "scene-rehal", "scene-reminder", "scene-eid", "scene-town", "scene-night"]:
-        square(s, 900)
     # The v2 hero paintings are retired: onboarding draws Home's house (SkyPainting).
-    pages = {"dawn": (0x1A, 0x1C, 0x33), "day": (0xFB, 0xF4, 0xE6), "golden": (0xFB, 0xEA, 0xD0),
-             "sunset": (0x24, 0x1A, 0x2E), "night": (0x13, 0x15, 0x24)}
     house_scene()
     lastten_scene()
     majlis_scene()
-    # The v16 deed paintings were retired on 16 Dec 2026 for sticker icons (icon-deed-*, built
-    # with the other icon-* files below).
-    # The family house front, its 30 window sprites, its door and its plaster are retired (owner,
-    # 15 Dec 2026): the family tab draws Home's own house (SkyPainting).
-    for n in sorted(os.listdir(GPT)):
-        if n.startswith("icon-") and n.endswith(".png"):
-            cutout(n[:-4], max_side=300)
-    for c in ["cut-door-ajar", "cut-rehal", "cut-lantern-hanging", "cut-town", "cut-family", "cut-house", "cut-eid"]:
-        cutout(c)
+    # Retired pictures (the doors, the cut-outs, the cartoon icons, the old scenes) are no longer
+    # built: no screen draws them, and they were half the app's size (23 Dec 2026). Their sources
+    # stay in design/illustrations.
     app_icon()
     print("done:", sorted(os.listdir(ASSETS)))
 

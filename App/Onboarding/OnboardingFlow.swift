@@ -2,22 +2,21 @@ import FamilyControls
 import SwiftUI
 import WirdCore
 
-/// Onboarding v2, after studying Sukoon's flow (design/research/sukoon-onboarding.md):
-/// small yeses (who, name, hope, obstacles), personal maths (phone hours → what the time could be),
-/// benefits that answer the obstacles, the plan, a first taste of the core loop (read Surat al-ʿAsr
-/// and the door opens), permissions with honest priming, a plan that feels built for you, then
-/// free vs Plus. Invited relatives take a short path straight to joining the house.
+/// Setup: only what the app needs to start (who it's for, a goal, the city, the prayers to read
+/// after), a first taste of reading, the reminders, then free vs Plus. Each step changes something
+/// in the app. It was sixteen screens after Sukoon's flow; a quiz whose answers changed nothing,
+/// phone hours the shipping app does nothing about, and the plan shown twice are gone (23 Dec 2026).
+/// Invited relatives go straight to joining the house, then their own goal.
 struct OnboardingFlow: View {
     enum Step: Int, CaseIterable {
-        case welcome, who, name, hope, obstacles, phone, cost, changes, goal, plan, tryIt, location, notify, lock, ready, plus
+        case welcome, who, name, goal, location, plan, tryIt, notify, lock, plus
 
         init?(screen: String) {
             let map: [String: Step] = [
                 "onboarding-welcome": .welcome, "onboarding-who": .who, "onboarding-name": .name,
-                "onboarding-hope": .hope, "onboarding-obstacles": .obstacles, "onboarding-phone": .phone,
-                "onboarding-cost": .cost, "onboarding-changes": .changes, "onboarding-goal": .goal,
-                "onboarding-plan": .plan, "onboarding-try": .tryIt, "onboarding-location": .location,
-                "onboarding-notify": .notify, "onboarding-lock": .lock, "onboarding-ready": .ready, "onboarding-plus": .plus,
+                "onboarding-goal": .goal, "onboarding-location": .location, "onboarding-plan": .plan,
+                "onboarding-try": .tryIt, "onboarding-notify": .notify, "onboarding-lock": .lock,
+                "onboarding-plus": .plus,
             ]
             guard let step = map[screen] else { return nil }
             self = step
@@ -34,34 +33,18 @@ struct OnboardingFlow: View {
     @State private var choice: GoalChoice = .khatmahs(1)
     @State private var goalDay: DayKey?
     @State private var intent: Intent = .me
-    @State private var answers = OnboardingAnswers()
-    /// Whether iOS allowed the reminders, so the ready step only promises what was allowed.
-    @State private var remindersOn = false
 
-    /// The steps this person walks through. Invited relatives skip the questions and the demo.
+    /// The steps this person walks through. The name is for the family to see, so reading alone
+    /// doesn't ask it (the house asks when one is made); an invited relative has just given it.
     private var path: [Step] {
         let steps: [Step]
         switch intent {
-        case .join: steps = [.welcome, .goal, .plan, .location, .notify, .lock, .ready, .plus]
-        case .me, .family:
-            // The phone hours and what they cost only for those who said the phone takes their
-            // time: everyone else skipped past two screens about someone else (r29).
-            steps = answers.obstacles.contains("phone") ? Step.allCases : Step.allCases.filter { $0 != .phone && $0 != .cost }
+        case .me: steps = [.welcome, .who, .goal, .location, .plan, .tryIt, .notify, .lock, .plus]
+        case .family: steps = [.welcome, .who, .name, .goal, .location, .plan, .tryIt, .notify, .lock, .plus]
+        case .join: steps = [.welcome, .goal, .location, .plan, .notify, .lock, .plus]
         }
         // The lock step appears once the lock exists (FeatureFlags.lock).
         return FeatureFlags.lock ? steps : steps.filter { $0 != .lock }
-    }
-
-    /// «نبني خطتك عليه»: the hope chooses the goal the next screens start from (still changeable).
-    /// Finishing in Ramadan: one khatmah by its end. A steady wird: ten pages a day. Coming back
-    /// after a break: a gentle five. Outside the weeks before Ramadan there are no khatmah options,
-    /// so finishing in Ramadan starts from five pages a day.
-    static func goal(for hope: String?, ramadan: Bool) -> GoalChoice {
-        switch hope {
-        case "steady": return .daily(10)
-        case "return": return .daily(5)
-        default: return ramadan ? .khatmahs(1) : .daily(5)
-        }
     }
 
     var body: some View {
@@ -75,22 +58,15 @@ struct OnboardingFlow: View {
             case .who:
                 WhoStep { family in
                     intent = family ? .family : .me
-                    answers.forFamily = family
                     advance()
                 }
             case .name: NameStep(next: advance)
-            case .hope: HopeStep(hope: $answers.hope) { choice = Self.goal(for: answers.hope, ramadan: model.ramadanWindow != nil); advance() }
-            case .obstacles: ObstaclesStep(selected: $answers.obstacles, next: advance)
-            case .phone: PhoneStep(hours: $answers.phoneHours, next: advance)
-            case .cost: CostStep(hours: answers.phoneHours, next: advance)
-            case .changes: ChangesStep(answers: answers, next: advance)
             case .goal: GoalStep(choice: $choice, forFamily: intent != .me, next: advance)
+            case .location: LocationStep(next: advance)
             case .plan: PlanStep(choice: choice, next: advance)
             case .tryIt: TryItStep(next: advance)
-            case .location: LocationStep(next: advance)
-            case .notify: NotifyStep { allowed in remindersOn = allowed; advance() }
+            case .notify: NotifyStep(next: advance)
             case .lock: LockStep(next: advance)
-            case .ready: ReadyStep(choice: choice, intent: intent, reminders: remindersOn, next: advance)
             case .plus: PlusStep { finish() }
             }
         }
@@ -111,10 +87,7 @@ struct OnboardingFlow: View {
             step = startStep
             if model.ramadanWindow == nil { choice = .daily(5) }
             if ScreenshotMode.screen != nil {
-                // Believable answers for the screenshots.
-                answers = OnboardingAnswers(forFamily: true, hope: "ramadan", obstacles: ["behind", "phone", "forget"], phoneHours: 4)
                 intent = .family
-                remindersOn = true
                 if ScreenshotMode.screen == "onboarding-join" { joining = true }
             } else if model.settings.pendingIntent == "joined" {
                 continueAfterJoin()
@@ -124,7 +97,6 @@ struct OnboardingFlow: View {
 
     private func continueAfterJoin() {
         intent = .join
-        answers.forFamily = true
         go(.goal)
     }
 
@@ -140,7 +112,7 @@ struct OnboardingFlow: View {
             model.tick()
             if step == .goal || goalDay != model.today {
                 if case .khatmahs(let n) = choice, !model.ramadanKhatmahChoices.contains(n) {
-                    choice = Self.goal(for: nil, ramadan: model.ramadanWindow != nil)
+                    choice = model.ramadanWindow != nil ? .khatmahs(1) : .daily(5)
                     go(.goal)
                     return
                 }
@@ -162,21 +134,13 @@ struct OnboardingFlow: View {
     }
 
     private func finish() {
-        model.settings.onboardingAnswers = answers
         switch intent {
         case .family: model.settings.pendingIntent = "family"
         case .join: break // Already joined. Open the house once without another form.
         case .me: model.settings.pendingIntent = nil
         }
         model.settings.onboardingDone = true
-        // Coarse buckets only: no names, no free text.
-        Analytics.track(.onboardingDone, [
-            "path": intent == .join ? "join" : (intent == .family ? "family" : "me"),
-            "hope": answers.hope ?? "none",
-            "obstacles": answers.obstacles.sorted().joined(separator: ","),
-            "phone": !answers.obstacles.contains("phone") ? "not-asked"
-                : (answers.phoneHours <= 2 ? "0-2" : (answers.phoneHours <= 5 ? "3-5" : "6+")),
-        ])
+        Analytics.track(.onboardingDone, ["path": intent == .join ? "join" : (intent == .family ? "family" : "me")])
     }
 }
 
@@ -224,12 +188,9 @@ private struct OnboardingHeader: View {
     }
 }
 
-/// Shared layout: header, an optional big sticker (gently floating), a centred title and subtitle,
-/// content, and the buttons pinned at the bottom. A sticker only where it is the step's subject (the
-/// mushaf for the goal, the bell for reminders); a step whose content is already the picture, or
-/// whose title says it all, has none.
+/// Shared layout: header, a centred title and subtitle, content, and the buttons pinned at the
+/// bottom. No picture for its own sake: each step's content is its picture.
 private struct StepScaffold<Content: View>: View {
-    var art: String?
     let title: String
     var subtitle: String?
     var primary: String?
@@ -251,14 +212,10 @@ private struct StepScaffold<Content: View>: View {
             GeometryReader { geo in
             ScrollView {
                 VStack(spacing: 0) {
-                    if let art {
-                        FloatingSticker(name: art, size: 104)
-                            .padding(.top, 22)
-                    }
                     Text(title).font(Typo.display(30)).foregroundStyle(Palette.ink)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, art == nil ? 40 : 18)
+                        .padding(.top, 40)
                     if let subtitle {
                         Text(subtitle).font(Typo.ui(16, .medium)).foregroundStyle(Palette.inkSoft)
                             .multilineTextAlignment(.center)
@@ -405,19 +362,19 @@ private struct WhoStep: View {
     var body: some View {
         StepScaffold(title: Copy.Onboarding.whoTitle, subtitle: Copy.Onboarding.whoSubtitle) {
             VStack(spacing: 16) {
-                card(icon: "icon-mushaf", fallback: "book.closed.fill", title: Copy.Onboarding.whoMe,
+                card(symbol: "book.closed.fill", title: Copy.Onboarding.whoMe,
                      line: Copy.Onboarding.whoMeLine, body: Copy.Onboarding.whoMeBody, family: false) { pick(false) }
-                card(icon: "icon-house", fallback: "house.fill", title: Copy.Onboarding.whoFamily,
+                card(symbol: "house.fill", title: Copy.Onboarding.whoFamily,
                      line: Copy.Onboarding.whoFamilyLine, body: Copy.Onboarding.whoFamilyBody, family: true) { pick(true) }
             }
         }
     }
 
-    private func card(icon: String, fallback: String, title: String, line: String, body: String, family: Bool,
+    private func card(symbol: String, title: String, line: String, body: String, family: Bool,
                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 12) {
-                let art = StickerIcon(name: icon, fallback: fallback, size: 56)
+                let art = IconTile(symbol: symbol, size: 56)
                 let heading = Text(title).font(Typo.display(23)).foregroundStyle(Palette.ink)
                 let detail = Text(line).font(Typo.captionBold).foregroundStyle(Palette.ink2)
                 ViewThatFits(in: .horizontal) {
@@ -506,169 +463,6 @@ private struct NameStep: View {
     }
 }
 
-private struct HopeStep: View {
-    @Binding var hope: String?
-    var next: () -> Void
-
-    var body: some View {
-        StepScaffold(title: Copy.Onboarding.hopeTitle, subtitle: Copy.Onboarding.hopeSubtitle,
-                     primary: Copy.Common.next, primaryDisabled: hope == nil, onPrimary: next) {
-            VStack(spacing: 10) {
-                // Words only: the answer is the text, and no picture says it better.
-                ForEach(Copy.Onboarding.hopes.indices, id: \.self) { i in
-                    let h = Copy.Onboarding.hopes[i]
-                    OptionCard(title: h.title, selected: hope == h.id) { hope = h.id }
-                }
-            }
-        }
-    }
-}
-
-private struct ObstaclesStep: View {
-    @Binding var selected: [String]
-    var next: () -> Void
-
-    var body: some View {
-        StepScaffold(title: Copy.Onboarding.obstaclesTitle, subtitle: Copy.Onboarding.obstaclesSubtitle,
-                     primary: selected.isEmpty ? Copy.Common.next : Copy.Onboarding.thatsMe, onPrimary: next) {
-            VStack(spacing: 10) {
-                ForEach(Copy.Onboarding.obstacles.indices, id: \.self) { i in
-                    let o = Copy.Onboarding.obstacles[i]
-                    OptionCard(title: o.title, selected: selected.contains(o.id), multi: true) {
-                        if let at = selected.firstIndex(of: o.id) { selected.remove(at: at) } else { selected.append(o.id) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private struct PhoneStep: View {
-    @Binding var hours: Int
-
-    var next: () -> Void
-
-    var body: some View {
-        StepScaffold(title: Copy.Onboarding.phoneTitle, subtitle: Copy.Onboarding.phoneSubtitle,
-                     primary: Copy.Common.next, onPrimary: next) {
-            VStack(spacing: 18) {
-                HStack(alignment: .lastTextBaseline, spacing: 8) {
-                    Text(hours.ar).font(Typo.display(72)).foregroundStyle(Palette.ink)
-                        .contentTransition(.numericText())
-                    Text(Copy.Onboarding.phoneHoursUnit(hours))
-                        .font(Typo.display(20, bold: false)).foregroundStyle(Palette.ink2)
-                }
-                .frame(maxWidth: .infinity)
-                Slider(value: Binding(get: { Double(hours) }, set: { hours = Int($0.rounded()) }), in: 1...10, step: 1)
-                    // Deep amber: saffron on the white card was 2.0:1 (r39 #10).
-                    .tint(Palette.tabTint)
-                    // Without these VoiceOver said only "adjustable, 4".
-                    .accessibilityLabel(Copy.Onboarding.phoneTitle)
-                    .accessibilityValue(Copy.Common.hours(hours))
-                Text(Copy.Onboarding.phoneReaction(hours))
-                    .font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-            }
-            .sticker(padding: 20, radius: Metrics.heroRadius, lift: 4)
-            .animation(.spring(response: 0.3), value: hours)
-            .sensoryFeedback(.selection, trigger: hours)
-        }
-    }
-}
-
-private struct CostStep: View {
-    @Environment(AppModel.self) private var model
-    let hours: Int
-    var next: () -> Void
-
-    /// About 2 minutes a page: 604 pages ≈ 1208 minutes.
-    private var khatmDays: Int { max(1, Int((1208.0 / (Double(hours) * 60)).rounded())) }
-    private var ramadanPages: Int {
-        guard let w = model.ramadanWindow else { return 20 }
-        return WirdPlanner.pagesPerDay(khatmahs: 1, days: w.end.days(since: w.start) + 1)
-    }
-
-    var body: some View {
-        let minutes = ramadanPages * 2
-        StepScaffold(title: Copy.Onboarding.costTitle, subtitle: Copy.Onboarding.costSubtitle,
-                     primary: Copy.Onboarding.showMeHow, onPrimary: next) {
-            VStack(alignment: .leading, spacing: 12) {
-                stat("icon-phone", "iphone", Copy.Common.hours(hours * 7), Copy.Onboarding.costWeek)
-                stat("icon-mushaf", "book.closed.fill", nil, Copy.Onboarding.costKhatm(khatmDays))
-                // A display like the three above it: saffron is for what you press, so the soft
-                // saffron box it sat in claimed a meaning it hasn't.
-                Text(Copy.Onboarding.costRamadan(minutes, hours: hours))
-                    .font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .panel(padding: 14)
-                    .padding(.top, 4)
-                Text(Copy.Onboarding.costHope).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                HStack {
-                    Text(Copy.Onboarding.costNote).font(Typo.small).foregroundStyle(Palette.inkSoft)
-                    Spacer()
-                    ShareLink(item: Copy.Onboarding.costShareText(hours, khatmDays)) {
-                        Label(Copy.Onboarding.costShare, systemImage: "square.and.arrow.up")
-                            .font(Typo.captionBold).foregroundStyle(Palette.ink)
-                            .frame(minHeight: 44)       // Apple's minimum touch target
-                            .contentShape(Rectangle())
-                    }
-                }
-            }
-        }
-    }
-
-    private func stat(_ sticker: String, _ symbol: String, _ big: String?, _ label: String) -> some View {
-        HStack(spacing: 14) {
-            StickerIcon(name: sticker, fallback: symbol, size: 50)
-            if let big {
-                Text(big).font(Typo.display(26)).foregroundStyle(Palette.ink)
-                Text(label).font(Typo.bodyBold).foregroundStyle(Palette.ink2)
-            } else {
-                Text(label).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .panel(padding: 14)          // a display: flat, so it never reads as a button
-    }
-}
-
-private struct ChangesStep: View {
-    @Environment(AppModel.self) private var model
-    let answers: OnboardingAnswers
-    var next: () -> Void
-
-    private var picks: [String] {
-        var ids = answers.obstacles.isEmpty ? ["fade", "behind", "unsure"] : answers.obstacles
-        if answers.forFamily { ids.append("family") }
-        return Array(ids.prefix(4))
-    }
-
-    var body: some View {
-        StepScaffold(title: Copy.Onboarding.changesTitle(model.settings.displayName),
-                     subtitle: Copy.Onboarding.changesSubtitle, primary: Copy.Common.next, onPrimary: next) {
-            VStack(spacing: 12) {
-                ForEach(picks, id: \.self) { id in
-                    if let b = id == "phone" && FeatureFlags.lock ? Copy.Onboarding.phoneBenefitWithLock : Copy.Onboarding.benefits[id] {
-                        HStack(alignment: .top, spacing: 14) {
-                            IconTile(symbol: b.icon, size: 44)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(b.title).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                                Text(b.body).font(Typo.caption).foregroundStyle(Palette.ink2)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        .panel(padding: 14)
-                    }
-                }
-            }
-        }
-    }
-}
-
 private struct GoalStep: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -742,7 +536,8 @@ private struct GoalStep: View {
     }
 }
 
-/// «متى تقرأ؟»: tap the sky tiles to choose the prayers you read after; the pages re-split live.
+/// The plan itself: the day's pages over the five prayers with their times where you are. A tap on
+/// a prayer takes it out of the reading or back in, and the pages re-split as you watch.
 private struct PlanStep: View {
     @Environment(AppModel.self) private var model
     let choice: GoalChoice
@@ -758,72 +553,54 @@ private struct PlanStep: View {
         }
     }
 
-    /// A khatmah chosen before Ramadan: these pages start on 1 Ramadan, and until then it's the warm-up.
-    private var beforeRamadan: Bool {
-        guard case .khatmahs = choice, let w = model.ramadanWindow else { return false }
-        return model.today < w.start
+    /// A khatmah chosen before Ramadan: these pages start on 1 Ramadan, and until then it's the
+    /// warm-up. The times are then the first Ramadan day's.
+    private var ramadanStart: DayKey? {
+        guard case .khatmahs = choice, let w = model.ramadanWindow, model.today < w.start else { return nil }
+        return w.start
     }
 
     var body: some View {
         let slots = model.settings.readingSlots
         let split = WirdPlanner.prayerSplit(pages, over: slots)
-        // One title; the day's pages are the card's own line, over the five prayers they're spread on;
-        // everything centred like the title, in the middle of the screen (owner, 20 Dec 2026: two big
-        // headings, mixed alignment and an empty lower half made a "horrible" layout).
-        StepScaffold(title: Copy.Onboarding.planWhenTitle, subtitle: Copy.Onboarding.planWhenSubtitle,
-                     primary: Copy.Common.ok, onPrimary: next, centered: true) {
-            VStack(spacing: 18) {
-            VStack(spacing: 18) {
-                // Before Ramadan the line says when these pages apply, as the ready step does: a bare
-                // «٢١ صفحة يوميًا» read as starting today, and the warm-up line under it contradicted it.
-                Text(beforeRamadan ? Copy.Onboarding.planLineRamadan(pages) : Copy.Onboarding.planLine(pages))
-                    .font(Typo.display(22)).foregroundStyle(Palette.ink)
-                    .multilineTextAlignment(.center)
-                    .contentTransition(.numericText())
-                PrayerChoices { i, slot, asRow in
-                    let on = slots.contains(slot)
-                    Button { toggle(slot) } label: {
-                        if asRow {
-                            PrayerAllocationRow(slot: slot, title: Copy.Prayer.name(slot), pages: split[i],
-                                                lit: on, titleColor: on ? Palette.ink : Palette.inkSoft)
-                                .frame(minHeight: 44)
-                                .contentShape(Rectangle())
-                        } else {
-                            VStack(spacing: 5) {
-                                PrayerSky(slot: slot, side: 52)
-                                    .saturation(on ? 1 : 0.1)
-                                    .opacity(on ? 1 : 0.55)
-                                    .glassRim(radius: 15)
-                                // Straight on the wash, so softened ink: ink 2 measured 3.6:1 under the
-                                // skies and ink 3 less. The faded sky says a prayer is off.
-                                // One line each, shrinking to the column at large text sizes, where
-                                // the five page counts ran together (r63).
-                                Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, .bold)).foregroundStyle(on ? Palette.ink : Palette.inkSoft)
-                                    .lineLimit(1).minimumScaleFactor(0.5)
-                                    .padding(.horizontal, 3)
-                                Text(on && split[i] > 0 ? Copy.Common.pages(split[i]) : " ")
-                                    .font(Typo.ui(12, .medium)).foregroundStyle(Palette.inkSoft)
-                                    .lineLimit(1).minimumScaleFactor(0.5)
-                                    .padding(.horizontal, 3)
-                                    .contentTransition(.numericText())
+        let times = ramadanStart.map { model.prayerTimes(on: $0) } ?? model.prayerTimes
+        StepScaffold(title: Copy.Onboarding.readyTitle(model.settings.displayName), subtitle: Copy.Onboarding.planWhenSubtitle,
+                     primary: Copy.Common.next, onPrimary: next) {
+            VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 6) {
+                    // Before Ramadan the line says when these pages apply: a bare «٢١ صفحة يوميًا»
+                    // read as starting today, and the warm-up line under it contradicted it.
+                    Text(ramadanStart != nil ? Copy.Onboarding.planLineRamadan(pages) : Copy.Onboarding.planLine(pages))
+                        .font(Typo.display(24)).foregroundStyle(Palette.ink)
+                        .contentTransition(.numericText())
+                        .padding(.bottom, 4)
+                    ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
+                        let on = slots.contains(slot)
+                        if i > 0 { DashedDivider() }
+                        Button { toggle(slot) } label: {
+                            HStack(spacing: 12) {
+                                PrayerAllocationRow(slot: slot, title: Copy.Home.afterPrayer(Copy.Prayer.name(slot)), pages: split[i],
+                                                    time: times?.time(slot)?.clock(model.timeZone).arabicDigits,
+                                                    lit: on, titleColor: on ? Palette.ink : Palette.ink2)
+                                ListCheck(kind: .chosen).opacity(on ? 1 : 0)
                             }
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(on ? .isSelected : [])
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
+                .panel(padding: 16)
                 .sensoryFeedback(.selection, trigger: slots)
                 .animation(.spring(response: 0.3), value: slots)
+                // Facts are plain lines (NoteLine), in softened ink on the page.
+                if ramadanStart != nil {
+                    NoteLine(text: Copy.Onboarding.planRamadanNote, size: 14, color: Palette.inkSoft)
+                }
+                NoteLine(text: Copy.Onboarding.planReassure, size: 14, color: Palette.inkSoft)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 20).padding(.horizontal, 10)
-            .frosted(radius: Metrics.cardRadius)
-                // Facts are plain lines (NoteLine), in softened ink on the wash, centred like the rest.
-                if beforeRamadan {
-                    NoteLine(text: Copy.Onboarding.planRamadanNote, size: 14, align: .center, color: Palette.inkSoft)
-                }
-                NoteLine(text: Copy.Onboarding.planReassure, size: 14, align: .center, color: Palette.inkSoft)
-            }
         }
     }
 
@@ -1144,8 +921,7 @@ private struct LockStep: View {
 
 private struct NotifyStep: View {
     @Environment(AppModel.self) private var model
-    /// Carries whether iOS allowed the reminders.
-    var next: (Bool) -> Void
+    var next: () -> Void
 
     var body: some View {
         StepScaffold(title: Copy.Onboarding.notifyTitle, subtitle: Copy.Onboarding.notifyBody,
@@ -1155,13 +931,13 @@ private struct NotifyStep: View {
                              await model.updateNotificationPermission(request: true)
                              model.settings.prayerReminders = true
                              model.settings.readingEnabled = true
-                             next(model.remindersAllowed)
+                             next()
                          }
                      },
                      onSecondary: {
                          model.settings.prayerReminders = false
                          model.settings.readingEnabled = false
-                         next(false)
+                         next()
                      }) {
             VStack(spacing: 10) {
                 let i = model.prayerSplit.firstIndex { $0 > 0 } ?? 2
@@ -1198,110 +974,6 @@ private struct NotifyStep: View {
             }
         }
         .panel(padding: 14)
-    }
-}
-
-/// «نجهّز خطتك…» then «خطة عبدالله جاهزة»: the house windows light one by one while each part of
-/// the plan is ticked off, then the plan itself with today's real times.
-private struct ReadyStep: View {
-    @Environment(AppModel.self) private var model
-    let choice: GoalChoice
-    let intent: OnboardingFlow.Intent
-    /// The reminders were allowed on the step before.
-    let reminders: Bool
-    var next: () -> Void
-    @State private var ticked = 0
-    @State private var built = ScreenshotMode.screen == "onboarding-ready"
-
-    private var pages: Int {
-        switch choice {
-        case .daily(let p): return p
-        case .khatmahs(let n):
-            guard let w = model.ramadanWindow else { return 5 }
-            return WirdPlanner.target(for: .khatmah(count: n, start: w.start, end: w.end),
-                                      on: w.start, pagesReadBefore: 0)
-        }
-    }
-
-    /// Only what is true: the reminders once iOS allowed them. No «house ready» tick: the house is
-    /// made later, on the family tab (r36).
-    private var checklist: [String] {
-        var items = [Copy.Onboarding.buildingPrayerTimes(model.settings.effectiveLocation.cityName ?? ""),
-                     Copy.Onboarding.buildingSplit(pages)]
-        if reminders { items.append(Copy.Onboarding.buildingReminders) }
-        return items
-    }
-
-    var body: some View {
-        let name = model.settings.displayName
-        if built {
-            ready(name: name)
-        } else {
-            VStack(spacing: 22) {
-                Spacer()
-                Text(Copy.Onboarding.building(name)).font(Typo.display(24)).foregroundStyle(Palette.ink)
-                VStack(alignment: .leading, spacing: 10) {
-                    // Each part gets iOS's bare check as it's ready, never a tick in a circle
-                    // (owner, 17 Dec 2026); the part still to come waits in faint ink.
-                    ForEach(Array(checklist.enumerated()), id: \.offset) { i, item in
-                        HStack(spacing: 10) {
-                            ListCheck(kind: .done).opacity(i < ticked ? 1 : 0)
-                            Text(item).font(Typo.bodyBold)
-                                .foregroundStyle(i < ticked ? Palette.ink : Palette.ink3)
-                        }
-                    }
-                }
-                Spacer()
-            }
-            .padding(.horizontal, 22)
-            .frame(maxWidth: .infinity)
-            .plainPage()
-            .task {
-                for i in 1...checklist.count {
-                    try? await Task.sleep(for: .milliseconds(650))
-                    withAnimation(.spring(response: 0.35)) { ticked = i }
-                }
-                try? await Task.sleep(for: .milliseconds(500))
-                withAnimation(.easeInOut(duration: 0.4)) { built = true }
-            }
-            .sensoryFeedback(.selection, trigger: ticked)
-        }
-    }
-
-    private func ready(name: String) -> some View {
-        let split = WirdPlanner.prayerSplit(pages, over: model.settings.readingSlots)
-        // A khatmah plan made before Ramadan: what happens now comes first, then Ramadan's pages.
-        let daysToRamadan: Int? = {
-            guard case .khatmahs = choice, let w = model.ramadanWindow, model.today < w.start else { return nil }
-            return w.start.days(since: model.today)
-        }()
-        // The list is Ramadan's plan, so before Ramadan its times are the first Ramadan day's.
-        let times = daysToRamadan != nil ? model.ramadanWindow.flatMap { model.prayerTimes(on: $0.start) } : model.prayerTimes
-        return StepScaffold(title: Copy.Onboarding.readyTitle(name), subtitle: Copy.Onboarding.readySubtitle,
-                            primary: Copy.Onboarding.readyGo, onPrimary: next) {
-            VStack(alignment: .leading, spacing: 14) {
-                // A fact, so a plain line: dashed means a note still to do.
-                if let daysToRamadan {
-                    NoteLine(text: Copy.Onboarding.readyRamadan(daysToRamadan), size: 14, align: .leading, color: Palette.inkSoft)
-                }
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(daysToRamadan == nil ? Copy.Onboarding.planLine(pages) : Copy.Onboarding.planLineRamadan(pages))
-                        .font(Typo.display(daysToRamadan == nil ? 30 : 26)).foregroundStyle(Palette.ink)
-                    ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
-                        if split[i] > 0 {
-                            PrayerAllocationRow(slot: slot, title: Copy.Home.afterPrayer(Copy.Prayer.name(slot)),
-                                                pages: split[i], time: times?.time(slot)?.clock(model.timeZone).arabicDigits)
-                        }
-                    }
-                }
-                .panel(padding: 16)
-                if intent == .family {
-                    NoteLine(text: Copy.Onboarding.readyFamily, size: 14, align: .leading, color: Palette.inkSoft)
-                } else if intent == .join {
-                    NoteLine(text: Copy.Onboarding.readyJoin, size: 14, align: .leading, color: Palette.inkSoft)
-                }
-            }
-        }
     }
 }
 

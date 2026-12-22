@@ -123,6 +123,14 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.35), value: model.celebration)
+        .overlay {
+            // "khatmah-card", "khatmah-card-night": the picture «مشاركة الختمة» sends, on its own.
+            if ScreenshotMode.screen?.hasPrefix("khatmah-card") == true {
+                KhatmahShareCard(title: Copy.Circle.cardTitle, line: Copy.Circle.cardLine, date: "٢٧ رمضان ١٤٤٨",
+                                 moment: model.skyMoment(system: colorScheme))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.gray)
+            }
+        }
         .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
         .onAppear(perform: applyScreenshotRoute)
         // The family path ends in the house (create it, or join with a code).
@@ -293,6 +301,7 @@ struct RootView: View {
         case let s where s.hasPrefix("settings"): presentLater { showSettings = true }
         case "paywall", "paywall-night", "paywall-cantafford": presentLater { paywall = true }
         case "completion": model.celebration = .wird
+        case let s where s.hasPrefix("completion-khatmah"): model.celebration = .khatmah
         default: tab = .today
         }
         // Sheets open 1.8 s after this and take about half a second more to settle.

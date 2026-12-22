@@ -687,6 +687,7 @@ struct PrayerStrip: View {
     /// A prayer tapped before its time: asked first, since a stray tap used to log it (and drop
     /// its reminder). Logging early stays possible for those who join two prayers, as travellers do.
     @State private var early: PrayerSlot?
+    @State private var showTimes = false
 
     private var title: String {
         // No pages to split today (a finished plan, a rest day): the prayers alone (r36 #8).
@@ -702,7 +703,9 @@ struct PrayerStrip: View {
         let split = model.livePrayerSplit
         VStack(alignment: .leading, spacing: 16) {
             SectionHeader(title: title,
-                          trailing: next.map { "\(Copy.Prayer.name($0.slot)) بعد \(ArabicDate.countdown(from: model.now, to: $0.time))" })
+                          trailing: next.map { "\(Copy.Prayer.name($0.slot)) بعد \(ArabicDate.countdown(from: model.now, to: $0.time))" },
+                          action: { showTimes = true })
+                .accessibilityHint(Copy.Prayer.timesTitle)
             PrayerChoices { i, slot, asRow in
                 // Only a prayer whose time has come today: before Fajr, last night's Isha
                 // isn't in today's row.
@@ -712,6 +715,9 @@ struct PrayerStrip: View {
                 PrayerStep(slot: slot,
                            time: times?.time(slot)?.clock(model.timeZone).arabicDigits ?? "–",
                            pages: split[i],
+                           // With no pages in the row (a finished day, a rest, Eid) the times take
+                           // their line; mixed with page counts they'd be two numbers to tell apart.
+                           showsTime: split.allSatisfy { $0 == 0 },
                            prayed: model.prayersPrayed.contains(slot),
                            isNow: isNow, asRow: asRow) {
                     if model.isAheadOfTime(slot) { early = slot } else { model.togglePrayer(slot) }
@@ -719,6 +725,14 @@ struct PrayerStrip: View {
             }
         }
         .sensoryFeedback(.selection, trigger: model.prayersPrayed)
+        .sheet(isPresented: $showTimes) {
+            PrayerTimesSheet().presentationDetents([.height(520), .large]).paperSheet()
+        }
+        .task {
+            guard ScreenshotMode.screen?.hasPrefix("home-times") == true else { return }
+            try? await Task.sleep(for: .milliseconds(1800))
+            if !Task.isCancelled { showTimes = true }
+        }
         .confirmationDialog(early.map { Copy.Home.earlyPrayerTitle($0) } ?? "",
                             isPresented: Binding(get: { early != nil }, set: { if !$0 { early = nil } }),
                             titleVisibility: .visible, presenting: early) { slot in
@@ -743,6 +757,7 @@ struct PrayerStep: View {
     let slot: PrayerSlot
     let time: String
     let pages: Int
+    var showsTime = false
     let prayed: Bool
     let isNow: Bool
     /// iOS's Differentiate Without Color: a prayed prayer also shows a bare check by its name, not
@@ -804,6 +819,9 @@ struct PrayerStep: View {
             }
             if pages > 0 {
                 Text(Copy.Common.pages(pages)).font(Typo.smallBold).foregroundStyle(Palette.ink2)
+                    .lineLimit(1).minimumScaleFactor(0.5)
+            } else if showsTime {
+                Text(time).font(Typo.smallBold).foregroundStyle(Palette.ink2)
                     .lineLimit(1).minimumScaleFactor(0.5)
             }
         }

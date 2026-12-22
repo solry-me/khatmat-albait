@@ -65,40 +65,6 @@ extension AppModel {
     }
 }
 
-/// Twinkling stars in the empty sky band (night and dawn).
-struct StarField: View {
-    var dawn = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private static let stars: [(CGFloat, CGFloat, CGFloat, Double)] = (0..<34).map { i in
-        // Deterministic scatter (no randomness between launches).
-        let x = CGFloat((i * 73 + 17) % 100) / 100
-        let y = CGFloat((i * 41 + 7) % 100) / 100
-        let r = CGFloat(0.8 + Double((i * 29) % 10) / 7)
-        return (x, y, r, Double(i) * 0.7)
-    }
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 15, paused: reduceMotion)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            Canvas { ctx, size in
-                for (x, y, r, phase) in Self.stars where !(x > 0.3 && y > 0.22 && y < 0.8) || size.height < 120 {
-                    // (Keeps the band behind the right-aligned greeting and date clear of stars.)
-                    let twinkle = reduceMotion ? 0.8 : 0.35 + 0.65 * abs(sin(t * (0.6 + phase.truncatingRemainder(dividingBy: 1.3)) + phase))
-                    let alpha = dawn ? twinkle * (1 - Double(y)) * 0.7 : twinkle
-                    let rect = CGRect(x: x * size.width - r, y: y * size.height - r, width: r * 2, height: r * 2)
-                    ctx.fill(Path(ellipseIn: rect), with: .color(.white.opacity(alpha)))
-                    if r > 1.8 {
-                        ctx.fill(Path(ellipseIn: rect.insetBy(dx: -r * 1.6, dy: -r * 1.6)), with: .color(.white.opacity(alpha * 0.12)))
-                    }
-                }
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
 /// The big house on Home in the light of the real hour (see SkyMoment), drawn by SkyPainting. The
 /// ground melts into the page, and the day card stands on it. Stretches when the page is pulled down.
 struct HouseScene: View {

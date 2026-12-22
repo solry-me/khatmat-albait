@@ -36,7 +36,7 @@ struct ReaderView: View {
         // r36 #4); the reader says what changed and offers the way back (FamilyPartNotice).
         .id(model.readerPart)
         .plainPage(dark: night)
-        .sheet(isPresented: $showSettings) { ReaderSettingsSheet().presentationDetents([.height(470)]).glassSheet() }
+        .sheet(isPresented: $showSettings) { ReaderSettingsSheet().presentationDetents([.height(470)]).paperSheet() }
         .task { if ScreenshotMode.screen == "reader-settings" { showSettings = true } }
     }
 }

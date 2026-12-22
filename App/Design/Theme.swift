@@ -66,7 +66,6 @@ enum Palette {
     static let sheet = Color(light: 0xFBF4E6, dark: 0x131C2B)
     static let card = Color(light: 0xFFFCF5, dark: 0x1C2738)
     static let raised = Color(light: 0xFFFFFF, dark: 0x263347)
-    static let plaster = Color(light: 0xEDE2CC, dark: 0x223044)
     static let ink = Color(light: 0x141414, dark: 0xF5EDDF)
     static let ink2 = Color(light: 0x5F5A54, dark: 0xC6C3BD)
     /// Faint (days still to come, chevrons, an empty star): darker by day than on paper, since it
@@ -92,9 +91,6 @@ enum Palette {
     /// What a chosen option stands on: soft saffron by day; at night a plain raised face, since a
     /// broad dark amber reads brown. The saffron outline and tick say "chosen" in both.
     static let chosen = Color(light: 0xF6E0B0, dark: 0x263347)
-    /// Outlines are 2 pt by day (the ink sticker line); at night a card is set apart by its lighter
-    /// face, so its outline is quieter.
-    static func outline(_ scheme: ColorScheme) -> CGFloat { scheme == .dark ? 1.5 : 2 }
     /// The hard step under raised things: ink by day, a shadow darker than the page at night.
     static let lift = Color(light: 0x141414, dark: 0x05080E)
 
@@ -103,17 +99,13 @@ enum Palette {
     static let saffronSoft = Color(light: 0xF6E0B0, dark: 0x3A3226)
     /// Error lines, the only text in red. By day they sit on the sky wash or a frosted card, where
     /// CC6047 measured 1.9–3:1; 743020 is the same brick hue, deep enough for 4.5:1 on the wash's
-    /// middle (where the forms' errors fall) and 7:1 on a card. Fills use `brick`.
+    /// middle (where the forms' errors fall) and 7:1 on a card.
     static let red = Color(light: 0x743020, dark: 0xD9907C)
-    /// Sadu brick for solid tiles (the settings tile on Home).
-    static let brick = Color(light: 0xCC6047, dark: 0xC27A66)
-    static let redSoft = Color(light: 0xF3D9CF, dark: 0x3F2C2A)
     /// Red as words: a destructive action row (deleting your data, leaving the house, removing a
     /// member). Day `red` measured 2.6:1 on a settings card; this holds 4.7:1 there, and the night
     /// shade 5.4:1 on the navy card (`red`'s night shade was at the edge, 4.5:1).
     static let redInk = Color(light: 0x9C3522, dark: 0xE8A08C)
     static let blue = Color(light: 0x4F8396, dark: 0x93B4C3)
-    static let blueSoft = Color(light: 0xDCE8EB, dark: 0x26333E)
     static let palm = Color(light: 0x5B9A72, dark: 0x80C5A1)
     static let palmSoft = Color(light: 0xDDEBDD, dark: 0x1A3430)
     /// Palm for small marks by day (a bar's fill, a ring, a list's check): day palm measured
@@ -154,8 +146,6 @@ enum Palette {
 
     // Legacy names used across views.
     static var dawn: Color { saffron }
-    static var dawnSoft: Color { saffronSoft }
-    static var sage: Color { palm }
     static var gold: Color { Color(light: 0xB7791F, dark: 0xDAB170) }
 
     /// Sheets that are always at night (Last Ten, the paywall): the night page.
@@ -166,7 +156,6 @@ enum Palette {
     static let plainPageNight = Color(hex: 0x0E1420)
     static let plainCardNight = Color(hex: 0x1A2231)
     static let onNight = Color(hex: 0xFFF6E3)
-    static let whatsapp = Color(hex: 0x1F9D57)
 
     /// Mushaf page colours (independent of the app theme so the reader can be paper or night).
     static let pagePaper = UIColor(hex: 0xFCF7EC)
@@ -237,29 +226,10 @@ enum Metrics {
 
 /// Generated illustrations in the asset catalog.
 enum Art {
-    static let doorClosed = "door-closed"
-    static let doorOpen = "door-open"
-    static let window = "window"
-    static let family = "scene-family"
-    static let rehal = "scene-rehal"
     /// The trail, moonlit (its path a little dim), and the same painting with the path in lamplight,
     /// shown along the path as far as the nights are kept (scripts/build_illustrations.py).
     static let lastTen = "scene-lastten"
     static let lastTenLit = "scene-lastten-lit"
-    static let reminder = "scene-reminder"
-    static let eid = "scene-eid"
-    static let town = "scene-town"
-    static let night = "scene-night"
-
-    // Cut-outs on transparent backgrounds that sit on the page or overlap a card edge.
-    static let cutDoor = "cut-door-ajar"
-    static let cutRehal = "cut-rehal"
-    static let cutTown = "cut-town"
-    static let cutFamily = "cut-family"
-    static let cutHouse = "cut-house"
-    static let cutEid = "cut-eid"
-
-
     /// The big house on Home, one frame per prayer (see SkyMoment), plus the sky-only mask and the
     /// painted sun and moon laid over it.
     /// Home's house at one prayer's light; `open`: the same frame with its main (left) door open,

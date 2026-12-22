@@ -709,12 +709,31 @@ struct Segments<Value: Hashable>: View {
 struct SectionHeader: View {
     let title: String
     var trailing: String?
+    /// Opens what the trailing line is about; it then ends in the chevron.
+    var action: (() -> Void)? = nil
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title).font(Typo.display(17)).foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
-            if let trailing { Text(trailing).font(Typo.caption).foregroundStyle(Palette.ink2) }
+            if let trailing {
+                let words = Text(trailing).font(Typo.caption).foregroundStyle(Palette.ink2)
+                if let action {
+                    Button(action: action) {
+                        HStack(spacing: 6) {
+                            words
+                            Chevron()
+                        }
+                        // A full-height target that takes no more room than the line did.
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.vertical, -14)
+                } else {
+                    words
+                }
+            }
         }
     }
 }
@@ -806,47 +825,6 @@ struct SlimProgress: View {
         ReadingProgressBar(fraction: value, fill: Palette.saffronOnTeal, track: Palette.progressTrackOnTeal, height: 8)
             .animation(.spring(response: 0.5, dampingFraction: 0.85), value: value)
             .accessibilityHidden(true)
-    }
-}
-
-/// A small label on a card corner: a saffron capsule.
-struct TapeLabel: View {
-    let text: String
-    var color: Color = Palette.saffron
-    var angle: Double = 0
-
-    var body: some View {
-        Text(text)
-            .font(Typo.smallBold)
-            .foregroundStyle(Palette.onAccent)
-            .padding(.horizontal, 11).padding(.vertical, 5)
-            .background(Capsule().fill(color))
-            .rotationEffect(.degrees(angle))
-    }
-}
-
-/// Sadu weaving band: alternating triangles in red, ink and cream.
-struct SaduBand: View {
-    var height: CGFloat = 10
-    var body: some View {
-        Canvas { ctx, size in
-            let w = height
-            var x: CGFloat = 0
-            var i = 0
-            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0xF6EBD6)))
-            while x < size.width {
-                var up = Path()
-                up.move(to: CGPoint(x: x, y: size.height))
-                up.addLine(to: CGPoint(x: x + w / 2, y: 0))
-                up.addLine(to: CGPoint(x: x + w, y: size.height))
-                up.closeSubpath()
-                ctx.fill(up, with: .color(i % 3 == 2 ? Color(hex: 0x2B211A) : Color(hex: 0xA8392B)))
-                x += w
-                i += 1
-            }
-        }
-        .frame(height: height)
-        .accessibilityHidden(true)
     }
 }
 
@@ -947,60 +925,5 @@ struct IconTile: View {
             .frame(width: size, height: size)
             .background(shape.fill(color ?? Palette.well))
             .accessibilityHidden(true)
-    }
-}
-
-/// An icon beside a choice or a fact: the app's one icon style (the consistency audit, 17 Dec 2026:
-/// paint places, use SF Symbols for icons). An SF Symbol, semibold, in ink on a quiet well, or one
-/// of the app's own glyphs drawn in SF Symbols' weight (`glyph-*`, template images) where SF
-/// Symbols has nothing that means it. The old thick-outlined cartoon stickers are retired; `name`
-/// is kept for call sites.
-struct StickerIcon: View {
-    let name: String
-    var fallback: String = "circle.fill"
-    var color: Color = Palette.saffron
-    var size: CGFloat = 46
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
-        Group {
-            if fallback.hasPrefix("glyph-") {
-                Image(fallback).renderingMode(.template).resizable().scaledToFit()
-                    .frame(width: size * 0.5, height: size * 0.5)
-            } else {
-                Image(systemName: fallback)
-                    .font(.system(size: size * 0.42, weight: .semibold))
-                    .symbolRenderingMode(.hierarchical)
-            }
-        }
-        .foregroundStyle(Palette.ink)
-        .frame(width: size, height: size)
-        .background(Palette.well, in: shape)
-        .accessibilityHidden(true)
-    }
-}
-
-/// A big sticker that floats gently above a soft shadow (onboarding headers).
-struct FloatingSticker: View {
-    let name: String
-    var size: CGFloat = 104
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            Ellipse().fill(Palette.edge.opacity(0.12))
-                .frame(width: size * 0.7, height: size * 0.12)
-                .blur(radius: 4)
-                .offset(y: 10)
-            if reduceMotion {
-                StickerIcon(name: name, fallback: "sparkles", size: size)
-            } else {
-                StickerIcon(name: name, fallback: "sparkles", size: size)
-                    .phaseAnimator([0.0, 1.0]) { view, t in
-                        view.offset(y: -6 * t).rotationEffect(.degrees(-2 + 4 * t))
-                    } animation: { _ in .easeInOut(duration: 1.9) }
-            }
-        }
-        .frame(maxWidth: .infinity)
     }
 }

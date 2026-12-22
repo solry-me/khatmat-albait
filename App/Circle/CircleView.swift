@@ -357,6 +357,11 @@ struct KhatmahCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.top, 10)
+            if finished {
+                KhatmahShareButton(title: circle.name, line: Copy.Circle.cardFamilyLine)
+                    .buttonStyle(SecondaryButtonStyle(height: 44))
+                    .padding(.top, 14)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .panel(padding: 16)

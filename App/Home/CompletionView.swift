@@ -108,6 +108,12 @@ struct CompletionView: View {
             }
             .buttonStyle(PrimaryButtonStyle())
             .padding(.top, 26)
+            // A whole khatmah is worth telling the family about.
+            if kind == .khatmah {
+                KhatmahShareButton(title: Copy.Circle.cardTitle, line: Copy.Circle.cardLine)
+                    .buttonStyle(SecondaryButtonStyle())
+                    .padding(.top, 10)
+            }
             Button(Copy.Reader.keepReading) { finish() }
                 .buttonStyle(QuietButtonStyle())
                 .padding(.top, 4)

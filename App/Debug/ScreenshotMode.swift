@@ -262,6 +262,9 @@ struct DemoScenario {
         }
         // "circle-final-pending": all thirty read here, the last tick not yet accepted by the
         // server. The card counts thirty and announces no finish until it agrees (r37 #3).
+        if screen == "circle-finished" {
+            for i in khatmah.indices { khatmah[i].done = false }
+        }
         if screen == "circle-final-pending" {
             for i in khatmah.indices { khatmah[i].done = true }
         }
