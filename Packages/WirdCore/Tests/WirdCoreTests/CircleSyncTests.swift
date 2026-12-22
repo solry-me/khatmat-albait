@@ -215,6 +215,28 @@ final class CircleSyncTests: XCTestCase {
     }
     /// r37 #2/#3: a transfer or release names the round it was confirmed in, and a refusal (the
     /// round moved on, the part moved) comes back as false rather than being taken as done.
+    /// PostgREST answers every `raise exception` with a 400. Too many new houses this hour is "not
+    /// yet", so the queued house has to survive it; too many houses altogether is a refusal.
+    func testAnHourlyLimitKeepsTheQueuedHouse() async throws {
+        func failure(_ status: Int, _ body: String) async -> SupabaseCircles.Failure? {
+            CircleHTTP.reset(status: status, body: body)
+            do { _ = try await client().create(name: "بيت", memberName: "أ", dedication: nil, maxMembers: 10); return nil }
+            catch { return error as? SupabaseCircles.Failure }
+        }
+        func raised(_ message: String) -> String { #"{"code":"P0001","details":null,"hint":null,"message":"\#(message)"}"# }
+
+        let hourly = await failure(400, raised("creation rate limit"))
+        XCTAssertEqual(hourly?.isPermanent, false)
+        XCTAssertEqual(hourly?.isHouseLimit, false)
+        let full = await failure(400, raised("house limit"))
+        XCTAssertEqual(full?.isPermanent, true)
+        XCTAssertEqual(full?.isHouseLimit, true)
+
+        for status in [400, 403, 404, 409, 422] { XCTAssertTrue(SupabaseCircles.Failure.http(status, "").isPermanent, "\(status)") }
+        for status in [0, 401, 408, 429, 500, 503] { XCTAssertFalse(SupabaseCircles.Failure.http(status, "").isPermanent, "\(status)") }
+        for other in [SupabaseCircles.Failure.authLost, .decoding, .codeNotFound, .notConfigured] { XCTAssertFalse(other.isPermanent) }
+    }
+
     func testPartChangesCarryTheirRoundAndRefusalsAreReported() async throws {
         CircleHTTP.reset(status: 200, body: "false")
         let remote = client()

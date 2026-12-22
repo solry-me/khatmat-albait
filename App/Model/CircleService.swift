@@ -277,15 +277,10 @@ final class CircleService {
         save()
     }
 
-    /// The server refused this for good (bad input, gone, not allowed): retrying can't help.
-    /// Expired sessions, timeouts and rate limits are retried.
-    private static func isPermanent(_ status: Int) -> Bool {
-        (400..<500).contains(status) && ![401, 408, 429].contains(status)
-    }
-
     private func synchronize(_ remote: SupabaseCircles) async {
         var failed = false
         var rejected = false
+        var houseLimit = false
         var contested: [Action] = []
         var refusedLeaves: Set<String> = []
         do {
@@ -360,7 +355,7 @@ final class CircleService {
                     case "upgrade": try await remote.upgradeOwnedCircles()
                     default: break
                     }
-                } catch SupabaseCircles.Failure.http(let status, _) where Self.isPermanent(status) {
+                } catch let failure as SupabaseCircles.Failure where failure.isPermanent {
                     // A leave is also the durable exclusion. Keep retrying it without
                     // blocking unrelated houses or spinning on this rejection.
                     if action.kind == "leave" {
@@ -375,6 +370,7 @@ final class CircleService {
                         pending.removeAll { $0.circleID == action.circleID && $0.id != action.id }
                     }
                     rejected = true
+                    if failure.isHouseLimit { houseLimit = true }
                 }
                 pending.removeAll { $0.id == action.id }
                 save()
@@ -422,6 +418,7 @@ final class CircleService {
         }
         lastError = writeFailed ? writeError
             : failed ? Copy.Circle.offline
+            : houseLimit ? Copy.Circle.houseLimit
             : rejected ? Copy.Circle.rejected
             : (changedOwner ? Copy.Circle.takenElsewhere : nil)
     }

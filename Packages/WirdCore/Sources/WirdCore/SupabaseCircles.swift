@@ -20,7 +20,24 @@ public actor SupabaseCircles {
 
     /// `authLost`: the server ended this phone's session for good (a refresh token used twice,
     /// the user gone). The next request signs in afresh as a new account (r43 #2).
-    public enum Failure: Error, Equatable { case http(Int, String), notConfigured, decoding, codeNotFound, authLost }
+    public enum Failure: Error, Equatable {
+        case http(Int, String), notConfigured, decoding, codeNotFound, authLost
+
+        /// The server refused this for good (bad input, gone, not allowed): retrying can't help.
+        /// Expired sessions, timeouts and rate limits are retried. The database raises its hourly
+        /// limit on new houses as a plain 400; taken for a refusal, it deleted the house just made.
+        public var isPermanent: Bool {
+            guard case .http(let status, let body) = self else { return false }
+            return (400..<500).contains(status) && ![401, 408, 429].contains(status)
+                && !body.contains("creation rate limit")
+        }
+
+        /// The account already has as many houses of its own as the server allows.
+        public var isHouseLimit: Bool {
+            guard case .http(400, let body) = self else { return false }
+            return body.contains("house limit")
+        }
+    }
 
     private let baseURL: URL
     private let anonKey: String
