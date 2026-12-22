@@ -7,6 +7,20 @@ import WirdCore
 /// is tested on Linux); this only turns the plan into iOS requests. iOS allows 64 pending
 /// notifications, so the nudges cover a week, the prayers as long as the room allows (then one
 /// notice asks for the app to be opened), and the plan is rebuilt whenever the app opens.
+/// The button on a prayer reminder: «سجّلتُ الصلاة» ticks that prayer without opening the app.
+enum ReminderAction {
+    static let prayerCategory = "prayer"
+    static let logPrayer = "log-prayer"
+
+    static func register() {
+        let log = UNNotificationAction(identifier: logPrayer, title: Copy.Notify.logPrayer, options: [],
+                                       icon: UNNotificationActionIcon(systemImageName: "checkmark"))
+        UNUserNotificationCenter.current().setNotificationCategories([
+            UNNotificationCategory(identifier: prayerCategory, actions: [log], intentIdentifiers: []),
+        ])
+    }
+}
+
 @MainActor
 final class NotificationScheduler {
     private let center = UNUserNotificationCenter.current()
@@ -58,6 +72,10 @@ final class NotificationScheduler {
             switch planned.kind {
             case let .prayer(slot, pages):
                 content.title = Copy.Prayer.name(slot)
+                content.categoryIdentifier = ReminderAction.prayerCategory
+                // Which prayer of which day, for the button: it may be pressed hours later.
+                content.userInfo["slot"] = slot.rawValue
+                content.userInfo["day"] = planned.day?.description
                 content.body = pages > 0 ? Copy.Notify.prayerWithPages(slot, pages: pages) : Copy.Notify.prayer(slot)
                 content.sound = .default
             case .wird:

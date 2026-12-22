@@ -602,6 +602,11 @@ final class AppModel {
         if result != .alreadyCounted { Task { await rescheduleNotifications() } }
     }
 
+    /// A page asked for from outside the app (RootView goes there). The raw values are the widgets'
+    /// links: khatmatalbait://read, khatmatalbait://today.
+    enum Place: String { case reader = "read", today }
+    var requestedPlace: Place?
+
     /// The page the reader shows. Set before switching to the Mushaf tab.
     var readerPage: Int = 1
     /// True while the user is reading: the tab tray steps aside. A tap on the page brings it back.
@@ -934,6 +939,23 @@ final class AppModel {
         // Logging removes the prayer's reminder; undoing brings it back if its time is still
         // ahead. The rebuild runs through the scheduler's serial queue, so taps can't race.
         Task { await rescheduleNotifications() }
+    }
+
+    /// «تسجيل الصلاة» on a prayer's reminder: ticks that prayer on its own day, once. Unlike a tap on
+    /// Home it never unticks, and never writes over files still locked since the phone started.
+    func logPrayer(_ slot: PrayerSlot, day: DayKey) async {
+        reloadAfterUnlock()
+        guard frozenNow == nil, !storage.hasBlocked else { return }
+        syncClock()
+        guard state.existingRecord(for: day)?.prayers.contains(slot) != true, day <= prayerDay else { return }
+        // A past day the app never opened is given no reading goal by this: only its prayer.
+        guard day == today || day == prayerDay || state.existingRecord(for: day) != nil else { return }
+        state.togglePrayer(slot, day: day)
+        if let pending = settings.pendingPause, pending.day == day, pending.slot == slot {
+            dismissConfirmation(of: pending)
+        }
+        syncWidgets()
+        await rescheduleNotifications()
     }
 
     /// Between Maghrib and Fajr. Only then has the night the checklist belongs to begun: by day the

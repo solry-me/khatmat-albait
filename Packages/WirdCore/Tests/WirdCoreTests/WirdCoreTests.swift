@@ -146,6 +146,24 @@ final class PlannerTests: XCTestCase {
         XCTAssertTrue(SkyPhase.night.isDark && SkyPhase.sunset.isDark && !SkyPhase.golden.isDark)
     }
 
+    func testTheAfternoonAndTheSunsetPassThroughTheirOwnFrames() throws {
+        let t = try XCTUnwrap(PrayerCalculator.times(on: DayKey(year: 2027, month: 2, day: 19), at: PrayerLocation(
+            latitude: 24.71, longitude: 46.68, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: nil), method: .ummAlQura))
+        // Never blue straight into orange, nor orange straight into purple.
+        var frames: [SkyFrame] = []
+        for minute in 0...Int(t.isha.timeIntervalSince(t.dhuhr) / 60) {
+            let m = SkyMoment.at(t.dhuhr.addingTimeInterval(Double(minute) * 60), times: t)
+            for frame in [m.from, m.to] where frames.last != frame && !frames.contains(frame) { frames.append(frame) }
+            XCTAssertTrue((0...1).contains(m.mix))
+        }
+        XCTAssertEqual(frames, [.dhuhr, .afternoon, .asr, .glow, .maghrib, .isha])
+        // Light words come with the glow, about half an hour before Maghrib, and stay.
+        XCTAssertFalse(SkyMoment.at(t.maghrib.addingTimeInterval(-45 * 60), times: t).dominant.isDark)
+        for minute in 0...25 {
+            XCTAssertTrue(SkyMoment.at(t.maghrib.addingTimeInterval(-Double(minute) * 60), times: t).dominant.isDark, "\(minute)")
+        }
+    }
+
     func testSkyMomentMatchesTheMinisAtPrayerTimes() throws {
         let riyadh = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: "الرياض")
         let t = try XCTUnwrap(PrayerCalculator.times(on: DayKey(year: 2027, month: 2, day: 19), at: riyadh, method: .ummAlQura))
@@ -163,7 +181,7 @@ final class PlannerTests: XCTestCase {
         // Between prayers it is a blend, and it only moves forwards.
         let a = SkyMoment.at(t.asr.addingTimeInterval(40 * 60), times: t)
         let b = SkyMoment.at(t.asr.addingTimeInterval(80 * 60), times: t)
-        XCTAssertEqual(a.from, .asr); XCTAssertEqual(a.to, .maghrib)
+        XCTAssertEqual(a.from, .asr); XCTAssertEqual(a.to, .glow)
         XCTAssertGreaterThan(b.mix, a.mix)
         // The sun only goes one way, right to left, and is gone at night.
         var lastX = 2.0

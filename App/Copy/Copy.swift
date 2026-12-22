@@ -655,6 +655,8 @@ enum Copy {
         static func prayerWithPages(_ slot: PrayerSlot, pages: Int) -> String {
             "حان وقت صلاة \(Prayer.name(slot))، وبعدها \(Common.pages(pages)) للقراءة"
         }
+        /// The button on a prayer's reminder.
+        static let logPrayer = "تسجيل الصلاة"
         static let wirdTitle = "وِردك ينتظرك"
         static let wirdBody = "قراءة هادئة قبل النوم، ليكون ختام يومك بالقرآن."
         /// After the last planned prayer reminder (iOS holds only so many): one tap carries them on.

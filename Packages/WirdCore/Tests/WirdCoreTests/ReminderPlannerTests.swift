@@ -22,6 +22,21 @@ final class ReminderPlannerTests: XCTestCase {
         return nil
     }
 
+    func testEachPrayerReminderCarriesItsOwnDay() {
+        // The reminder's button ticks that prayer on that day, even pressed after midnight.
+        let day = DayKey(year: 2027, month: 2, day: 20)
+        let tz = riyadh.timeZone
+        let plan = ReminderPlanner.plan(options(riyadh, .ummAlQura), state: WirdState(goal: .daily(pages: 5)),
+                                        hijri: HijriCalendar(timeZone: tz), now: at(day, 1, 0, tz), days: 2, budget: 60)
+        let prayers = plan.filter { if case .prayer = $0.kind { return true } else { return false } }
+        XCTAssertFalse(prayers.isEmpty)
+        for reminder in prayers {
+            guard case let .prayer(slot, _) = reminder.kind, let day = reminder.day else { return XCTFail(reminder.id) }
+            XCTAssertEqual(reminder.id, "prayer-\(day)-\(slot.rawValue)")
+        }
+        XCTAssertTrue(plan.allSatisfy { r in r.day != nil || !r.id.hasPrefix("prayer-") })
+    }
+
     func testScheduledRamadanRemindersStartFromAFreshRound() {
         // 300 warm-up pages must not shrink 1 Ramadan's reminders: activation starts a fresh
         // round (r28 #7). With nothing read yet, Isha's reminder asks for the whole day.

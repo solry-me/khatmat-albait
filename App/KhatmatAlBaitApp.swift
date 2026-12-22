@@ -18,21 +18,30 @@ enum ReminderRefresh {
     }
 }
 
-extension Notification.Name {
-    static let openReader = Notification.Name("openReader")
-}
-
 /// Tapping a prayer/wird reminder opens the mushaf at the bookmark.
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        ReminderAction.register()
         return true
     }
 
+    /// Ticks a prayer from its reminder's button. Set by the app once its model exists (iOS may
+    /// have launched it in the background just for this).
+    @MainActor static var logPrayer: ((PrayerSlot, DayKey) async -> Void)?
+    /// Asks the app for a page, from a reminder, a widget or Siri. Kept in the model until the
+    /// window is there to answer: a tap that launched the app was posted before anything listened.
+    @MainActor static var open: ((AppModel.Place) -> Void)?
+
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        if response.notification.request.content.userInfo["open"] as? String == "reader" {
-            await MainActor.run { NotificationCenter.default.post(name: .openReader, object: nil) }
+        let info = response.notification.request.content.userInfo
+        if response.actionIdentifier == ReminderAction.logPrayer {
+            guard let slot = (info["slot"] as? String).flatMap(PrayerSlot.init(rawValue:)),
+                  let day = (info["day"] as? String).flatMap(DayKey.init(string:)) else { return }
+            await Self.logPrayer?(slot, day)
+            return
         }
+        if info["open"] as? String == "reader" { await Self.open?(.reader) }
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
@@ -51,7 +60,10 @@ struct KhatmatAlBaitApp: App {
             Analytics.enabled = false
             _model = State(initialValue: AppModel(storage: .scratch, demo: DemoScenario.make(for: screen)))
         } else {
-            _model = State(initialValue: AppModel())
+            let model = AppModel()
+            _model = State(initialValue: model)
+            AppDelegate.logPrayer = { slot, day in await model.logPrayer(slot, day: day) }
+            AppDelegate.open = { model.requestedPlace = $0 }
         }
     }
 
@@ -146,17 +158,12 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in
             model.reloadAfterUnlock()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .openReader)) { _ in
-            closeSheets()
-            model.openReaderAtBookmark()
-            tab = .mushaf
-        }
+        .onChange(of: model.requestedPlace, initial: true) { _, _ in goToRequestedPlace() }
+        .onChange(of: model.storageLocked) { _, _ in goToRequestedPlace() }
         .onOpenURL { url in
             // From a widget: khatmatalbait://read opens the mushaf where you stopped, //today Home.
-            if model.settings.onboardingDone, url.host == "read" || url.host == "today" {
-                closeSheets()
-                if url.host == "read" { model.openReaderAtBookmark() }
-                tab = url.host == "read" ? .mushaf : .today
+            if let place = url.host.flatMap(AppModel.Place.init(rawValue:)) {
+                model.requestedPlace = place
                 return
             }
             // khatmatalbait://join/K7Q2MX
@@ -167,10 +174,17 @@ struct RootView: View {
         }
     }
 
-    /// Settings or the paywall left open would stay over the page a reminder or a widget opens.
-    private func closeSheets() {
+    /// The page a reminder, a widget or Siri asked for, once there is an app to show it in: not over
+    /// setup, nor while the files are still locked.
+    private func goToRequestedPlace() {
+        guard let place = model.requestedPlace, !model.storageLocked else { return }
+        model.requestedPlace = nil
+        guard model.settings.onboardingDone else { return }
+        // Settings or the paywall left open would stay over it.
         showSettings = false
         paywall = false
+        if place == .reader { model.openReaderAtBookmark() }
+        tab = place == .reader ? .mushaf : .today
     }
 
     private var tabs: some View {

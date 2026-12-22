@@ -22,6 +22,7 @@
 		1CABC5775C4B086D0404F003 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F800635BF350C17E7F4ABB /* Theme.swift */; };
 		1CDCB2B0909876D42070AC67 /* PrayerPause.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A0C737D936FFE81A3983614 /* PrayerPause.swift */; };
 		1D8A1FF144C8E286E882D7FE /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72EB8D5EADEF5567A2882658 /* WidgetData.swift */; };
+		1F4E3FBD97D8E28C80A3C6F9 /* Shortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92D9840108AAA19802103830 /* Shortcuts.swift */; };
 		24A6BA9F8F24573818C7988D /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = D26D2A60C357F991588763BF /* Glass.swift */; };
 		3F2B2301C8E99CBBD0631CA6 /* Copy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69788A0DED9B0A032B615658 /* Copy.swift */; };
 		3FD750C733475F5DF34DDAE3 /* BalooBhaijaan2-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E91A41B6208E18F2BA482188 /* BalooBhaijaan2-SemiBold.ttf */; };
@@ -144,6 +145,7 @@
 		83CEF03B712635C5A2795C1C /* Widgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Widgets.entitlements; sourceTree = "<group>"; };
 		8B1BA7306FA96CE44EEE1B79 /* WirdWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = WirdWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		9047D15180F1595287CCA17C /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		92D9840108AAA19802103830 /* Shortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shortcuts.swift; sourceTree = "<group>"; };
 		960FADCA87A7916889520CA4 /* OnboardingFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingFlow.swift; sourceTree = "<group>"; };
 		967205B6B36A65B93686186E /* SharedProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedProgress.swift; sourceTree = "<group>"; };
 		A2F800635BF350C17E7F4ABB /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -377,6 +379,7 @@
 				EA47E1909879AB427EE28665 /* CircleService.swift */,
 				5E7CC572369C6FF3D7AD379F /* LocationService.swift */,
 				EBD66102819FFFEA3E62DA7B /* NotificationScheduler.swift */,
+				92D9840108AAA19802103830 /* Shortcuts.swift */,
 				09509C2558D0DECF705383ED /* Storage.swift */,
 				EAB057B5D1D1BE87C700B352 /* StoreService.swift */,
 			);
@@ -583,6 +586,7 @@
 				01DF5DA678DFAC3E9B31D8DA /* SeasonViews.swift in Sources */,
 				851DDA92A47B7E5EF7896166 /* SettingsView.swift in Sources */,
 				DD449A5A83EFA4BF4B6AE58C /* SharedProgress.swift in Sources */,
+				1F4E3FBD97D8E28C80A3C6F9 /* Shortcuts.swift in Sources */,
 				E290B9EEFB024D25771834C9 /* SkyPainting.swift in Sources */,
 				BEC2FADC17414F6CD5331FF2 /* SkyScene.swift in Sources */,
 				9AE9283B113747FCF908230B /* Storage.swift in Sources */,

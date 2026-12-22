@@ -1,19 +1,21 @@
 import Foundation
 
-/// The five painted frames of the big house on Home, one per prayer. At each prayer's time the
-/// house shows that prayer's frame alone, exactly as the prayer's pause card does (`still`).
+/// The painted frames of the big house on Home, one per prayer. At each prayer's time the house
+/// shows that prayer's frame alone, exactly as the prayer's pause card does (`still`). Two more
+/// stand between them, where one sky can't fade straight into the next: orange into purple went
+/// through brown, and blue into orange through beige (scripts/build_sky_between.py).
 public enum SkyFrame: String, CaseIterable, Sendable {
-    case fajr, dhuhr, asr, maghrib, isha
+    case fajr, dhuhr, afternoon, asr, glow, maghrib, isha
 
     /// Frames whose sky is dark enough for light text.
-    public var isDark: Bool { self == .fajr || self == .maghrib || self == .isha }
+    public var isDark: Bool { self == .fajr || self == .glow || self == .maghrib || self == .isha }
 
     public var phase: SkyPhase {
         switch self {
         case .fajr: return .dawn
-        case .dhuhr: return .day
+        case .dhuhr, .afternoon: return .day
         case .asr: return .golden
-        case .maghrib: return .sunset
+        case .glow, .maghrib: return .sunset
         case .isha: return .night
         }
     }
@@ -54,6 +56,9 @@ public struct SkyMoment: Equatable, Sendable {
         case .asr: return SkyMoment(from: .asr, to: .asr, mix: 0, sun: sunPath[2].point, sunWarmth: sunPath[2].warmth, moon: 0)
         case .maghrib: return SkyMoment(from: .maghrib, to: .maghrib, mix: 0, sun: sunPath[3].point, sunWarmth: sunPath[3].warmth, moon: 0)
         case .isha: return SkyMoment(from: .isha, to: .isha, mix: 0, sun: nil, sunWarmth: 1, moon: 1)
+        // No prayer begins at these two; their suns are halfway between their neighbours'.
+        case .afternoon: return SkyMoment(from: .afternoon, to: .afternoon, mix: 0, sun: Point(x: 0.43, y: 0.36), sunWarmth: 0.2, moon: 0)
+        case .glow: return SkyMoment(from: .glow, to: .glow, mix: 0, sun: Point(x: 0.17, y: 0.52), sunWarmth: 0.8, moon: 0)
         }
     }
 
@@ -73,8 +78,10 @@ public struct SkyMoment: Equatable, Sendable {
         }
     }
 
-    /// The frame that shows most, and so the page colour and light or dark theme.
-    public var dominant: SkyFrame { mix < 0.5 ? from : to }
+    /// The frame that shows most, and so the page colour and light or dark theme. The coral on the
+    /// way to the sunset's glow still carries dark words until it is well in (they cross over at
+    /// about two thirds: 4:1 for either ink there).
+    public var dominant: SkyFrame { mix < (from == .asr && to == .glow ? 0.64 : 0.5) ? from : to }
     public var phase: SkyPhase { dominant.phase }
 
     /// The sun's path, keyed to the day's times: it comes up on the right, is high just right of
@@ -95,6 +102,9 @@ public struct SkyMoment: Equatable, Sendable {
             return d <= 0 ? 1 : min(1, max(0, date.timeIntervalSince(a) / d))
         }
         func smooth(_ s: Double) -> Double { s * s * (3 - 2 * s) }
+        func between(_ a: SkyFrame, _ middle: SkyFrame, _ b: SkyFrame, _ s: Double) -> (SkyFrame, SkyFrame, Double) {
+            s < 0.5 ? (a, middle, s * 2) : (middle, b, s * 2 - 1)
+        }
         let minute = 60.0
         // Each prayer's frame is reached exactly at its time. Before Fajr the night holds, then
         // pales quickly in its last half hour (as the afternoon warms towards Asr and Maghrib).
@@ -110,9 +120,10 @@ public struct SkyMoment: Equatable, Sendable {
         else if date < firstLight { (from, to, mix) = (.fajr, .fajr, 0) }
         else if date < fullDay { (from, to, mix) = (.fajr, .dhuhr, smooth(span(firstLight, fullDay))) }
         else if date < t.dhuhr { (from, to, mix) = (.dhuhr, .dhuhr, 0) }
-        // The afternoon stays bright for a long while, then warms quickly towards each prayer.
-        else if date < t.asr { (from, to, mix) = (.dhuhr, .asr, pow(span(t.dhuhr, t.asr), 2.2)) }
-        else if date < t.maghrib { (from, to, mix) = (.asr, .maghrib, pow(span(t.asr, t.maghrib), 2.5)) }
+        // The afternoon stays bright for a long while, then warms quickly towards each prayer, by
+        // way of the frame between them.
+        else if date < t.asr { (from, to, mix) = between(.dhuhr, .afternoon, .asr, pow(span(t.dhuhr, t.asr), 2.2)) }
+        else if date < t.maghrib { (from, to, mix) = between(.asr, .glow, .maghrib, pow(span(t.asr, t.maghrib), 4.5)) }
         else if date < t.isha { (from, to, mix) = (.maghrib, .isha, smooth(span(t.maghrib, t.isha))) }
         else { (from, to, mix) = (.isha, .isha, 0) }
 

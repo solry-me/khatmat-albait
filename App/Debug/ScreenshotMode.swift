@@ -118,6 +118,10 @@ struct DemoScenario {
         default:
             break
         }
+        // "home-t1735", "circle-t1735": any screen at a time of its own (17:35).
+        if let r = screen.range(of: "-t[0-9]{4}$", options: .regularExpression), let hhmm = Int(screen[r].dropFirst(2)) {
+            hour = hhmm / 100; minute = hhmm % 100
+        }
         // Other screens can be shot at another hour too: "circle-night", "juz-dawn", …
         if !screen.hasPrefix("home") {
             if screen.hasSuffix("-night") { hour = 21; minute = 30 }

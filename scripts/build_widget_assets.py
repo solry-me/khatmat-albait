@@ -18,7 +18,7 @@ SRC = os.path.join(ROOT, "App", "Resources", "Assets.xcassets", "Illustrations")
 OUT = os.path.join(ROOT, "Extensions", "Widgets", "Assets.xcassets")
 SIDE = 540
 
-FRAMES = ["fajr", "dhuhr", "asr", "maghrib", "isha"]
+FRAMES = ["fajr", "dhuhr", "afternoon", "asr", "glow", "maghrib", "isha"]
 NAMES = ([f"scene-house-{f}{o}" for f in FRAMES for o in ("", "-open")]
          + [f"vents-dark-{i}" for i in range(1, 6)]
          + ["scene-house-sky", "sprite-sun", "sprite-moon"])
