@@ -441,7 +441,9 @@ struct FamilyToday: View {
             // The invite seat is the last face. A bigger family scrolls to the card's own edge and
             // melts there: pinned at the end, the seat cut the fifth face in half like a mistake.
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: 4) {
+                // No gap of their own: they share the width evenly, and five faces and the seat still
+                // fit an SE.
+                HStack(alignment: .top, spacing: 0) {
                     faces(fill: true)
                     invite.frame(maxWidth: .infinity)
                 }

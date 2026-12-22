@@ -77,6 +77,7 @@ struct PrayerPauseFlow: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .padding(.vertical, 16)
             .frame(maxHeight: .infinity)
             Button {
                 model.startPause(minutes: minutes)
@@ -127,6 +128,8 @@ private struct PauseRunning: View {
                     steps(elapsed: prayed ? .infinity : total - left)
                     if pause.locks { status(done: done) }
                 }
+                // On an SE the picture gives way, so the group never touches the title or the button.
+                .padding(.vertical, 16)
                 .frame(maxHeight: .infinity)
                 // One button, always in the same place at the bottom. «أنهيت صلاتي» is the screen's
                 // action, so it's the raised one (after Sukoon's «I've prayed»); the clock above is a
@@ -263,6 +266,9 @@ private struct PausePicture: View {
         .aspectRatio(1.2, contentMode: .fit)
         .environment(\.layoutDirection, .leftToRight)
         .modifier(CardShadow())
+        // As wide as the page where there's height for it. On a short phone, or beside large text, the
+        // page fits with a smaller picture (`scrollIfTooTall` asks for ideal heights) before it scrolls.
+        .frame(idealHeight: 200)
         .accessibilityHidden(true)
     }
 }
