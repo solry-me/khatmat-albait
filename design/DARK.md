@@ -1,5 +1,23 @@
 # The night theme
 
+## v6, 23 Dec 2026: black and warm charcoal (current)
+
+The owner, of v5's navy: "i dont like the dark theme color pallete can you rethink it", in the same message as praise for the sunset Home, where the painting "extends ... down to the black background and it looks great". Every night he has disliked leaned blue: violet (v3), slate (v4), navy (v5). A blue surface competes with the paintings, which are orange at sunset, lamplit in the majlis and navy only in the sky at Isha.
+
+So the interface has no hue of its own. The page is black, the cards are charcoal with a little warmth, and the painting brings the colour: its ground falls to the black (GLASS.md) and the frosted cards take its tone as it passes behind them. Four palettes were mocked on the real paintings (navy, black and warm charcoal, umber, neutral graphite) over the sunset, Isha, the majlis and a settings page. Umber read as mud on the plain screens and graphite as any app; black with warm charcoal sat with all four.
+
+| Role | Token | v6 |
+|---|---|---|
+| Page, the mushaf's night page, always-night sheets | `night`, `paper`, `pageNight` | `#0B0A0A` |
+| Cards / a second action / a raised face | `card`, `plainCardNight` / `control` / `raised` | `#1E1B1A` / `#37322E` / `#2B2725` |
+| Frosted card milk | `frost` | `#2A2624` at 55% |
+| Lines / outlines / empty controls | `line` / `edge` / `controlEdge` | `#2E2A27` / `#423C37` / `#9A9087` |
+| Text | `ink` / `ink2` / `ink3` | `#F6EFE4` / `#C2BAB0` / `#9D948A` (15.0 / 8.9 / 5.7:1 on a card) |
+| Done | `palm` / `palmSoft` | `#86C79A` / `#1E3227` |
+| Light, the main action | `saffron` / `saffronSoft` | `#E6AE52` / `#3B301D` |
+
+Everything below is history.
+
 ## v5, 17 Dec 2026: moonlit navy glass
 
 The owner, 17 Dec 2026: "I wish you can change the dark theme, I don't like the color palette for it." He loves the night backdrop's immersive gradients, so the surfaces changed, not the sky.

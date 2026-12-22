@@ -12,18 +12,16 @@ This file replaces the sticker language («نجد» v3: ink outlines, hard steps
 
 The sky wash was first behind every screen and sheet (below). Without a painting above it, it read as a bland peach blur ("some of these blur effects look really bad. Especially when there is no illustration"), and a painted band forced onto Settings and the sheets looked "meh". From a side-by-side of the same screens (the wash alone, a painted band, a plain page) the owner chose the plain page: *"yeah looks good with C. Also you dont gotta shove a painting into every screen."*
 
-- **A screen with a painting** keeps the sky of the hour, continuing the painting's own sky, with frosted glass cards over it: Home, the family majlis, the welcome, the prayer pause, the completion, the paywall, and Last Ten (its own night gradient). Use `.skyBackdrop()`, which draws `SkyBackdrop` and sets `skySurface` so the cards turn to glass.
-- **Every other screen and every sheet** stands on one solid page (`PlainPage` / `.plainPage()`: warm paper `plainPage` by day, `plainPageNight` after Maghrib), with **opaque cards** (white by day, `plainCardNight` at night, a soft shadow by day, no rim). `paperSheet()` resets `skySurface`, so a sheet over a painted screen is plain too; the paywall brings its own sky.
+- **A screen with a painting** carries the painting's own ground down to the page: Home, the family majlis, the welcome, the completion, the paywall, and Last Ten (its dunes). The owner, 23 Dec 2026, of the wash that stood here before: the gradients *"should extend relative to the illustration down to the background color, no whatever this is right now"*; the sunset Home falling to black was the one he liked. So the fall starts where the painting's foot melts, in the colour the painting stands on (sampled from it, `GroundTone`), ends exactly on the page's colour about half a screen lower, and scrolls with the picture, because it is part of it (`GroundFall` inside `HouseScene`, `MajlisScene` and the others). `.paintedPage()` gives the page and turns the cards to frosted glass.
+- **Every other screen and every sheet** stands on one solid page (`PlainPage` / `.plainPage()`: warm paper `plainPage` by day, black (`night`) after Maghrib), with **opaque cards** (white by day, `plainCardNight` at night, a soft shadow by day, no rim). `paperSheet()` resets `skySurface`, so a sheet over a painted screen is plain too. The prayer pause is plain as well: its painting is a framed picture, so the page has nothing to carry on.
 - **No painting is added to a screen just to decorate it.** A picture belongs where it means something (the house, the majlis, the trail). The onboarding's reward house is a framed picture on the plain page, as the family's house card is.
 - The mushaf follows its own page theme: `plainPage(dark: night)` and opaque verse cards.
 
-## Glass everywhere, over the sky of the hour (owner, 16 Dec 2026; narrowed on 20 Dec, above)
+## Frosted cards on a painted screen (owner, 16 Dec 2026; narrowed on 20 and 23 Dec, above)
 
-After the first pass the owner asked: *"make everything take the glassy look. Something like Revolut while keeping the core identity."* Revolut floats frosted cards and pills on a rich coloured wallpaper. Ours means something:
+After the first pass the owner asked: *"make everything take the glassy look. Something like Revolut while keeping the core identity."* Revolut floats frosted cards on a rich wallpaper; ours is the painting and the ground falling from it.
 
-- **The backdrop is the sky of this hour** (`SkyBackdrop`, built by `scripts/build_backdrops.py`), behind the screens with a painting, blending between prayers as the house does. Nothing is blurred on the phone, so it costs nothing as the sky moves.
-  - **At night** it is the painting's own colours falling to dark: lilac at dawn, ember at sunset, deep blue at Isha. The owner loves these: "more immersive".
-  - **By day** it is built the way light falls (`backdrop-day-*`): luminous at the top with a soft glow on the sun's side, deepening to a richer colour of the same hour at the bottom (Asr: pale gold to rose terracotta), with a fine grain (`grain`) so it reads painted. It **never fades to cream**: the owner, 17 Dec 2026, the old day wash (the hour's colour fading to the cream page) looked "a very cheap gradient". On the deeper foot, the cream cards float and the gold button stands off it, as on the night screens.
+- **The fall** (`GroundTone.fall`) is worked out in OKLab, so orange reaches cream or black without a grey or muddy middle. By day it eases in and out; at night it darkens early, as light leaves the ground away from the house. History: until 23 Dec a wash per prayer stood fixed behind the whole screen (`backdrop-*`), in colours of its own; the majlis floor stopped at a line and a paler peach began, drifting to rose.
 - **On a painted screen, every content surface is frosted glass** (`FrostedCard` / `.frosted()`; opaque on the plain page): cards, panels, options, fields, verse cards and deed tiles. Each is a standard material with a little milk (`Palette.frost`) and a bright rim along its top (`rimTop` → `rimBottom`). A tint stains the milk when it means something (the reader's teal, a chosen option's saffron, the lock's state).
 - **Controls stay real Liquid Glass**: the tab bar, buttons, header controls and chips.
 
@@ -39,7 +37,7 @@ Small wells inside a card (a neutral icon tile, a quiet day) are see-through (`P
 - **Secondary text straight on the wash is `inkSoft`** (ink at 80% by day). The day wash deepens towards the bottom, where grey `ink2` sank to 2.5:1; `inkSoft` holds 4.5:1 there. Text-only buttons under the main action are full ink. `ink2`/`ink3` stay for text on cards.
 - **A glyph on glass over a coloured card takes the card's deep colour** (the reader's teal card: deep-teal glyphs). The glass reads pale there, so cream glyphs failed.
 - **A state drawn on content must match the truth**: an app shows its padlock only while the shield holds.
-- **A painting at a fixed hour gets the wash of that hour** (`.skyBackdrop(dayFrame:)`), so the picture dissolves into its own light (the welcome's Asr).
+- **A painting at a fixed hour falls from that hour's ground** (the welcome's Asr), like any other.
 
 ## The idea: two layers
 
@@ -66,7 +64,7 @@ Apple now builds every screen from two layers. We follow it exactly:
 | A tile you tap in the content (a prayer, a deed) | Its picture under a clear glass rim (bright top-left, fainter bottom-right, a soft sheen inside); it gives a little when pressed. A prayer's sky is faded until prayed, then lights up; a deed's tile fills palm when done. Nothing on its corner | `PrayerStep` + `glassRim`, `DeedTile` |
 | A label on a painting (the pause clock) | A dark **frosted material** plate (a standard material, not glass: it's content) | `PrayerPause` |
 | A sheet | Apple's sheet with its handle and swipe to close; no ✕. Full height, its face is the plain page. A short sheet (the reader's settings) has the same plain face: over glass its words sat on the blurred verses behind | `paperSheet()` |
-| A screen's background | The plain page; under a painting, the sky of the hour continuing it | `.plainPage()`, `.skyBackdrop()` |
+| A screen's background | The plain page; under a painting, the painting's own ground falling to that page | `.plainPage()`, `.paintedPage()` + `GroundFall` |
 | A note still to do | Dashed, flat | `.dashed()` |
 
 ## Rules
@@ -83,7 +81,7 @@ Apple now builds every screen from two layers. We follow it exactly:
 
 ## Doing more with the paintings
 
-- **The sky never fades through mud (built, 23 Dec 2026).** Each prayer has its own painting and the app blends neighbours. Orange blended straight into purple is brown, and blue into orange is beige, so two more frames stand between them: `afternoon` (the horizon warms first, under a sky still blue) and `glow` (orange turns through coral to crimson with its richness kept). They're computed from the paintings themselves (`scripts/build_sky_between.py`), for the house, the majlis and the washes. The page turns to its night theme when the coral can carry light words, about half an hour before Maghrib (`SkyMoment.dominant`).
+- **The sky never fades through mud (built, 23 Dec 2026).** Each prayer has its own painting and the app blends neighbours. Orange blended straight into purple is brown, and blue into orange is beige, so two more frames stand between them: `afternoon` (the horizon warms first, under a sky still blue) and `glow` (orange turns through coral to crimson with its richness kept). They're computed from the paintings themselves (`scripts/build_sky_between.py`), for the house and the majlis. The page turns to its night theme when the coral can carry light words, about half an hour before Maghrib (`SkyMoment.dominant`).
 - **The house on the Home Screen (built, 23 Dec 2026).** The widgets draw the same `SkyPainting` at the real hour: the words in its sky, a vent lit for each fifth read, the door open once it's done. No sun or moon there, since the words stand in that sky. Medium widgets stand on the plain card with the house as a square picture. The faces live in `Widgets/` and the app shows the same views in Settings, «أدوات الشاشة». After changing the house, run `scripts/build_widget_assets.py`.
 - **The house lights up as you read (built).** At Isha the house has five clusters of lit vents, one above each part of the house. At night they light in turn as today's reading goes on, a fifth of the pages each, right to left as Arabic reads. When the reading is done the fifth lights and the door opens. Home and the pause card show the same house. The overlays are built offline by `scripts/build_vents.py` (`vents-dark-1…5`: each cluster unlit, its glow taken off the plaster) and drawn by `SkyPainting(lights:)`.
 - **Sheets grow out of the control that opens them (built).** The pause from the main button, the record from the streak, Last Ten from its line (`zoomSource` / `zooms`).
