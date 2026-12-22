@@ -53,50 +53,48 @@ enum Palette {
     // «ختمة البيت» v3: clean cream pages, near-black ink and 2pt outlines with hard shadows,
     // muted earthy Najdi-door accents (mustard, brick, slate, sage).
     //
-    // Night (v5, 17 Dec 2026, design/DARK.md): moonlit navy glass. The owner disliked v4's dusty slate
-    // ("I don't like the color palette"); of four palettes shot side by side (slate, neutral glass,
-    // midnight blue, warm umber) midnight blue won, pulled to about 216° so it never turns violet.
-    // The page is the night sky of the paintings; the cards are frosted navy over it; the text is
-    // warm ivory; the warm accents are lamplight, kept for actions and the lit path. Depth comes from lighter faces, not lines:
-    // display cards have a quiet outline and no step at night, and only pressable things stand on a
-    // step (see `StickerCard`, PRESSABLE.md).
-    static let paper = Color(light: 0xFBF4E6, dark: 0x0B111C)
+    // Night (v6, 23 Dec 2026, design/DARK.md): black and warm charcoal. The owner disliked v5's navy
+    // too ("rethink it") and praised the sunset Home, where the painting falls to a black page. So
+    // the page is black, the cards are charcoal with a little warmth and no hue of their own, and the
+    // paintings bring all the colour. Text is warm ivory; the warm accents are lamplight, kept for
+    // actions and the lit path. Depth comes from lighter faces, not lines.
+    static let paper = Color(light: 0xFBF4E6, dark: 0x0B0A0A)
     /// A sheet over the app (the record, settings, the family forms): Apple's elevated background,
     /// a step lighter than the page at night.
-    static let sheet = Color(light: 0xFBF4E6, dark: 0x131C2B)
-    static let card = Color(light: 0xFFFCF5, dark: 0x1C2738)
-    static let raised = Color(light: 0xFFFFFF, dark: 0x263347)
-    static let ink = Color(light: 0x141414, dark: 0xF5EDDF)
-    static let ink2 = Color(light: 0x5F5A54, dark: 0xC6C3BD)
+    static let sheet = Color(light: 0xFBF4E6, dark: 0x151312)
+    static let card = Color(light: 0xFFFCF5, dark: 0x1E1B1A)
+    static let raised = Color(light: 0xFFFFFF, dark: 0x2B2725)
+    static let ink = Color(light: 0x141414, dark: 0xF6EFE4)
+    static let ink2 = Color(light: 0x5F5A54, dark: 0xC2BAB0)
     /// Faint (days still to come, chevrons, an empty star): darker by day than on paper, since it
     /// sits on frosted glass over a coloured sky now (GLASS.md); still lighter than ink2. It is for
     /// marks and large text only: 857C71 measured 2.9:1 on the cards over the day wash, under the 3:1
     /// a mark needs; 797167 (the same hue, a step darker) holds 3.3:1 or more. Small text takes ink2
     /// on a card and inkSoft on the wash, never ink3 (it can't reach 4.5:1 and stay faint).
-    static let ink3 = Color(light: 0x797167, dark: 0xA3A19C)
+    static let ink3 = Color(light: 0x797167, dark: 0x9D948A)
     /// Secondary text that sits straight on the sky wash, not on a card. By day the wash deepens
     /// towards the foot, where grey `ink2` sank to 2.5:1; softened ink holds 4.5:1 down there. At
     /// 80% the family's privacy line on the majlis rug was 4.3:1; 88% holds about 5.7 (r39 #6).
-    static let inkSoft = Color(light: 0x141414, 0.88, dark: 0xC6C3BD, 1)
+    static let inkSoft = Color(light: 0x141414, 0.88, dark: 0xC2BAB0, 1)
     /// An example in an empty text box: still lighter than typed text, but it is text, so it reads
     /// at 4.5:1 on a field's frosted face (8A847B measured 2.8:1 there; 67635B is the same grey-brown).
-    static let placeholder = Color(light: 0x67635B, dark: 0xA39D92)
-    static let line = Color(light: 0xE6DCC9, dark: 0x2A374A)
+    static let placeholder = Color(light: 0x67635B, dark: 0xA39A8F)
+    static let line = Color(light: 0xE6DCC9, dark: 0x2E2A27)
     /// Outlines of cards, tiles and neutral buttons: ink by day, a quiet plaster line at night.
-    static let edge = Color(light: 0x141414, dark: 0x3A4A60)
+    static let edge = Color(light: 0x141414, dark: 0x423C37)
     /// The outline of something you set or fill in, which must be seen even when empty: an empty
     /// tick ring, a switch that's off, a radio, a dashed day still to do. Ink by day; at night a
     /// light slate with at least 3:1 against the cards.
-    static let controlEdge = Color(light: 0x141414, dark: 0x8798B0)
+    static let controlEdge = Color(light: 0x141414, dark: 0x9A9087)
     /// What a chosen option stands on: soft saffron by day; at night a plain raised face, since a
     /// broad dark amber reads brown. The saffron outline and tick say "chosen" in both.
-    static let chosen = Color(light: 0xF6E0B0, dark: 0x263347)
+    static let chosen = Color(light: 0xF6E0B0, dark: 0x2B2725)
     /// The hard step under raised things: ink by day, a shadow darker than the page at night.
-    static let lift = Color(light: 0x141414, dark: 0x05080E)
+    static let lift = Color(light: 0x141414, dark: 0x050404)
 
-    static let saffron = Color(light: 0xEDAA33, dark: 0xE2AD55)
+    static let saffron = Color(light: 0xEDAA33, dark: 0xE6AE52)
     /// Soft fills carry `ink` (dark by day, cream at night), never `onAccent`.
-    static let saffronSoft = Color(light: 0xF6E0B0, dark: 0x3A3226)
+    static let saffronSoft = Color(light: 0xF6E0B0, dark: 0x3B301D)
     /// Error lines, the only text in red. By day they sit on the sky wash or a frosted card, where
     /// CC6047 measured 1.9–3:1; 743020 is the same brick hue, deep enough for 4.5:1 on the wash's
     /// middle (where the forms' errors fall) and 7:1 on a card.
@@ -106,11 +104,11 @@ enum Palette {
     /// shade 5.4:1 on the navy card (`red`'s night shade was at the edge, 4.5:1).
     static let redInk = Color(light: 0x9C3522, dark: 0xE8A08C)
     static let blue = Color(light: 0x4F8396, dark: 0x93B4C3)
-    static let palm = Color(light: 0x5B9A72, dark: 0x80C5A1)
-    static let palmSoft = Color(light: 0xDDEBDD, dark: 0x1A3430)
+    static let palm = Color(light: 0x5B9A72, dark: 0x86C79A)
+    static let palmSoft = Color(light: 0xDDEBDD, dark: 0x1E3227)
     /// Palm for small marks by day (a bar's fill, a ring, a list's check): day palm measured
     /// 2–2.8:1 against a track or a pale row, this holds 3.5:1 or more. Fills and buttons keep palm.
-    static let palmDeep = Color(light: 0x2F6E4B, dark: 0x80C5A1)
+    static let palmDeep = Color(light: 0x2F6E4B, dark: 0x86C79A)
     static let lilac = Color(light: 0x8E7BB8, dark: 0xB3A3D0)
     /// Plus's colour as text (the word «بلس» in the paywall's headline): deep enough to read on paper.
     /// Deepened from 6F5A9E, which measured 4.3–4.6:1 as a small name on the warm washes of
@@ -118,21 +116,21 @@ enum Palette {
     static let lilacInk = Color(light: 0x5E4A8E, dark: 0xB3A3D0)
     static let sky = Color(light: 0x9CC3D2, dark: 0x93B5C3)
     /// Glass (GLASS.md, after Revolut's look): the milk in a frosted card over the sky backdrop.
-    static let frost = Color(light: 0xFFFCF5, 0.42, dark: 0x22324C, 0.5)
+    static let frost = Color(light: 0xFFFCF5, 0.62, dark: 0x2A2624, 0.55)
     /// The bright rim along a frosted card's top edge, fading down its sides.
     static let rimTop = Color(light: 0xFFFFFF, 0.9, dark: 0xFFFFFF, 0.22)
     static let rimBottom = Color(light: 0xFFFFFF, 0.25, dark: 0xFFFFFF, 0.05)
     /// A second action's glass on the plain page and its cards: warm sand by day, a lifted ink at
     /// night. Clear glass vanished on a white card (owner, 21 Dec 2026: "buttons are a bit hard to
     /// see"); over a painted screen's sky they stay clear.
-    static let control = Color(light: 0xE9DFCE, dark: 0x2C374B)
+    static let control = Color(light: 0xE9DFCE, dark: 0x37322E)
     /// A small well inside a frosted card (a neutral icon tile, an empty tick, a quiet day).
     static let well = Color(light: 0x5A4220, 0.08, dark: 0xFFFFFF, 0.10)
     /// Opaque marks against frost and the calm page, or the reader and lock's teal cards.
-    static let progressTrack = Color(light: 0x797167, dark: 0x8190A4)
+    static let progressTrack = Color(light: 0x797167, dark: 0x8F867C)
     static let progressTrackOnTeal = Color(light: 0xC8D2CB, dark: 0x8DA7A3)
     /// Lighter saffron holds 3:1 even on the lock's more translucent day teal.
-    static let saffronOnTeal = Color(light: 0xF2C36B, dark: 0xE2AD55)
+    static let saffronOnTeal = Color(light: 0xF2C36B, dark: 0xE6AE52)
     /// The selected tab on the glass tab bar: a deep amber that reads on light glass (saffron
     /// itself is too pale there), lamplight at night. Deepened from A86A12, which measured 2.5:1 on
     /// the selected pill over the peach afternoon (r44); 7A4705 is about 4.3:1 and still amber.
@@ -142,25 +140,26 @@ enum Palette {
     /// Counts on a saffron-soft fill: ink by day, saffron at night (it glows on the dark amber).
     static let onSaffronSoft = Color(light: 0x141414, dark: 0xEDBC73)
     /// Deep teal for header cards (the reader's sura card).
-    static let teal = Color(light: 0x2F5E58, dark: 0x27413E)
+    static let teal = Color(light: 0x2F5E58, dark: 0x24403C)
 
     // Legacy names used across views.
     static var dawn: Color { saffron }
     static var gold: Color { Color(light: 0xB7791F, dark: 0xDAB170) }
 
     /// Sheets that are always at night (Last Ten, the paywall): the night page.
-    static let night = Color(hex: 0x0B111C)
+    static let nightHex: UInt32 = 0x0B0A0A
+    static let night = Color(hex: nightHex)
     /// The plain page and its opaque cards, every screen without a painting (`PlainPage`): warm
     /// paper by day, the night's ink after Maghrib.
-    static let plainPage = Color(hex: 0xF4EFE7)
-    static let plainPageNight = Color(hex: 0x0E1420)
-    static let plainCardNight = Color(hex: 0x1A2231)
+    static let pageHex: UInt32 = 0xF4EFE7
+    static let plainPage = Color(hex: pageHex)
+    static let plainCardNight = Color(hex: 0x1E1B1A)
     static let onNight = Color(hex: 0xFFF6E3)
 
     /// Mushaf page colours (independent of the app theme so the reader can be paper or night).
     static let pagePaper = UIColor(hex: 0xFCF7EC)
     static let pageInk = UIColor(hex: 0x1F1A15)
-    static let pageNight = UIColor(hex: 0x0B111C)
+    static let pageNight = UIColor(hex: nightHex)
     static let pageNightInk = UIColor(hex: 0xEFE7D6)
     static let markerPaper = UIColor(hex: 0xA8772C)
     /// Small print beside the paper's gold (a page number between verses): the deep amber of the

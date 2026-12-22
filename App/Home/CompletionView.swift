@@ -49,7 +49,7 @@ struct CompletionView: View {
                 }
             }
         }
-        .skyBackdrop()
+        .paintedPage()
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .environment(\.colorScheme, dark ? .dark : .light)
@@ -72,6 +72,9 @@ struct CompletionView: View {
             .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.86),
                                          .init(color: .clear, location: 1)],
                                  startPoint: .top, endPoint: .bottom))
+            .background(alignment: .top) {
+                GroundFall(painting: .house, moment: moment, from: (geo.safeAreaInsets.top + house) * 0.86, reach: 360)
+            }
             .padding(.top, -geo.safeAreaInsets.top)
     }
 

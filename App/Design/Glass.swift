@@ -150,77 +150,8 @@ struct GlassPressStyle: ButtonStyle {
     }
 }
 
-/// The backdrop of a screen with a painting (owner, 16 Dec 2026: "make everything take the glassy
-/// look, something like Revolut, while keeping the core identity"): the house's sky at this very
-/// hour, as a clean gradient of its light (orange at Asr, lilac at dawn, deep blue at night),
-/// continuing the painting's own sky down the screen, with frosted glass cards over it. Only where
-/// there is a painting: alone, the wash read as bland peach (owner, 20 Dec 2026, who picked the
-/// plain page for every other screen from a side-by-side). Use `skyBackdrop()`, which also turns
-/// the screen's cards to glass; every other screen stands on `PlainPage`.
-struct SkyBackdrop: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.colorScheme) private var scheme
-    /// A fixed light by day (night stays Isha), for a painting at a fixed hour (onboarding's
-    /// welcome is at Asr), so the wash continues it.
-    var dayFrame: SkyFrame? = nil
-
-    var body: some View {
-        let night = scheme == .dark
-        let real = model.skyMoment(system: scheme)
-        // The real hour when its light agrees with the screen's theme; otherwise a still frame in
-        // the theme (light text must never sit on a pale sky, or dark text on the night).
-        let fixed: SkyMoment? = dayFrame.map { .still(night ? .isha : $0) }
-        let moment = fixed ?? (real.dominant.isDark == night ? real : .still(night ? .isha : .dhuhr))
-        // Each prayer's light, stretched to the screen and blended between neighbouring prayers as
-        // the house is (scripts/build_backdrops.py; nothing is blurred on the phone). At night: the
-        // painting's own colours falling to dark. By day: luminous at the top, deeper towards the
-        // bottom, with a fine grain, never fading to cream (owner, 17 Dec 2026: the day gradient
-        // read cheap beside the immersive night).
-        Color.clear
-            .overlay {
-                ZStack {
-                    wash(moment.from, night: night)
-                    wash(moment.to, night: night).opacity(moment.mix)
-                }
-            }
-            .clipped()
-            .overlay {
-                if !night {
-                    // Mask first, then blend: a mask after the blend mode flattens the grain into
-                    // its own layer, where it blends with nothing and lies over the sky as grey.
-                    Image("grain").resizable(resizingMode: .tile)
-                        .mask(LinearGradient(colors: [.black.opacity(0.8), .black.opacity(0.4)], startPoint: .top, endPoint: .bottom))
-                        .blendMode(.overlay)
-                }
-            }
-            .overlay {
-                if night {
-                    // At night the foot of the screen settles into the page: calm under the tab bar
-                    // and the main action, whatever the hour's colour. The day's own washes already
-                    // deepen there, so the cards and the gold button stand off them.
-                    ZStack {
-                        Color(hex: 0x070C16).opacity(0.28)
-                        LinearGradient(stops: [.init(color: Palette.night.opacity(0), location: 0.5),
-                                               .init(color: Palette.night.opacity(0.7), location: 0.9),
-                                               .init(color: Palette.night.opacity(0.8), location: 1)],
-                                       startPoint: .top, endPoint: .bottom)
-                    }
-                }
-            }
-            .animation(.easeInOut(duration: 1.5), value: moment)
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-
-    private func wash(_ frame: SkyFrame, night: Bool) -> some View {
-        Image(night ? "backdrop-\(frame.rawValue)" : "backdrop-day-\(frame.rawValue)")
-            .resizable().interpolation(.high).scaledToFill()
-    }
-}
-
 /// The app's card. On the plain page (most screens): opaque, white by day and the night's ink after
-/// Maghrib, with a soft shadow by day and no rim. Over a painting's sky (`skyBackdrop()`): frosted
+/// Maghrib, with a soft shadow by day and no rim. Over a painting's sky (`paintedPage()`): frosted
 /// glass, a standard material with a little milk and a bright rim that catches the light along its
 /// top; content, so a material, not Liquid Glass (glass controls sit on it without glass on
 /// glass). `tint` colours the card (the reader's teal card, a chosen option's saffron).
@@ -317,14 +248,14 @@ struct PlainPage: View {
     var dark: Bool? = nil
 
     var body: some View {
-        ((dark ?? (scheme == .dark)) ? Palette.plainPageNight : Palette.plainPage)
+        ((dark ?? (scheme == .dark)) ? Palette.night : Palette.plainPage)
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 }
 
-/// True under a screen with a painting (`skyBackdrop()`): its cards are frosted glass over the sky.
+/// True under a screen with a painting (`paintedPage()`): its cards are frosted glass over the sky.
 /// Everywhere else (the default) cards are opaque on `PlainPage`. Sheets reset it (`paperSheet`).
 private struct SkySurfaceKey: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues {
@@ -335,10 +266,11 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// A screen with a painting: the hour's sky behind it, continuing the painting's sky, and
-    /// frosted glass cards. Put it before the screen's `.sheet`s; they stand on the plain page.
-    func skyBackdrop(dayFrame: SkyFrame? = nil) -> some View {
-        background(SkyBackdrop(dayFrame: dayFrame)).environment(\.skySurface, true)
+    /// A screen with a painting: the same page, onto which the painting's own ground falls
+    /// (`GroundFall`, inside the painting), and frosted cards that take its colour. Put it before the
+    /// screen's `.sheet`s; they stand on the plain page.
+    func paintedPage() -> some View {
+        background(PlainPage()).environment(\.skySurface, true)
     }
 
     /// Every screen without a painting: the solid page (`PlainPage`).

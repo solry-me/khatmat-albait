@@ -186,7 +186,7 @@ private struct EmptyFace: View {
             }
         }
         .arabic()
-        .containerBackground(for: .widget) { Color(light: 0xFFFCF5, dark: 0x1A2231) }
+        .containerBackground(for: .widget) { Color(light: 0xFFFCF5, dark: 0x1E1B1A) }
     }
 }
 

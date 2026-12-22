@@ -9,9 +9,9 @@ way of one more frame:
   with its richness kept (OKLCh), as a real sunset does;
 - `afternoon` (halfway from Dhuhr to Asr): the horizon warms first, under a sky still blue.
 
-Every picture that has one frame per prayer gets both: the house (door shut and open), the majlis,
-and the screen washes. Run it again after any of those paintings change, then
-scripts/build_widget_assets.py:
+Every picture that has one frame per prayer gets both: the house (door shut and open) and the
+majlis. Run it again after any of those paintings change, then
+scripts/build_widget_assets.py and scripts/sample_ground.py:
 
     ~/.venvs/cv/bin/python -I scripts/build_sky_between.py
 """
@@ -63,16 +63,6 @@ def half(a, b):
     return (a + b) / 2
 
 
-def glow_wash(a, b):
-    """The night wash under the glow. Its foot is the walls' orange, which the app darkens to
-    night: that was brown again. It falls through wine instead, below where the house stands."""
-    out = turn(a, b)
-    y = np.linspace(0, 1, out.shape[0])[:, None, None]
-    s = np.clip((y - 0.44) / 0.34, 0, 1)
-    wine = np.array([0x9A, 0x3C, 0x5E]) / 255
-    return out * (1 - 0.85 * s * s * (3 - 2 * s)) + wine * 0.85 * s * s * (3 - 2 * s)
-
-
 def source(name):
     folder = os.path.join(ASSETS, f"{name}.imageset")
     return os.path.join(folder, next(f for f in os.listdir(folder) if not f.endswith(".json")))
@@ -109,10 +99,6 @@ def main():
         build("scene-house-{}" + door, "dhuhr", "asr", "afternoon", warm_from_below)
     build("scene-majlis-{}", "asr", "maghrib", "glow", turn)
     build("scene-majlis-{}", "dhuhr", "asr", "afternoon", half)
-    build("backdrop-{}", "asr", "maghrib", "glow", glow_wash)
-    build("backdrop-day-{}", "asr", "maghrib", "glow", turn)
-    for wash in ("backdrop-{}", "backdrop-day-{}"):
-        build(wash, "dhuhr", "asr", "afternoon", half)
 
 
 if __name__ == "__main__":

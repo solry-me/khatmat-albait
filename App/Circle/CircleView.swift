@@ -23,7 +23,7 @@ struct CircleView: View {
                     emptyState(moment: moment)
                 }
             }
-            .skyBackdrop()
+            .paintedPage()
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $creating) { CreateCircleSheet().paperSheet() }
             .sheet(isPresented: $joining) { JoinCircleSheet(pendingJoinCode: $pendingJoinCode).paperSheet() }

@@ -29,7 +29,7 @@ struct PrayerPauseFlow: View {
         }
         .padding(.horizontal, Metrics.gutter)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .skyBackdrop()
+        .plainPage()        // its painting is a framed picture; nothing for the page to carry on
         .onAppear {
             minutes = model.settings.pauseMinutes
             shown = model.settings.activePause ?? model.settings.pendingPause

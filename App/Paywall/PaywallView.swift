@@ -57,6 +57,7 @@ struct PaywallView: View {
                             .mask(LinearGradient(stops: [.init(color: .black, location: 0.72), .init(color: .clear, location: 1)],
                                                  startPoint: .top, endPoint: .bottom))
                             .frame(height: hero)
+                            .background(alignment: .top) { GroundFall(painting: .house, moment: moment, from: hero * 0.72, reach: 340) }
                             .accessibilityHidden(true)
                         // A short hero (an SE) is all wall and doors, no sky: the name sat over a door
                         // and «بلس» on the plaster (r27 SE). The headline below already says «بلس».
@@ -78,7 +79,7 @@ struct PaywallView: View {
                 if !typeSize.isAccessibilitySize { dock }
             }
         }
-        .skyBackdrop()
+        .paintedPage()
         .environment(\.layoutDirection, .rightToLeft)
         .sheet(isPresented: $showCantAfford) {
             CantAffordSheet { finish() }.paperSheet()

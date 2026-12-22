@@ -390,16 +390,14 @@ struct TrailLight: View, Animatable {
 /// their sky (owner, 17 Dec 2026: "make this screen have a gradient downwards like the others").
 struct DuneWash: View {
     let side: CGFloat
-    static let dune = Color(hex: 0x36384A)
+    static let duneTone = Tone(hex: 0x36384A)
+    static let dune = Color(duneTone)
     static let foot = Palette.night
 
     var body: some View {
         VStack(spacing: 0) {
             Self.dune.frame(height: side * 0.88)
-            LinearGradient(stops: [.init(color: Self.dune, location: 0),
-                                   .init(color: Color(hex: 0x1E263A), location: 0.35),
-                                   .init(color: Self.foot, location: 1)],
-                           startPoint: .top, endPoint: .bottom)
+LinearGradient(from: Self.duneTone, dark: true)
         }
         .accessibilityHidden(true)
     }

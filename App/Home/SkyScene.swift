@@ -7,43 +7,6 @@ import WirdCore
 // after dusk. The phase of the frame that shows most sets the page
 // colour and the light or night theme.
 
-extension SkyPhase {
-    var label: String {
-        switch self {
-        case .dawn: return "الفجر"
-        case .day: return "النهار"
-        case .golden: return "العصر"
-        case .sunset: return "المغرب"
-        case .night: return "الليل"
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .dawn: return "sun.horizon.fill"
-        case .day: return "sun.max.fill"
-        case .golden: return "sun.min.fill"
-        case .sunset: return "sunset.fill"
-        case .night: return "moon.stars.fill"
-        }
-    }
-
-    /// The page colour the painting's ground melts into (and the Today background).
-    var page: Color {
-        switch self {
-        // The dark phases share the night page: surfaces are slate, never violet (DARK.md);
-        // the painting's own colour stays in the painting.
-        case .dawn: return Palette.night
-        case .day: return Color(hex: 0xFBF4E6)
-        case .golden: return Color(hex: 0xFBEAD0)
-        case .sunset: return Palette.night
-        case .night: return Palette.night       // = the night `paper`
-        }
-    }
-
-    var hasStars: Bool { self == .night || self == .dawn }
-}
-
 extension AppModel {
     /// The phase the Today screen shows: the real sky, or day/night from the system appearance
     /// when the person turned that off.
@@ -87,13 +50,16 @@ struct HouseScene: View {
     var body: some View {
         GeometryReader { g in
             let pull = reduceMotion ? 0 : max(0, g.frame(in: .scrollView).minY)
-            SkyPainting(moment: moment, size: CGSize(width: g.size.width, height: g.size.height + pull), doorOpen: doorOpen, lights: lights)
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.84),
-                                             .init(color: .clear, location: 1)],
-                                     startPoint: .top, endPoint: .bottom))
-                .offset(y: -pull)
-                .animation(.easeInOut(duration: 1.5), value: moment)
-                .animation(.easeInOut(duration: 1.2), value: doorOpen)
+            ZStack(alignment: .top) {
+                GroundFall(painting: .house, moment: moment, from: g.size.height * 0.84)
+                SkyPainting(moment: moment, size: CGSize(width: g.size.width, height: g.size.height + pull), doorOpen: doorOpen, lights: lights)
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.84),
+                                                 .init(color: .clear, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .offset(y: -pull)
+                    .animation(.easeInOut(duration: 1.5), value: moment)
+                    .animation(.easeInOut(duration: 1.2), value: doorOpen)
+            }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -115,16 +81,17 @@ struct MajlisScene: View {
         GeometryReader { g in
             let pull = reduceMotion ? 0 : max(0, g.frame(in: .scrollView).minY)
             let size = CGSize(width: g.size.width, height: g.size.height + pull)
-            ZStack {
-                painting(Art.majlis(moment.from), size: size)
-                painting(Art.majlis(moment.to), size: size).opacity(moment.mix)
+            ZStack(alignment: .top) {
+                // The floor goes on from where the painting's own foot starts to melt.
+                GroundFall(painting: .majlis, moment: moment, from: max(0, g.size.height - lift) * 0.88)
+                ZStack {
+                    painting(Art.majlis(moment.from), size: size)
+                    painting(Art.majlis(moment.to), size: size).opacity(moment.mix)
+                }
+                .compositingGroup()
+                .offset(y: -pull)
+                .animation(.easeInOut(duration: 1.5), value: moment)
             }
-            .compositingGroup()
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.9),
-                                         .init(color: .clear, location: 1)],
-                                 startPoint: .top, endPoint: .bottom))
-            .offset(y: -pull)
-            .animation(.easeInOut(duration: 1.5), value: moment)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -137,8 +104,8 @@ struct MajlisScene: View {
         Image(name).resizable().scaledToFill()
             .frame(width: size.width, height: max(0, size.height - lift), alignment: .bottom)
             .clipped()
-            // Its own foot melts away, so no edge shows beside the card's rounded corners.
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.95),
+            // Its own foot melts away into the floor's colour under it (GroundFall).
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.88),
                                          .init(color: .clear, location: 1)],
                                  startPoint: .top, endPoint: .bottom))
             .frame(width: size.width, height: size.height, alignment: .top)

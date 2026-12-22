@@ -303,6 +303,9 @@ private struct WelcomeStep: View {
                     // The house settles from a slight zoom and the words rise; with Reduce Motion
                     // they only fade in.
                     .scaleEffect(appear || reduceMotion ? 1 : 1.04)
+                    .background(alignment: .top) {
+                        GroundFall(painting: .house, moment: .still(scheme == .dark ? .isha : .asr), from: painting * 0.8)
+                    }
                     VStack(spacing: 0) {
                         VStack(spacing: 0) {
                             Text(FeatureFlags.lock ? Copy.Onboarding.welcomeTitle : Copy.Onboarding.welcomeTitleNoLock)
@@ -349,7 +352,7 @@ private struct WelcomeStep: View {
         }
         // The sky runs up behind the status bar (it showed a seam there inside the old fallback).
         .ignoresSafeArea(edges: .top)
-        .skyBackdrop(dayFrame: .asr)
+        .paintedPage()
         .onAppear { withAnimation(.easeOut(duration: 0.9).delay(0.1)) { appear = true } }
     }
 }

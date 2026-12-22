@@ -111,15 +111,13 @@ struct PressGive: ViewModifier {
     }
 }
 
-/// A second action beside the main one: Liquid Glass with ink words, clear over a painted screen's
-/// sky and stained sand on the plain page (`Palette.control`), where clear glass on a white card
-/// couldn't be seen.
+/// A second action beside the main one: sand-stained Liquid Glass (`Palette.control`) with ink words.
+/// Clear glass couldn't be seen on a white card or on the page.
 struct SecondaryButtonStyle: ButtonStyle {
     var height: CGFloat = 54
     var radius: CGFloat = 27
     /// False for a small pill that hugs its words (Home's way into the last ten nights).
     var fullWidth = true
-    @Environment(\.skySurface) private var sky
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -134,18 +132,16 @@ struct SecondaryButtonStyle: ButtonStyle {
             // Never under Apple's 44 pt touch target (Last Ten's pill asked for 36).
             .frame(minHeight: max(44, height))
             .contentShape(Capsule())
-            .glassSurface(in: Capsule(), tint: sky ? nil : Palette.control)
+            .glassSurface(in: Capsule(), tint: Palette.control)
             .modifier(PressGive(pressed: configuration.isPressed))
     }
 }
 
-/// A choice among a few (pause length, which prayers): glass capsules (clear over a painting's sky,
-/// sand on the plain page), the chosen one stained saffron. Put a row of them in a `GlassGroup` so
+/// A choice among a few (pause length, which prayers): sand glass capsules, the chosen one stained saffron. Put a row of them in a `GlassGroup` so
 /// the stain slides between them.
 struct ChoiceChipStyle: ButtonStyle {
     var on: Bool
     var height: CGFloat = 44
-    @Environment(\.skySurface) private var sky
     /// iOS's Differentiate Without Color: the chosen chip also wears a bare check, since saffron
     /// and sand are only 1.5:1 apart by day (r39 #14).
     @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColour
@@ -168,7 +164,7 @@ struct ChoiceChipStyle: ButtonStyle {
             // Never under Apple's 44 pt touch target (settings' prayer chips asked for 36).
             .frame(minHeight: max(44, height))
             .contentShape(Capsule())
-            .glassSurface(in: Capsule(), tint: on ? Palette.saffron : (sky ? nil : Palette.control))
+            .glassSurface(in: Capsule(), tint: on ? Palette.saffron : Palette.control)
             .modifier(PressGive(pressed: configuration.isPressed))
             .accessibilityAddTraits(on ? .isSelected : [])
     }

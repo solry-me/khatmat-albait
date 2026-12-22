@@ -582,7 +582,7 @@ struct VerseCard: View {
     private var face: some View {
         let centered = number == nil
         let ink = night ? Color(Palette.pageNightInk) : Color(Palette.pageInk)
-        let fill = night ? Color(hex: 0x232D38) : Color(hex: 0xFFFCF5)
+        let fill = night ? Palette.plainCardNight : Color(hex: 0xFFFCF5)
         let words = Text(text)
             .font(Typo.quran(fontSize))
             .foregroundStyle(ink.opacity(current ? 1 : 0.84))
@@ -620,7 +620,7 @@ struct VerseCard: View {
     }
 
     private func verseNumber(_ number: Int) -> some View {
-        let badgeFill = current ? Palette.saffron : (night ? Color(hex: 0x263347) : Color(hex: 0xF3E9D6))
+        let badgeFill = current ? Palette.saffron : (night ? Color(hex: 0x37322E) : Color(hex: 0xF3E9D6))
         let badgeInk = current ? Palette.onAccent : (night ? Color(hex: 0xF3EADB) : Color(hex: 0x141414))
         return ZStack {
             Circle().fill(badgeFill)
@@ -691,7 +691,7 @@ struct NextSuraRow: View {
                     .accessibilityHidden(true)
             }
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(night ? Color(hex: 0x1F2235) : Palette.saffronSoft))
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(night ? Color(hex: 0x3B301D) : Palette.saffronSoft))
         }
         .buttonStyle(.borderless)
         .padding(.vertical, 10)
