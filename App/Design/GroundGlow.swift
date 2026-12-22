@@ -107,13 +107,13 @@ struct GroundPools: View {
                 let lag = min(scrolled * 0.12, 46), lift = 1 + min(pull, 160) / 420
                 ZStack {
                     // The far pool moves more than the near one, so the light has depth.
-                    pool(pools.left, width: w * 1.6 * lift, opacity: dark ? 0.55 : 0.6)
-                        .position(x: w * 0.10 + 80 * light.x, y: h * 0.30 + 46 * light.y + lag)
-                    pool(pools.right, width: w * 1.7 * lift, opacity: dark ? 0.54 : 0.54)
-                        .position(x: w * 0.92 + 120 * light.x, y: h * 0.42 + 70 * light.y + lag)
+                    pool(pools.left, width: w * 1.6 * lift, opacity: dark ? 0.8 : 0.78)
+                        .position(x: w * 0.10 + 150 * light.x, y: h * 0.30 + 80 * light.y + lag)
+                    pool(pools.right, width: w * 1.7 * lift, opacity: dark ? 0.8 : 0.74)
+                        .position(x: w * 0.92 + 210 * light.x, y: h * 0.40 + 110 * light.y + lag)
                     if light.swell > 0 {
-                        pool(Tone(hex: dark ? 0xF2B55E : 0xFFD98A), width: w * (1.5 + 0.6 * light.swell), opacity: 0.6 * light.swell)
-                            .position(x: w * 0.5 + 40 * light.x, y: h * 0.24)
+                        pool(Tone(hex: dark ? 0xF2B55E : 0xFFD98A), width: w * (1.5 + 0.6 * light.swell), opacity: 0.8 * light.swell)
+                            .position(x: w * 0.5 + 70 * light.x, y: h * 0.24)
                     }
                 }
                 .frame(width: w, height: h)

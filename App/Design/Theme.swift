@@ -65,17 +65,14 @@ enum Palette {
     static let card = Color(light: 0xFFFCF5, dark: 0x1E1B1A)
     static let raised = Color(light: 0xFFFFFF, dark: 0x2B2725)
     static let ink = Color(light: 0x141414, dark: 0xF6EFE4)
-    static let ink2 = Color(light: 0x5F5A54, dark: 0xC2BAB0)
-    /// Faint (days still to come, chevrons, an empty star): darker by day than on paper, since it
-    /// sits on frosted glass over a coloured sky now (GLASS.md); still lighter than ink2. It is for
-    /// marks and large text only: 857C71 measured 2.9:1 on the cards over the day wash, under the 3:1
-    /// a mark needs; 797167 (the same hue, a step darker) holds 3.3:1 or more. Small text takes ink2
-    /// on a card and inkSoft on the wash, never ink3 (it can't reach 4.5:1 and stay faint).
-    static let ink3 = Color(light: 0x797167, dark: 0x9D948A)
+    static let ink2 = Color(light: 0x4E4944, dark: 0xD6CFC5)
+    /// Faint (days still to come, chevrons, an empty star): for marks and large text only, never small
+    /// text. It holds 3:1 on a frosted card with the hour's light behind it, by day and at night.
+    static let ink3 = Color(light: 0x6B645B, dark: 0xB3AAA0)
     /// Secondary text that sits straight on the sky wash, not on a card. By day the wash deepens
     /// towards the foot, where grey `ink2` sank to 2.5:1; softened ink holds 4.5:1 down there. At
     /// 80% the family's privacy line on the majlis rug was 4.3:1; 88% holds about 5.7 (r39 #6).
-    static let inkSoft = Color(light: 0x141414, 0.88, dark: 0xC2BAB0, 1)
+    static let inkSoft = Color(light: 0x141414, 0.88, dark: 0xD6CFC5, 1)
     /// An example in an empty text box: still lighter than typed text, but it is text, so it reads
     /// at 4.5:1 on a field's frosted face (8A847B measured 2.8:1 there; 67635B is the same grey-brown).
     static let placeholder = Color(light: 0x67635B, dark: 0xA39A8F)
@@ -115,8 +112,12 @@ enum Palette {
     /// Settings and the record (r31); this holds about 5.5:1 there and is still Plus's lilac.
     static let lilacInk = Color(light: 0x5E4A8E, dark: 0xB3A3D0)
     static let sky = Color(light: 0x9CC3D2, dark: 0x93B5C3)
-    /// Glass (GLASS.md, after Revolut's look): the milk in a frosted card over the sky backdrop.
-    static let frost = Color(light: 0xFFFCF5, 0.62, dark: 0x2A2624, 0.55)
+    /// The milk in a frosted card. As little as keeps every line readable: the light on the ground
+    /// (`GroundPools`) has to be seen moving through the cards, since they cover most of it. Solved,
+    /// not guessed: at 30% by day and 36% at night the small grey text holds 4.6:1 at every hour,
+    /// however the phone is tilted (GLASS.md). Raise it and the light disappears; lower it and the
+    /// sunset fails first.
+    static let frost = Color(light: 0xFFFCF5, 0.30, dark: 0x2A2624, 0.36)
     /// The bright rim along a frosted card's top edge, fading down its sides.
     static let rimTop = Color(light: 0xFFFFFF, 0.9, dark: 0xFFFFFF, 0.22)
     static let rimBottom = Color(light: 0xFFFFFF, 0.25, dark: 0xFFFFFF, 0.05)
@@ -127,7 +128,7 @@ enum Palette {
     /// A small well inside a frosted card (a neutral icon tile, an empty tick, a quiet day).
     static let well = Color(light: 0x5A4220, 0.08, dark: 0xFFFFFF, 0.10)
     /// Opaque marks against frost and the calm page, or the reader and lock's teal cards.
-    static let progressTrack = Color(light: 0x797167, dark: 0x8F867C)
+    static let progressTrack = Color(light: 0x6B645B, dark: 0xABA298)
     static let progressTrackOnTeal = Color(light: 0xC8D2CB, dark: 0x8DA7A3)
     /// Lighter saffron holds 3:1 even on the lock's more translucent day teal.
     static let saffronOnTeal = Color(light: 0xF2C36B, dark: 0xE6AE52)

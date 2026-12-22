@@ -10,9 +10,9 @@ So the interface has no hue of its own. The page is black, the cards are charcoa
 |---|---|---|
 | Page, the mushaf's night page, always-night sheets | `night`, `paper`, `pageNight` | `#0B0A0A` |
 | Cards / a second action / a raised face | `card`, `plainCardNight` / `control` / `raised` | `#1E1B1A` / `#37322E` / `#2B2725` |
-| Frosted card milk | `frost` | `#2A2624` at 55% |
+| Frosted card milk | `frost` | `#2A2624` at 36% |
 | Lines / outlines / empty controls | `line` / `edge` / `controlEdge` | `#2E2A27` / `#423C37` / `#9A9087` |
-| Text | `ink` / `ink2` / `ink3` | `#F6EFE4` / `#C2BAB0` / `#9D948A` (15.0 / 8.9 / 5.7:1 on a card) |
+| Text | `ink` / `ink2` / `ink3` | `#F6EFE4` / `#D6CFC5` / `#B3AAA0` (15.0 / 11.1 / 7.5:1 on a plain card; `ink2` 4.6:1 or better on a frosted one with the light behind it) |
 | Done | `palm` / `palmSoft` | `#86C79A` / `#1E3227` |
 | Light, the main action | `saffron` / `saffronSoft` | `#E6AE52` / `#3B301D` |
 
