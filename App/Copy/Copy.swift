@@ -291,6 +291,7 @@ enum Copy {
         static let markToHere = "قرأتُ إلى هنا"
         static func suraProgress(_ read: Int, _ total: Int) -> String { "\(read.ar) من \(ayas(total, afterPreposition: true))" }
         static let suraDone = "تمّت السورة"
+        static let readAgain = "قراءة السورة من جديد"
         /// VoiceOver: a sideways swipe moves focus there, so the hint names the action instead.
         static let markVerseVoiceOverHint = "تُسجَّل قراءتها بإجراء «قرأتُها»."
         static let markVerse = "قرأتُها"

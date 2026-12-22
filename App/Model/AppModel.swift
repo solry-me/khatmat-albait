@@ -750,6 +750,15 @@ final class AppModel {
         if isPageFullyRead(page) { countPage(page, swipedAgain: true) }
     }
 
+    /// «قراءتها من جديد»: a finished sura's verses come back to be read again (al-Kahf on a Friday,
+    /// al-Mulk at night). Only the cards' marks are cleared: the khatmah keeps the pages, the family
+    /// its part, and a page read again on another day counts toward that day's reading.
+    func readAgain(sura: Int) {
+        guard readerPart == nil else { return }
+        syncClock()
+        readVerses.subtract(readerVerses(inSura: sura))
+    }
+
     func isPageFullyRead(_ page: Int) -> Bool {
         quran.verses(onPage: page).allSatisfy(readVerses.contains)
     }

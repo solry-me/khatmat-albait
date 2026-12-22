@@ -501,4 +501,20 @@ final class WirdStateTests: XCTestCase {
         s.toggleShawwalFast(0, hijriYear: 1448)
         XCTAssertEqual(s.shawwalFasts, [1448: [5], 1449: [0]])
     }
+
+    func testReadingASuraAgainAddsToTheDayAndNeverUndoesTheKhatmah() {
+        // «قراءة السورة من جديد» clears only the cards; the page then comes back through markRead.
+        let friday = DayKey(year: 2027, month: 2, day: 19)
+        var state = WirdState(goal: .daily(pages: 5))
+        for page in 1...10 { state.markRead(page: page, day: friday.previous) }
+        let covered = state.khatmahPages
+        // Read again the next day: today's reading grows, the round's coverage stays as it was.
+        XCTAssertEqual(state.markRead(page: 3, day: friday, coversNewRound: true), .counted)
+        XCTAssertEqual(state.days[friday]?.pages, [3])
+        XCTAssertEqual(state.khatmahPages, covered)
+        // Twice on the same day counts once.
+        XCTAssertEqual(state.markRead(page: 3, day: friday, coversNewRound: true), .alreadyCounted)
+        XCTAssertEqual(state.days[friday]?.pages, [3])
+        XCTAssertEqual(state.khatmahPages, covered)
+    }
 }

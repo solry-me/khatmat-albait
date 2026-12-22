@@ -327,12 +327,26 @@ struct VerseReader: View {
             .buttonStyle(SecondaryButtonStyle(height: 48, fullWidth: false))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)
-        case .done(_, let text):
-            // The words in ink with iOS's bare palm check: no seal tick, and a sentence is never
-            // coloured (GLASS.md: colour stays on ticks and the main action).
-            HStack(spacing: 8) {
-                ListCheck(kind: .done, size: 18)
-                Text(text).font(Typo.display(18)).foregroundStyle(ink)
+        case .done(let s, let text):
+            VStack(spacing: 14) {
+                // The words in ink with iOS's bare palm check: no seal tick, and a sentence is never
+                // coloured (GLASS.md: colour stays on ticks and the main action).
+                HStack(spacing: 8) {
+                    ListCheck(kind: .done, size: 18)
+                    Text(text).font(Typo.display(18)).foregroundStyle(ink)
+                }
+                .accessibilityElement(children: .combine)
+                // Read verses leave the list, so a finished sura had no words left to read.
+                if model.readerPart == nil {
+                    Button(Copy.Reader.readAgain) {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
+                            basmalaRead.remove(s)
+                            model.readAgain(sura: s)
+                        }
+                        goToSura(s)
+                    }
+                    .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
+                }
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 18)
