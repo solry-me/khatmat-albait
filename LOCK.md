@@ -38,12 +38,13 @@ Your chosen apps stay locked each day until today's reading is done. The code is
 
 ## What's left: Apple's permission (the owner)
 1. **Join the Apple Developer Program** (US$99 a year). You need it anyway to publish.
-2. **Register the App Group** `group.app.khatmatalbait` in the developer portal (Identifiers → App Groups). Then add it to these four identifiers:
+2. **Register the App Group** `group.app.khatmatalbait` in the developer portal (Identifiers → App Groups). The widgets need it too, so do this for the first release even without the lock. Then add it to these five identifiers:
    - `app.khatmatalbait.ios`
+   - `app.khatmatalbait.ios.widgets` (the widgets; no Family Controls)
    - `app.khatmatalbait.ios.lockscreen`
    - `app.khatmatalbait.ios.lockaction`
    - `app.khatmatalbait.ios.lockmonitor`
-3. **Request Family Controls (Distribution)** for the same four identifiers, all on the same day: https://developer.apple.com/contact/request/family-controls-distribution
+3. **Request Family Controls (Distribution)** for the app and the three lock identifiers (not the widgets), all on the same day: https://developer.apple.com/contact/request/family-controls-distribution
    - Say the app helps people read the Quran daily by locking the apps they choose until their reading is done.
    - It's for personal use: `.individual` authorization, not parental control.
    - Approval takes from a day to over a month.
