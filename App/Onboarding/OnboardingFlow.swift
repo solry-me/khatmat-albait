@@ -562,7 +562,8 @@ private struct PlanStep: View {
     }
 
     /// A khatmah chosen before Ramadan: these pages start on 1 Ramadan, and until then it's the
-    /// warm-up. The times are then the first Ramadan day's.
+    /// warm-up. No times here: Ramadan's stood minutes away from the ones the step before had just
+    /// shown for today, like a mistake.
     private var ramadanStart: DayKey? {
         guard case .khatmahs = choice, let w = model.ramadanWindow, model.today < w.start else { return nil }
         return w.start
@@ -571,7 +572,6 @@ private struct PlanStep: View {
     var body: some View {
         let slots = model.settings.readingSlots
         let split = WirdPlanner.prayerSplit(pages, over: slots)
-        let times = ramadanStart.map { model.prayerTimes(on: $0) } ?? model.prayerTimes
         StepScaffold(title: Copy.Onboarding.readyTitle(model.settings.displayName), subtitle: Copy.Onboarding.planWhenSubtitle,
                      primary: Copy.Common.next, onPrimary: next) {
             VStack(spacing: 16) {
@@ -588,7 +588,6 @@ private struct PlanStep: View {
                         Button { toggle(slot) } label: {
                             HStack(spacing: 12) {
                                 PrayerAllocationRow(slot: slot, title: Copy.Home.afterPrayer(Copy.Prayer.name(slot)), pages: split[i],
-                                                    time: times?.time(slot)?.clock(model.timeZone).arabicDigits,
                                                     lit: on, titleColor: on ? Palette.ink : Palette.ink2)
                                 ListCheck(kind: .chosen).opacity(on ? 1 : 0)
                             }

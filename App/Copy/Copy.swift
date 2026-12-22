@@ -375,7 +375,6 @@ enum Copy {
         static let undo = "تراجُع"
         static let release = "أتركه لغيري"
         static let take = "أتولّى هذا الجزء"
-        static let takeNote = "الجزء من نصيبك، والختمة للجميع."
         /// Taking a part a relative holds: their name, and a question before it moves (r36 #5).
         static func transferTitle(_ juz: Int) -> String { "نقل \(Reader.juz(juz)) إليّ؟" }
         static func transferNote(_ name: String) -> String { "سينتقل الجزء من \(name) إليّ." }
@@ -442,6 +441,8 @@ enum Copy {
             "أتمّ البيت " + Common.counted(n, one: "ختمة", two: "ختمتين", plural: "ختمات", singular: "ختمة") + " من قبل"
         }
         /// A member's parts: a range when they run on («الأجزاء ٧–١٢»), else a list; then how many are read.
+        /// Under how many more there are, in a row of faces: «٤ / آخرون».
+        static func others(_ n: Int) -> String { n == 1 ? "آخر" : n == 2 ? "آخران" : "آخرون" }
         /// How many are read is the small bar under it; VoiceOver hears `readParts`.
         static func memberParts(_ parts: [Int]) -> String {
             guard let first = parts.first, let last = parts.last else { return "لا أجزاء بعد" }
@@ -557,7 +558,6 @@ enum Copy {
         static let daysDone = "أيام إتمام الوِرد"
         static let pages = "صفحات قرأتها"
         static let khatmahs = "ختمات"
-        static let noKhatmahYet = "لا ختمة بعد"
         static let unlock = "سجلّك الكامل مع بلس"
         static let unlockDetail = "أطول مواظبة والصفحات والختمات"
     }
@@ -667,7 +667,7 @@ enum Copy {
         static func headlineTrial(_ duration: String) -> String { "\(duration) من بلس مجانًا" }
         /// What Plus adds, as three short columns (two lines each).
         static let featureApps = "قفل التطبيقات\nبلا حدود"
-        static let featureHouse = "حتى ١٠ بيوت\nلكلٍّ حتى ٣٠ شخصًا"
+        static let featureHouse = "حتى ١٠ بيوت\nو٣٠ شخصًا في كلٍّ"
         static let featureRecord = "سجلّ القراءة\nالكامل"
         /// The yearly plan against twelve months, rounded down.
         static func saving(_ percent: Int) -> String { "توفير \(percent.ar)٪" }

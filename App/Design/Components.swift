@@ -818,18 +818,10 @@ struct PrayerAllocationRow: View {
     let slot: PrayerSlot
     let title: String
     let pages: Int
-    var time: String?
     var lit = true
     var titleColor: Color = Palette.ink
 
-    private var labels: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(Typo.bodyBold).foregroundStyle(titleColor)
-            if let time {
-                Text(time).font(Typo.small).foregroundStyle(Palette.ink2)
-            }
-        }
-    }
+    private var labels: some View { Text(title).font(Typo.bodyBold).foregroundStyle(titleColor) }
 
     var body: some View {
         HStack(spacing: 12) {

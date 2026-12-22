@@ -22,6 +22,8 @@ struct ReaderView: View {
         }
         // Room at the foot for that button, so it never covers «قرأتُ هذه الصفحة» (r42 #2).
         .contentMargins(.bottom, tabsHidden ? 56 : 0, for: .scrollContent)
+        // Verses melt away above the bar instead of showing through it (whole pages have their own foot).
+        .tabBarScrim(dark: night, hidden: tabsHidden || model.settings.readerLayout == .pages)
         // While the bar steps aside for reading, a small glass button sits where it was and brings
         // it back (a tap anywhere does too). In the sura card it made the card change size and the
         // verses jump each time the bar hid (r40 #2).
@@ -309,7 +311,7 @@ struct MushafPage: View {
                     .transition(.scale(scale: 0.85).combined(with: .opacity))
                 } else if canMark {
                     Button(action: markRead) {
-                        Label(Copy.Reader.markRead, systemImage: "checkmark")
+                        Text(Copy.Reader.markRead)
                     }
                     .buttonStyle(PrimaryButtonStyle(height: 50, radius: 18))
                     .frame(maxWidth: 260)

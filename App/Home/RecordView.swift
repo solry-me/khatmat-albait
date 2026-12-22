@@ -26,11 +26,11 @@ struct RecordView: View {
         func weeks(month: Int, start: DayKey) -> CGFloat {
             CGFloat((start.weekday + model.hijri.monthLength(year: h.year, month: month) + 6) / 7)
         }
-        var fits: CGFloat = 340 + 46 * weeks(month: h.month, start: model.today.adding(days: 1 - h.day))
+        var fits: CGFloat = 329 + 46 * weeks(month: h.month, start: model.today.adding(days: 1 - h.day))
         if h.month == HijriDate.shawwal, let ramadan = model.hijri.ramadan(ofHijriYear: h.year) {
             fits += 104 + 46 * weeks(month: HijriDate.ramadan, start: ramadan.start)
         }
-        return fits + (model.isPremium ? 80 : 0)
+        return fits + (model.isPremium ? 7 + 73 * CGFloat((totals(model).count - 1) / 2) : 0)
     }
 
     var body: some View {
@@ -124,12 +124,11 @@ struct RecordView: View {
         return .quiet
     }
 
-    /// Plus: the totals, as plain numbers in one display panel.
-    private var totals: some View {
+    /// The header already says today's streak: the longest only shows when it is a different number.
+    /// Days done are out of the days so far, and khatmahs come in once there is one (a lone «٠» read as a
+    /// dot, and «لا ختمة بعد» over «ختمات» as a riddle).
+    private static func totals(_ model: AppModel) -> [(label: String, value: String)] {
         let s = model.state
-        // The header already says today's streak: the longest only shows when it is a different
-        // number, days done are out of the days so far, and no khatmah yet is said in words (a
-        // lone «٠» read as a dot): r29.
         let longest = s.longestStreak()
         // Days with a goal, not counting a paused day left unfinished (it was a rest, r31).
         let tracked = s.days.filter { $0.value.isComplete || ($0.value.target > 0 && !s.pausedDays.contains($0.key)) }.count
@@ -138,14 +137,16 @@ struct RecordView: View {
         if longest > model.streak { items.append((Copy.Record.longest, Copy.Common.days(longest))) }
         items.append((Copy.Record.daysDone, tracked > done ? Copy.Home.progress(done, tracked) : done.ar))
         items.append((Copy.Record.pages, s.days.values.reduce(0) { $0 + $1.pages.count }.ar))
-        items.append((Copy.Record.khatmahs, s.khatmahsCompleted > 0 ? s.khatmahsCompleted.ar : Copy.Record.noKhatmahYet))
-        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 18) {
-            ForEach(items, id: \.label) { item in
+        if s.khatmahsCompleted > 0 { items.append((Copy.Record.khatmahs, s.khatmahsCompleted.ar)) }
+        return items
+    }
+
+    /// Plus: the totals, as plain numbers in one display panel.
+    private var totals: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 18) {
+            ForEach(Self.totals(model), id: \.label) { item in
                 VStack(alignment: .leading, spacing: 1) {
-                    // A number large; words (no khatmah yet) at body size.
-                    let isNumber = item.value != Copy.Record.noKhatmahYet
-                    Text(item.value).font(isNumber ? Typo.display(24) : Typo.bodyBold).foregroundStyle(Palette.ink)
-                        .frame(minHeight: isNumber ? nil : 34, alignment: .bottomLeading)
+                    Text(item.value).font(Typo.display(24)).foregroundStyle(Palette.ink)
                     Text(item.label).font(Typo.caption).foregroundStyle(Palette.ink2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

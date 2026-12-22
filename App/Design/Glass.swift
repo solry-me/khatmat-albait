@@ -36,6 +36,11 @@ extension View {
     /// only shows under bars, and Home, the family and the lock have none). At rest it's gone, so
     /// the painting's sky runs clear to the top. Put it on the ScrollView itself.
     func statusBarScrim() -> some View { modifier(StatusBarScrim()) }
+
+    /// The same at the foot: what scrolls down to the tab bar melts into the page above it, so the
+    /// tabs always stand on a clean page. Faces and verses showed through the glass and below it.
+    /// Put it on the ScrollView, under `floatingAction`. `dark` for a page with a theme of its own.
+    func tabBarScrim(dark: Bool? = nil, hidden: Bool = false) -> some View { modifier(TabBarScrim(dark: dark, hidden: hidden)) }
 }
 
 extension View {
@@ -266,6 +271,32 @@ extension View {
     /// Every screen without a painting: the solid page (`PlainPage`).
     func plainPage(dark: Bool? = nil) -> some View {
         background(PlainPage(dark: dark))
+    }
+}
+
+private struct TabBarScrim: ViewModifier {
+    let dark: Bool?
+    let hidden: Bool
+    @Environment(\.colorScheme) private var scheme
+    /// Up to the bar's top edge (about 80 pt with the home indicator, and on an SE), and 40 of fade.
+    private static let height: CGFloat = 120
+
+    func body(content: Content) -> some View {
+        let page = dark ?? (scheme == .dark) ? Palette.night : Palette.plainPage
+        content.overlay {
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                LinearGradient(stops: [.init(color: page.opacity(0), location: 0), .init(color: page.opacity(0.55), location: 0.17),
+                                       .init(color: page, location: 0.34), .init(color: page, location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: Self.height)
+            }
+            .ignoresSafeArea(edges: .bottom)
+            .opacity(hidden ? 0 : 1)
+            .animation(.easeInOut(duration: 0.25), value: hidden)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 }
 

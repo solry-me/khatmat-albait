@@ -40,6 +40,7 @@ struct LockView: View {
         }
         .scrollIndicators(.hidden)
         .statusBarScrim()
+        .tabBarScrim()
         .plainPage()
         .familyActivityPicker(isPresented: $picking, selection: $draft)
         .onChange(of: picking) { _, open in

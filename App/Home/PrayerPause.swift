@@ -143,7 +143,7 @@ private struct PauseRunning: View {
                         model.confirmPrayer(of: pause)
                         withAnimation(.spring(response: 0.45)) { prayed = true }
                     } label: {
-                        Label(Copy.Pause.finish, systemImage: "checkmark")
+                        Text(Copy.Pause.finish)      // no tick: it comes once this is pressed
                     }
                     .buttonStyle(PrimaryButtonStyle())
                     if model.settings.pendingPause == pause {

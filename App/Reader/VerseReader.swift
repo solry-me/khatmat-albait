@@ -323,11 +323,8 @@ struct VerseReader: View {
             }
         case .pageEnd(let end):
             Button { markPageEnd(end) } label: {
-                // Not a Label: a list gives its icon a wide column of its own.
-                HStack(spacing: 8) {
-                    Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).accessibilityHidden(true)
-                    Text(end.title)
-                }
+                // No check on it: a tick says done, and this is still to press (as «قرأتُها» is).
+                Text(end.title)
             }
             .buttonStyle(SecondaryButtonStyle(height: 48, fullWidth: false))
             .frame(maxWidth: .infinity)

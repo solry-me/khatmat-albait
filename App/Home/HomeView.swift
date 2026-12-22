@@ -80,6 +80,7 @@ struct HomeView: View {
                     .ignoresSafeArea(edges: .top)
                     .scrollIndicators(.hidden)
                     .statusBarScrim()
+                    .tabBarScrim()
                     .floatingAction {
                         mainAction
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionHeight = $0 }
@@ -661,34 +662,12 @@ private struct HomeFamilyCard: View {
                         if let count { count.fixedSize(horizontal: false, vertical: true) }
                     }
                 }
-                members
+                FacesRow(circle: circle, myID: myID, seats: 6) { EmptyView() }
             }
             .panel(padding: 16)
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatPressStyle())
-    }
-
-    @ViewBuilder private var members: some View {
-        let scroller = ScrollView(.horizontal) {
-            HStack(alignment: .top, spacing: 8) { faces(fill: false) }.padding(.vertical, 2)
-        }
-        .scrollIndicators(.hidden)
-        if circle.members.count <= 6 {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: 2) { faces(fill: true) }
-                scroller
-            }
-        } else {
-            scroller
-        }
-    }
-
-    private func faces(fill: Bool) -> some View {
-        ForEach(Array(circle.members.enumerated()), id: \.element.id) { i, member in
-            FaceRing(member: member, index: i, label: member.id == myID ? Copy.Circle.you : member.name)
-                .frame(maxWidth: fill ? .infinity : nil)
-        }
     }
 }
 
@@ -813,11 +792,13 @@ struct PrayerStep: View {
                 // no badge (owner, 17 Dec 2026: the corner tick and the yellow ring looked bad). The
                 // prayer of now is the one with its name in full ink and its pages under it. The
                 // glass rim stays clear over a faded sky: a pane waiting for its light.
-                // The prayer of now fades only a little: at Isha the half-faded night sky took the
-                // card's own navy, and the one tile the screen is about looked empty (r41 #4).
+                // Colour means prayed, and only that: the prayer of now stands out by how solid its
+                // picture is, still grey (in half its colour, Asr looked prayed like the two before it).
+                // Not as faint as the rest: at Isha the half-faded night sky took the card's own dark
+                // and the one tile the screen is about looked empty (r41 #4).
                 PrayerSky(slot: slot, side: 54)
-                    .saturation(prayed ? 1 : (isNow ? 0.6 : 0.25))
-                    .opacity(prayed ? 1 : (isNow ? 0.85 : 0.5))
+                    .saturation(prayed ? 1 : 0.12)
+                    .opacity(prayed ? 1 : (isNow ? 0.8 : 0.5))
                     .glassRim(radius: 16)
                     .animation(.easeInOut(duration: 0.5), value: prayed)
             }

@@ -101,6 +101,7 @@ struct CircleView: View {
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
             .statusBarScrim()
+            .tabBarScrim()
         }
     }
 }
@@ -211,6 +212,7 @@ struct CircleDetail: View {
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
             .statusBarScrim()
+            .tabBarScrim()
             // Your next juz floats above the tab bar, where Home's main button is (it sat squeezed
             // between the khatmah and the family: the owner, 18 Dec 2026).
             .floatingAction {
@@ -404,10 +406,6 @@ struct FamilyToday: View {
     let myID: String
     let inviteText: String?
     var openDetails: () -> Void
-    /// One face's column (FaceName's width), so a scrolling row has an even pitch.
-    @ScaledMetric(relativeTo: .body) private var column: CGFloat = 56
-    @State private var scrollWidth: CGFloat = 0
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -428,85 +426,84 @@ struct FamilyToday: View {
             if let summary = Copy.Circle.todaySummary(circle) {
                 Text(summary).font(Typo.small).foregroundStyle(Palette.ink2)
             }
-            if typeSize.isAccessibilitySize {
-                // Large text: every face in rows, the invite seat last. The sideways row showed two
-                // faces and cut a third against the seat, hiding the rest (r41 #8).
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: column), spacing: 8, alignment: .top)],
-                          alignment: .leading, spacing: 14) {
-                    faces(fill: false, cut: false)
-                    invite
-                }
+            FacesRow(circle: circle, myID: myID, seats: 5, tap: openDetails) { invite }
                 .padding(.top, 12)
-            } else {
-            // The invite seat is the last face. A bigger family scrolls to the card's own edge and
-            // melts there: pinned at the end, the seat cut the fifth face in half like a mistake.
-            ViewThatFits(in: .horizontal) {
-                // No gap of their own: they share the width evenly, and five faces and the seat still
-                // fit an SE.
-                HStack(alignment: .top, spacing: 0) {
-                    faces(fill: true)
-                    invite.frame(maxWidth: .infinity)
-                }
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: peekSpacing) {
-                        faces(fill: false, width: column)
-                        invite
-                    }
-                    .padding(.leading, 16)
-                    .padding(.trailing, Self.melt + 4)
-                }
-                .scrollIndicators(.hidden)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { scrollWidth = $0 }
-                .mask {
-                    // The far end is the left in Arabic; laid out by hand so it can't turn round.
-                    HStack(spacing: 0) {
-                        LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
-                            .frame(width: Self.melt)
-                        Color.black
-                    }
-                    .environment(\.layoutDirection, .leftToRight)
-                }
-                .padding(.horizontal, -16)
-            }
-            .padding(.top, 12)
-            }
         }
         .panel(padding: 16)
     }
-
-    /// How wide a band the last face showing fades over.
-    private static let melt: CGFloat = 40
 
     @ViewBuilder private var invite: some View {
         if let inviteText {
             ShareLink(item: inviteText) { InviteFace() }
                 .buttonStyle(FlatPressStyle())
-                .fixedSize()
+                .frame(maxWidth: .infinity)
                 .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared) })
         }
     }
 
-    /// Spacing that leaves half of the next face showing at the row's edge, so a row that scrolls
-    /// looks like one: nine faces once filled the width exactly, five whole and four out of sight
-    /// with nothing to say so (r27). At least 4 pt between faces.
-    private var peekSpacing: CGFloat {
-        let width = scrollWidth - 16                    // the row's own padding
-        guard width > column * 2 else { return 8 }
-        let room = width - column / 2
-        let whole = max(1, (room / (column + 4)).rounded(.down))
-        return max(4, (room - whole * column) / whole)
+}
+
+/// The household's faces, always whole. A family bigger than the row shows you, the next few, and how
+/// many others there are; «التفاصيل» names them all. (The row scrolled sideways, and whatever stood at
+/// its edge was half a face without a name.) At accessibility sizes everyone is shown, in rows.
+struct FacesRow<Last: View>: View {
+    let circle: ReadingCircle
+    let myID: String
+    /// Faces the row has room for, beside `last` (the family tab's invite seat).
+    let seats: Int
+    /// Set when each face opens something itself; nil inside a card that is one button.
+    var tap: (() -> Void)?
+    @ViewBuilder var last: () -> Last
+    @ScaledMetric(relativeTo: .body) private var column: CGFloat = 56
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let everyone = Array(circle.members.enumerated())
+        let people = everyone.filter { $0.element.id == myID } + everyone.filter { $0.element.id != myID }
+        if typeSize.isAccessibilitySize {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: column), spacing: 8, alignment: .top)],
+                      alignment: .leading, spacing: 14) {
+                ForEach(people, id: \.element.id) { face($0.element, index: $0.offset) }
+                last()
+            }
+        } else {
+            let shown = people.count <= seats ? people : Array(people.prefix(seats - 1))
+            // No gaps of their own: they share the width evenly, and six seats still fit an SE.
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(shown, id: \.element.id) { face($0.element, index: $0.offset).frame(maxWidth: .infinity) }
+                if people.count > shown.count {
+                    pressable(OthersFace(count: people.count - shown.count)).frame(maxWidth: .infinity)
+                }
+                last()
+            }
+        }
     }
 
-    /// `cut`: the faces sit in a sideways scroll that can cut a name (default: when not filling).
-    @ViewBuilder private func faces(fill: Bool, width: CGFloat? = nil, cut: Bool? = nil) -> some View {
-        ForEach(Array(circle.members.enumerated()), id: \.element.id) { i, m in
-            Button(action: openDetails) {
-                FaceRing(member: m, index: i, label: m.id == myID ? Copy.Circle.you : m.name, hidesCutName: cut ?? !fill)
-            }
-            .buttonStyle(FlatPressStyle())
-            .frame(width: width)
-            .frame(maxWidth: fill ? .infinity : nil)
+    private func face(_ m: CircleMember, index: Int) -> some View {
+        pressable(FaceRing(member: m, index: index, label: m.id == myID ? Copy.Circle.you : m.name))
+    }
+
+    @ViewBuilder private func pressable(_ face: some View) -> some View {
+        if let tap { Button(action: tap) { face }.buttonStyle(FlatPressStyle()) } else { face }
+    }
+}
+
+/// The rest of a big household, as one seat: how many.
+private struct OthersFace: View {
+    let count: Int
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Text(count.ar)
+                .font(Typo.display(17)).foregroundStyle(Palette.ink)
+                .padding(.top, 3)       // Baloo sits high in its line box
+                .frame(width: 42, height: 42)
+                .background(Palette.well, in: Circle())
+                .frame(width: 49, height: 53)
+            FaceName(text: Copy.Circle.others(count), color: Palette.ink2)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(count.ar) \(Copy.Circle.others(count))")
     }
 }
 
@@ -515,8 +512,6 @@ struct FaceRing: View {
     let member: CircleMember
     let index: Int
     let label: String
-    /// Only in the family row's own sideways scroll (see FaceName).
-    var hidesCutName = false
 
     var body: some View {
         VStack(spacing: 8) {
@@ -537,7 +532,7 @@ struct FaceRing: View {
             }
             .frame(width: 49, height: 49)
             .padding(.vertical, 2)
-            FaceName(text: label, hidesWhenCut: hidesCutName)
+            FaceName(text: label)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -566,13 +561,11 @@ private struct InviteFace: View {
 
 /// The name under a face. On one line, long names («عبد الرحمن», «أم عبد الله») were cut off at
 /// 56 pt. Now a name breaks at its space onto a second line, centred, so it is read whole; only a
-/// single word too long for the column shrinks a little and then ends in an ellipsis. Wider
-/// columns at large text sizes scroll with their portraits.
+/// single word too long for the column shrinks a little and then ends in an ellipsis.
 private struct FaceName: View {
     @ScaledMetric(relativeTo: .body) private var columnWidth: CGFloat = 56
     let text: String
     var color: Color = Palette.ink
-    var hidesWhenCut = false
 
     var body: some View {
         Text(text).font(Typo.ui(12, .bold)).foregroundStyle(color)
@@ -582,25 +575,6 @@ private struct FaceName: View {
             .truncationMode(.tail)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: columnWidth)
-            .modifier(CutNameFade(active: hidesWhenCut))
-    }
-}
-
-/// In the family row's sideways scroll, a name half out of view read as someone else («نور» for
-/// «نورة», r32): it shows only while (almost) whole; the half portrait still says "scroll". Only
-/// there: a scroll transition follows the nearest scroll view of any direction, and on Home's
-/// page it hid every name in the family card near the floating button.
-private struct CutNameFade: ViewModifier {
-    let active: Bool
-
-    func body(content: Content) -> some View {
-        if active {
-            content.scrollTransition(.animated(.easeOut(duration: 0.2)).threshold(.visible(0.95)), axis: .horizontal) { view, phase in
-                view.opacity(phase.isIdentity ? 1 : 0)
-            }
-        } else {
-            content
-        }
     }
 }
 
@@ -937,8 +911,11 @@ struct JuzSheet: View {
                 }
                 // inkSoft, not ink2: the sheet's face is the sky wash, where grey ink2 measured
                 // about 3:1 on the afternoon's peach (autoNote above already uses it).
-                Text(holder.map { Copy.Circle.transferNote($0.name) } ?? Copy.Circle.takeNote)
-                    .font(Typo.small).foregroundStyle(Palette.inkSoft)
+                // Only a part someone holds needs a word: a free one said «الجزء من نصيبك» before it was.
+                if let holder {
+                    Text(Copy.Circle.transferNote(holder.name))
+                        .font(Typo.small).foregroundStyle(Palette.inkSoft)
+                }
             }
         }
         .onAppear { if openedRound == nil { openedRound = circle.khatmahsCompleted } }
