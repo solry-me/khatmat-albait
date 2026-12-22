@@ -274,8 +274,8 @@ struct VerseReader: View {
             if read > 0 {
                 Button { showRead = true } label: {
                     HStack(spacing: 6) {
-                        if read == section.total { ListCheck(kind: .done, size: 14) }
-                        Text(section.summary)
+                        // Finished, the list below says so; this is the way to its verses.
+                        Text(read == section.total ? Copy.Reader.readTitle : section.summary)
                         Chevron()
                     }
                 }

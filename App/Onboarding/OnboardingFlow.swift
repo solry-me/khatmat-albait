@@ -198,9 +198,6 @@ private struct StepScaffold<Content: View>: View {
     var secondary: String?
     var onPrimary: () -> Void = {}
     var onSecondary: (() -> Void)?
-    /// The title and content sit in the middle of the space above the button, not at its top: a
-    /// short step left half the screen empty under its last line (owner, 20 Dec 2026).
-    var centered = false
     /// What the faded main action waits for, in full ink above it: inside the faded button it
     /// measured 2.8:1 (r39 #7).
     var waiting: String? = nil
@@ -209,7 +206,6 @@ private struct StepScaffold<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             OnboardingHeader().padding(.top, 8)
-            GeometryReader { geo in
             ScrollView {
                 VStack(spacing: 0) {
                     Text(title).font(Typo.display(30)).foregroundStyle(Palette.ink)
@@ -228,10 +224,12 @@ private struct StepScaffold<Content: View>: View {
                         .padding(.top, 26)
                 }
                 .padding(.bottom, 22)
-                .frame(minHeight: centered ? geo.size.height : 0)
+                .padding(.horizontal, 20)
             }
             .scrollIndicators(.hidden)
-            }
+            // Edge to edge: at the page's gutters the scroll view cut the cards' soft shadows into
+            // hard vertical lines.
+            .padding(.horizontal, -20)
             // Long steps melt into the footer instead of being cut by it.
             .mask(VStack(spacing: 0) {
                 Color.black

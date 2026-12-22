@@ -34,10 +34,12 @@ struct KhatmahShareCard: View {
                     .multilineTextAlignment(.center)
                 Text(date).font(Typo.ui(15, .medium)).opacity(0.85).padding(.top, 10)
                 Spacer(minLength: 0)
+                // On the sand, which stays light until Isha whatever the sky does.
                 Text(Copy.appName).font(Typo.display(18))
+                    .environment(\.colorScheme, moment.dominant == .isha ? .dark : .light)
             }
             .foregroundStyle(Palette.ink)
-            .shadow(color: (dark ? Color.black : Color.white).opacity(0.3), radius: 8)
+            .shadow(color: (dark ? Color.black : Color.white).opacity(0.25), radius: 8)
             .padding(.top, 40).padding(.bottom, 14).padding(.horizontal, 28)
         }
         .frame(width: Self.size.width, height: Self.size.height)
@@ -52,18 +54,25 @@ struct KhatmahShareButton: View {
     @Environment(\.colorScheme) private var systemScheme
     let title: String
     let line: String
+    /// «مشاركة» alone, beside words that already say what was finished.
+    var short = false
     @State private var card: Image?
+
+    private var label: some View {
+        Label(short ? Copy.Circle.share : Copy.Circle.shareKhatmah, systemImage: "square.and.arrow.up")
+    }
 
     var body: some View {
         Group {
             if let card {
                 ShareLink(item: card, preview: SharePreview(title, image: card)) {
-                    Label(Copy.Circle.shareKhatmah, systemImage: "square.and.arrow.up")
+                    label
                 }
+                .accessibilityLabel(Copy.Circle.shareKhatmah)
                 .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared, ["kind": "khatmah"]) })
             } else {
                 // Its place is kept, so nothing under it moves when the picture is ready.
-                Button {} label: { Label(Copy.Circle.shareKhatmah, systemImage: "square.and.arrow.up") }
+                Button {} label: { label }
                     .disabled(true)
             }
         }

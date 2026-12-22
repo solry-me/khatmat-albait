@@ -152,7 +152,10 @@ enum Copy {
         static func khatmahFinish(_ day: Int, month: String) -> String { "موعد الختمة: \(day.ar) \(month)" }
         /// Parts read out of every part in the plan: «قرأت ١٢ من ٣٠ جزءًا», or «من ٦٠» for two
         /// khatmahs, so the words match the bar under the same title.
-        static func juzRead(_ done: Int, of total: Int) -> String { "قرأت \(done.ar) من \(total.ar) جزءًا" }
+        /// Never «قرأت ٠»: a lone Arabic zero reads as a dot, and the first day deserves better.
+        static func juzRead(_ done: Int, of total: Int) -> String {
+            done == 0 ? "\(total.ar) جزءًا بانتظارك" : "قرأت \(done.ar) من \(total.ar) جزءًا"
+        }
         static func khatmahRemaining(_ pages: Int) -> String { "بقيت \(Common.pages(pages)) لإتمام الختمة" }
         static let continueRemaining = "متابعة الصفحات المتبقّية"
         static let readOnPaper = "قرأتُها من المصحف الورقي"
@@ -275,7 +278,7 @@ enum Copy {
         static let themePaper = "ورقي"
         static let themeNight = "ليلي"
         static let source = "نصّ المصحف من مشروع تنزيل (tanzil.net) — برواية حفص عن عاصم، بالرسم العثماني."
-        static func todayCounter(_ read: Int, _ target: Int) -> String { "\(read.ar) من \(target.ar)" }
+        static func todayCounter(_ read: Int, _ target: Int) -> String { read == 0 ? Common.pages(target) : "\(read.ar) من \(target.ar)" }
         // Verse cards (new: proofread).
         static let suraIndex = "الفهرس"
         static let indexSuras = "السور"
@@ -308,9 +311,13 @@ enum Copy {
         static let layoutVerses = "آيةً آيةً"
         static let layoutPages = "صفحات المصحف"
         static let settings = "إعدادات القراءة"
-        static func todayPages(_ read: Int, _ target: Int) -> String { "اليوم \(read.ar) من \(Common.pages(target, afterPreposition: true))" }
+        static func todayPages(_ read: Int, _ target: Int) -> String {
+            read == 0 ? "اليوم: \(Common.pages(target))" : "اليوم \(read.ar) من \(Common.pages(target, afterPreposition: true))"
+        }
         /// While reading a family part: the count beside it is still the personal day's (r31).
-        static func personalToday(_ read: Int, _ target: Int) -> String { "الوِرد الشخصي: \(read.ar) من \(Common.pages(target, afterPreposition: true))" }
+        static func personalToday(_ read: Int, _ target: Int) -> String {
+            read == 0 ? "الوِرد الشخصي: \(Common.pages(target))" : "الوِرد الشخصي: \(read.ar) من \(Common.pages(target, afterPreposition: true))"
+        }
         static let personalLabel = "الوِرد الشخصي"
         static let readTitle = "الآيات المقروءة"
         static let readHint = "سحب الآية جانبًا يُلغي علامة القراءة."
@@ -425,6 +432,7 @@ enum Copy {
         static let completed = "تمّت الختمة، الحمد لله."
         /// The finished khatmah as a picture to send, and its two lines.
         static let shareKhatmah = "مشاركة الختمة"
+        static let share = "مشاركة"
         static let cardTitle = "تمّت الختمة"
         static let cardLine = "الحمد لله"
         static let cardFamilyLine = "تمّت ختمتنا المشتركة، الحمد لله"
@@ -439,10 +447,12 @@ enum Copy {
             guard let first = parts.first, let last = parts.last else { return "لا أجزاء بعد" }
             let list: String
             if parts.count == 1 { list = "الجزء \(first.ar)" }
+            else if parts.count == 2 && read == 0 { list = "الجزءان \(first.ar) و\(last.ar)" }
             else if parts.count == 2 { return "الجزءان \(first.ar) و\(last.ar)، قُرئ منهما \(read.ar)" }
             else if last - first + 1 == parts.count { list = "الأجزاء \(first.ar)–\(last.ar)" }
             else { list = "الأجزاء " + parts.map(\.ar).joined(separator: "، ") }
-            if parts.count == 1 { return read > 0 ? "\(list)، قُرئ" : list }
+            if read == 0 { return list }
+            if parts.count == 1 { return "\(list)، قُرئ" }
             return "\(list)، قُرئ منها \(read.ar)"
         }
         /// The total already describes an empty or fully read assignment. Speak ranges
@@ -474,6 +484,8 @@ enum Copy {
             guard circle.members.allSatisfy({ $0.todayTarget > 0 }) else {
                 return done > 0 ? "إتمام وِرد اليوم: \(Common.people(done))" : nil
             }
+            // Nothing to say until someone finishes: every morning opened on «٠ من ٥».
+            guard done > 0 else { return nil }
             // A noun, not «أتمّ»: the same for everyone.
             return "إتمام وِرد اليوم: \(Home.progress(done, circle.members.count))"
         }
@@ -484,11 +496,12 @@ enum Copy {
         }
         static let doneToday = "اكتمل وِرد اليوم"
         static func todayProgress(_ pages: Int, _ target: Int) -> String {
-            "اليوم \(pages.ar) من \(Common.pages(target, afterPreposition: true))"
+            // «القراءة» is what hasn't begun, so it fits a man or a woman.
+            pages == 0 ? "لم تبدأ القراءة اليوم" : "اليوم \(pages.ar) من \(Common.pages(target, afterPreposition: true))"
         }
         /// nil name = me.
         // The family tab (owner, 15 Dec 2026: better layout and picture).
-        static func juzReadSummary(_ done: Int) -> String { "قُرئ \(juzDone(done))" }
+        static func juzReadSummary(_ done: Int) -> String { done == 0 ? "٣٠ جزءًا بانتظاركم" : "قُرئ \(juzDone(done))" }
         /// Your own parts, under the khatmah's bar: «أجزاؤك من ٢٦ إلى ٣٠», «جزؤك ٤» or a list.
         static func myParts(_ parts: [Int]) -> String {
             guard let first = parts.first, let last = parts.last else { return "" }

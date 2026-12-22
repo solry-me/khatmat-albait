@@ -378,26 +378,23 @@ struct KhatmahCard: View {
                 .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
             let mine = circle.khatmah.filter { $0.memberID == myID }.map(\.juz).sorted()
             let parts = Text(Copy.Circle.myParts(mine)).font(Typo.small).foregroundStyle(Palette.ink2)
+            // Just finished, the line's other end sends the news instead of naming your next parts
+            // (a button of its own pushed the card under the floating one).
+            let share = KhatmahShareButton(title: circle.name, line: Copy.Circle.cardFamilyLine, short: true)
+                .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
                     summary.fixedSize()
-                    if !mine.isEmpty {
-                        Spacer(minLength: 0)
-                        parts.fixedSize()
-                    }
+                    if finished || !mine.isEmpty { Spacer(minLength: 0) }
+                    if finished { share.fixedSize() } else if !mine.isEmpty { parts.fixedSize() }
                 }
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: finished ? 10 : 4) {
                     summary
-                    if !mine.isEmpty { parts }
+                    if finished { share } else if !mine.isEmpty { parts }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.top, 10)
-            if finished {
-                KhatmahShareButton(title: circle.name, line: Copy.Circle.cardFamilyLine)
-                    .buttonStyle(SecondaryButtonStyle(height: 44))
-                    .padding(.top, 14)
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .panel(padding: 16)
