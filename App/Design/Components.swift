@@ -356,6 +356,37 @@ struct ListCheck: View {
     }
 }
 
+/// A prayer as its own sky with its name under it, wherever prayers stand in a row outside Home (whose
+/// `PrayerStep` also ticks them): the times of a city, the prayers a reading is split over. Faded when
+/// it isn't chosen.
+struct PrayerTile: View {
+    let slot: PrayerSlot
+    var lit = true
+    var line: String? = nil
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColour
+
+    var body: some View {
+        VStack(spacing: 6) {
+            PrayerSky(slot: slot, side: 50)
+                .saturation(lit ? 1 : 0.25)
+                .opacity(lit ? 1 : 0.5)
+                .glassRim(radius: 15)
+                .animation(.easeInOut(duration: 0.3), value: lit)
+            HStack(spacing: 3) {
+                if lit && line == nil && withoutColour {
+                    Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(Palette.ink)
+                }
+                Text(Copy.Prayer.name(slot)).font(Typo.captionBold).foregroundStyle(lit ? Palette.ink : Palette.ink2)
+            }
+            if let line { Text(line).font(Typo.caption).foregroundStyle(Palette.ink2) }
+        }
+        .lineLimit(1).minimumScaleFactor(0.5)
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// A Hijri month as a calendar: seven days a row from Sunday, as calendars in Saudi Arabia run, so
 /// a day is found by its weekday. A day whose reading was completed is lit: a disc of pale gold, the
 /// light of Last Ten's kept nights. Nothing else is filled, so only lit days draw the eye and the
@@ -363,8 +394,8 @@ struct ListCheck: View {
 /// buttons and lined up with no week.)
 struct MonthGrid: View {
     enum Mark { case done, quiet, paused }
-    struct Day: Identifiable {
-        let id: Int             // its number in the month
+    struct Day {
+        let number: Int
         var mark: Mark = .quiet
         var today = false
         var later = false
@@ -385,29 +416,40 @@ struct MonthGrid: View {
 
     var body: some View {
         let side = min(disc, 46)        // seven across: larger text shrinks to its disc instead
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 6) {
-            ForEach(0..<7, id: \.self) { i in
-                Text(Copy.Record.weekdays[i])
-                    .font(Typo.caption).foregroundStyle(Palette.ink2)
-                    .lineLimit(1).minimumScaleFactor(0.5)
-                    .padding(.bottom, 2)
-                    .accessibilityHidden(true)
+        // Whole weeks, each a row of seven, laid out by hand. A lazy grid took the weekday heads and
+        // days 1 to 6 for the same cells (both counted from small numbers) and dropped a week.
+        let cells: [Day?] = Array(repeating: nil, count: firstWeekday) + days
+        VStack(spacing: 6) {
+            HStack(spacing: 0) {
+                ForEach(Copy.Record.weekdays, id: \.self) { letter in
+                    Text(letter)
+                        .font(Typo.caption).foregroundStyle(Palette.ink2)
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                        .frame(maxWidth: .infinity)
+                }
             }
-            ForEach(0..<firstWeekday, id: \.self) { i in
-                Color.clear.frame(height: side).id("blank-\(i)").accessibilityHidden(true)
-            }
-            ForEach(days) { day in
-                cell(day, side: side)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(day.label)
-                    .accessibilityValue(day.value)
+            .padding(.bottom, 2)
+            .accessibilityHidden(true)
+            ForEach(Array(stride(from: 0, to: cells.count, by: 7)), id: \.self) { start in
+                HStack(spacing: 0) {
+                    ForEach(start..<(start + 7), id: \.self) { i in
+                        if i < cells.count, let day = cells[i] {
+                            cell(day, side: side)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(day.label)
+                                .accessibilityValue(day.value)
+                        } else {
+                            Color.clear.frame(maxWidth: .infinity).frame(height: side).accessibilityHidden(true)
+                        }
+                    }
+                }
             }
         }
     }
 
     private func cell(_ day: Day, side: CGFloat) -> some View {
         let done = day.mark == .done
-        return Text(day.id.ar)
+        return Text(day.number.ar)
             .font(Typo.display(16))
             .lineLimit(1).minimumScaleFactor(0.5)
             .padding(.top, 3)       // Baloo sits high in its line box

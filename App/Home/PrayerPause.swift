@@ -1,8 +1,8 @@
 import SwiftUI
 import WirdCore
 
-/// «وقفة للصلاة», after Sukoon's pray flow: choose how long, the chosen apps lock for that long,
-/// then a calm timer with three quiet steps. Only "I've prayed" records the prayer.
+/// «وقفة للصلاة»: choose how long, the chosen apps lock for that long, then a calm timer with three
+/// quiet steps. Only "I've prayed" records the prayer.
 /// One button at the bottom: «أنهيتُ صلاتي» while it runs, then the way back.
 ///
 /// Only controls are glass (GLASS.md): the back tile, the length chips and the main button. The
@@ -36,56 +36,48 @@ struct PrayerPauseFlow: View {
         }
     }
 
+    /// The same page as the pause itself: the prayer's picture where it will stay, the length where the
+    /// time will run, one button at the foot. Starting it changes the words, not the place. (It was a
+    /// card and a button held at the top of an empty page.)
     private var setup: some View {
         let lock = model.lock
         let locks = FeatureFlags.lock && lock.canPausePrayer
-        return VStack(alignment: .leading, spacing: 18) {
+        return VStack(spacing: 0) {
             PauseHeader(title: Copy.Pause.title, subtitle: Copy.Pause.subtitle(model.currentPrayer), close: { dismiss() })
-
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .center, spacing: 12) {
-                    IconTile(symbol: "hourglass")
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(Copy.Pause.howLong).font(Typo.title).foregroundStyle(Palette.ink)
-                        Text(locks ? Copy.Pause.howLongLocks : Copy.Pause.howLongCalm)
-                            .font(Typo.caption).foregroundStyle(Palette.ink2)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
-                }
-                // The chosen chip is the length. A saffron disc beside the title said it a second
-                // time, and saffron there read as a button (saffron is for what you press). One
-                // glass group, so the stain slides between the chips (GLASS.md).
-                GlassGroup(spacing: 8) {
-                    let durations = typeSize.isAccessibilitySize
-                        ? AnyLayout(VStackLayout(spacing: 8))
-                        : AnyLayout(HStackLayout(spacing: 8))
-                    durations {
-                        ForEach([15, 20, 30, 45], id: \.self) { m in
-                            Button { withAnimation(.spring(response: 0.3)) { minutes = m } } label: {
-                                Text(Copy.Pause.minutes(m)).font(Typo.ui(14, .bold))
+            VStack(spacing: 24) {
+                PausePicture(slot: model.currentPrayer, doorOpen: model.isWirdDone, lights: model.litVents)
+                VStack(spacing: 14) {
+                    Text(Copy.Pause.howLong).font(Typo.display(22)).foregroundStyle(Palette.ink)
+                        .multilineTextAlignment(.center)
+                    // One glass group, so the stain slides between the chips (GLASS.md).
+                    GlassGroup(spacing: 8) {
+                        let durations = typeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(spacing: 8))
+                            : AnyLayout(HStackLayout(spacing: 8))
+                        durations {
+                            ForEach([15, 20, 30, 45], id: \.self) { m in
+                                Button { withAnimation(.spring(response: 0.3)) { minutes = m } } label: {
+                                    Text(Copy.Pause.minutes(m)).font(Typo.ui(14, .bold))
+                                }
+                                .buttonStyle(ChoiceChipStyle(on: m == minutes))
                             }
-                            .buttonStyle(ChoiceChipStyle(on: m == minutes))
                         }
                     }
                 }
+                // A fact, said in words, as the running pause says it. The lock is softened ink, not
+                // palm, because palm means done and a lock is not a deed done.
+                HStack(spacing: 6) {
+                    Image(systemName: locks ? "lock.fill" : "lock.open")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Palette.inkSoft)
+                        .accessibilityHidden(true)
+                    Text(locks ? Copy.Pause.locksNote(lock.chosenCount) : Copy.Pause.noLockNote)
+                        .font(Typo.caption).foregroundStyle(Palette.ink)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            .sticker(padding: 18, radius: Metrics.heroRadius, lift: 4)
-
-            // A fact, said in words (NoteLine) on the wash. It's not a dashed box, because dashes
-            // are for notes still to do. The lock is softened ink, not palm, because palm means
-            // done and a lock is not a deed done.
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: locks ? "lock.fill" : "lock.open")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Palette.inkSoft)
-                    .accessibilityHidden(true)
-                NoteLine(text: locks ? Copy.Pause.locksNote(lock.chosenCount) : Copy.Pause.noLockNote,
-                         size: 14, align: .leading, color: Palette.inkSoft)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 4)
-
+            .frame(maxHeight: .infinity)
             Button {
                 model.startPause(minutes: minutes)
                 withAnimation(.spring(response: 0.45)) { shown = model.settings.activePause }
@@ -93,15 +85,8 @@ struct PrayerPauseFlow: View {
                 Text(Copy.Pause.begin)       // the lock, if any, is said in the note above
             }
             .buttonStyle(PrimaryButtonStyle())
-
-            if locks {
-                // Softened ink: faint ink 3 is for cards, and sinks into the wash (GLASS.md).
-                Text(Copy.Pause.shortest)
-                    .font(Typo.small).foregroundStyle(Palette.inkSoft)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-            }
         }
+        .padding(.bottom, 12)
     }
 }
 
@@ -254,16 +239,13 @@ private struct PauseRunning: View {
     }
 }
 
-/// The prayer's sky in its frame, and the time left on the page under it: Home's own house painting
-/// at the moment the prayer's time began (SkyMoment.still), the same frame, sun and moon, so the card
-/// and Home match exactly then. Nothing lies over the painting. The time used to sit on a dark plate
-/// in its middle, which hid the house and the sun (and a number over a picture is what the owner
-/// disliked on 8 Dec 2026), under a veil whose edge looked like a stain on the walls.
-private struct PauseClock: View {
+/// The prayer's sky in its frame: Home's own house painting at the moment the prayer's time began
+/// (SkyMoment.still), the same frame, sun and moon, so the card and Home match exactly then. Nothing
+/// lies over the painting. The time used to sit on a dark plate in its middle, which hid the house and
+/// the sun (and a number over a picture is what the owner disliked on 8 Dec 2026), under a veil whose
+/// edge looked like a stain on the walls.
+private struct PausePicture: View {
     let slot: PrayerSlot?
-    let time: String
-    let done: Bool
-    let prayed: Bool
     /// Today's reading is done, so the house's door is open, as on Home.
     var doorOpen = false
     /// The vents lit so far today, as on Home (at Isha, the same house as Home's).
@@ -272,8 +254,31 @@ private struct PauseClock: View {
     private var frame: SkyFrame { slot.flatMap { SkyFrame(rawValue: $0.rawValue) } ?? .dhuhr }
 
     var body: some View {
+        GeometryReader { g in
+            // The square painting, bottom-aligned: the frame gives up only the top of its sky.
+            SkyPainting(moment: .still(frame), size: g.size, doorOpen: doorOpen, lights: lights)
+                .frame(width: g.size.width, height: g.size.height)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+        .aspectRatio(1.2, contentMode: .fit)
+        .environment(\.layoutDirection, .leftToRight)
+        .modifier(CardShadow())
+        .accessibilityHidden(true)
+    }
+}
+
+/// The picture and, on the page under it, the time left.
+private struct PauseClock: View {
+    let slot: PrayerSlot?
+    let time: String
+    let done: Bool
+    let prayed: Bool
+    var doorOpen = false
+    var lights: Int? = nil
+
+    var body: some View {
         VStack(spacing: 14) {
-            painting.modifier(CardShadow())
+            PausePicture(slot: slot, doorOpen: doorOpen, lights: lights)
             if prayed {
                 // Prayed: the palm tick (done) where the time was.
                 Image(systemName: "checkmark")
@@ -295,17 +300,5 @@ private struct PauseClock: View {
                 .transition(.opacity)
             }
         }
-    }
-
-    private var painting: some View {
-        let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
-        return GeometryReader { g in
-            // The square painting, bottom-aligned: the frame gives up only the top of its sky.
-            SkyPainting(moment: .still(frame), size: g.size, doorOpen: doorOpen, lights: lights)
-                .frame(width: g.size.width, height: g.size.height)
-        }
-        .clipShape(shape)
-        .aspectRatio(1.2, contentMode: .fit)
-        .environment(\.layoutDirection, .leftToRight)
     }
 }

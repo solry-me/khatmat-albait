@@ -198,8 +198,6 @@ enum Copy {
         static let dismissConfirmation = "إغلاق بلا تسجيل"
         static let running = "وقفتك مستمرة"
         static let howLong = "ما مدّة الوقفة؟"
-        static let howLongLocks = "تبقى تطبيقاتك مقفلة طوالها"
-        static let howLongCalm = "وقت يكفي للوضوء والصلاة بهدوء"
         static func minutes(_ n: Int) -> String {
             Common.counted(n, one: "دقيقة واحدة", two: "دقيقتان", plural: "دقائق", singular: "دقيقة")
         }
@@ -209,7 +207,6 @@ enum Copy {
         static func locksNote(_ n: Int) -> String { "القفل أثناء الصلاة: \(apps(n))" }
         static let noLockNote = "القفل غير مفعّل، فتبقى التطبيقات مفتوحة أثناء الوقفة"
         static let begin = "بدء الوقفة"
-        static let shortest = "أقصر وقفة ١٥ دقيقة، ليُعيد iOS فتح التطبيقات في الموعد."
         static let activeTitle = "وقفتك"
         static let untilEnd = "حتى تنتهي الوقفة"
         static let steps = ["هدوء", "وضوء", "صلاة"]

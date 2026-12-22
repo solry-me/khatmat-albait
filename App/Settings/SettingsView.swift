@@ -271,10 +271,11 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
                 } else {
-                    Button(action: toggle) {
-                        Text(Copy.Prayer.name(slot)).font(Typo.captionBold)
-                    }
-                    .buttonStyle(ChoiceChipStyle(on: on, height: 36))
+                    // Lit when it's one of the reading's times, as a prayer on Home is once prayed.
+                    // Five saffron chips in a row shouted louder than any main button.
+                    Button(action: toggle) { PrayerTile(slot: slot, lit: on) }
+                        .buttonStyle(FlatPressStyle())
+                        .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
         }
@@ -357,7 +358,7 @@ struct CalculationSheet: View {
                 }
             }
             .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 24)
+            .padding(.bottom, 12)       // the sheet adds the home indicator's room
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
         .scrollIndicators(.hidden)

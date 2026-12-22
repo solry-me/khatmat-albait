@@ -33,7 +33,7 @@ struct RecordView: View {
                 }
             }
             .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 24)
+            .padding(.bottom, 12)       // the sheet adds the home indicator's room
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
         .scrollIndicators(.hidden)
@@ -74,7 +74,7 @@ struct RecordView: View {
             MonthGrid(firstWeekday: start.weekday, days: days.enumerated().map { i, day in
                 let state = mark(day), today = day == model.today, later = day > model.today
                 return MonthGrid.Day(
-                    id: i + 1, mark: state, today: today, later: later,
+                    number: i + 1, mark: state, today: today, later: later,
                     // The month genitive after a day number: «١ ذي القعدة» (r38, r42).
                     label: "\((i + 1).ar) \(ArabicDate.monthName(month, genitive: true))",
                     value: dayValue(state, today: today, later: later, hadGoal: (model.state.days[day]?.target ?? 0) > 0))

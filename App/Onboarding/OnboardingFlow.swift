@@ -237,14 +237,14 @@ private struct StepScaffold<Content: View>: View {
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
-            // Edge to edge: at the page's gutters the scroll view cut the cards' soft shadows into
-            // hard vertical lines.
-            .padding(.horizontal, -20)
             // Long steps melt into the footer instead of being cut by it.
             .mask(VStack(spacing: 0) {
                 Color.black
                 LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 22)
             })
+            // Edge to edge: at the page's gutters the scroll view cut the cards' soft shadows into
+            // hard vertical lines. After the mask, which would otherwise stop at the gutters itself.
+            .padding(.horizontal, -20)
             if let waiting, primaryDisabled {
                 Text(waiting)
                     .font(Typo.captionBold).foregroundStyle(Palette.ink)
@@ -778,15 +778,12 @@ private struct LocationStep: View {
                             }
                             .accessibilityElement(children: .combine)
                         } else {
-                            VStack(spacing: 4) {
-                                name
-                                time
-                            }
+                            PrayerTile(slot: slot, line: times.time(slot).map { $0.clock(model.timeZone).arabicDigits } ?? "")
                         }
                     }
-                    .panel(padding: 12)
+                    .panel(padding: 16)
                     Text(model.settings.effectiveLocation.cityName ?? "")
-                        .font(Typo.caption).foregroundStyle(Palette.inkSoft)
+                        .font(Typo.bodyBold).foregroundStyle(Palette.ink)
                 }
                 if locator.locating { ProgressView() }
             }
