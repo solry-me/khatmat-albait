@@ -49,6 +49,7 @@
 		851DDA92A47B7E5EF7896166 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73218F4BC9DB9D29C4A4DC2B /* SettingsView.swift */; };
 		8FA1792DF547A33ECB8E6622 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 40FF2D85E6C3F11BAE047B4B /* Assets.xcassets */; };
 		92049ACB97529406730C4A2A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B8ECC66583F1D07E41988A07 /* PrivacyInfo.xcprivacy */; };
+		9686B8479781B165CD88B259 /* StaysAwake.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEA997947A9E9B28D9FEAAB6 /* StaysAwake.swift */; };
 		9AE9283B113747FCF908230B /* Storage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09509C2558D0DECF705383ED /* Storage.swift */; };
 		9CCE168E1B3A3C013EE80612 /* CircleService.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA47E1909879AB427EE28665 /* CircleService.swift */; };
 		9DE386AF315F5293E1F1A859 /* ReaderIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4988E3FE3F03A046259D771F /* ReaderIndex.swift */; };
@@ -164,6 +165,7 @@
 		D26D2A60C357F991588763BF /* Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
 		D810A5E2AAA019EE2BEE6A69 /* ReadingProgressBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingProgressBar.swift; sourceTree = "<group>"; };
 		DB511EE6AA1B85C15361D2D1 /* BalooBhaijaan2-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BalooBhaijaan2-ExtraBold.ttf"; sourceTree = "<group>"; };
+		DEA997947A9E9B28D9FEAAB6 /* StaysAwake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StaysAwake.swift; sourceTree = "<group>"; };
 		E113363FA738433291BE4467 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		E2E9411CC7116396B318EE96 /* LockController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockController.swift; sourceTree = "<group>"; };
 		E91A41B6208E18F2BA482188 /* BalooBhaijaan2-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BalooBhaijaan2-SemiBold.ttf"; sourceTree = "<group>"; };
@@ -363,6 +365,7 @@
 				46BCFB8836A37FC7AFCFC0B9 /* QuranPageContent.swift */,
 				4988E3FE3F03A046259D771F /* ReaderIndex.swift */,
 				09CE4716429AACCBD205D311 /* ReaderView.swift */,
+				DEA997947A9E9B28D9FEAAB6 /* StaysAwake.swift */,
 				FDBFD8956E1DF46292856B4D /* VerseReader.swift */,
 			);
 			path = Reader;
@@ -597,6 +600,7 @@
 				E290B9EEFB024D25771834C9 /* SkyPainting.swift in Sources */,
 				BEC2FADC17414F6CD5331FF2 /* SkyScene.swift in Sources */,
 				E83D9DB4C5DF55BCED3F9B96 /* StarShape.swift in Sources */,
+				9686B8479781B165CD88B259 /* StaysAwake.swift in Sources */,
 				9AE9283B113747FCF908230B /* Storage.swift in Sources */,
 				E3052DF2D1B4C4FF8F8C95F2 /* StoreService.swift in Sources */,
 				AEBA5348C8CB67BE323C939B /* TabBar.swift in Sources */,

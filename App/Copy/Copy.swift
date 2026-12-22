@@ -296,6 +296,10 @@ enum Copy {
         static let markVerse = "قرأتُها"
         static let unmarkVerse = "تراجُع"
         static let nextSura = "السورة التالية"
+        /// The verse's menu (held down). The words between the brackets are the mushaf's own.
+        static let copyVerse = "نسخ الآية"
+        static let shareVerse = "مشاركة الآية"
+        static func quote(_ text: String, sura: String, aya: Int) -> String { "﴿\(text)﴾ [\(sura): \(aya.ar)]" }
         static func ayas(_ n: Int, afterPreposition: Bool = false) -> String {
             Common.counted(n, one: "آية واحدة", two: afterPreposition ? "آيتين" : "آيتان", plural: "آيات", singular: "آية")
         }

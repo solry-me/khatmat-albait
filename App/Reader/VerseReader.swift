@@ -364,6 +364,14 @@ struct VerseReader: View {
         let card = VerseCard(number: number, text: text, current: current, night: night,
                              fontSize: model.settings.readerFontSize, select: select,
                              markRead: current && model.readerPartChange == nil ? markRead : nil)
+        if number == nil {
+            swipeable(card)
+        } else {
+            swipeable(card).contextMenu { VerseMenu(ref: start, sura: model.quran.sura(start.sura).name, text: text) }
+        }
+    }
+
+    @ViewBuilder private func swipeable(_ card: VerseCard) -> some View {
         if let action = card.markRead {
             card
                 .swipeActions(edge: .leading, allowsFullSwipe: true) { swipeButton(card.actionTitle, action) }
@@ -604,6 +612,22 @@ struct VerseCard: View {
                 .foregroundStyle(badgeInk)
         }
         .frame(width: 36, height: 36)
+    }
+}
+
+/// Held down, a verse can be copied or sent, exactly as written and with its place («﴿…﴾ [الكهف: ١٠]»,
+/// as verses are quoted in Arabic).
+private struct VerseMenu: View {
+    let ref: VerseRef
+    let sura: String
+    let text: String
+
+    var body: some View {
+        let quote = Copy.Reader.quote(text, sura: sura, aya: ref.aya)
+        Button { UIPasteboard.general.string = quote } label: {
+            Label(Copy.Reader.copyVerse, systemImage: "doc.on.doc")
+        }
+        ShareLink(item: quote) { Label(Copy.Reader.shareVerse, systemImage: "square.and.arrow.up") }
     }
 }
 

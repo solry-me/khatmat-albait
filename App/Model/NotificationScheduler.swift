@@ -30,7 +30,7 @@ final class NotificationScheduler {
     func authorization(request: Bool = false) async -> UNAuthorizationStatus {
         let status = await center.notificationSettings().authorizationStatus
         guard request, status == .notDetermined else { return status }
-        _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
+        _ = try? await center.requestAuthorization(options: [.alert, .sound])
         return await center.notificationSettings().authorizationStatus
     }
 
