@@ -1,7 +1,7 @@
 import SwiftUI
 
 // The tab bar is Apple's own (design/GLASS.md): on iOS 26 it floats on Liquid Glass over each
-// screen's picture and shrinks while a long page scrolls. The tab you're on is the bright one, at
+// screen's picture. The tab you're on is the bright one, at
 // full strength on the glass pill, and the others step back; no colour (owner, 23 Dec 2026, of
 // Revolut's: "it looks much better when you dont use the primary color for the selected tab instead
 // use brightness").
@@ -29,41 +29,54 @@ enum AppTab: Hashable, CaseIterable, Identifiable {
     }
 }
 
-/// A tab's icon and name. iOS 26 draws every tab that isn't selected at full strength whatever it is
-/// asked (its glass ignores `unselectedItemTintColor` and a bar appearance), so the icon carries its
-/// own brightness.
+/// A tab's icon and name, drawn as one picture that carries its own brightness. iOS 26 draws every
+/// name at full strength whatever it is asked (`unselectedItemTintColor`, a bar appearance and title
+/// attributes are all ignored; tried on 26.2), so a name set as text stayed as bright as the tab
+/// you're on. VoiceOver reads the tab's title.
 struct TabLabel: View {
     let tab: AppTab
     let selected: Bool
     let dark: Bool
 
     var body: some View {
-        Label {
-            Text(tab.title)
-        } icon: {
-            if let symbol = UIImage(systemName: tab.symbol, withConfiguration: UIImage.SymbolConfiguration(textStyle: .body, scale: .large)) {
-                Image(uiImage: symbol.withTintColor(TabTone.color(selected: selected, dark: dark), renderingMode: .alwaysOriginal))
-            }
-        }
+        Image(uiImage: TabPicture.image(tab, selected: selected, dark: dark))
+            .accessibilityLabel(tab.title)
     }
 }
 
-enum TabTone {
+@MainActor
+private enum TabPicture {
+    private static var made: [String: UIImage] = [:]
+
+    static func image(_ tab: AppTab, selected: Bool, dark: Bool) -> UIImage {
+        let key = "\(tab) \(selected) \(dark)"
+        if let image = made[key] { return image }
+        let color = color(selected: selected, dark: dark)
+        let icon = UIImage(systemName: tab.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .medium))?
+            .withTintColor(color, renderingMode: .alwaysOriginal)
+        // The bar's own size for names, in the app's face.
+        let font = UIFont(name: "IBMPlexSansArabic-Medium", size: 10.5) ?? .systemFont(ofSize: 10.5, weight: .medium)
+        let name = NSAttributedString(string: tab.title, attributes: [.font: font, .foregroundColor: color])
+        let words = name.size(), box: CGFloat = 25
+        let size = CGSize(width: ceil(max(words.width, 34)), height: box + ceil(words.height))
+        let image = UIGraphicsImageRenderer(size: size).image { _ in
+            if let icon {
+                icon.draw(at: CGPoint(x: (size.width - icon.size.width) / 2, y: (box - icon.size.height) / 2))
+            }
+            name.draw(at: CGPoint(x: (size.width - words.width) / 2, y: box))
+        }.withRenderingMode(.alwaysOriginal)
+        image.accessibilityLabel = tab.title
+        made[key] = image
+        return image
+    }
+
     /// Ivory over grey at night, ink over grey by day; the quiet ones still read (5.7:1 and 5:1).
-    static func color(selected: Bool, dark: Bool) -> UIColor {
+    private static func color(selected: Bool, dark: Bool) -> UIColor {
         switch (selected, dark) {
         case (true, true): return UIColor(hex: 0xFFFAF1)
         case (true, false): return UIColor(hex: 0x141414)
         case (false, true): return UIColor(hex: 0x9D948A)
         case (false, false): return UIColor(hex: 0x6F6860)
-        }
-    }
-
-    /// The names under the icons, set before the first bar is made.
-    static func applyTitles() {
-        let item = UITabBarItem.appearance()
-        for (state, selected) in [(UIControl.State.normal, false), (.selected, true)] {
-            item.setTitleTextAttributes([.foregroundColor: UIColor { color(selected: selected, dark: $0.userInterfaceStyle == .dark) }], for: state)
         }
     }
 }

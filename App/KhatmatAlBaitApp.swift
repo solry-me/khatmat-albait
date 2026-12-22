@@ -56,7 +56,6 @@ struct KhatmatAlBaitApp: App {
 
     init() {
         Typo.applyUIKitAppearance()
-        TabTone.applyTitles()
         if let screen = ScreenshotMode.screen {
             Analytics.enabled = false
             _model = State(initialValue: AppModel(storage: .scratch, demo: DemoScenario.make(for: screen)))
@@ -227,7 +226,6 @@ struct RootView: View {
                 .tag(AppTab.mushaf)
         }
         .tint(Palette.ink)
-        .tabBarShrinksOnScroll(enabled: !keepTabs)
         .sensoryFeedback(.selection, trigger: tab)
         .sheet(isPresented: $showSettings) { SettingsView().paperSheet() }
         .onChange(of: tab) { previous, _ in

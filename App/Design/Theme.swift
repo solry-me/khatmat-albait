@@ -133,7 +133,7 @@ enum Palette {
     static let saffronOnTeal = Color(light: 0xF2C36B, dark: 0xE6AE52)
     /// Deep amber for small marks and words that need saffron's meaning where saffron itself is too
     /// pale: reading under way, a chosen row's check, an action in a list. Lamplight at night. (The tab
-    /// bar wore it until 23 Dec 2026; tabs are told apart by brightness now, `TabTone`.)
+    /// bar wore it until 23 Dec 2026; tabs are told apart by brightness now, `TabLabel`.)
     static let amber = Color(light: 0x7A4705, dark: 0xF2C36B)
     /// Text drawn on saturated fills (always dark, in both themes).
     static let onAccent = Color(hex: 0x141414)

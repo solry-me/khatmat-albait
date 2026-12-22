@@ -36,16 +36,6 @@ extension View {
     /// only shows under bars, and Home, the family and the lock have none). At rest it's gone, so
     /// the painting's sky runs clear to the top. Put it on the ScrollView itself.
     func statusBarScrim() -> some View { modifier(StatusBarScrim()) }
-
-    /// The tab bar shrinks while you scroll down a long page and comes back when you scroll up.
-    @ViewBuilder
-    func tabBarShrinksOnScroll(enabled: Bool) -> some View {
-        if #available(iOS 26.0, *) {
-            self.tabBarMinimizeBehavior(enabled ? .onScrollDown : .never)
-        } else {
-            self
-        }
-    }
 }
 
 extension View {

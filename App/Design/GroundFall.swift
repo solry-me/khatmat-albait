@@ -21,6 +21,9 @@ struct GroundFall: View {
         // It leaves with the painting until its solid ground has gone by; then it stays at the top of
         // the screen, a little paler, so a scrolled page keeps the hour's light and never goes flat.
         let past = max(0, scrolled - from)
+        // Nothing until the painting has its size: on the very first layout pass it has none, and the
+        // ground would show alone where the picture is about to be.
+        if from > 60 {
         VStack(spacing: 0) {
             Color(ground).frame(height: max(0, from))
             LinearGradient(from: ground, dark: dark)
@@ -32,6 +35,7 @@ struct GroundFall: View {
         .animation(.easeInOut(duration: 1.5), value: moment)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+        }
     }
 }
 
