@@ -248,6 +248,7 @@ struct DemoScenario {
             names += [("m6", "جدّتي", 0, 0, 0, "jaddah"), ("m7", "خالد", 3, 10, 6, "son"),
                       ("m8", "سارة", 5, 5, 8, "daughter"), ("m9", "عبد الرحمن", 0, 10, 2, "son")]
         }
+        if screen.hasPrefix("circle-alone") { names = [names[0]] }      // a house just made
         let members = names.map { CircleMember(id: $0.0, name: $0.1, todayPages: $0.2, todayTarget: $0.3, streak: $0.4, avatar: $0.5) }
         var khatmah = KhatmahSplit.assign(memberIDs: members.map(\.id))
         for i in khatmah.indices {
@@ -262,7 +263,7 @@ struct DemoScenario {
         }
         // "circle-final-pending": all thirty read here, the last tick not yet accepted by the
         // server. The card counts thirty and announces no finish until it agrees (r37 #3).
-        if screen == "circle-finished" {
+        if screen.hasPrefix("circle-alone") || screen == "circle-finished" {
             for i in khatmah.indices { khatmah[i].done = false }
         }
         if screen == "circle-final-pending" {
@@ -272,7 +273,7 @@ struct DemoScenario {
             khatmah[i].memberID = nil
         }
         let circle = ReadingCircle(id: "demo", name: "عائلة أبي خالد", code: "K7Q2MXAF", members: members, khatmah: khatmah,
-                                   khatmahsCompleted: 1, dedication: "ختمة لروح جدّتي رحمها الله")   // not جدّي: he reads with the family here
+                                   khatmahsCompleted: screen.hasPrefix("circle-alone") ? 0 : 1, dedication: "ختمة لروح جدّتي رحمها الله")   // not جدّي: he reads with the family here
 
         var houses = [circle]
         // «بيوتي» in house settings. "circle-houses": Free, its one house. "circle-houses-plus-one":

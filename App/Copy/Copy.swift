@@ -494,6 +494,9 @@ enum Copy {
         }
         static func readJuzN(_ juz: Int) -> String { "\(readJuz) \(juz.ar)" }
         static let familyToday = "أهل البيت اليوم"
+        /// A house whose owner is still its only member.
+        static let aloneTitle = "البيت جاهز، وينتظر أهله"
+        static let aloneBody = "تتوزّع الأجزاء الثلاثون من جديد مع كل من ينضمّ."
         static let details = "التفاصيل"
         static let inviteShort = "دعوة"
         static let codeCopied = "نُسخ الرمز"

@@ -146,14 +146,22 @@ struct CircleDetail: View {
         let myID = model.circles.myID
         let next = model.circles.nextJuz(in: circle)
         let help = circle.helpPart(for: myID)
-        let family = FamilyToday(circle: circle, myID: myID,
-                                 inviteText: circle.code.isEmpty ? nil
-                                     : Copy.Circle.inviteMessage(code: circle.code, link: model.circles.inviteURL(for: circle).absoluteString),
-                                 openDetails: { detailsOpen = true })
+        let inviteText: String? = circle.code.isEmpty ? nil
+            : Copy.Circle.inviteMessage(code: circle.code, link: model.circles.inviteURL(for: circle).absoluteString)
+        // A house of one: inviting is what it needs, so that is its big button, and reading a part
+        // the quieter one. It offered all thirty parts to one person, the invitation a small seat.
+        let alone = circle.members.count == 1 && inviteText != nil
+        let family = Group {
+            if alone {
+                AloneCard(next: next) { selected = $0 }
+            } else {
+                FamilyToday(circle: circle, myID: myID, inviteText: inviteText, openDetails: { detailsOpen = true })
+            }
+        }
         GeometryReader { geo in
             // The majlis extends behind the status bar. The action (including its bottom gap)
             // takes room only while there's a juz to read.
-            let available = geo.size.height + geo.safeAreaInsets.top - (next == nil ? 0 : actionHeight)
+            let available = geo.size.height + geo.safeAreaInsets.top - (next == nil && !alone ? 0 : actionHeight)
             let familyFirst = heightThroughCards > available
             ScrollView {
                 VStack(spacing: 0) {
@@ -212,14 +220,20 @@ struct CircleDetail: View {
             // Your next juz floats above the tab bar, where Home's main button is (it sat squeezed
             // between the khatmah and the family: the owner, 18 Dec 2026).
             .floatingAction {
-                if let next {
-                    Button { selected = next } label: {
-                        Label(Copy.Circle.readJuzN(next.juz), systemImage: "book.closed.fill")
+                Group {
+                    if alone, let inviteText {
+                        ShareLink(item: inviteText) { Label(Copy.Circle.invite, systemImage: "person.badge.plus") }
+                            .buttonStyle(PrimaryButtonStyle())
+                            .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared) })
+                    } else if let next {
+                        Button { selected = next } label: {
+                            Label(Copy.Circle.readJuzN(next.juz), systemImage: "book.closed.fill")
+                        }
+                        .buttonStyle(PrimaryButtonStyle())
                     }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .padding(.horizontal, Metrics.gutter).padding(.bottom, 14)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionHeight = $0 }
                 }
+                .padding(.horizontal, Metrics.gutter).padding(.bottom, 14)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionHeight = $0 }
             }
         }
         .sensoryFeedback(.success, trigger: circle.juzDoneCount)
@@ -295,6 +309,28 @@ struct CircleDetail: View {
             .padding(.bottom, HouseScene.overlap + 12)
         }
         .environment(\.colorScheme, dark ? .dark : .light)
+    }
+}
+
+/// A house with no one in it yet but its owner: what happens when the family comes, and the part
+/// that can be read meanwhile.
+private struct AloneCard: View {
+    let next: JuzSlot?
+    var read: (JuzSlot) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Copy.Circle.aloneTitle).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                    .accessibilityAddTraits(.isHeader)
+                NoteLine(text: Copy.Circle.aloneBody, size: 14, align: .leading)
+            }
+            if let next {
+                Button(Copy.Circle.readJuzN(next.juz)) { read(next) }
+                    .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
+            }
+        }
+        .panel(padding: 16)
     }
 }
 
