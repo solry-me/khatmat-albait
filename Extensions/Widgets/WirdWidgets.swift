@@ -17,6 +17,7 @@ struct WirdEntry: TimelineEntry {
     /// nil until the app has been opened once.
     let moment: WidgetMoment?
     let hijri: String
+    let city: String
     var date: Date { moment?.date ?? .now }
 }
 
@@ -36,11 +37,12 @@ struct WirdProvider: TimelineProvider {
             return completion(Timeline(entries: [entry(nil, at: .now)], policy: .never))
         }
         let moments = WidgetTimeline.moments(snapshot, from: .now)
-        completion(Timeline(entries: moments.map { WirdEntry(moment: $0, hijri: snapshot.dateLine(at: $0.date)) }, policy: .atEnd))
+        completion(Timeline(entries: moments.map { WirdEntry(moment: $0, hijri: snapshot.dateLine(at: $0.date), city: snapshot.location.cityName ?? "") }, policy: .atEnd))
     }
 
     private func entry(_ snapshot: WidgetSnapshot?, at date: Date) -> WirdEntry {
-        WirdEntry(moment: snapshot.map { WidgetTimeline.moment($0, at: date) }, hijri: snapshot?.dateLine(at: date) ?? "")
+        WirdEntry(moment: snapshot.map { WidgetTimeline.moment($0, at: date) }, hijri: snapshot?.dateLine(at: date) ?? "",
+                  city: snapshot?.location.cityName ?? "")
     }
 }
 
@@ -136,7 +138,7 @@ private struct PrayersWidgetEntry: View {
             case .accessoryInline:
                 Text(line(moment)).containerBackground(for: .widget) { Color.clear }
             case .systemMedium:
-                PrayersMediumFace(moment: moment, date: entry.hijri, bare: !picture)
+                PrayersMediumFace(moment: moment, date: entry.hijri, city: entry.city, bare: !picture)
                     .modifier(PageFace(moment: moment, link: "today"))
             default:
                 PrayerSmallFace(moment: moment, bare: !picture)

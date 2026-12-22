@@ -57,6 +57,7 @@ struct WirdMediumFace: View {
 struct PrayersMediumFace: View {
     let moment: WidgetMoment
     let date: String
+    let city: String
     var bare = false
 
     var body: some View {
@@ -64,11 +65,8 @@ struct PrayersMediumFace: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(date).font(Typo.display(17)).foregroundStyle(Palette.ink)
                 Spacer(minLength: 8)
-                if let next = moment.next {
-                    // The next prayer by name and hour; no ticking clock.
-                    Text(verbatim: "\(Copy.Prayer.name(next.slot)) \(next.time.clock(moment.timeZone).arabicDigits)")
-                        .font(Typo.ui(13, .bold)).foregroundStyle(Palette.ink2)
-                }
+                // Whose times these are; the next prayer is already in the row below.
+                Text(city).font(Typo.ui(13, .medium)).foregroundStyle(Palette.ink2)
             }
             .lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 6)

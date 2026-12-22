@@ -20,7 +20,7 @@ struct WidgetsSheet: View {
                         square(PrayerSmallFace(moment: moment), moment)
                     }
                     wide(WirdMediumFace(moment: moment), moment)
-                    wide(PrayersMediumFace(moment: moment, date: snapshot.dateLine(at: model.now)), moment)
+                    wide(PrayersMediumFace(moment: moment, date: snapshot.dateLine(at: model.now), city: snapshot.location.cityName ?? ""), moment)
                 }
                 // A widget's text doesn't grow with these pages: its frame is fixed, as on the
                 // Home Screen, and the words under it say how to add one at any size.
