@@ -65,7 +65,7 @@ Apple now builds every screen from two layers. We follow it exactly:
 | A chosen option | Frost stained soft saffron, a bare check at the end (no ring) (the same place on every option, the paywall's plans too) | `OptionCard` |
 | A tile you tap in the content (a prayer, a deed) | Its picture under a clear glass rim (bright top-left, fainter bottom-right, a soft sheen inside); it gives a little when pressed. A prayer's sky is faded until prayed, then lights up; a deed's tile fills palm when done. Nothing on its corner | `PrayerStep` + `glassRim`, `DeedTile` |
 | A label on a painting (the pause clock) | A dark **frosted material** plate (a standard material, not glass: it's content) | `PrayerPause` |
-| A sheet | Apple's sheet with its handle and swipe to close; no ✕. Full height, its face is the plain page. A short sheet (the reader's settings) is Apple's inset Liquid Glass sheet | `paperSheet()`, `glassSheet()` |
+| A sheet | Apple's sheet with its handle and swipe to close; no ✕. Full height, its face is the plain page. A short sheet (the reader's settings) has the same plain face: over glass its words sat on the blurred verses behind | `paperSheet()` |
 | A screen's background | The plain page; under a painting, the sky of the hour continuing it | `.plainPage()`, `.skyBackdrop()` |
 | A note still to do | Dashed, flat | `.dashed()` |
 
@@ -83,6 +83,8 @@ Apple now builds every screen from two layers. We follow it exactly:
 
 ## Doing more with the paintings
 
+- **The sky never fades through mud (built, 23 Dec 2026).** Each prayer has its own painting and the app blends neighbours. Orange blended straight into purple is brown, and blue into orange is beige, so two more frames stand between them: `afternoon` (the horizon warms first, under a sky still blue) and `glow` (orange turns through coral to crimson with its richness kept). They're computed from the paintings themselves (`scripts/build_sky_between.py`), for the house, the majlis and the washes. The page turns to its night theme when the coral can carry light words, about half an hour before Maghrib (`SkyMoment.dominant`).
+- **The house on the Home Screen (built, 23 Dec 2026).** The widgets draw the same `SkyPainting` at the real hour: the words in its sky, a vent lit for each fifth read, the door open once it's done. No sun or moon there, since the words stand in that sky. Medium widgets stand on the plain card with the house as a square picture. The faces live in `Widgets/` and the app shows the same views in Settings, «أدوات الشاشة». After changing the house, run `scripts/build_widget_assets.py`.
 - **The house lights up as you read (built).** At Isha the house has five clusters of lit vents, one above each part of the house. At night they light in turn as today's reading goes on, a fifth of the pages each, right to left as Arabic reads. When the reading is done the fifth lights and the door opens. Home and the pause card show the same house. The overlays are built offline by `scripts/build_vents.py` (`vents-dark-1…5`: each cluster unlit, its glow taken off the plaster) and drawn by `SkyPainting(lights:)`.
 - **Sheets grow out of the control that opens them (built).** The pause from the main button, the record from the streak, Last Ten from its line (`zoomSource` / `zooms`).
 
