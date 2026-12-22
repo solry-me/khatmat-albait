@@ -4,17 +4,16 @@ import WirdCore
 /// «سجلّك», built only from the shared pieces (design/CONSISTENCY.md): the screen's header (a sheet,
 /// so no ✕: it closes with its handle); then one panel, this Hijri month, titled with one line
 /// saying what lights it; the streak in plain words under the screen's title (no pill: facts are
-/// text); a
-/// day tile for each day, lit on each day whose reading was completed (the same tiles as the six
-/// fasts of Shawwal); and Plus offered with the same row as in Settings. Through Shawwal, Ramadan's
+/// text); a calendar of the month (`MonthGrid`), lit on each day whose reading was completed; and
+/// Plus offered with the same row as in Settings. The sheet is only as tall as what's in it. Through Shawwal, Ramadan's
 /// panel comes first, with the line, and Shawwal's under it: on Eid the month just
 /// lived must not give way to thirty unlit days (r33).
 struct RecordView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var paywall = false
-    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiate
-    @ScaledMetric(relativeTo: .title) private var dayHeight: CGFloat = 42
+    /// The page's own height, so the sheet stops where it does (an empty half read as unfinished).
+    @State private var height: CGFloat = 640
 
     var body: some View {
         ScrollView {
@@ -34,10 +33,13 @@ struct RecordView: View {
                 }
             }
             .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 32)
+            .padding(.bottom, 24)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
         .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
         .plainPage()
+        .presentationDetents([.height(height)])
         .environment(\.layoutDirection, .rightToLeft)
         .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
     }
@@ -61,47 +63,35 @@ struct RecordView: View {
     private func month(_ month: Int, year: Int, start: DayKey, length: Int, lead: Bool) -> some View {
         let days = (0..<length).map { start.adding(days: $0) }
         let monthName = ArabicDate.monthName(month)
-        // Leave room for the inline pause symbol, including two-digit dates at AX sizes.
-        let columns = differentiate
-            ? [GridItem(.adaptive(minimum: dayHeight * 1.4), spacing: 4)]
-            : Array(repeating: GridItem(.flexible(), spacing: 4), count: 6)
-        return VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .top, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: "\(monthName) \(year.ar)").font(Typo.display(17)).foregroundStyle(Palette.ink)
-                    if lead {
-                        Text(Copy.Record.lights).font(Typo.caption).foregroundStyle(Palette.ink2)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            LazyVGrid(columns: columns, spacing: 8) {
-                ForEach(Array(days.enumerated()), id: \.offset) { i, day in
-                    let state = mark(day)
-                    let today = day == model.today
-                    let later = day > model.today
-                    DayTile(number: i + 1, mark: state, today: today, later: later,
-                            stretch: differentiate, size: differentiate ? dayHeight : 42)
-                        .accessibilityElement(children: .ignore)
-                        // The month genitive after a day number: «١ ذي القعدة» (r38, r42).
-                        .accessibilityLabel(Text(verbatim: "\((i + 1).ar) \(ArabicDate.monthName(month, genitive: true))"))
-                        .accessibilityValue(dayValue(state, today: today, later: later,
-                                                     hadGoal: (model.state.days[day]?.target ?? 0) > 0))
+        return VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: "\(monthName) \(year.ar)").font(Typo.display(17)).foregroundStyle(Palette.ink)
+                if lead {
+                    Text(Copy.Record.lights).font(Typo.caption).foregroundStyle(Palette.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            MonthGrid(firstWeekday: start.weekday, days: days.enumerated().map { i, day in
+                let state = mark(day), today = day == model.today, later = day > model.today
+                return MonthGrid.Day(
+                    id: i + 1, mark: state, today: today, later: later,
+                    // The month genitive after a day number: «١ ذي القعدة» (r38, r42).
+                    label: "\((i + 1).ar) \(ArabicDate.monthName(month, genitive: true))",
+                    value: dayValue(state, today: today, later: later, hadGoal: (model.state.days[day]?.target ?? 0) > 0))
+            })
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .panel()
     }
 
     /// A past day with no goal (before the app, or nothing set) says nothing: «لم يكتمل» there
     /// told VoiceOver of misses that never were (r40 #3).
-    private func dayValue(_ mark: DayTile.Mark, today: Bool, later: Bool, hadGoal: Bool) -> String {
+    private func dayValue(_ mark: MonthGrid.Mark, today: Bool, later: Bool, hadGoal: Bool) -> String {
         let state: String
         switch mark {
         case .done: state = Copy.Record.complete
         case .paused: state = Copy.Record.paused
-        case .quiet, .open:
+        case .quiet:
             if later { state = Copy.Record.future }
             else if hadGoal || today { state = Copy.Record.incomplete }
             else { return "" }
@@ -109,8 +99,8 @@ struct RecordView: View {
         return today ? Copy.Record.today(state) : state
     }
 
-    /// Lit once its reading was completed; plaster if the plan was paused; otherwise quiet.
-    private func mark(_ day: DayKey) -> DayTile.Mark {
+    /// Lit once its reading was completed; a quiet disc if the plan was paused; otherwise only its number.
+    private func mark(_ day: DayKey) -> MonthGrid.Mark {
         if model.state.days[day]?.isComplete == true { return .done }
         if model.state.pausedDays.contains(day) { return .paused }
         return .quiet

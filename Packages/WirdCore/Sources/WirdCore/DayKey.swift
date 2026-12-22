@@ -49,6 +49,9 @@ public struct DayKey: Hashable, Comparable, Sendable, CustomStringConvertible {
         DayKey.utc.dateComponents([.day], from: other.anchor, to: anchor).day!
     }
 
+    /// The day of the week, 0 for Sunday to 6 for Saturday.
+    public var weekday: Int { DayKey.utc.component(.weekday, from: anchor) - 1 }
+
     /// Start of this day (midnight) in a time zone.
     public func startDate(in timeZone: TimeZone = .current) -> Date {
         var cal = Calendar(identifier: .gregorian)

@@ -206,13 +206,7 @@ struct CircleDetail: View {
                 }
                 // This height includes any notices and offer to help, and is independent of card order.
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heightThroughCards = $0 }
-                Text(Copy.Circle.privacy)
-                    .font(Typo.small).foregroundStyle(Palette.inkSoft)
-                    .frame(maxWidth: .infinity)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, Metrics.gutter)
-                    .padding(.top, 16)
-                    .padding(.bottom, 24)
+                Color.clear.frame(height: 24).accessibilityHidden(true)
             }
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
@@ -609,6 +603,13 @@ struct FamilyDetailsSheet: View {
                 if !live.freeParts.isEmpty { FreePartsCard(parts: live.freeParts, review: review) }
                 MembersCard(circle: live, myID: model.circles.myID, review: review)
                 if !live.code.isEmpty { invite(live) }
+                // What the family sees of you: said here and where a house is made or joined, not
+                // under the majlis every day.
+                Text(Copy.Circle.privacy)
+                    .font(Typo.small).foregroundStyle(Palette.inkSoft)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 4)
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.top, 20)
@@ -773,7 +774,7 @@ struct MemberRow: View {
                     Text(member.name).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                     if isMe { Text("(\(Copy.Circle.you))").font(Typo.caption).foregroundStyle(Palette.ink2) }
                 }
-                Text(Copy.Circle.memberParts(parts.map(\.juz), read: read.count)).font(Typo.caption).foregroundStyle(Palette.ink2)
+                Text(Copy.Circle.memberParts(parts.map(\.juz))).font(Typo.caption).foregroundStyle(Palette.ink2)
                 if !parts.isEmpty {
                     HStack(spacing: 2) {
                         // Each part's own state: the first N lit whenever N were done (r31).

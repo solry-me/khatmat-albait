@@ -168,8 +168,9 @@ extension EnvironmentValues {
     }
 }
 
-/// Back button and the app's progress bar (deep amber, then a gap and the remaining track), so the
-/// whole length reads: the quiet well behind it was 1.13:1 on the page (r39 #10).
+/// Back button and how far along the steps are: a bright line on a quiet one, in ink, like the tab
+/// bar's bright tab (owner, 23 Dec 2026: brightness, not the primary colour). The deep amber it was
+/// read as brown.
 private struct OnboardingHeader: View {
     @Environment(\.onboardingNav) private var nav
 
@@ -178,7 +179,8 @@ private struct OnboardingHeader: View {
             if let back = nav.back {
                 BackTile(action: back)
             }
-            ReadingProgressBar(fraction: Double(nav.index) / Double(max(1, nav.total)), fill: Palette.amber, height: 12)
+            ReadingProgressBar(fraction: Double(nav.index) / Double(max(1, nav.total)), fill: Palette.ink,
+                               track: Palette.ink.opacity(0.3), height: 8)
                 .environment(\.layoutDirection, .rightToLeft)
             .animation(.spring(response: 0.5, dampingFraction: 0.8), value: nav.index)
             .accessibilityElement()
@@ -201,12 +203,17 @@ private struct StepScaffold<Content: View>: View {
     /// What the faded main action waits for, in full ink above it: inside the faded button it
     /// measured 2.8:1 (r39 #7).
     var waiting: String? = nil
+    /// A line said quietly above the main action.
+    var footnote: String? = nil
     @ViewBuilder var content: Content
+    @State private var room: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 0) {
             OnboardingHeader().padding(.top, 8)
             ScrollView {
+                // A short step stands in the middle of the room it has. Held up under the title it
+                // left the lower half of the screen empty (owner, 20 Dec 2026: "horrible").
                 VStack(spacing: 0) {
                     Text(title).font(Typo.display(30)).foregroundStyle(Palette.ink)
                         .multilineTextAlignment(.center)
@@ -219,14 +226,17 @@ private struct StepScaffold<Content: View>: View {
                             .padding(.top, 10)
                             .padding(.horizontal, 8)
                     }
+                    Spacer(minLength: 26).frame(maxHeight: 120)
                     content
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 26)
+                    Spacer(minLength: 22)
                 }
-                .padding(.bottom, 22)
                 .padding(.horizontal, 20)
+                .frame(minHeight: room)
             }
             .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
             // Edge to edge: at the page's gutters the scroll view cut the cards' soft shadows into
             // hard vertical lines.
             .padding(.horizontal, -20)
@@ -245,6 +255,14 @@ private struct StepScaffold<Content: View>: View {
                     .padding(.top, 12)
                     .padding(.bottom, 10)
                     .transition(.opacity)
+            }
+            if let footnote {
+                Text(footnote)
+                    .font(Typo.caption).foregroundStyle(Palette.inkSoft)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, 14)
             }
             if let primary {
                 Button(primary, action: onPrimary)
@@ -357,63 +375,52 @@ private struct WelcomeStep: View {
     }
 }
 
+/// Two ways to read, each with what it is over its name: the mushaf alone, or the family's faces.
+/// (Paintings of the house were tried here: a house front said "family" as easily as "me".)
 private struct WhoStep: View {
     var pick: (Bool) -> Void
 
     var body: some View {
         StepScaffold(title: Copy.Onboarding.whoTitle, subtitle: Copy.Onboarding.whoSubtitle) {
             VStack(spacing: 16) {
-                card(symbol: "book.closed.fill", title: Copy.Onboarding.whoMe,
-                     line: Copy.Onboarding.whoMeLine, body: Copy.Onboarding.whoMeBody, family: false) { pick(false) }
-                card(symbol: "house.fill", title: Copy.Onboarding.whoFamily,
-                     line: Copy.Onboarding.whoFamilyLine, body: Copy.Onboarding.whoFamilyBody, family: true) { pick(true) }
+                card(title: Copy.Onboarding.whoMe, line: Copy.Onboarding.whoMeLine) { pick(false) } art: {
+                    Image(systemName: "book.closed.fill")
+                        .font(.system(size: 26, weight: .bold))
+                        .foregroundStyle(Palette.ink)
+                        .frame(width: Self.face, height: Self.face)
+                        .background(Palette.well, in: Circle())
+                }
+                card(title: Copy.Onboarding.whoFamily, line: Copy.Onboarding.whoFamilyLine) { pick(true) } art: {
+                    HStack(spacing: -14) {
+                        ForEach([AvatarKind.jadd, .mama, .baba, .daughter, .son]) { k in
+                            Avatar(name: k.label, colorIndex: 0, kind: k, size: Self.face, ring: Palette.card)
+                        }
+                    }
+                }
             }
         }
     }
 
-    private func card(symbol: String, title: String, line: String, body: String, family: Bool,
-                      action: @escaping () -> Void) -> some View {
+    private static let face: CGFloat = 64
+
+    private func card<Art: View>(title: String, line: String, action: @escaping () -> Void,
+                                 @ViewBuilder art: () -> Art) -> some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 12) {
-                let art = IconTile(symbol: symbol, size: 56)
-                let heading = Text(title).font(Typo.display(23)).foregroundStyle(Palette.ink)
-                let detail = Text(line).font(Typo.captionBold).foregroundStyle(Palette.ink2)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 14) {
-                        art
-                        VStack(alignment: .leading, spacing: 2) {
-                            heading
-                            detail
-                        }
-                        .fixedSize()
-                        Spacer(minLength: 4)
-                        if family {
-                            HStack(spacing: -11) {
-                                ForEach([AvatarKind.baba, .mama, .son, .daughter]) { k in
-                                    Avatar(name: k.label, colorIndex: 0, kind: k, size: 30, ring: Palette.card)
-                                }
-                            }
-                            .fixedSize()
-                        }
-                        Chevron()
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 14) {
-                            art
-                            heading
-                            Spacer(minLength: 0)
-                            Chevron()
-                        }
-                        detail
+            VStack(alignment: .leading, spacing: 14) {
+                art().fixedSize().accessibilityHidden(true)
+                HStack(alignment: .bottom, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).font(Typo.display(25)).foregroundStyle(Palette.ink)
+                        Text(line).font(Typo.ui(15)).foregroundStyle(Palette.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Chevron().padding(.bottom, 5)
                 }
-                Text(body).font(Typo.ui(15)).foregroundStyle(Palette.ink2)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
             }
-            .panel(padding: 18)       // a route to choose: flat (only the main button is raised)
+            .padding(.vertical, 6)
+            .panel(padding: 20)       // a route to choose: flat (only the main button is raised)
         }
         .buttonStyle(FlatPressStyle())
     }
@@ -800,9 +807,12 @@ private struct LocationStep: View {
 struct CityPicker: View {
     /// The city chosen now, if any: it carries the chosen tick.
     var current: String? = nil
+    /// Finding the phone's own place, as the list's first row (settings; onboarding asks before it).
+    var here: ((PrayerLocation) -> Void)? = nil
     var pick: (Cities.City) -> Void
-    @Environment(\.dismiss) private var dismiss
     @State private var query = ""
+    @State private var locator = LocationService()
+    @State private var unknown = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -814,6 +824,17 @@ struct CityPicker: View {
                 .padding(14)
                 .frosted(radius: 24)
                 .padding(.horizontal, Metrics.gutter)
+            if let here, query.isEmpty {
+                GroupCard {
+                    ActionRow(symbol: "location.fill", title: locator.locating ? Copy.Settings.locating : Copy.Onboarding.useMyLocation,
+                              subtitle: unknown ? Copy.Onboarding.locationUnknown : nil) {
+                        unknown = false
+                        locator.locate { fix in if let fix { here(fix) } else { unknown = true } }
+                    }
+                    .disabled(locator.locating)
+                }
+                .padding(.horizontal, Metrics.gutter)
+            }
             // The app's own group card and rows (dashed between), not the system list.
             ScrollViewReader { proxy in
                 ScrollView {
@@ -843,6 +864,7 @@ struct CityPicker: View {
                 }
             }
         }
+        .onDisappear { locator.cancel() }
         .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
     }
@@ -939,8 +961,9 @@ private struct NotifyStep: View {
                          model.settings.prayerReminders = false
                          model.settings.readingEnabled = false
                          next()
-                     }) {
-            VStack(spacing: 10) {
+                     },
+                     footnote: Copy.Onboarding.notifyNoAds) {
+            VStack(spacing: 12) {
                 let i = model.prayerSplit.firstIndex { $0 > 0 } ?? 2
                 let slot = PrayerSlot.obligatory[i]
                 // With no pages due the preview is the plain prayer line, never «بعدها ٠ صفحة».
@@ -948,12 +971,7 @@ private struct NotifyStep: View {
                 notificationPreview(title: Copy.Prayer.name(slot),
                                     body: pages > 0 ? Copy.Notify.prayerWithPages(slot, pages: pages) : Copy.Notify.prayer(slot),
                                     time: Copy.Onboarding.notifyPreviewNow)
-                // Set back a little by size only: a fade took its small print to 3.4:1 (r39 #8).
                 notificationPreview(title: Copy.Notify.wirdTitle, body: Copy.Notify.wirdBody, time: Copy.Onboarding.notifyPreviewEvening)
-                    .scaleEffect(0.96)
-                Label(Copy.Onboarding.notifyNoAds, systemImage: "hand.raised.fill")
-                    .font(Typo.captionBold).foregroundStyle(Palette.ink)
-                    .padding(.top, 6)
             }
         }
     }
@@ -961,9 +979,9 @@ private struct NotifyStep: View {
     private func notificationPreview(title: String, body: String, time: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image("AppIconPreview").resizable().scaledToFill()
-                .frame(width: 38, height: 38)
+                .frame(width: 44, height: 44)
                 .background(Palette.night)
-                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 10.5, style: .continuous))
                 .accessibilityHidden(true)      // VoiceOver read the asset's name
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
@@ -971,10 +989,11 @@ private struct NotifyStep: View {
                     Spacer()
                     Text(time).font(Typo.small).foregroundStyle(Palette.ink2)
                 }
-                Text(body).font(Typo.caption).foregroundStyle(Palette.ink2)
+                Text(body).font(Typo.ui(14)).foregroundStyle(Palette.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .panel(padding: 14)
+        .panel(padding: 16)
     }
 }
 

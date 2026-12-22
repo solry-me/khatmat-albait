@@ -356,66 +356,78 @@ struct ListCheck: View {
     }
 }
 
-/// One day (the record's month, the six fasts of Shawwal): a rounded square with its number. A day
-/// is either lit or not, and only lit days draw the eye:
-/// - `.done`: lit saffron.
-/// - `.quiet`: not lit, a soft well in the card (missed, or still to come when `later`, its number faint).
-/// - `.open`: dashed, a day you still mark yourself (a fast of Shawwal not kept yet).
-/// - `.paused`: plaster, a day the plan was paused.
-/// Today wears a neutral ring (never a yellow one).
-struct DayTile: View {
+/// A Hijri month as a calendar: seven days a row from Sunday, as calendars in Saudi Arabia run, so
+/// a day is found by its weekday. A day whose reading was completed is lit: a disc of pale gold, the
+/// light of Last Ten's kept nights. Nothing else is filled, so only lit days draw the eye and the
+/// month needs no legend. (It was a grid of six solid saffron squares, which looked like twenty
+/// buttons and lined up with no week.)
+struct MonthGrid: View {
+    enum Mark { case done, quiet, paused }
+    struct Day: Identifiable {
+        let id: Int             // its number in the month
+        var mark: Mark = .quiet
+        var today = false
+        var later = false
+        var label = ""
+        var value = ""
+    }
+
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiate
-    enum Mark { case done, quiet, open, paused }
-    /// The number of a day still to come. `ink3` measured 2.85:1 on the well by day, under the 3:1
-    /// a large numeral needs; this holds about 3.7:1 there and 3.3:1 lower on the deeper wash, and
-    /// stays a clear step fainter than a past day's `ink2` (4.7:1), so days to come still recede.
-    /// It is grey, not saffron or palm, so it never reads as lit or done. Night keeps `ink3`
-    /// (3.3–4.2:1 on the navy well).
+    @ScaledMetric(relativeTo: .title) private var disc: CGFloat = 40
+    /// The first day's weekday, 0 for Sunday.
+    let firstWeekday: Int
+    let days: [Day]
+
+    /// The light itself, by day and at night, and the ink on it.
+    static let lit = Color(light: 0xF5D793, dark: 0xF0D08C)
+    /// A day still to come: a step fainter than a past day's `ink2`, over 3:1 on the card.
     static let laterInk = Color(light: 0x72695F, dark: 0xA3A19C)
-    let number: Int
-    let mark: Mark
-    var today = false
-    var later = false
-    /// Fills the width it's given (a row of six) instead of a fixed square.
-    var stretch = false
-    var size: CGFloat = 42
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
-        HStack(spacing: 3) {
-            Text(number.ar)
-                .font(Typo.display(16))
-                // A fixed grid: at large text sizes the number shrinks to stay inside its tile.
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .padding(.top, 3)       // Baloo sits high in its line box
-            if differentiate && mark == .paused {
-                Image(systemName: "pause.fill")
-                    .font(.caption.bold())
+        let side = min(disc, 46)        // seven across: larger text shrinks to its disc instead
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 6) {
+            ForEach(0..<7, id: \.self) { i in
+                Text(Copy.Record.weekdays[i])
+                    .font(Typo.caption).foregroundStyle(Palette.ink2)
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .padding(.bottom, 2)
                     .accessibilityHidden(true)
             }
-        }
-        .foregroundStyle(mark == .done ? Palette.onAccent : (today ? Palette.ink : (later ? Self.laterInk : Palette.ink2)))
-        .frame(width: stretch ? nil : size, height: size)
-        .frame(maxWidth: stretch ? .infinity : nil)
-        .background {
-            switch mark {
-            case .done: shape.fill(Palette.saffron)
-            case .paused: shape.fill(Color(light: 0x5A4220, 0.18, dark: 0xFFFFFF, 0.22))
-            case .quiet: shape.fill(Palette.well)     // every quiet day alike; the number says past or to come
-            case .open: shape.fill(Palette.paper.opacity(0.001))
+            ForEach(0..<firstWeekday, id: \.self) { i in
+                Color.clear.frame(height: side).id("blank-\(i)").accessibilityHidden(true)
+            }
+            ForEach(days) { day in
+                cell(day, side: side)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(day.label)
+                    .accessibilityValue(day.value)
             }
         }
-        .overlay {
-            if today {
-                // Today stands apart even when it's done: a neutral control-edge ring, never a
-                // yellow one (the owner rejects yellow outlines, 18 Dec 2026).
-                shape.strokeBorder(Palette.controlEdge, lineWidth: 2.5)
-            } else if mark == .open {
-                shape.strokeBorder(Palette.controlEdge, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+    }
+
+    private func cell(_ day: Day, side: CGFloat) -> some View {
+        let done = day.mark == .done
+        return Text(day.id.ar)
+            .font(Typo.display(16))
+            .lineLimit(1).minimumScaleFactor(0.5)
+            .padding(.top, 3)       // Baloo sits high in its line box
+            .foregroundStyle(done ? Palette.onAccent : (day.today ? Palette.ink : (day.later ? Self.laterInk : Palette.ink2)))
+            .frame(width: side, height: side)
+            .background { if done { Circle().fill(Self.lit) } else if day.mark == .paused { Circle().fill(Palette.well) } }
+            // Today stands apart even once it's lit: a neutral ring, never a yellow one (owner, 18
+            // Dec 2026).
+            .overlay { if day.today { Circle().strokeBorder(Palette.ink, lineWidth: 2) } }
+            // Without colour, a lit day also carries a check and a rest a pause mark.
+            .overlay(alignment: .bottom) {
+                if differentiate && day.mark != .quiet {
+                    Image(systemName: done ? "checkmark" : "pause.fill")
+                        .font(.system(size: 8, weight: .heavy))
+                        .foregroundStyle(done ? Palette.onAccent : Palette.ink)
+                        .padding(.bottom, 3)
+                        .accessibilityHidden(true)
+                }
             }
-        }
-        .contentShape(shape)
+            .frame(maxWidth: .infinity)
     }
 }
 

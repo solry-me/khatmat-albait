@@ -89,6 +89,13 @@ final class QuranTests: XCTestCase {
 }
 
 final class DayKeyTests: XCTestCase {
+    /// The record's calendar starts its weeks on Sunday. 8 Feb 2027 is a Monday.
+    func testWeekdayCountsFromSunday() {
+        XCTAssertEqual(DayKey(year: 2027, month: 2, day: 8).weekday, 1)
+        XCTAssertEqual((0..<8).map { DayKey(year: 2027, month: 2, day: 28).adding(days: $0).weekday }, [0, 1, 2, 3, 4, 5, 6, 0])
+        XCTAssertEqual(DayKey(year: 2026, month: 12, day: 26).weekday, 6)
+    }
+
     func testArithmetic() {
         let d = DayKey(year: 2027, month: 2, day: 28)
         XCTAssertEqual(d.next, DayKey(year: 2027, month: 3, day: 1))

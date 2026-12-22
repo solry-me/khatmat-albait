@@ -274,13 +274,14 @@ struct VerseReader: View {
             if read > 0 {
                 Button { showRead = true } label: {
                     HStack(spacing: 6) {
-                        // Finished, the list below says so; this is the way to its verses.
-                        Text(read == section.total ? Copy.Reader.readTitle : section.summary)
+                        // Named for what it opens. It carried «٧٢ من ١١١ آية», a fourth pair of numbers
+                        // at the top of the page saying what the card's bar already shows.
+                        Text(Copy.Reader.readTitle)
                         Chevron()
                     }
                 }
                 .buttonStyle(SecondaryButtonStyle(height: 36, fullWidth: false))
-                .accessibilityHint(Copy.Reader.readTitle)
+                .accessibilityValue(section.summary)
                 // The count's springy pop stays still with Reduce Motion on (a constant trigger
                 // never fires); the number itself still changes.
                 .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? 0 : read) { view, s in

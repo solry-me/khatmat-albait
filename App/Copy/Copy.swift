@@ -81,6 +81,8 @@ enum Copy {
         static let locationTitle = "ما مدينتك؟"
         static let locationBody = "لنحسب مواقيت الصلاة ونوزّع وِردك على الصلوات."
         static let useMyLocation = "تحديد موقعي"
+        /// Under «تحديد موقعي» in the list of cities, when the phone couldn't say where it is.
+        static let locationUnknown = "تعذّر تحديد الموقع. يمكن اختيار أقرب مدينة."
         static let pickCity = "اختيار المدينة"
 
         static let notifyTitle = "تذكير لطيف"
@@ -443,17 +445,13 @@ enum Copy {
             "أتمّ البيت " + Common.counted(n, one: "ختمة", two: "ختمتين", plural: "ختمات", singular: "ختمة") + " من قبل"
         }
         /// A member's parts: a range when they run on («الأجزاء ٧–١٢»), else a list; then how many are read.
-        static func memberParts(_ parts: [Int], read: Int) -> String {
+        /// How many are read is the small bar under it; VoiceOver hears `readParts`.
+        static func memberParts(_ parts: [Int]) -> String {
             guard let first = parts.first, let last = parts.last else { return "لا أجزاء بعد" }
-            let list: String
-            if parts.count == 1 { list = "الجزء \(first.ar)" }
-            else if parts.count == 2 && read == 0 { list = "الجزءان \(first.ar) و\(last.ar)" }
-            else if parts.count == 2 { return "الجزءان \(first.ar) و\(last.ar)، قُرئ منهما \(read.ar)" }
-            else if last - first + 1 == parts.count { list = "الأجزاء \(first.ar)–\(last.ar)" }
-            else { list = "الأجزاء " + parts.map(\.ar).joined(separator: "، ") }
-            if read == 0 { return list }
-            if parts.count == 1 { return "\(list)، قُرئ" }
-            return "\(list)، قُرئ منها \(read.ar)"
+            if parts.count == 1 { return "الجزء \(first.ar)" }
+            if parts.count == 2 { return "الجزءان \(first.ar) و\(last.ar)" }
+            if last - first + 1 == parts.count { return "الأجزاء \(first.ar)–\(last.ar)" }
+            return "الأجزاء " + parts.map(\.ar).joined(separator: "، ")
         }
         /// The total already describes an empty or fully read assignment. Speak ranges
         /// with «إلى» so they remain clear even when punctuation isn't announced.
@@ -551,6 +549,8 @@ enum Copy {
         static let title = "سجلّك"
         /// Under the month's name: what lights a day.
         static let lights = "يضيء كل يوم يكتمل فيه وِردك."
+        /// The heads of the calendar's columns, from Sunday, as printed calendars shorten them.
+        static let weekdays = ["ح", "ن", "ث", "ر", "خ", "ج", "س"]
         static let complete = "مكتمل"
         static let paused = "متوقّف مؤقتًا"
         static let incomplete = "لم يكتمل"
@@ -726,11 +726,9 @@ enum Copy {
 
     enum Settings {
         static let title = "الإعدادات"
-        static let subtitle = "التطبيق على إيقاع يومك"
-        static let wirdHint = "هدفك، وسجلّك، ومتى يبدأ يومك"
-        static let prayerHint = "الأوقات، والتذكير، والقراءة بعد الصلاة"
-        static let remindersHint = "تنبيه لطيف عند كل صلاة"
-        static let splitHint = "صفحات الوِرد موزّعة على الصلوات"
+        static let remindersTitle = "التذكير"
+        static let calculation = "حساب المواقيت"
+        static let appearance = "المظهر"
         static let noAdjustment = "بلا تعديل"
         static let manageSubscription = "إدارة الاشتراك"
         static func khatmahCount(_ n: Int) -> String {
@@ -769,7 +767,7 @@ enum Copy {
         static let locating = "جارٍ تحديد الموقع…"
         static let reminders = "تذكير بالصلوات"
         static let readingReminders = "تذكير بالوِرد"
-        static let readingRemindersHint = "عدد الصفحات مع تذكير الصلاة، وتذكير مسائي إن بقيت صفحات"
+        static let readingRemindersHint = "مع تذكير الصلاة، ومساءً إن بقيت صفحات"
         static let trialReminder = "تذكير قبل نهاية التجربة بيومين"
         static let notificationSettings = "السماح بالإشعارات من إعدادات الجهاز"
         static let split = "تقسيم الصفحات على الصلوات"
@@ -791,8 +789,8 @@ enum Copy {
         static func pauseHint(pause: PauseEffect, lock: Bool) -> String {
             var parts: [String]
             switch pause {
-            case .spreads: parts = ["تتوزّع صفحات اليوم على الأيام الباقية"]
-            case .waits: parts = ["لا وِرد مطلوب اليوم", "وتبقى الصفحات لإكمالها لاحقًا"]
+            case .spreads: parts = ["تتوزّع صفحاته على ما بقي"]
+            case .waits: parts = ["تبقى صفحاته لإكمالها لاحقًا"]
             case .rest: parts = ["لا وِرد مطلوب اليوم"]
             }
             if lock { parts.append("ويُفتح القفل") }
@@ -893,13 +891,10 @@ extension Copy.Onboarding {
     static let whoTitle = "لمن هذه الخطة؟"
     static let whoSubtitle = "نُعِدّ لك خطة مناسبة، ويمكنك تغييرها لاحقًا."
     static let whoMe = "لي"
-    static let whoMeLine = "وِردي اليومي وختمتي"
-    static let whoMeBody = "خطة تناسب وقتك، وتذكير لطيف بعد كل صلاة."
+    static let whoMeLine = "وِرد يومي يناسب وقتك، وتذكير بعد كل صلاة."
     static let whoFamily = "لي ولأهلي"
     /// «ختمة البيت» is the app's name; the house's khatmah is «الختمة المشتركة» everywhere (r31).
-    static let whoFamilyLine = "ختمة مشتركة"
-    // Not "a window lights up with each part": the window wall was retired (the majlis shows the circle).
-    static let whoFamilyBody = "نوزّع الأجزاء الثلاثين بينكم، وتكتمل الختمة بقراءة الجميع."
+    static let whoFamilyLine = "ختمة واحدة، تتوزّع أجزاؤها الثلاثون بينكم."
 
     static let nameTitle = "بماذا نناديك؟"
     static let nameSubtitle = "الاسم الأول يكفي."

@@ -108,7 +108,7 @@ struct HomeView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showLastTen) { LastTenView().paperSheet(Palette.night).zooms(from: "lastten", in: zoom) }
-            .sheet(isPresented: $showRecord) { RecordView().presentationDetents([.large]).paperSheet().zooms(from: "record", in: zoom) }
+            .sheet(isPresented: $showRecord) { RecordView().paperSheet().zooms(from: "record", in: zoom) }
             .fullScreenCover(isPresented: $showPause) { PrayerPauseFlow().zooms(from: "pause", in: zoom) }
             .task { if ScreenshotMode.screen == "motion" { await playMotionDemo() } }
             .task {
@@ -712,6 +712,10 @@ struct PrayerStrip: View {
     var body: some View {
         let next = model.nextPrayer
         let split = model.livePrayerSplit
+        // Pages under one prayer only, the one that matters now: «٣ صفحات» three times over was
+        // noise (the owner's calm screens). VoiceOver still hears each prayer's own.
+        let current = model.currentPrayer.flatMap { PrayerSlot.obligatory.firstIndex(of: $0) }
+        let shown = current.flatMap { split[$0] > 0 ? $0 : nil } ?? split.firstIndex { $0 > 0 }
         VStack(alignment: .leading, spacing: 16) {
             SectionHeader(title: title,
                           trailing: next.map { "\(Copy.Prayer.name($0.slot)) بعد \(ArabicDate.countdown(from: model.now, to: $0.time))" },
@@ -726,6 +730,7 @@ struct PrayerStrip: View {
                 PrayerStep(slot: slot,
                            time: times?.time(slot)?.clock(model.timeZone).arabicDigits ?? "–",
                            pages: split[i],
+                           showsPages: i == shown,
                            // With no pages in the row (a finished day, a rest, Eid) the times take
                            // their line; mixed with page counts they'd be two numbers to tell apart.
                            showsTime: split.allSatisfy { $0 == 0 },
@@ -768,6 +773,8 @@ struct PrayerStep: View {
     let slot: PrayerSlot
     let time: String
     let pages: Int
+    /// Only the prayer that matters now says its pages (the row layout, at large text, says all).
+    var showsPages = true
     var showsTime = false
     let prayed: Bool
     let isNow: Bool
@@ -828,7 +835,7 @@ struct PrayerStep: View {
                     .foregroundStyle(isNow ? Palette.ink : Palette.ink2)
                     .lineLimit(1).minimumScaleFactor(0.5)
             }
-            if pages > 0 {
+            if pages > 0 && showsPages {
                 Text(Copy.Common.pages(pages)).font(Typo.smallBold).foregroundStyle(Palette.ink2)
                     .lineLimit(1).minimumScaleFactor(0.5)
             } else if showsTime {

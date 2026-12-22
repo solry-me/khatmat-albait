@@ -239,7 +239,8 @@ def app_icon():
 def house_scene():
     """v10: the big house on Home (see SkyMoment). Five frames, one per prayer; a sky-only mask from
     the midday frame so the sun sets behind the roofs; the painted sun and moon on black (drawn with
-    a screen blend, so the black disappears)."""
+    a screen blend, so the black disappears). Run scripts/build_vents.py --clean after it: the Isha
+    frame was painted with two streaks of light no lamp casts."""
     src = os.path.join(GPT, "v10")
     # Frames lined up on the midday geometry by scripts/align_house_frames.py.
     aligned = os.path.join(src, "aligned")
@@ -345,6 +346,26 @@ def lastten_light(img):
     out = lambda x: Image.fromarray((np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8))
     return out(base), out(lit)
 
+def plain_wall(img):
+    """The strip of wall between the beams and the window, plain. v28 painted Home's three vents in
+    its middle, exactly where the family's name sits on the screen, so an ordinary name ran into them
+    (23 Dec 2026). The plaster comes from the same strip, a little to the left, on the light the wall
+    has either side of the vents."""
+    a = np.asarray(img).astype(np.float32)
+    x0, x1, y0, y1, pad = 452, 572, 264, 346, 12
+    soft = np.asarray(img.filter(ImageFilter.GaussianBlur(9))).astype(np.float32)
+    left, right = soft[y0:y1, x0 - 6:x0 + 2].mean(axis=1), soft[y0:y1, x1 - 2:x1 + 6].mean(axis=1)
+    t = np.linspace(0, 1, x1 - x0)[None, :, None]
+    light = left[:, None] * (1 - t) + right[:, None] * t
+    shift = 140
+    grain = a[y0:y1, x0 - shift:x1 - shift] - soft[y0:y1, x0 - shift:x1 - shift]
+    ys, xs = np.mgrid[0:y1 - y0, 0:x1 - x0]
+    edge = np.minimum.reduce([xs, x1 - x0 - 1 - xs, ys, y1 - y0 - 1 - ys]) / pad
+    m = np.clip(edge, 0, 1)[..., None]
+    a[y0:y1, x0:x1] = a[y0:y1, x0:x1] * (1 - m) + (light + grain) * m
+    return Image.fromarray(np.clip(a, 0, 255).round().astype(np.uint8))
+
+
 def majlis_scene():
     """The family tab's painting, built under the `scene-majlis-*` names the app reads, one frame
     per prayer. History: v17 (a flat orange courtyard) and v20 (a rich 3/4 majlis) were rejected
@@ -362,7 +383,7 @@ def majlis_scene():
     for f in ["fajr", "dhuhr", "asr", "maghrib", "isha"]:
         path = os.path.join(GPT, "v28", f"majlis-{f}.png")
         img = Image.open(path).convert("RGB").resize((1024, 1024), Image.LANCZOS)
-        img = img.crop((0, 0, 1024, MAJLIS_FLOOR_CUT))
+        img = plain_wall(img).crop((0, 0, 1024, MAJLIS_FLOOR_CUT))
         imageset(f"scene-majlis-{f}", img, fmt="jpg", quality=86)
 
 

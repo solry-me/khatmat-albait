@@ -117,7 +117,7 @@ private struct PauseHeader: View {
     }
 }
 
-/// The pause running: the prayer's sky under a veil that drops with the time, the three steps and
+/// The pause running: the prayer's sky in its frame, the time left under it, the three steps and
 /// the lock status, centred; "I've prayed" at the bottom, still there after the time is up. Once
 /// it's pressed, the way back takes its place. Only confirmation ticks the prayer.
 private struct PauseRunning: View {
@@ -138,7 +138,7 @@ private struct PauseRunning: View {
                 // The clock, steps and status as one group, centred between the header and the button.
                 // Timeout leaves the prayer step unticked.
                 VStack(spacing: 20) {
-                    timer(left: left, total: total, done: done)
+                    timer(left: left, done: done)
                     steps(elapsed: prayed ? .infinity : total - left)
                     if pause.locks { status(done: done) }
                 }
@@ -177,9 +177,9 @@ private struct PauseRunning: View {
         return Copy.Pause.dated(title, date: date)
     }
 
-    /// The countdown (display only): a square as wide as the page allows, smaller on short phones.
-    private func timer(left: TimeInterval, total: TimeInterval, done: Bool) -> some View {
-        PauseClock(slot: pause.slot, fraction: left / total, time: clock(left), done: done, prayed: prayed,
+    /// The picture and the countdown (display only): as wide as the page allows, less on short phones.
+    private func timer(left: TimeInterval, done: Bool) -> some View {
+        PauseClock(slot: pause.slot, time: clock(left), done: done, prayed: prayed,
                    doorOpen: model.isWirdDone, lights: model.litVents)
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
@@ -254,16 +254,13 @@ private struct PauseRunning: View {
     }
 }
 
-/// The countdown as a window onto the prayer's sky: Home's own house painting at the moment the
-/// prayer's time began (SkyMoment.still), the same frame, sun and moon, so the card and Home match
-/// exactly then. A veil in the prayer's deep sky colour covers it and drops as time runs out, like
-/// sand in an hourglass; when the pause ends the whole painting is lit. The time sits on its own
-/// small dark label stuck to the painting, so it reads over any sky.
+/// The prayer's sky in its frame, and the time left on the page under it: Home's own house painting
+/// at the moment the prayer's time began (SkyMoment.still), the same frame, sun and moon, so the card
+/// and Home match exactly then. Nothing lies over the painting. The time used to sit on a dark plate
+/// in its middle, which hid the house and the sun (and a number over a picture is what the owner
+/// disliked on 8 Dec 2026), under a veil whose edge looked like a stain on the walls.
 private struct PauseClock: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
     let slot: PrayerSlot?
-    /// Time left, 0–1.
-    let fraction: Double
     let time: String
     let done: Bool
     let prayed: Bool
@@ -274,98 +271,41 @@ private struct PauseClock: View {
 
     private var frame: SkyFrame { slot.flatMap { SkyFrame(rawValue: $0.rawValue) } ?? .dhuhr }
 
-    /// Deep versions of the prayers' skies (the veil and the label).
-    private var deep: Color {
-        switch slot {
-        case .fajr: return Color(hex: 0x2B2A5C)
-        case .asr: return Color(hex: 0x6E3A16)
-        case .maghrib: return Color(hex: 0x3E2045)
-        case .isha: return Palette.night          // the night page (DARK.md), not indigo
-        default: return Color(hex: 0x24496A)        // Dhuhr, and the morning
-        }
-    }
-
     var body: some View {
-        if typeSize.isAccessibilitySize && !done {
-            // Give the countdown the full page width and its own height. The caption
-            // can wrap independently of the square picture.
-            VStack(spacing: 12) {
-                painting.modifier(CardShadow())
-                VStack(spacing: 0) {
-                    ViewThatFits(in: .horizontal) {
-                        Text(time).font(Typo.display(58)).fixedSize()
-                        Text(time).font(Typo.display(42))
+        VStack(spacing: 14) {
+            painting.modifier(CardShadow())
+            if prayed {
+                // Prayed: the palm tick (done) where the time was.
+                Image(systemName: "checkmark")
+                    .font(.system(size: 52, weight: .heavy))
+                    .foregroundStyle(Palette.palmDeep)
+                    .frame(height: 84)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+            } else if !done {
+                ViewThatFits(in: .horizontal) {
+                    ForEach([88, 64, 44] as [CGFloat], id: \.self) { size in
+                        Text(time).font(Typo.display(size)).monospacedDigit().fixedSize()
                     }
-                    .monospacedDigit()
-                    Text(Copy.Pause.untilEnd).font(Typo.ui(13, .medium))
                 }
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(Palette.ink)
+                // Baloo's line box stands taller than its numerals.
+                .padding(.vertical, -14)
+                .contentTransition(.numericText(countsDown: true))
+                .animation(.default, value: time)
+                .transition(.opacity)
             }
-        } else {
-            // Both children contribute to the minimum size on short screens.
-            ZStack {
-                painting
-                if prayed || !done { plate.fixedSize() }
-            }
-            .modifier(CardShadow())
         }
     }
 
     private var painting: some View {
         let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
-        let f = done ? 0 : max(0, min(1, fraction))
         return GeometryReader { g in
-            ZStack(alignment: .bottom) {
-                SkyPainting(moment: .still(frame), size: g.size, doorOpen: doorOpen, lights: lights)
-                // The veil: what's left of the pause. Its top edge is soft, like dusk falling, so
-                // it never reads as a hard overlay line across the sky.
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [deep.opacity(0), deep.opacity(0.45)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: f > 0 ? 36 : 0)
-                    Rectangle()
-                        .fill(deep.opacity(0.45))
-                        .frame(height: g.size.height * f)
-                }
-                .animation(.linear(duration: 1), value: f)
-            }
-            .frame(width: g.size.width, height: g.size.height)
+            // The square painting, bottom-aligned: the frame gives up only the top of its sky.
+            SkyPainting(moment: .still(frame), size: g.size, doorOpen: doorOpen, lights: lights)
+                .frame(width: g.size.width, height: g.size.height)
         }
         .clipShape(shape)
-        .aspectRatio(1, contentMode: .fit)
+        .aspectRatio(1.2, contentMode: .fit)
         .environment(\.layoutDirection, .leftToRight)
-    }
-
-    private var plate: some View {
-        let cream = Color(hex: 0xFFF6E3)
-        let plate = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        return Group {
-            if prayed {
-                // Prayed: the palm tick (done), in night palm since the plate is always deep
-                // (day palm is 2.8:1 on Asr's brown).
-                Image(systemName: "checkmark")
-                    .font(.system(size: 54, weight: .heavy))
-                    .foregroundStyle(Color(hex: 0x80C5A1))
-                    .frame(width: 120, height: 120)
-            } else {
-                VStack(spacing: 0) {
-                    Text(time)
-                        .font(Typo.display(58))
-                        .monospacedDigit()
-                        .foregroundStyle(cream)
-                    Text(Copy.Pause.untilEnd)
-                        .font(Typo.ui(13, .medium))
-                        .foregroundStyle(cream.opacity(0.8))
-                }
-                .padding(.horizontal, 22)
-                .padding(.vertical, 12)
-            }
-        }
-        // A frosted plate over the painting (a standard material: the countdown is content,
-        // so it isn't glass), dark so the cream numbers read in every light.
-        .background(plate.fill(deep.opacity(0.35)))
-        .background(.ultraThinMaterial, in: plate)
-        .environment(\.colorScheme, .dark)
     }
 }
