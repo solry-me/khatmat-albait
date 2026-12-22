@@ -68,6 +68,15 @@
 				<string>1C8F.1</string>
 			</array>
 		</dict>
+		<!-- Storage.swift: the age of the app's own daily backup files. -->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
 	</array>
 </dict>
 </plist>
