@@ -56,6 +56,7 @@ struct KhatmatAlBaitApp: App {
 
     init() {
         Typo.applyUIKitAppearance()
+        TabTone.applyTitles()
         if let screen = ScreenshotMode.screen {
             Analytics.enabled = false
             _model = State(initialValue: AppModel(storage: .scratch, demo: DemoScenario.make(for: screen)))
@@ -205,15 +206,15 @@ struct RootView: View {
             HomeView(showReader: { tab = .mushaf },
                      openSettings: { showSettings = true },
                      openFamily: { tab = .circle })
-                .tabItem { Label(AppTab.today.title, systemImage: AppTab.today.symbol) }
+                .tabItem { TabLabel(tab: .today, selected: tab == .today, dark: barIsDark) }
                 .tag(AppTab.today)
             if FeatureFlags.lock {
                 LockView(openReader: { model.openReaderAtBookmark(); tab = .mushaf })
-                    .tabItem { Label(AppTab.lock.title, systemImage: AppTab.lock.symbol) }
+                    .tabItem { TabLabel(tab: .lock, selected: tab == .lock, dark: barIsDark) }
                     .tag(AppTab.lock)
             }
             CircleView(pendingJoinCode: $joinCode, openReaderAt: { page in model.openReader(at: page); tab = .mushaf })
-                .tabItem { Label(AppTab.circle.title, systemImage: AppTab.circle.symbol) }
+                .tabItem { TabLabel(tab: .circle, selected: tab == .circle, dark: barIsDark) }
                 .tag(AppTab.circle)
             ReaderView(tabsHidden: hideTabs, openFamily: {
                 // Back to the house the open part belongs to; leaving the mushaf closes the part.
@@ -222,10 +223,10 @@ struct RootView: View {
                 tab = .circle
             })
                 .toolbar(hideTabs ? .hidden : .visible, for: .tabBar)
-                .tabItem { Label(AppTab.mushaf.title, systemImage: AppTab.mushaf.symbol) }
+                .tabItem { TabLabel(tab: .mushaf, selected: tab == .mushaf, dark: barIsDark) }
                 .tag(AppTab.mushaf)
         }
-        .tint(Palette.tabTint)
+        .tint(Palette.ink)
         .tabBarShrinksOnScroll(enabled: !keepTabs)
         .sensoryFeedback(.selection, trigger: tab)
         .sheet(isPresented: $showSettings) { SettingsView().paperSheet() }
@@ -244,6 +245,8 @@ struct RootView: View {
             }
         }
     }
+
+    private var barIsDark: Bool { windowStyle == .dark || (windowStyle == .unspecified && colorScheme == .dark) }
 
     /// The status bar, the tab bar and sheets take the light of the screen: white clock after
     /// Maghrib on Today, the lock and in the house (each turns to the night theme with the hour),

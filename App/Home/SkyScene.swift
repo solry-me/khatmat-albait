@@ -49,9 +49,10 @@ struct HouseScene: View {
 
     var body: some View {
         GeometryReader { g in
-            let pull = reduceMotion ? 0 : max(0, g.frame(in: .scrollView).minY)
+            let top = g.frame(in: .scrollView).minY
+            let pull = reduceMotion ? 0 : max(0, top)
             ZStack(alignment: .top) {
-                GroundFall(painting: .house, moment: moment, from: g.size.height * 0.84)
+                GroundFall(painting: .house, moment: moment, from: g.size.height * 0.84, scrolled: max(0, -top), pull: pull)
                 SkyPainting(moment: moment, size: CGSize(width: g.size.width, height: g.size.height + pull), doorOpen: doorOpen, lights: lights)
                     .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.84),
                                                  .init(color: .clear, location: 1)],
@@ -79,11 +80,12 @@ struct MajlisScene: View {
 
     var body: some View {
         GeometryReader { g in
-            let pull = reduceMotion ? 0 : max(0, g.frame(in: .scrollView).minY)
+            let top = g.frame(in: .scrollView).minY
+            let pull = reduceMotion ? 0 : max(0, top)
             let size = CGSize(width: g.size.width, height: g.size.height + pull)
             ZStack(alignment: .top) {
                 // The floor goes on from where the painting's own foot starts to melt.
-                GroundFall(painting: .majlis, moment: moment, from: max(0, g.size.height - lift) * 0.88)
+                GroundFall(painting: .majlis, moment: moment, from: max(0, g.size.height - lift) * 0.88, scrolled: max(0, -top), pull: pull)
                 ZStack {
                     painting(Art.majlis(moment.from), size: size)
                     painting(Art.majlis(moment.to), size: size).opacity(moment.mix)

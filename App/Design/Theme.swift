@@ -131,10 +131,10 @@ enum Palette {
     static let progressTrackOnTeal = Color(light: 0xC8D2CB, dark: 0x8DA7A3)
     /// Lighter saffron holds 3:1 even on the lock's more translucent day teal.
     static let saffronOnTeal = Color(light: 0xF2C36B, dark: 0xE6AE52)
-    /// The selected tab on the glass tab bar: a deep amber that reads on light glass (saffron
-    /// itself is too pale there), lamplight at night. Deepened from A86A12, which measured 2.5:1 on
-    /// the selected pill over the peach afternoon (r44); 7A4705 is about 4.3:1 and still amber.
-    static let tabTint = Color(light: 0x7A4705, dark: 0xF2C36B)
+    /// Deep amber for small marks and words that need saffron's meaning where saffron itself is too
+    /// pale: reading under way, a chosen row's check, an action in a list. Lamplight at night. (The tab
+    /// bar wore it until 23 Dec 2026; tabs are told apart by brightness now, `TabTone`.)
+    static let amber = Color(light: 0x7A4705, dark: 0xF2C36B)
     /// Text drawn on saturated fills (always dark, in both themes).
     static let onAccent = Color(hex: 0x141414)
     /// Counts on a saffron-soft fill: ink by day, saffron at night (it glows on the dark amber).

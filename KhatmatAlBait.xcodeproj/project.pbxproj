@@ -81,6 +81,7 @@
 		E83D9DB4C5DF55BCED3F9B96 /* StarShape.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70819B1F07630388C6CB9BA9 /* StarShape.swift */; };
 		ED5D50D3851CB5D48DCADF29 /* OnboardingFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 960FADCA87A7916889520CA4 /* OnboardingFlow.swift */; };
 		EE33002AC175BCD11C3BCCB9 /* LockShield.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B322E1CABD93ABF81ABD9E /* LockShield.swift */; };
+		F54112A5BA671F2F0F810453 /* GroundGlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33967F315E5594DE4CCD3F0A /* GroundGlow.swift */; };
 		F7D2BB9FCD5697EC469C1830 /* Copy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69788A0DED9B0A032B615658 /* Copy.swift */; };
 		F9A9B4DF6C1991969EEF6FBD /* KhatmatAlBaitApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD768F6AD4362C201190873C /* KhatmatAlBaitApp.swift */; };
 /* End PBXBuildFile section */
@@ -124,6 +125,7 @@
 		2B782D210A67B92093E33309 /* SkyPainting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyPainting.swift; sourceTree = "<group>"; };
 		30E0152415B5A7F4D97B031F /* IBMPlexSansArabic-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-Medium.ttf"; sourceTree = "<group>"; };
 		3394C8D56C98AED1BB21B10D /* ScreenshotMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotMode.swift; sourceTree = "<group>"; };
+		33967F315E5594DE4CCD3F0A /* GroundGlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroundGlow.swift; sourceTree = "<group>"; };
 		3A0C737D936FFE81A3983614 /* PrayerPause.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerPause.swift; sourceTree = "<group>"; };
 		3ECA279FD660820999C22C2E /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		40FF2D85E6C3F11BAE047B4B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -233,6 +235,7 @@
 				3ECA279FD660820999C22C2E /* Components.swift */,
 				D26D2A60C357F991588763BF /* Glass.swift */,
 				93B3E6A3A83A16432CB391D9 /* GroundFall.swift */,
+				33967F315E5594DE4CCD3F0A /* GroundGlow.swift */,
 				D810A5E2AAA019EE2BEE6A69 /* ReadingProgressBar.swift */,
 				2B782D210A67B92093E33309 /* SkyPainting.swift */,
 				70819B1F07630388C6CB9BA9 /* StarShape.swift */,
@@ -578,6 +581,7 @@
 				F7D2BB9FCD5697EC469C1830 /* Copy.swift in Sources */,
 				24A6BA9F8F24573818C7988D /* Glass.swift in Sources */,
 				6A141FCFDDD6B089D7220DE3 /* GroundFall.swift in Sources */,
+				F54112A5BA671F2F0F810453 /* GroundGlow.swift in Sources */,
 				06399DDCA335E179BCA83C77 /* HomeView.swift in Sources */,
 				4D234DFEE6F9612721C272AC /* KhatmahShareCard.swift in Sources */,
 				F9A9B4DF6C1991969EEF6FBD /* KhatmatAlBaitApp.swift in Sources */,

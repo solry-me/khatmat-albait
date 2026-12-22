@@ -237,6 +237,7 @@ struct CircleDetail: View {
             }
         }
         .sensoryFeedback(.success, trigger: circle.juzDoneCount)
+        .onChange(of: circle.juzDoneCount) { old, new in if new > old { GroundGlow.shared.swell() } }
         .sheet(isPresented: $settingsOpen, onDismiss: {
             guard let choice = houseChoice else { return }
             houseChoice = nil
@@ -514,7 +515,7 @@ struct FaceRing: View {
                     Circle().stroke(Palette.progressTrack, style: StrokeStyle(lineWidth: 2, dash: [3, 4]))
                     if member.progress > 0 {
                         Circle().trim(from: 0, to: min(member.progress, 0.92))
-                            .stroke(Palette.tabTint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .stroke(Palette.amber, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                     }
                 }
@@ -714,11 +715,11 @@ struct MembersCard: View {
                         }
                     } label: {
                         Text(Copy.Circle.reviewParts).font(Typo.captionBold)
-                            .foregroundStyle(Palette.tabTint)
+                            .foregroundStyle(Palette.amber)
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                     }
-                    .tint(Palette.tabTint)
+                    .tint(Palette.amber)
                 }
             }
         }
@@ -969,7 +970,7 @@ struct InviteCard: View {
         VStack(spacing: 0) {
             VStack(spacing: 4) {
                 // Deep amber, not saffron: saffron on the card's cream is under 2:1.
-                Text(Copy.appName).font(Typo.display(16)).foregroundStyle(Palette.tabTint)
+                Text(Copy.appName).font(Typo.display(16)).foregroundStyle(Palette.amber)
                 Text(circle.name).font(Typo.display(28)).foregroundStyle(Palette.ink)
                 if let d = circle.dedication, !d.isEmpty {
                     // Ink 2 as on the family's khatmah card (red is for errors, and was under 4:1 here).

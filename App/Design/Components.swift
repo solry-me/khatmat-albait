@@ -340,7 +340,7 @@ struct NoteLine: View {
 
 /// The check of a list row, as in iOS's own lists: a bare checkmark at the row's end, never a
 /// badge in a circle (owner, 17 Dec 2026: "i hate the green circle tick fundamentally"). `.done` is
-/// palm (a sura read, a member's reading), `.chosen` is the deep saffron of the tab bar (the city,
+/// palm (a sura read, a member's reading), `.chosen` is the deep amber (the city,
 /// an option, a plan, what Plus includes). Tiles never carry it: a tile fills when done
 /// (`DeedTile`), a prayer's sky lights up (`PrayerStep`), a face's ring closes (`FaceRing`).
 struct ListCheck: View {
@@ -351,7 +351,7 @@ struct ListCheck: View {
     var body: some View {
         Image(systemName: "checkmark")
             .font(.system(size: size, weight: .bold))
-            .foregroundStyle(kind == .done ? Palette.palmDeep : Palette.tabTint)
+            .foregroundStyle(kind == .done ? Palette.palmDeep : Palette.amber)
             .accessibilityHidden(true)
     }
 }
@@ -506,7 +506,7 @@ extension ListRow where Icon == IconTile {
 /// A row that does its thing right where it is, with nothing to open: restoring purchases, a new
 /// family code, deleting your data, leaving the house. In ink with no end mark these read as
 /// labels, like the version row (r51). So, as in iOS's own lists, an action has no chevron and
-/// its glyph and name take an action's colour instead of ink: the deep amber of the tab bar for
+/// its glyph and name take an action's colour instead of ink: the deep amber for
 /// an ordinary one, red for one that removes something (it also asks first). Rows that open
 /// something keep their ‹ or ↖, and rows that only name a value stay ink.
 struct ActionRow: View {
@@ -519,7 +519,7 @@ struct ActionRow: View {
     let action: () -> Void
 
     var body: some View {
-        let color = role == .destructive ? Palette.redInk : Palette.tabTint
+        let color = role == .destructive ? Palette.redInk : Palette.amber
         Button(role: role == .destructive ? .destructive : nil, action: action) {
             ListRow(title: title, subtitle: subtitle, titleColor: color) {
                 IconTile(symbol: symbol, size: 40, glyph: color)

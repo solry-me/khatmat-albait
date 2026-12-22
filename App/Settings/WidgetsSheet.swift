@@ -63,7 +63,7 @@ struct WidgetsSheet: View {
             ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
                 if i > 0 { DashedDivider() }
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text((i + 1).ar).font(Typo.display(17)).foregroundStyle(Palette.tabTint)
+                    Text((i + 1).ar).font(Typo.display(17)).foregroundStyle(Palette.amber)
                     Text(line).font(Typo.body).foregroundStyle(Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)

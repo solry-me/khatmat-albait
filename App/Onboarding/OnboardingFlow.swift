@@ -178,7 +178,7 @@ private struct OnboardingHeader: View {
             if let back = nav.back {
                 BackTile(action: back)
             }
-            ReadingProgressBar(fraction: Double(nav.index) / Double(max(1, nav.total)), fill: Palette.tabTint, height: 12)
+            ReadingProgressBar(fraction: Double(nav.index) / Double(max(1, nav.total)), fill: Palette.amber, height: 12)
                 .environment(\.layoutDirection, .rightToLeft)
             .animation(.spring(response: 0.5, dampingFraction: 0.8), value: nav.index)
             .accessibilityElement()

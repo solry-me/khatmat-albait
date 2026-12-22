@@ -168,7 +168,7 @@ struct PageReader: View {
                         .font(Typo.smallBold).foregroundStyle(ink.opacity(0.7))
                     // Deep amber, deep palm once done: saffron and palm were 1.8:1 and 2.9:1 on the
                     // paper page (r39 #9); at night they resolve to their bright shades.
-                    ReadingProgressBar(fraction: model.todayRecord.progress, fill: done ? Palette.palmDeep : Palette.tabTint, height: 14)
+                    ReadingProgressBar(fraction: model.todayRecord.progress, fill: done ? Palette.palmDeep : Palette.amber, height: 14)
                         .environment(\.colorScheme, night ? .dark : .light)
                         .scaleEffect(y: 0.8)
                         .accessibilityHidden(true)

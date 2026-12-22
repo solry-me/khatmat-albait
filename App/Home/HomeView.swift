@@ -10,6 +10,7 @@ struct HomeView: View {
     @State private var showLastTen = false
     @State private var showRecord = false
     @State private var showPause = false
+    @State private var unseenReading = false
     @State private var dayCardHeight: CGFloat?
     @State private var catchUpHeight: CGFloat?
     @State private var actionHeight: CGFloat = 56
@@ -87,14 +88,24 @@ struct HomeView: View {
                     .task {
                         // Let the floating action take its space before framing the last card.
                         // "shawwal-more" frames the fasts card, which starts below the first screen.
-                        guard let screen = ScreenshotMode.screen, ["home-more", "shawwal-more", "shawwal-done", "preramadan-gap"].contains(screen) else { return }
+                        guard let screen = ScreenshotMode.screen, screen.hasPrefix("home-more") || screen.hasPrefix("home-end") || ["shawwal-more", "shawwal-done", "preramadan-gap"].contains(screen) else { return }
                         try? await Task.sleep(for: .milliseconds(350))
-                        let target = ["shawwal-done": "shawwal-more", "preramadan-gap": "home-more"][screen] ?? screen
-                        if !Task.isCancelled { proxy.scrollTo(target, anchor: .bottom) }
+                        let target = screen.hasPrefix("shawwal") ? "shawwal-more" : "home-more"
+                        // "home-end": as far down as the page goes, the painting gone by.
+                        if !Task.isCancelled { proxy.scrollTo(target, anchor: screen.hasPrefix("home-end") ? .top : .bottom) }
                     }
                 }
             }
             .paintedPage()
+            // The ground's light swells when a prayer is ticked or a page is read; pages read in the
+            // mushaf show it on the way back here.
+            .onChange(of: model.prayersPrayed.count) { old, new in if new > old { GroundGlow.shared.swell() } }
+            .onChange(of: model.pagesReadToday) { old, new in if new > old { unseenReading = true } }
+            .onAppear {
+                guard unseenReading else { return }
+                unseenReading = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { GroundGlow.shared.swell() }
+            }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showLastTen) { LastTenView().paperSheet(Palette.night).zooms(from: "lastten", in: zoom) }
             .sheet(isPresented: $showRecord) { RecordView().presentationDetents([.large]).paperSheet().zooms(from: "record", in: zoom) }

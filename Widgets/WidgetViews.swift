@@ -155,7 +155,7 @@ private struct WidgetBar: View {
     let moment: WidgetMoment
 
     var body: some View {
-        ReadingProgressBar(fraction: moment.progress, fill: moment.isDone ? Palette.palmDeep : Palette.tabTint, height: 9)
+        ReadingProgressBar(fraction: moment.progress, fill: moment.isDone ? Palette.palmDeep : Palette.amber, height: 9)
             .accessibilityHidden(true)
     }
 }

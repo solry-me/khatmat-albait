@@ -12,13 +12,23 @@ struct GroundFall: View {
     let from: CGFloat
     /// The fall's length: about half a screen, so it ends near the main button.
     var reach: CGFloat = 430
+    /// How far the page is scrolled, and pulled down past its top (a scrolling screen only).
+    var scrolled: CGFloat = 0
+    var pull: CGFloat = 0
 
     var body: some View {
-        let dark = moment.dominant.isDark
+        let dark = moment.dominant.isDark, ground = GroundTone.ground(painting, at: moment)
+        // It leaves with the painting until its solid ground has gone by; then it stays at the top of
+        // the screen, a little paler, so a scrolled page keeps the hour's light and never goes flat.
+        let past = max(0, scrolled - from)
         VStack(spacing: 0) {
-            Color(GroundTone.ground(painting, at: moment)).frame(height: max(0, from))
-            LinearGradient(from: GroundTone.ground(painting, at: moment), dark: dark).frame(height: reach)
+            Color(ground).frame(height: max(0, from))
+            LinearGradient(from: ground, dark: dark)
+                .overlay { GroundPools(painting: painting, moment: moment, scrolled: scrolled, pull: pull) }
+                .frame(height: reach + pull * 0.6)
         }
+        .overlay { (dark ? Palette.night : Palette.plainPage).opacity(0.4 * min(1, past / 260)) }
+        .offset(y: past)
         .animation(.easeInOut(duration: 1.5), value: moment)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
