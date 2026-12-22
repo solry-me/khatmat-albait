@@ -112,7 +112,9 @@ struct GroundPools: View {
                     pool(pools.right, width: w * 1.7 * lift, opacity: dark ? 0.8 : 0.74)
                         .position(x: w * 0.92 + 210 * light.x, y: h * 0.40 + 110 * light.y + lag)
                     if light.swell > 0 {
-                        pool(Tone(hex: dark ? 0xF2B55E : 0xFFD98A), width: w * (1.5 + 0.6 * light.swell), opacity: 0.8 * light.swell)
+                        // Deep lamplight at night: a paler one took the small grey text under 4.5:1 at
+                        // the top of the swell, at every dark hour.
+                        pool(Tone(hex: dark ? 0xC97F2B : 0xFFD98A), width: w * (1.5 + 0.6 * light.swell), opacity: 0.8 * light.swell)
                             .position(x: w * 0.5 + 70 * light.x, y: h * 0.24)
                     }
                 }
