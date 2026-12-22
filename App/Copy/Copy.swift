@@ -846,11 +846,11 @@ enum Copy {
         static let changeApps = "تعديل الاختيار"
         static func freeLimit(_ n: Int) -> String { "يمكن قفل حتى \(Common.counted(n, one: "تطبيق واحد", two: "تطبيقين", plural: "تطبيقات", singular: "تطبيق", countedSingular: "تطبيقًا")) مجانًا، ومع بلس بلا حدّ." }
         static let shortButton = "فتح لمدة ٥ دقائق"
+        /// The same button beside «فتح مؤقت», which already says what it does.
+        static let shortMinutes = "٥ دقائق"
         static let enableTitle = "قفل التطبيقات"
-        static let enableBody = "تبقى مقفلة حتى يكتمل وِرد اليوم."
+        static let enableBody = "يعود القفل مع بداية كل يوم قراءة."
         static let turnOn = "تفعيل القفل"
-        static let resetTitle = "يبدأ القفل كل يوم"
-        static let resetBody = "مع بداية يوم القراءة الجديد."
         static let privacy = "قائمة التطبيقات تبقى على جوالك ولا تصلنا."
         // Onboarding step.
         static let stepTitle = "تطبيقاتك تنتظر إتمام وِردك"

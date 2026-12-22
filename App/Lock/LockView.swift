@@ -4,8 +4,8 @@ import WirdCore
 
 /// «القفل»: the apps you chose stay locked each day until today's reading is done.
 /// Top to bottom: what the lock is doing right now (with today's pages and the way to the mushaf),
-/// the chosen apps, the short unlock, and when the lock starts each day. Before Screen Time access
-/// is granted, a card explains it first (Apple asks twice).
+/// the chosen apps, then the short unlock and the switch. Before Screen Time access is granted, a card
+/// explains it first (Apple asks twice).
 struct LockView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var systemScheme
@@ -25,15 +25,15 @@ struct LockView: View {
                 if lock.access != .approved { accessCard }
                 statusCard
                 appsCard
-                if lock.shieldsUp && !lock.progress.inPrayerPause { shortUnlockCard }
-                resetCard
+                controlsCard
 
-                // Straight on the sky wash, so softened ink (GLASS.md): grey ink3 sinks into the
-                // deeper foot of the day wash.
-                Text(Copy.Lock.privacy)
-                    .font(Typo.small).foregroundStyle(Palette.inkSoft)
-                    .frame(maxWidth: .infinity)
-                    .multilineTextAlignment(.center)
+                // Said while the apps are being chosen, not every day after.
+                if lock.access != .approved || lock.chosenCount == 0 {
+                    Text(Copy.Lock.privacy)
+                        .font(Typo.small).foregroundStyle(Palette.inkSoft)
+                        .frame(maxWidth: .infinity)
+                        .multilineTextAlignment(.center)
+                }
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.bottom, 24)
@@ -213,62 +213,38 @@ struct LockView: View {
         .sticker(padding: 16, radius: Metrics.cardRadius, lift: 4)
     }
 
-    /// Five minutes when it's needed, twice a day (three with Plus).
-    private var shortUnlockCard: some View {
-        let left = model.lock.progress.emergencyLeft
-        return VStack(alignment: .leading, spacing: 12) {
-            // A title and its caption, like the cards around it (it led with the count; r41 #9).
-            HStack(spacing: 12) {
-                IconTile(symbol: "timer")
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Copy.Lock.shortTitle).font(Typo.title).foregroundStyle(Palette.ink)
-                    Text(Copy.Lock.emergencyLeft(left)).font(Typo.caption).foregroundStyle(Palette.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-            }
-            Button(Copy.Lock.shortButton) { model.lock.shortUnlock(); model.syncLock() }
-                .buttonStyle(SecondaryButtonStyle())
-                .disabled(left == 0 || model.lock.progress.inEmergency)
-        }
-        .sticker(padding: 16, radius: Metrics.cardRadius, lift: 4)
-    }
-
-    /// The lock's settings: on or off, and when it starts again each day.
-    private var resetCard: some View {
-        @Bindable var model = model
-        return VStack(alignment: .leading, spacing: 12) {
-            // The switch shows once the lock is on (to turn it off). Off, the status card's
-            // «تفعيل القفل» is the one way on: two controls for one job read as two things.
-            if model.settings.lockEnabled {
-                HStack(spacing: 12) {
-                    IconTile(symbol: "lock.fill")
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(Copy.Lock.enableTitle).font(Typo.title).foregroundStyle(Palette.ink)
-                        Text(Copy.Lock.enableBody).font(Typo.caption).foregroundStyle(Palette.ink2)
-                            .fixedSize(horizontal: false, vertical: true)
+    /// The two quiet things, one row each: five minutes when they're needed (twice a day, three times
+    /// with Plus), and the lock's own switch, last, so it's never the first thing in reach. Each had a
+    /// card with a full-width button; when the reading day starts sat here too, a second copy of the
+    /// same setting in «الإعدادات».
+    @ViewBuilder private var controlsCard: some View {
+        let lock = model.lock
+        let short = lock.shieldsUp && !lock.progress.inPrayerPause
+        // Off, the status card's «تفعيل القفل» is the one way on.
+        let on = model.settings.lockEnabled
+        if short || on {
+            GroupCard {
+                if short {
+                    let left = lock.progress.emergencyLeft
+                    ListRow(symbol: "timer", title: Copy.Lock.shortTitle, subtitle: Copy.Lock.emergencyLeft(left),
+                            stacksAtLargeText: true) {
+                        Button(Copy.Lock.shortMinutes) { model.lock.shortUnlock(); model.syncLock() }
+                            .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
+                            .fixedSize()
+                            .disabled(left == 0 || lock.progress.inEmergency)
+                            .accessibilityLabel(Copy.Lock.shortButton)
                     }
-                    Spacer(minLength: 8)
-                    Toggle(Copy.Lock.enableTitle, isOn: Binding(get: { model.settings.lockEnabled }, set: { setOn($0) }))
-                        .toggleStyle(SwitchStyle())
                 }
-                DashedDivider()
-            }
-            HStack(spacing: 12) {
-                IconTile(symbol: "clock.arrow.circlepath")
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Copy.Lock.resetTitle).font(Typo.title).foregroundStyle(Palette.ink)
-                    Text(Copy.Lock.resetBody).font(Typo.caption).foregroundStyle(Palette.ink2)
+                if short && on { DashedDivider() }
+                if on {
+                    ListRow(symbol: "lock.fill", title: Copy.Lock.enableTitle, subtitle: Copy.Lock.enableBody) {
+                        Toggle(Copy.Lock.enableTitle, isOn: Binding(get: { model.settings.lockEnabled }, set: { setOn($0) }))
+                            .labelsHidden()
+                            .toggleStyle(SwitchStyle())
+                    }
                 }
             }
-            Segments(options: [(AppSettings.ResetRule.afterFajr, Copy.Settings.resetAfterFajr),
-                               (.midnight, Copy.Settings.resetMidnight)],
-                     selection: $model.settings.resetRule)
-            // «إيقاف اليوم» lives in Settings only: here it sat under the lock's own switch,
-            // looked the same and read as "stop the lock today", while it pauses the reading
-            // day (r29). The short opening card above is the way out for a moment.
         }
-        .sticker(padding: 16, radius: Metrics.cardRadius, lift: 4)
     }
 
     // MARK: Actions
