@@ -503,7 +503,7 @@ private struct OthersFace: View {
             FaceName(text: Copy.Circle.others(count), color: Palette.ink2)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(count.ar) \(Copy.Circle.others(count))")
+        .accessibilityLabel(Copy.Circle.othersSpoken(count))
     }
 }
 
