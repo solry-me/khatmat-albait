@@ -4,8 +4,9 @@ cd "$(dirname "$0")/../.."
 container="circle-tests-$$"
 trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
 docker run --rm -d --name "$container" -e POSTGRES_HOST_AUTH_METHOD=trust -v "$PWD/supabase:/sql:ro" postgres:16-alpine >/dev/null
+# Over TCP: the image first starts a temporary server on its socket alone, then restarts it.
 for attempt in {1..60}; do
-  if docker exec "$container" pg_isready -U postgres >/dev/null 2>&1; then break; fi
+  if docker exec "$container" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then break; fi
   sleep 0.5
 done
 psql() { docker exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U postgres "$@"; }
