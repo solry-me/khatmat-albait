@@ -1,15 +1,12 @@
-import StoreKit
 import SwiftUI
 import WirdCore
 
-/// The completion moment: Home's own house at this hour, its door swinging open (the promise
-/// onboarding makes, and what Home shows from now on), over the hour's sky wash. Shown once per
-/// day. (It was a close-up of a patterned double gate onto a majlis: another house in another
-/// style; the consistency audit, 17 Dec 2026.)
-struct CompletionView: View {
+/// The whole mushaf finished: Home's own house at this hour, its door swinging open and every vent lit.
+/// Only for that. A day's reading done had this page too, and it stopped people who wanted to read on (owner,
+/// 24 Dec 2026: "its quite annoying, if someone wants to keep reading let them").
+struct KhatmahDoneView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var systemScheme
-    let kind: AppModel.Celebration
     /// Stay where you were (the reader).
     var dismiss: () -> Void
     /// Go to Home, where the door now stands open.
@@ -19,7 +16,6 @@ struct CompletionView: View {
     @State private var opened = false
     /// The words and both buttons, measured, so the house takes only the height they leave.
     @State private var wordsHeight: CGFloat = 280
-    @Environment(\.requestReview) private var requestReview
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -58,7 +54,7 @@ struct CompletionView: View {
             withAnimation(.easeInOut(duration: 1.2).delay(0.35)) {
                 opened = true
             } completion: {
-                if model.celebration != nil { headingFocused = true }
+                if model.khatmahJustDone { headingFocused = true }
             }
         }
     }
@@ -81,15 +77,14 @@ struct CompletionView: View {
     /// What was finished, the streak and the apps opening, then the two ways on.
     private var words: some View {
         VStack(spacing: 0) {
-            // The title says what was finished; no badge repeating it above.
-            Text(kind == .khatmah ? Copy.Reader.khatmahDone : Copy.Home.wirdDone)
+            Text(Copy.Reader.khatmahDone)
                 .font(Typo.display(36))
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($headingFocused)
                 .foregroundStyle(Palette.ink)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(kind == .khatmah ? Copy.Reader.khatmahBody : Copy.Home.accepted)
+            Text(Copy.Reader.khatmahBody)
                 .font(Typo.display(20, bold: false))
                 .foregroundStyle(Palette.ink.opacity(0.8))
                 .multilineTextAlignment(.center)
@@ -107,17 +102,15 @@ struct CompletionView: View {
             // Closure first: Home, where the door is now open. Reading on is the quiet choice.
             Button(Copy.Reader.toHome) {
                 goHome()
-                finish()
+                dismiss()
             }
             .buttonStyle(PrimaryButtonStyle())
             .padding(.top, 26)
-            // A whole khatmah is worth telling the family about.
-            if kind == .khatmah {
-                KhatmahShareButton(title: Copy.Circle.cardTitle, line: Copy.Circle.cardLine)
-                    .buttonStyle(SecondaryButtonStyle())
-                    .padding(.top, 10)
-            }
-            Button(Copy.Reader.keepReading) { finish() }
+            // Worth telling the family about.
+            KhatmahShareButton(title: Copy.Circle.cardTitle, line: Copy.Circle.cardLine)
+                .buttonStyle(SecondaryButtonStyle())
+                .padding(.top, 10)
+            Button(Copy.Reader.keepReading, action: dismiss)
                 .buttonStyle(QuietButtonStyle())
                 .padding(.top, 4)
         }
@@ -126,12 +119,5 @@ struct CompletionView: View {
         .opacity(opened ? 1 : 0)
         // The words rise into place; with Reduce Motion they only fade in.
         .offset(y: opened || reduceMotion ? 0 : 20)
-    }
-
-    private func finish() {
-        dismiss()
-        // Ask for a rating only once the habit is real (3rd completed day), never on install.
-        let completed = model.state.days.values.filter(\.isComplete).count
-        if completed == 3 && ScreenshotMode.screen == nil { requestReview() }
     }
 }

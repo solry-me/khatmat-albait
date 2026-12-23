@@ -58,9 +58,9 @@ struct DemoScenario {
             hour = 21; minute = 40
         case "motion":                                             // the motion demo (HomeView): night, two pages in
             hour = 21; minute = 30; readToday = 2
-        // The completion moment comes as today's last page is read, so today is done there too:
+        // The khatmah's last page is today's last too, so today is done on its page:
         // its streak counts today (one more than Home's) and the lock line says the apps are open.
-        case "home-done", "reader-done", "completion":
+        case "home-done", "reader-done", "completion-khatmah":
             readToday = 21
         // The Today screen through the day (Riyadh, 12 Ramadan).
         case "home-dawn": hour = 5; minute = 40; readToday = 3
@@ -242,8 +242,8 @@ struct DemoScenario {
         if let face = faces[screen] { settings.avatar = face }
         if screen.hasSuffix("-none") || screen.hasPrefix("circle-") || screen == "onboarding-join" { settings.avatar = nil }
         settings.lockEnabled = screen != "lock-off"
-        if screen.hasPrefix("reader-pages") { settings.readerLayoutChoice = .pages }
-        if screen == "reader-dark" { settings.readerTheme = .night }      // the mushaf's own night page
+        if screen.hasPrefix("reader-pages") || screen.hasPrefix("reader-dark-pages") { settings.readerLayoutChoice = .pages }
+        if screen.hasPrefix("reader-dark") { settings.readerTheme = .night }      // the mushaf's own night page
         settings.cantAffordGranted = screen.contains("-plus")      // "record-plus": the Plus record
         // "pause": six minutes into a 20-minute Asr pause; "pause-done": timeout without prayer confirmation;
         // "pause-night": the same at Isha, in the night theme; "pause-day" at Dhuhr; "pause-fajr" and

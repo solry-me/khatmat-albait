@@ -105,3 +105,49 @@ struct SkyPainting: View {
             .clipped()
     }
 }
+
+/// More of the sky above the house, for a page pulled down past its top. The painting used to grow instead
+/// (owner, 24 Dec 2026: "makes the illustrations look bad, instead make the sky extend past a little bit").
+/// It is the painting's own sky turned over at its top edge, so the join can't be seen, and drawn out taller
+/// so the towers are never reached. Lay it over the scene; it stands above the top.
+struct SkyAbove: View {
+    static let height: CGFloat = 300
+    let moment: SkyMoment
+    /// The painting as `SkyPainting` was given it: square, filling by its longer side, standing on its foot.
+    let size: CGSize
+
+    var body: some View {
+        ZStack {
+            sky(Art.house(moment.from, open: false))
+            sky(Art.house(moment.to, open: false)).opacity(moment.mix)
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .modifier(StandsAbove())
+    }
+
+    private func sky(_ name: String) -> some View {
+        let side = max(size.width, size.height)
+        // Turned over at the row that shows at the top: a short band cuts a little of the sky off. The towers
+        // begin at 47% of the painting, and what is left above them reaches all the way up.
+        let hidden = side - size.height
+        let taller = Self.height / max(40, side * 0.45 - hidden)
+        return Image(name).resizable()
+            .frame(width: side, height: side * taller)
+            .scaleEffect(y: -1)
+            .offset(y: hidden * taller)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+    }
+}
+
+/// Puts what continues a painting above its top edge, over it by a hair so no line shows between them.
+struct StandsAbove: ViewModifier {
+    var height: CGFloat = SkyAbove.height
+    func body(content: Content) -> some View {
+        content
+            .frame(height: height)
+            .clipped()
+            .offset(y: 0.5 - height)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}

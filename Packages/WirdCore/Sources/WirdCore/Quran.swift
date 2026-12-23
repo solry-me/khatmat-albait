@@ -164,6 +164,25 @@ public final class Quran: @unchecked Sendable {
         return (nil, text)
     }
 
+    /// The same words for setting in lines: a pause mark stays with the word before it, and the ۞ of a quarter
+    /// with the word after. Tanzil writes a space there, so a line could end between them and leave the mark
+    /// alone at the start of the next. Only the kind of space differs, and only on screen: what is copied or
+    /// sent is the text itself.
+    public static func heldTogether(_ text: String) -> String {
+        var out = String.UnicodeScalarView()
+        var quarter = false
+        let scalars = text.unicodeScalars
+        for i in scalars.indices {
+            let s = scalars[i]
+            guard s == " " else { quarter = s == "\u{06DE}"; out.append(s); continue }
+            let next = scalars.index(after: i)
+            let mark = next < scalars.endIndex && (("\u{06D6}"..."\u{06DC}").contains(scalars[next]) || scalars[next] == "\u{06E9}")
+            out.append(mark || quarter ? "\u{00A0}" : s)
+            quarter = false
+        }
+        return String(out)
+    }
+
     // MARK: Helpers
 
     /// Index of the last element <= value in a sorted array (binary search).

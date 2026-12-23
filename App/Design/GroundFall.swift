@@ -12,9 +12,8 @@ struct GroundFall: View {
     let from: CGFloat
     /// The fall's length: about half a screen, so it ends near the main button.
     var reach: CGFloat = 430
-    /// How far the page is scrolled, and pulled down past its top (a scrolling screen only).
+    /// How far the page is scrolled (a scrolling screen only).
     var scrolled: CGFloat = 0
-    var pull: CGFloat = 0
 
     var body: some View {
         let dark = moment.dominant.isDark, ground = GroundTone.ground(painting, at: moment)
@@ -27,8 +26,8 @@ struct GroundFall: View {
         VStack(spacing: 0) {
             Color(ground).frame(height: max(0, from))
             LinearGradient(from: ground, dark: dark)
-                .overlay { GroundPools(painting: painting, moment: moment, scrolled: scrolled, pull: pull) }
-                .frame(height: reach + pull * 0.6)
+                .overlay { GroundPools(painting: painting, moment: moment, scrolled: scrolled) }
+                .frame(height: reach)
                 .breathes()
         }
         .overlay { (dark ? Palette.night : Palette.plainPage).opacity(0.4 * min(1, past / 260)) }

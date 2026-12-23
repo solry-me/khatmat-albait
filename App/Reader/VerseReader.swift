@@ -187,7 +187,7 @@ struct VerseReader: View {
         switch item {
         case .basmala(let s):
             let first = VerseRef(s, 1)
-            readingRow(number: nil, text: model.quran.displayParts(first).basmala ?? "",
+            readingRow(basmala: true, text: model.quran.displayParts(first).basmala ?? "",
                        current: basmalaCurrent, start: first) {
                 _ = basmalaRead.insert(s)
                 land()
@@ -196,7 +196,7 @@ struct VerseReader: View {
             PageDivider(page: p, night: night)
         case .verse(let ref):
             let part = model.readerPart, reading = ref == focus
-            readingRow(number: ref.aya, text: model.quran.displayParts(ref).body,
+            readingRow(basmala: false, text: model.quran.displayParts(ref).body,
                        current: ref == focus, start: ref) {
                 // The card leaves before its verse is marked: by then the reader may be somewhere else.
                 guard model.readerPart == part, !model.readerMarks.contains(ref) else { return }
@@ -243,7 +243,7 @@ struct VerseReader: View {
     }
 
     /// Recheck ownership at activation too: a sync can arrive during a swipe.
-    @ViewBuilder private func readingRow(number: Int?, text: String, current: Bool, start: VerseRef,
+    @ViewBuilder private func readingRow(basmala: Bool, text: String, current: Bool, start: VerseRef,
                                          mark: @escaping () -> Void) -> some View {
         let markRead: () -> Void = {
             guard model.readerPartChange == nil else { return }
@@ -256,22 +256,25 @@ struct VerseReader: View {
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
                 // The basmala and verse 1 share an anchor. Selecting verse 1 skips the
                 // introduction without recording a verse.
-                if number == 1 { basmalaRead.insert(start.sura) }
+                if !basmala, start.aya == 1 { basmalaRead.insert(start.sura) }
                 anchor = start
             }
             land()
         }
-        let card = VerseCard(number: number, text: text, current: current, night: night,
+        let card = VerseCard(ref: basmala ? nil : start, text: text, current: current, night: night,
                              fontSize: model.settings.readerFontSize,
                              teaches: ScreenshotMode.screen.map { $0 == "reader-teach" } ?? (marked < VerseCard.learnedAfter),
                              select: select,
                              markRead: current && model.readerPartChange == nil ? markRead : nil,
                              swipe: model.readerPartChange == nil ? markRead : nil)
-        if number == nil {
+        if basmala {
             card.accessibilityFocused($heard, equals: Item.basmala(start.sura).id)
         } else {
             card.accessibilityFocused($heard, equals: Item.verse(start).id)
-                .contextMenu { VerseMenu(ref: start, sura: model.quran.sura(start.sura).name, text: text) }
+                .contextMenu {
+                    VerseMenu(ref: start, sura: model.quran.sura(start.sura).name, text: text,
+                              markRead: model.readerPartChange == nil ? markRead : nil)
+                }
         }
     }
 
@@ -287,8 +290,8 @@ struct VerseReader: View {
     /// card that has come forward, to the sura's end, or to `row` (what «تراجُع» brought back).
     private func land(on row: Item? = nil) {
         VoiceOver.later {
-            // The day's end has a screen of its own, which takes the focus itself.
-            guard model.celebration == nil else { return }
+            // A finished khatmah has a page of its own, which takes the focus itself.
+            guard !model.khatmahJustDone else { return }
             let section = ReaderSection(sura, model: model)
             let next: Item
             if let row {
@@ -409,18 +412,23 @@ struct ReaderSection {
     }
 }
 
-/// One verse on a card. The current verse has its saffron number and full ink; the ones after it
-/// wait, a little dimmed. Marking the current one read is a swipe to either side, or a press on its
-/// number (`SwipeToRead`). Until that is known a line under it says so, and the card slides a little now
-/// and then to show the palm and the tick behind it.
-/// `number` nil is the basmala card: centred, with no badge; a press anywhere on it moves on.
+/// One verse on a card, set as on a page of the mushaf: the whole width, and its number in the mushaf's own
+/// marker after its last word. The current verse is in full ink; the ones after it wait, a little dimmed.
+/// Marking one read is a swipe to either side (`SwipeToRead`), or its menu when held down. Until the swipe is
+/// known a line under the current one says so, and the card slides a little now and then to show the tick.
+///
+/// The number stood in a yellow disc in a column of its own, which left a strip empty from top to bottom and
+/// the words crowded into the rest (owner, 24 Dec 2026: "the card has a weird design").
+///
+/// `ref` nil is the basmala card: centred, with no number; a press anywhere on it moves on.
 struct VerseCard: View {
     /// How many verses someone marks before the card stops showing how.
     static let learnedAfter = 3
     static let learnedKey = "versesMarkedByHand"
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-    let number: Int?
+    /// Only the UIKit words need it; `Typo.quran` scales the basmala by itself.
+    @ScaledMetric(relativeTo: .body) private var bodyScale: CGFloat = 1
+    let ref: VerseRef?
     let text: String
     let current: Bool
     let night: Bool
@@ -430,7 +438,7 @@ struct VerseCard: View {
     /// Say it in words too (onboarding's step already does, in its subtitle).
     var saysHow = true
     let select: () -> Void
-    /// Pressing the number, on the current verse only.
+    /// Set on the current verse only: what VoiceOver's double tap does, and a press on the basmala.
     let markRead: (() -> Void)?
     /// Swiping, on any verse in sight: on one still waiting it only moved the reading there, and felt like a
     /// swipe that hadn't worked (23 Dec 2026).
@@ -457,13 +465,13 @@ struct VerseCard: View {
     @ViewBuilder private var touchable: some View {
         if let markRead {
             Group {
-                if number == nil { face.onTapGesture(perform: markRead) } else { face }
+                if ref == nil { face.onTapGesture(perform: markRead) } else { face }
             }
             // The card's own action, so a double tap marks it; it was one of the rotor's, a flick and a double
-            // tap more at every verse. A finger still has the swipe and the number.
+            // tap more at every verse. A finger has the swipe, and the menu.
             .accessibilityAddTraits(.isButton)
             .accessibilityAction(.default, markRead)
-            .accessibilityHint(number == nil ? Copy.Reader.basmalaHint : Copy.Reader.markVerseHint)
+            .accessibilityHint(ref == nil ? Copy.Reader.basmalaHint : Copy.Reader.markVerseHint)
         } else if current {
             // Still readable after reassignment, with no invitation to mark it.
             face
@@ -477,84 +485,52 @@ struct VerseCard: View {
     }
 
     private var face: some View {
-        let centered = number == nil
-        let ink = night ? Color(Palette.pageNightInk) : Color(Palette.pageInk)
         let fill = night ? Palette.plainCardNight : Color(hex: 0xFFFCF5)
-        let words = Text(text)
-            .font(Typo.quran(fontSize))
-            .foregroundStyle(ink.opacity(current ? 1 : 0.84))
-            .lineSpacing(fontSize * 0.3)
-            .multilineTextAlignment(centered ? .center : .leading)
-            // Every word, always: offered less height, SwiftUI ended a verse with «…» (setup, on the
-            // owner's phone, 23 Dec 2026).
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
-            .padding(.vertical, 4)
         return Group {
-            if typeSize.isAccessibilitySize, let number {
-                // Above the first line so every line of the verse gets the full width.
-                VStack(alignment: .leading, spacing: 0) {
-                    verseNumber(number)
-                    words
-                }
+            if let ref {
+                QuranVersesText(refs: [ref], size: CGFloat(fontSize) * bodyScale, night: night)
             } else {
-                HStack(alignment: .center, spacing: 12) {
-                    words
-                    if let number { verseNumber(number) }
-                }
+                Text(text)
+                    .font(Typo.quran(fontSize))
+                    .foregroundStyle(night ? Color(Palette.pageNightInk) : Color(Palette.pageInk))
+                    .lineSpacing(fontSize * 0.3)
+                    .multilineTextAlignment(.center)
+                    // Every word, always: offered less height, SwiftUI ended a verse with «…» (setup, on the
+                    // owner's phone, 23 Dec 2026).
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4)
             }
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 12)
+        .opacity(current ? 1 : 0.84)
+        .padding(.horizontal, 18)
         .padding(.vertical, 12)
         .frosted(radius: 22, tint: fill)
         // A solid card on the reader's own page, paper or night whatever the app's theme (its fill
         // is opaque so the night page never shows a white card under it): it holds the Quran.
-        // Read, not pressed. The current verse is its filled number and full ink, never a
+        // Read, not pressed; the current verse is told by its full ink, never a
         // yellow outline (owner, 18 Dec 2026: "idk whats with you and the yellow outline on the cards").
         .contentShape(Rectangle())
         .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: current)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: number.map { Copy.Reader.spokenVerse($0, text) } ?? text))
-        .accessibilityValue(current && number != nil ? Copy.Reader.currentVerse : "")
-        .accessibilityInputLabels(Copy.Reader.voiceNames(number, reading: markRead != nil))
-    }
-
-    /// The current verse's number marks it read when pressed, for a thumb that would rather not swipe.
-    @ViewBuilder private func verseNumber(_ number: Int) -> some View {
-        if let markRead {
-            Button(action: markRead) {
-                numberDisc(number).padding(4).contentShape(Circle())
-            }
-            .buttonStyle(StepButtonStyle())
-            .padding(-4)
-        } else {
-            numberDisc(number)
-        }
-    }
-
-    private func numberDisc(_ number: Int) -> some View {
-        let badgeFill = current ? Palette.saffron : (night ? Color(hex: 0x37322E) : Color(hex: 0xF3E9D6))
-        let badgeInk = current ? Palette.onAccent : (night ? Color(hex: 0xF3EADB) : Color(hex: 0x141414))
-        return ZStack {
-            Circle().fill(badgeFill)
-            Text(number.ar)
-                .font(Typo.display(number > 99 ? 11 : 13))
-                .lineLimit(1).minimumScaleFactor(0.5)      // a fixed 36 pt disc
-                .foregroundStyle(badgeInk)
-        }
-        .frame(width: 36, height: 36)
+        .accessibilityLabel(Text(verbatim: ref.map { Copy.Reader.spokenVerse($0.aya, text) } ?? text))
+        .accessibilityValue(current && ref != nil ? Copy.Reader.currentVerse : "")
+        .accessibilityInputLabels(Copy.Reader.voiceNames(ref?.aya, reading: markRead != nil))
     }
 }
 
-/// Held down, a verse can be copied or sent, exactly as written and with its place («﴿…﴾ [الكهف: ١٠]»,
-/// as verses are quoted in Arabic).
+/// Held down, a verse can be marked read by a thumb that would rather not swipe, and copied or sent, exactly
+/// as written and with its place («﴿…﴾ [الكهف: ١٠]», as verses are quoted in Arabic).
 private struct VerseMenu: View {
     let ref: VerseRef
     let sura: String
     let text: String
+    let markRead: (() -> Void)?
 
     var body: some View {
+        if let markRead {
+            Button(action: markRead) { Label(Copy.Reader.markVerse, systemImage: "checkmark") }
+        }
         let quote = Copy.Reader.quote(text, sura: sura, aya: ref.aya)
         Button { UIPasteboard.general.string = quote } label: {
             Label(Copy.Reader.copyVerse, systemImage: "doc.on.doc")

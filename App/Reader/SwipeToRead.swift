@@ -4,7 +4,7 @@ import UIKit
 import UIKit.UIGestureRecognizerSubclass
 
 /// The one swipe that marks a verse read, the same in setup and in the mushaf. The card follows the
-/// finger either way and uncovers palm with a tick; past a short distance, or with a light flick, it
+/// finger either way and uncovers a green tick; past a short distance, or with a light flick, it
 /// leaves; otherwise it springs back.
 ///
 /// Setup had a gesture of its own and the mushaf had the list's, which wants most of a row's width
@@ -17,7 +17,6 @@ struct SwipeToRead: ViewModifier {
     let commit: (() -> Void)?
     /// Slide aside now and then to show the gesture, until a finger tries it.
     var teaches = false
-    var radius: CGFloat = 22
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var x: CGFloat = 0
@@ -30,6 +29,8 @@ struct SwipeToRead: ViewModifier {
     private var reach: CGFloat { min(84, width * 0.24) }
     /// A flick: this fast (points a second), however short.
     private static let flick: CGFloat = 320
+    /// Back to its place, and never past it to the other side.
+    private static let back = Animation.spring(response: 0.34, dampingFraction: 1)
 
     func body(content: Content) -> some View {
         content
@@ -45,32 +46,34 @@ struct SwipeToRead: ViewModifier {
             .task(id: teaches && !touched && commit != nil) { await teach() }
     }
 
-    /// Palm behind the card, a tick waiting at each end: whichever side the card uncovers shows its
-    /// own, so crossing the middle changes nothing abruptly.
+    /// What the card leaves bare as it moves: a palm disc with a tick, in the middle of that gap and no wider
+    /// than it, growing as the card goes. Nothing lies behind the card itself: a green slab as large as the card
+    /// showed for an instant round its corners as it left, and on the far side as it sprang back (owner, 24 Dec
+    /// 2026: "the green thing that pops up leaves some visual artificant for a split second").
     private var under: some View {
-        let far: CGFloat = abs(x)
-        let pulled: CGFloat = min(1, far / reach)
-        let seen: CGFloat = leaving ? 0 : min(1, far / 10)
-        return RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(Palette.palm)
-            .overlay {
-                HStack {
-                    tick(shown: x > 0, pulled)
-                    Spacer(minLength: 0)
-                    tick(shown: x < 0, pulled)
-                }
-                .padding(.horizontal, 24)
-            }
-            .opacity(Double(seen))
-            .accessibilityHidden(true)
+        HStack(spacing: 0) {
+            tick(in: x)
+            Spacer(minLength: 0)
+            tick(in: -x)
+        }
+        .accessibilityHidden(true)
     }
 
-    private func tick(shown: Bool, _ pulled: CGFloat) -> some View {
-        Image(systemName: "checkmark").font(.system(size: 20, weight: .heavy))
-            .foregroundStyle(Palette.onAccent)
-            .scaleEffect(armed ? CGFloat(1.15) : 0.6 + 0.35 * pulled)
-            .opacity(shown ? Double(pulled) : 0)
+    /// One side's own tick: it stays on its side while the card comes and goes.
+    private func tick(in bare: CGFloat) -> some View {
+        let gap: CGFloat = leaving && bare > 0 ? max(reach, 64) : max(0, bare)
+        let side: CGFloat = max(0, min(42, gap - 14))
+        return Circle().fill(Palette.palm)
+            .overlay {
+                Image(systemName: "checkmark").font(.system(size: 19, weight: .heavy))
+                    .foregroundStyle(Palette.onAccent)
+                    .scaleEffect(side / 42)
+            }
+            .frame(width: side, height: side)
+            .scaleEffect(armed ? 1.12 : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.55), value: armed)
+            .opacity(leaving ? 0 : Double(min(1, gap / reach)))
+            .frame(width: gap)
     }
 
     private func moved(_ distance: CGFloat) {
@@ -89,12 +92,14 @@ struct SwipeToRead: ViewModifier {
         let returned = abs(speed) > Self.flick && (speed > 0) != (distance > 0)
         guard let commit, !returned, flicked || abs(distance) >= reach else {
             armed = false
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) { x = 0 }
+            withAnimation(Self.back) { x = 0 }
             return
         }
-        leaving = true
         let away = (travel > 0 ? 1 : -1) * (width + 60)
-        withAnimation(.easeOut(duration: reduceMotion ? 0 : 0.2)) { x = away }
+        withAnimation(.easeOut(duration: reduceMotion ? 0 : 0.2)) {
+            leaving = true
+            x = away
+        }
         Task {
             try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 130))
             commit()
@@ -102,7 +107,7 @@ struct SwipeToRead: ViewModifier {
             try? await Task.sleep(for: .milliseconds(700))
             armed = false
             leaving = false
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { x = 0 }
+            withAnimation(Self.back) { x = 0 }
         }
     }
 
@@ -114,7 +119,7 @@ struct SwipeToRead: ViewModifier {
             withAnimation(.easeInOut(duration: 0.45)) { x = 64 }
             try? await Task.sleep(for: .seconds(0.75))
             if touched || Task.isCancelled { return }
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { x = 0 }
+            withAnimation(Self.back) { x = 0 }
             try? await Task.sleep(for: .seconds(4))
         }
     }

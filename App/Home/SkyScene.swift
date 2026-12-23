@@ -29,9 +29,8 @@ extension AppModel {
 }
 
 /// The big house on Home in the light of the real hour (see SkyMoment), drawn by SkyPainting. The
-/// ground melts into the page, and the day card stands on it. Stretches when the page is pulled down.
+/// ground melts into the page, and the day card stands on it. Pulled down, the page shows more sky above it.
 struct HouseScene: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let moment: SkyMoment
     /// Today's reading is done: the main door stands open (the promise onboarding makes).
     var doorOpen = false
@@ -50,14 +49,13 @@ struct HouseScene: View {
     var body: some View {
         GeometryReader { g in
             let top = g.frame(in: .scrollView).minY
-            let pull = reduceMotion ? 0 : max(0, top)
             ZStack(alignment: .top) {
-                GroundFall(painting: .house, moment: moment, from: g.size.height * 0.84, scrolled: max(0, -top), pull: pull)
-                SkyPainting(moment: moment, size: CGSize(width: g.size.width, height: g.size.height + pull), doorOpen: doorOpen, lights: lights)
+                GroundFall(painting: .house, moment: moment, from: g.size.height * 0.84, scrolled: max(0, -top))
+                SkyPainting(moment: moment, size: g.size, doorOpen: doorOpen, lights: lights)
                     .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.84),
                                                  .init(color: .clear, location: 1)],
                                          startPoint: .top, endPoint: .bottom))
-                    .offset(y: -pull)
+                    .overlay(alignment: .top) { SkyAbove(moment: moment, size: g.size) }
                     .animation(.easeInOut(duration: 1.5), value: moment)
                     .animation(.easeInOut(duration: 1.2), value: doorOpen)
             }
@@ -70,9 +68,8 @@ struct HouseScene: View {
 /// The family tab's painting: inside the same house, its majlis, where the family's cushions wait
 /// around the mushaf on its stand (their Qur'an circle). Painted in Home's language, so it is the
 /// same world; it keeps Home's hour through the same five frames, the window showing the sky. The
-/// floor melts into the page, and pulling the page down shows more of the ceiling.
+/// floor melts into the page, and pulling the page down shows the ceiling going on over our heads.
 struct MajlisScene: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let moment: SkyMoment
     /// How far the cards below stand on the picture: the painting ends this far above the band's
     /// foot, so the gathering on the majlis floor sits just above the cards, not under them.
@@ -81,17 +78,16 @@ struct MajlisScene: View {
     var body: some View {
         GeometryReader { g in
             let top = g.frame(in: .scrollView).minY
-            let pull = reduceMotion ? 0 : max(0, top)
-            let size = CGSize(width: g.size.width, height: g.size.height + pull)
+            // The painting's foot, on the floor above the cards.
+            let foot = max(0, g.size.height - lift)
             ZStack(alignment: .top) {
                 // The floor goes on from where the painting's own foot starts to melt.
-                GroundFall(painting: .majlis, moment: moment, from: max(0, g.size.height - lift) * 0.88, scrolled: max(0, -top), pull: pull)
+                GroundFall(painting: .majlis, moment: moment, from: foot * 0.88, scrolled: max(0, -top))
                 ZStack {
-                    painting(Art.majlis(moment.from), size: size)
-                    painting(Art.majlis(moment.to), size: size).opacity(moment.mix)
+                    room(moment.from, width: g.size.width, foot: foot)
+                    room(moment.to, width: g.size.width, foot: foot).opacity(moment.mix)
                 }
                 .compositingGroup()
-                .offset(y: -pull)
                 .animation(.easeInOut(duration: 1.5), value: moment)
             }
         }
@@ -99,17 +95,20 @@ struct MajlisScene: View {
         .accessibilityHidden(true)
     }
 
-    /// Bottom-aligned like Home's house, lifted by `lift`. The painting is laid out for this crop
-    /// (gpt-brief-v28-majlis-inside.md): the build trims the plain floor below the rug, so the screen
-    /// gives up only a little of the ceiling, and the beams stay over the clock.
-    private func painting(_ name: String, size: CGSize) -> some View {
-        Image(name).resizable().scaledToFill()
-            .frame(width: size.width, height: max(0, size.height - lift), alignment: .bottom)
-            .clipped()
-            // Its own foot melts away into the floor's colour under it (GroundFall).
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.88),
-                                         .init(color: .clear, location: 1)],
-                                 startPoint: .top, endPoint: .bottom))
-            .frame(width: size.width, height: size.height, alignment: .top)
+    /// The painting, as wide as the screen and standing on `foot`, with the ceiling carried on above it
+    /// (scripts/build_ceiling.py). A little of its top is behind the screen's edge; nothing is cut or stretched.
+    private func room(_ frame: SkyFrame, width: CGFloat, foot: CGFloat) -> some View {
+        let tall = width * 910 / 1024, above = width * 713 / 1024
+        return VStack(spacing: 0) {
+            Image(Art.majlisAbove(frame)).resizable().frame(width: width, height: above)
+            Image(Art.majlis(frame)).resizable().frame(width: width, height: tall)
+                // Its own foot melts away into the floor's colour under it (GroundFall).
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0),
+                                             .init(color: .black, location: 1 - 0.12 * foot / max(1, tall)),
+                                             .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+        }
+        .fixedSize()
+        .offset(y: foot - tall - above)
     }
 }

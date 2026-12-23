@@ -234,10 +234,7 @@ struct MushafPage: View {
 
     var body: some View {
         let model = QuranPageModel(page: page)
-        // Scale only the UIKit run. Typo.quran already scales the basmala relative to body.
-        let style = QuranTextStyle(fontSize: CGFloat(fontSize) * bodyScale,
-                                   ink: night ? Palette.pageNightInk : Palette.pageInk,
-                                   marker: night ? Palette.markerNight : Palette.markerPaper)
+        let ink = Color(night ? Palette.pageNightInk : Palette.pageInk), paper = night ? Palette.plainCardNight : Color(hex: 0xFFFCF5)
         PullToTurn(enabled: next != nil, turn: finish) {
             VStack(spacing: 6) {
                 ForEach(model.blocks) { block in
@@ -247,12 +244,13 @@ struct MushafPage: View {
                     case let .basmala(text, _):
                         Text(text)
                             .font(Typo.quran(fontSize * 0.92))
-                            .foregroundStyle(Color(style.ink))
+                            .foregroundStyle(ink)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity)
                             .padding(.bottom, 2)
                     case let .verses(refs):
-                        QuranVersesText(refs: refs, style: style)
+                        // Scale only the UIKit run. Typo.quran already scales the basmala relative to body.
+                        QuranVersesText(refs: refs, size: CGFloat(fontSize) * bodyScale, night: night)
                             .accessibilityRepresentation {
                                 VStack {
                                     ForEach(refs, id: \.self) { ref in
@@ -262,7 +260,7 @@ struct MushafPage: View {
                             }
                     }
                 }
-                Text(page.ar).font(Typo.display(15)).foregroundStyle(Color(style.ink).opacity(0.7))
+                Text(page.ar).font(Typo.display(15)).foregroundStyle(ink.opacity(0.7))
                     .padding(.top, 6)
                     .accessibilityLabel(Copy.Reader.page(page))
                     .accessibilityValue(isRead ? Copy.Reader.pageRead : "")
@@ -270,16 +268,20 @@ struct MushafPage: View {
             .padding(.horizontal, 18)
             .padding(.top, 18)
             .padding(.bottom, 12)
-            .frosted(radius: 26, tint: night ? Palette.plainCardNight : Color(hex: 0xFFFCF5))
+            .frosted(radius: 26, tint: paper)
         } foot: { pull in
             PageFoot(page: page, next: next, isRead: isRead, canMark: canMark, pull: pull,
-                     ink: Color(style.ink), finish: finish)
+                     ink: ink, paper: paper, finish: finish)
         }
     }
 }
 
-/// What to do at the foot of a page: pull up, or press. Its ring fills as the page is pulled, and says
-/// plainly what letting go does.
+/// At the foot of a page, the next one, its top edge already in sight under this one with the handle iOS puts
+/// on what can be pulled up. Pulling it (or pressing it) marks this page read and brings that one up. The
+/// handle grows and turns green on the way, and once it is green letting go does it.
+///
+/// It was an arrow in a circle floating over two lines of text (owner, 24 Dec 2026: "make it look a lil better
+/// too"; at night the second line could hardly be seen).
 private struct PageFoot: View {
     let page: Int
     let next: Int?
@@ -287,58 +289,56 @@ private struct PageFoot: View {
     let canMark: Bool
     let pull: CGFloat
     let ink: Color
+    let paper: Color
     let finish: () -> Void
 
-    /// Pulling past the foot is read from iOS 18's scroll views; before them the foot is pressed.
-    private func hint(_ next: Int) -> String {
-        let only = isRead || !canMark
-        if #available(iOS 18.0, *) { return only ? Copy.Reader.pullUp : Copy.Reader.pullUpTo(next) }
-        return only ? Copy.Reader.press : Copy.Reader.pressTo(next)
-    }
+    private var marks: Bool { canMark && !isRead }
 
     var body: some View {
-        let ready = pull >= 1
-        if next != nil || (canMark && !isRead) {
-            Button(action: finish) {
-                VStack(spacing: 10) {
-                    ZStack {
-                        Circle().fill(ready ? Palette.palm : Palette.control)
-                        Circle().trim(from: 0, to: pull).stroke(Palette.palmDeep, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                            .padding(-5)
-                        Image(systemName: next == nil ? "checkmark" : "arrow.up")
-                            .font(.system(size: 19, weight: .bold))
-                            .foregroundStyle(ready ? Palette.onAccent : ink)
-                            .offset(y: -4 * pull)
-                    }
-                    .frame(width: 52, height: 52)
-                    .scaleEffect(ready ? 1.12 : 1)
-                    VStack(spacing: 2) {
-                        Text(isRead || !canMark ? next.map(Copy.Reader.page) ?? "" : Copy.Reader.markPage(page))
-                            .font(Typo.display(19)).foregroundStyle(ink)
-                        if let next {
-                            Text(hint(next))
-                                .font(Typo.caption).foregroundStyle(ink.opacity(0.75))
-                        }
-                    }
-                    .multilineTextAlignment(.center)
-                }
-                .padding(.vertical, 6)
-                .frame(maxWidth: .infinity)
-                .contentShape(Rectangle())
-                .animation(.spring(response: 0.25, dampingFraction: 0.6), value: ready)
-            }
-            .buttonStyle(FlatPressStyle())
-            .sensoryFeedback(.impact(weight: .medium), trigger: ready) { _, now in now }
-            .accessibilityLabel(spoken)
-            .accessibilityHint(next.map(Copy.Reader.turnsTo) ?? "")
+        if let next {
+            Button(action: finish) { edge(of: next) }
+                .buttonStyle(FlatPressStyle())
+                .sensoryFeedback(.impact(weight: .medium), trigger: pull >= 1) { _, now in now }
+                .accessibilityLabel(marks ? Copy.Reader.markPage(page) : Copy.Reader.page(next))
+                .accessibilityHint(Copy.Reader.turnsTo(next))
+        } else if marks {
+            // The mushaf's last page (or the part's): nothing under it to pull.
+            Button(Copy.Reader.markPage(page), action: finish)
+                .buttonStyle(SecondaryButtonStyle(height: 48, fullWidth: false))
+                .padding(.top, 6)
         }
     }
 
-    /// The press alone: the words under it speak of pulling, and the arrow was read out as well.
-    private var spoken: String {
-        if canMark && !isRead { return Copy.Reader.markPage(page) }
-        return next.map(Copy.Reader.page) ?? ""
+    private func edge(of next: Int) -> some View {
+        let ready = pull >= 1
+        return VStack(spacing: 0) {
+            Capsule().fill(ready ? Palette.palmDeep : ink.opacity(0.32))
+                .frame(width: 44 + 60 * pull, height: 5)
+                .padding(.bottom, 12)
+            Text(Copy.Reader.page(next)).font(Typo.display(20)).foregroundStyle(ink)
+            Text(hint(ready)).font(Typo.ui(14)).foregroundStyle(ink.opacity(0.85))
+                .contentTransition(.opacity)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .frame(maxWidth: .infinity, minHeight: 112, alignment: .top)
+        .background {
+            // On down past the end of the page, so pulling it never shows where it stops.
+            UnevenRoundedRectangle(topLeadingRadius: 26, topTrailingRadius: 26, style: .continuous)
+                .fill(paper)
+                .shadow(color: Color(hex: 0x5A4220).opacity(0.1), radius: 10, y: -1)
+                .padding(.bottom, -700)
+        }
+        .contentShape(Rectangle())
+        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: ready)
+    }
+
+    /// Pulling past the foot is read from iOS 18's scroll views; before them the page is pressed.
+    private func hint(_ ready: Bool) -> String {
+        guard #available(iOS 18.0, *) else { return marks ? Copy.Reader.pressAfter(page) : Copy.Reader.press }
+        if ready { return marks ? Copy.Reader.letGoAfter(page) : Copy.Reader.letGo }
+        return marks ? Copy.Reader.pullUpAfter(page) : Copy.Reader.pullUp
     }
 }
 

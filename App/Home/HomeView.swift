@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 import WirdCore
 
@@ -11,6 +12,7 @@ struct HomeView: View {
     @State private var showRecord = false
     @State private var showPause = false
     @State private var unseenReading = false
+    @Environment(\.requestReview) private var requestReview
     @State private var dayCardHeight: CGFloat?
     @State private var catchUpHeight: CGFloat?
     @State private var lostHeight: CGFloat?
@@ -120,6 +122,11 @@ struct HomeView: View {
                 guard unseenReading else { return }
                 unseenReading = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { GroundGlow.shared.swell() }
+                // A rating is asked for once the habit is real (the third day read in full), back here with the
+                // door open; never on install, nor over the mushaf.
+                if model.isWirdDone, ScreenshotMode.screen == nil, model.state.days.values.filter(\.isComplete).count == 3 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { requestReview() }
+                }
             }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showLastTen) { LastTenView().paperSheet(Palette.night).zooms(from: "lastten", in: zoom) }

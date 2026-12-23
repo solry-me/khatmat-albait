@@ -365,6 +365,9 @@ private struct WelcomeStep: View {
                     .clipped()
                     .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
                                          startPoint: .top, endPoint: .bottom))
+                    .overlay(alignment: .top) {
+                        SkyAbove(moment: .still(scheme == .dark ? .isha : .asr), size: CGSize(width: outer.size.width, height: painting))
+                    }
                     // The house settles from a slight zoom and the words rise; with Reduce Motion
                     // they only fade in.
                     .scaleEffect(appear || reduceMotion ? 1 : 1.04)
@@ -683,7 +686,7 @@ private struct TryItStep: View {
                                 marked += 1
                                 VoiceOver.later { heard = read.count == count ? 0 : focus }
                             }
-                            VerseCard(number: aya, text: quran.displayParts(VerseRef(sura, aya)).body,
+                            VerseCard(ref: VerseRef(sura, aya), text: quran.displayParts(VerseRef(sura, aya)).body,
                                       current: focus == aya, night: scheme == .dark, fontSize: 25,
                                       teaches: focus == aya && read.isEmpty, saysHow: false,
                                       select: { focus = aya; VoiceOver.later { heard = aya } },

@@ -109,11 +109,11 @@ struct RootView: View {
                                pendingJoinCode: $joinCode)
             }
         }
-        .accessibilityHidden(model.celebration != nil)
-        .allowsHitTesting(model.celebration == nil)
+        .accessibilityHidden(model.khatmahJustDone)
+        .allowsHitTesting(!model.khatmahJustDone)
         .overlay {
-            if let kind = model.celebration {
-                CompletionView(kind: kind, dismiss: { model.celebration = nil }, goHome: { tab = .today })
+            if model.khatmahJustDone {
+                KhatmahDoneView(dismiss: { model.khatmahJustDone = false }, goHome: { tab = .today })
                     .transition(.opacity)
                     .onDisappear {
                         // The marked row may be gone, or Home may now be selected.
@@ -122,7 +122,7 @@ struct RootView: View {
                     }
             }
         }
-        .animation(.easeInOut(duration: 0.35), value: model.celebration)
+        .animation(.easeInOut(duration: 0.35), value: model.khatmahJustDone)
         .overlay {
             // "khatmah-card", "khatmah-card-night": the picture «مشاركة الختمة» sends, on its own.
             if ScreenshotMode.screen?.hasPrefix("khatmah-card") == true {
@@ -276,8 +276,8 @@ struct RootView: View {
     private func applyScreenshotRoute() {
         guard let screen = ScreenshotMode.screen else { return }
         switch screen {
-        case "reader", "reader-teach", "reader-dark", "reader-settings", "reader-verses", "reader-done",
-             "reader-index", "reader-index-juz", "reader-index-search", "reader-pages", "reader-pages-index", "reader-pageend":
+        case "reader", "reader-teach", "reader-dark", "reader-dark-pages-foot", "reader-settings", "reader-verses", "reader-done",
+             "reader-index", "reader-index-juz", "reader-index-search", "reader-pages", "reader-pages-index", "reader-pages-foot", "reader-pageend":
             model.openReaderAtBookmark(); tab = .mushaf
         case "reader-family", "reader-family-moved", "reader-family-finished":
             if let house = model.circles.circles.first {
@@ -296,15 +296,25 @@ struct RootView: View {
         case "reader-suradone": model.openReader(at: 1); tab = .mushaf      // al-Fatiha, read
         case let s where s.hasPrefix("smooth"):
             Task { await Smoothness(model: model) { tab = $0 }.run() }
+        case "reader-turned", "reader-pages-turned":
+            // The theme changed while the mushaf is up: the same words, in the night's ink.
+            model.settings.readerTheme = .paper
+            model.openReaderAtBookmark(); tab = .mushaf
+            presentLater { model.settings.readerTheme = .night }
         case "home-moved": model.moveFinishAWeekLater()
         case "ramadan-last-evening", "ramadan-moon-chosen", "ramadan-day-30", "eid-after-30": tab = .today
         case let s where s.hasPrefix("circle") || s.hasPrefix("juz"): tab = .circle
         case let s where s.hasPrefix("lock"): tab = .lock
         case let s where s.hasPrefix("settings"): presentLater { showSettings = true }
         case let s where s.hasPrefix("paywall"): presentLater { paywall = true }
-        case "completion": model.celebration = .wird
-        case let s where s.hasPrefix("completion-khatmah"): model.celebration = .khatmah
+        case let s where s.hasPrefix("completion-khatmah"): model.khatmahJustDone = true
         default: tab = .today
+        }
+        if screen.hasSuffix("-pulled") || screen.hasSuffix("-foot") {
+            Task {
+                try? await Task.sleep(for: .milliseconds(2300))
+                Smoothness.place(screen)
+            }
         }
         // Sheets open 1.8 s after this and take about half a second more to settle.
         Task {

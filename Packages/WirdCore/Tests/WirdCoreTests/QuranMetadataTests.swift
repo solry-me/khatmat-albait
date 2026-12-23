@@ -43,6 +43,20 @@ final class QuranMetadataTests: XCTestCase {
         XCTAssertTrue(q.sura(1).isMeccan)
     }
 
+    /// A line never ends between a word and its pause mark, and nothing but that space changes.
+    func testPauseMarksStayWithTheirWord() {
+        var held = 0
+        for i in 0..<Quran.verseCount {
+            let text = q.displayParts(q.ref(at: i)).body, set = Quran.heldTogether(text)
+            // Scalar by scalar: a space and the mark on it are one character to Swift.
+            XCTAssertEqual(set.unicodeScalars.map { $0 == "\u{00A0}" ? " " : $0 }, Array(text.unicodeScalars))
+            XCTAssertNil(set.range(of: " [\u{06D6}-\u{06DC}\u{06E9}]", options: .regularExpression), "verse \(i)")
+            XCTAssertNil(set.range(of: "\u{06DE} ", options: .regularExpression), "verse \(i)")
+            if set != text { held += 1 }
+        }
+        XCTAssertGreaterThan(held, 2000)
+    }
+
     // MARK: The spot checks every mushaf reader knows
 
     func testPageOneIsAlFatihaInJuzOne() {

@@ -92,9 +92,8 @@ final class GroundGlow {
 struct GroundPools: View {
     let painting: GroundTone.Painting
     let moment: SkyMoment
-    /// How far the page has been scrolled, and pulled down past its top.
+    /// How far the page has been scrolled.
     var scrolled: CGFloat = 0
-    var pull: CGFloat = 0
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -104,12 +103,12 @@ struct GroundPools: View {
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !glow.awake || scenePhase != .active)) { time in
                 let light = glow.light(at: time.date)
                 let w = g.size.width, h = g.size.height
-                let lag = min(scrolled * 0.12, 46), lift = 1 + min(pull, 160) / 420
+                let lag = min(scrolled * 0.12, 46)
                 ZStack {
                     // The far pool moves more than the near one, so the light has depth.
-                    pool(pools.left, width: w * 1.6 * lift, opacity: dark ? 0.8 : 0.78)
+                    pool(pools.left, width: w * 1.6, opacity: dark ? 0.8 : 0.78)
                         .position(x: w * 0.10 + 150 * light.x, y: h * 0.30 + 80 * light.y + lag)
-                    pool(pools.right, width: w * 1.7 * lift, opacity: dark ? 0.8 : 0.74)
+                    pool(pools.right, width: w * 1.7, opacity: dark ? 0.8 : 0.74)
                         .position(x: w * 0.92 + 210 * light.x, y: h * 0.40 + 110 * light.y + lag)
                     if light.swell > 0 {
                         // Deep lamplight at night: a paler one took the small grey text under 4.5:1 at

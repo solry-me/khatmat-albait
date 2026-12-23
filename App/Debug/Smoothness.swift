@@ -104,12 +104,12 @@ final class Smoothness: NSObject {
     private func timings() {
         time("page model") { _ = QuranPageModel(page: 10) }
         let refs = model.quran.verses(onPage: 10)
-        let style = QuranTextStyle(fontSize: 25, ink: Palette.pageInk, marker: Palette.markerPaper)
+        let text = QuranVersesText(refs: refs, size: 25, night: false)
         let label = UILabel()
         label.numberOfLines = 0
-        time("page text made") { label.attributedText = QuranVersesText(refs: refs, style: style).attributed() }
+        time("page text made") { label.attributedText = text.attributed() }
         time("page text laid out") {
-            label.attributedText = QuranVersesText(refs: refs, style: style).attributed()
+            label.attributedText = text.attributed()
             _ = label.sizeThatFits(CGSize(width: 330, height: CGFloat.greatestFiniteMagnitude))
         }
         time("sura 2 sorted into read and unread") { _ = ReaderSection(2, model: model) }
@@ -173,7 +173,7 @@ final class Smoothness: NSObject {
 
     /// The screen's own scroll view, moved a little every frame, as a finger would.
     private func scroll(_ name: String, _ points: CGFloat) async {
-        guard let view = longest() else { return say("| \(name) | nothing to scroll | | |") }
+        guard let view = Self.longest() else { return say("| \(name) | nothing to scroll | | |") }
         let top = -view.adjustedContentInset.top
         let bottom = max(top, view.contentSize.height + view.adjustedContentInset.bottom - view.bounds.height)
         let from = view.contentOffset.y, count = 60
@@ -191,7 +191,14 @@ final class Smoothness: NSObject {
         await rest(0.4)
     }
 
-    private func longest() -> UIScrollView? {
+    /// Screenshots only: "home-pulled", the page held pulled down past its top; "reader-pages-foot", its end.
+    static func place(_ screen: String) {
+        guard let view = longest() else { return }
+        let end = view.contentSize.height + view.adjustedContentInset.bottom - view.bounds.height
+        view.setContentOffset(CGPoint(x: view.contentOffset.x, y: screen.hasSuffix("-foot") ? end : -view.adjustedContentInset.top - 190), animated: false)
+    }
+
+    private static func longest() -> UIScrollView? {
         let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
         guard let window = windows.first else { return nil }
         var found: [UIScrollView] = []

@@ -191,6 +191,10 @@ struct CircleDetail: View {
                             LinearGradient(colors: [Color(hex: 0xFFFCF5).opacity(0.42), Color(hex: 0xFFFCF5).opacity(0)],
                                            startPoint: .top, endPoint: .bottom)
                                 .frame(height: geo.safeAreaInsets.top + 96)
+                                // On up with the ceiling, so no edge shows when the page is pulled down.
+                                .overlay(alignment: .top) {
+                                    Color(hex: 0xFFFCF5).opacity(0.42).frame(height: SkyAbove.height).offset(y: -SkyAbove.height)
+                                }
                                 .allowsHitTesting(false)
                                 .accessibilityHidden(true)
                         }

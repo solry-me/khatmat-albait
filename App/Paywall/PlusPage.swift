@@ -105,25 +105,6 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
     }
 }
 
-/// The card on Plus's sky: the app's plain white one by day, and at night a lighter pane of the sky itself.
-/// (Clear glass with a bright rim came first; owner, 24 Dec 2026: "i want it glassy just too mach the vibe of
-/// liquid glass but chill with it".)
-private struct PlusCard: ViewModifier {
-    let radius: CGFloat
-    let chosen: Bool
-    @Environment(\.colorScheme) private var scheme
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous), dark = scheme == .dark
-        let day: Color = chosen ? Color(hex: 0xDCD0F1) : Color.white.opacity(0.95)
-        let night: Color = chosen ? Color(hex: 0xBBA9E0).opacity(0.36) : Color.white.opacity(0.13)
-        content.background {
-            shape.fill(dark ? night : day)
-                .shadow(color: Color(hex: 0x5A4220).opacity(dark ? 0 : 0.11), radius: 14, y: 5)
-        }
-    }
-}
-
 /// The sheet that offers Plus is the hour's sky, its handle included.
 private struct PlusSheet: ViewModifier {
     @Environment(AppModel.self) private var model
@@ -136,15 +117,17 @@ private struct PlusSheet: ViewModifier {
 }
 
 extension View {
+    /// A pane of glass on Plus's sky, as Home's cards are on its; the plan chosen is stained with Plus's lilac.
     func plusCard(radius: CGFloat = Metrics.heroRadius, chosen: Bool = false) -> some View {
-        modifier(PlusCard(radius: radius, chosen: chosen))
+        frosted(radius: radius, tint: chosen ? Color(light: 0xDCD0F1, 0.9, dark: 0xBBA9E0, 0.42) : nil)
     }
     func plusSheet() -> some View { modifier(PlusSheet()) }
 }
 
-/// One line of either page: a coloured icon, a name and a few words.
+/// One line of either page: an icon as settings have them (owner, 24 Dec 2026: "remove the colored background on
+/// these icons, make them like the setting icons"), a name and a few words.
 private struct PlusLine: View {
-    let symbol: String, color: UInt32, name: String, about: String
+    let symbol: String, name: String, about: String
     let row: CGFloat
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -154,7 +137,7 @@ private struct PlusLine: View {
     var body: some View {
         let short = row < 66
         HStack(spacing: short ? 12 : 16) {
-            IconTile(symbol: symbol, color: Color(hex: color), size: Self.tile(row))
+            IconTile(symbol: symbol, size: Self.tile(row))
             VStack(alignment: .leading, spacing: 0) {
                 Text(name).font(Typo.display(short ? 16 : 19)).foregroundStyle(Palette.ink)
                 Text(about).font(Typo.ui(short ? 12.5 : 14)).foregroundStyle(Palette.inkSoft)
@@ -178,11 +161,11 @@ struct PlusBenefits: View {
         VStack(spacing: 0) {
             // With the lock there are five: they share the room of four.
             let row = FeatureFlags.lock ? max(48, self.row * 0.8) : self.row
-            if FeatureFlags.lock { PlusLine(symbol: "lock.fill", color: 0xE08A62, name: Copy.Paywall.apps, about: Copy.Paywall.appsAbout, row: row) }
-            PlusLine(symbol: "calendar.badge.checkmark", color: 0x7FB5AE, name: Copy.Paywall.forecast, about: Copy.Paywall.forecastAbout, row: row)
-            PlusLine(symbol: "chart.bar.fill", color: 0x8CC79C, name: Copy.Paywall.rhythm, about: Copy.Paywall.rhythmAbout, row: row)
-            PlusLine(symbol: "moon.fill", color: 0xEDB04A, name: Copy.Paywall.year, about: Copy.Paywall.yearAbout, row: row)
-            PlusLine(symbol: "person.2.fill", color: 0xBBA9E0, name: Copy.Paywall.houses, about: Copy.Paywall.housesAbout, row: row)
+            if FeatureFlags.lock { PlusLine(symbol: "lock.fill", name: Copy.Paywall.apps, about: Copy.Paywall.appsAbout, row: row) }
+            PlusLine(symbol: "calendar.badge.checkmark", name: Copy.Paywall.forecast, about: Copy.Paywall.forecastAbout, row: row)
+            PlusLine(symbol: "chart.bar.fill", name: Copy.Paywall.rhythm, about: Copy.Paywall.rhythmAbout, row: row)
+            PlusLine(symbol: "moon.fill", name: Copy.Paywall.year, about: Copy.Paywall.yearAbout, row: row)
+            PlusLine(symbol: "person.2.fill", name: Copy.Paywall.houses, about: Copy.Paywall.housesAbout, row: row)
         }
         .padding(.horizontal, 18).padding(.vertical, 10)
         .plusCard()
@@ -204,7 +187,7 @@ struct PlusSteps: View {
         let row = min(self.row, 84), tile = PlusLine.tile(row)
         VStack(spacing: 0) {
             ForEach(Array(steps.enumerated()), id: \.element.id) { i, step in
-                PlusLine(symbol: step.symbol, color: Self.colors[i % 3], name: step.when, about: step.what, row: row)
+                PlusLine(symbol: step.symbol, name: step.when, about: step.what, row: row)
                     // One thread through the days, from icon to icon.
                     .background(alignment: .topLeading) {
                         if i < steps.count - 1 {
@@ -220,6 +203,4 @@ struct PlusSteps: View {
         .padding(.horizontal, 18).padding(.vertical, 10)
         .plusCard()
     }
-
-    private static let colors: [UInt32] = [0x7FB5AE, 0xEDB04A, 0xBBA9E0]
 }

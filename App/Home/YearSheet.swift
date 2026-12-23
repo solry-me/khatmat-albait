@@ -9,7 +9,7 @@ struct YearRow: View {
     var body: some View {
         Button { open = true } label: {
             HStack(spacing: 14) {
-                IconTile(symbol: "moon.fill", color: Color(hex: 0xEDB04A), size: 44)
+                IconTile(symbol: "moon.fill", size: 44)
                 Text(Copy.Year.title).font(Typo.display(18)).foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
@@ -37,7 +37,7 @@ struct PlusRow: View {
     var body: some View {
         Button { open = true } label: {
             HStack(spacing: 14) {
-                IconTile(symbol: "calendar.badge.checkmark", color: Palette.lilacButton, size: 44)
+                IconTile(symbol: "calendar.badge.checkmark", size: 44)
                 VStack(alignment: .leading, spacing: 1) {
                     plusNamed(Copy.Paywall.title).font(Typo.display(18)).foregroundStyle(Palette.ink)
                     Text(Copy.Paywall.headline).font(Typo.caption).foregroundStyle(Palette.ink2)

@@ -309,11 +309,13 @@ enum Copy {
         /// At a page's end in the verse reader: one tap for the whole page, or for what is left of the
         /// sura or the part when it stops mid-page.
         static func markPage(_ n: Int) -> String { "قرأتُ \(page(n))" }
-        /// At a mushaf page's foot: what pulling up past it does.
-        static let pullUp = "السحب للأعلى ينقل إليها"
-        static func pullUpTo(_ next: Int) -> String { "السحب للأعلى ينقل إلى \(page(next))" }
-        static let press = "الضغط هنا ينقل إليها"
-        static func pressTo(_ next: Int) -> String { "الضغط هنا ينقل إلى \(page(next))" }
+        /// On the next page's edge, under this one: how it comes up, and once pulled far enough, what letting go does.
+        static func pullUpAfter(_ page: Int) -> String { "السحب للأعلى بعد قراءة \(self.page(page))" }
+        static let pullUp = "السحب للأعلى يفتحها"
+        static func letGoAfter(_ page: Int) -> String { "الإفلات يفتحها، وتُحسب \(self.page(page))" }
+        static let letGo = "الإفلات يفتحها"
+        static func pressAfter(_ page: Int) -> String { "الضغط هنا بعد قراءة \(self.page(page))" }
+        static let press = "الضغط هنا يفتحها"
         /// VoiceOver: what pressing there does, without the pulling.
         static func turnsTo(_ next: Int) -> String { "الانتقال إلى \(page(next))" }
         /// VoiceOver, on the page's number once the page counts.
@@ -342,6 +344,8 @@ enum Copy {
         static func unmarkAya(_ n: Int) -> String { "تراجُع عن الآية \(n.ar)" }
         static let nextSura = "السورة التالية"
         /// The verse's menu (held down). The words between the brackets are the mushaf's own.
+        /// In a verse's menu, beside copying and sending it.
+        static let markVerse = "تمّت قراءتها"
         static let copyVerse = "نسخ الآية"
         static let shareVerse = "مشاركة الآية"
         static func quote(_ text: String, sura: String, aya: Int) -> String { "﴿\(text)﴾ [\(sura): \(aya.ar)]" }

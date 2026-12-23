@@ -101,10 +101,9 @@ final class AppModel {
     private var refreshedBeforeFajr = false
     private var previousPrayerTimes: PrayerTimesDay?
 
-    /// Shown once when today's wird is completed (drives the completion moment).
-    var celebration: Celebration? = nil
-
-    enum Celebration: Equatable { case wird, khatmah }
+    /// The whole mushaf has just been finished: its own page (`KhatmahDoneView`) is up. A day's reading done
+    /// has none: whoever wants to read on just does, and the reader's card says it (owner, 24 Dec 2026).
+    var khatmahJustDone = false
 
     init(storage: Storage = .live, demo: DemoScenario? = nil) {
         self.storage = storage
@@ -631,13 +630,10 @@ final class AppModel {
     private func handleReading(_ result: MarkResult) {
         switch result {
         case .completedWird:
-            // Today's wird is done even when the mushaf's last page leaves gaps (r28 #11), but a
-            // paused day has no goal on screen to celebrate (r34).
-            if !isPausedToday { celebration = .wird }
             notifications.cancelTodayNudge(today)
             Analytics.track(.wirdCompleted, ["pages": "\(targetToday)"])
         case .completedKhatmah:
-            celebration = .khatmah
+            khatmahJustDone = true
             readVerses = []                         // a new khatmah starts with a clean slate
             Analytics.track(.wirdCompleted, ["khatmah": "1"])
         case .counted, .alreadyCounted:

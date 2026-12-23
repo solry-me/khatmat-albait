@@ -124,16 +124,14 @@ enum Palette {
     /// Plus's own button: its lilac, light enough for dark words (6:1).
     static let lilacButton = Color(light: 0xA893D6, dark: 0xBBA9E0)
     static let sky = Color(light: 0x9CC3D2, dark: 0x93B5C3)
-    /// The milk in a frosted card. As little as keeps every line readable: the light on the ground
-    /// (`GroundPools`) has to be seen moving through the cards, since they cover most of it. Solved,
-    /// not guessed: at 30% by day and 36% at night the small grey text holds 4.6:1 at every hour,
-    /// however the phone is tilted (GLASS.md). Raise it and the light disappears; lower it and the
-    /// sunset fails first.
-    /// By day 48% since 23 Dec 2026, so a card stands off the page where the light has fallen away.
-    static let frost = Color(light: 0xFFFFFF, 0.48, dark: 0x2A2624, 0.36)
-    /// The bright rim along a frosted card's top edge, fading down its sides.
-    static let rimTop = Color(light: 0xFFFFFF, 0.9, dark: 0xFFFFFF, 0.22)
-    static let rimBottom = Color(light: 0xFFFFFF, 0.5, dark: 0xFFFFFF, 0.05)
+    /// The milk in a card on a painted screen (`FrostedCard`). By day it is all there is between the words and the
+    /// hour's colours, so it is as little as keeps the small grey text readable at every hour (4.5:1 or more over
+    /// the ground, 4.3 where the majlis's brightest pool can pass at Asr); at night it lies on a dark material.
+    static let frost = Color(light: 0xFFFFFF, 0.44, dark: 0x2A2624, 0.36)
+    /// The bright rim along a pane's top edge, fading down its sides, and the glow just inside it.
+    static let rimTop = Color(light: 0xFFFFFF, 0.95, dark: 0xFFFFFF, 0.24)
+    static let rimBottom = Color(light: 0xFFFFFF, 0.6, dark: 0xFFFFFF, 0.08)
+    static let rimGlow = Color(light: 0xFFFFFF, 0.14, dark: 0xFFFFFF, 0.025)
     /// A second action's glass on the plain page and its cards: warm sand by day, a lifted ink at
     /// night. Clear glass vanished on a white card (owner, 21 Dec 2026: "buttons are a bit hard to
     /// see"); over a painted screen's sky they stay clear.
@@ -263,6 +261,8 @@ enum Art {
     /// cushions are round the mushaf on the rug, and at Isha the lantern beside it is the room's
     /// only light.
     static func majlis(_ frame: SkyFrame) -> String { "scene-majlis-\(frame.rawValue)" }
+    /// Its ceiling going on above the painting's top edge (scripts/build_ceiling.py).
+    static func majlisAbove(_ frame: SkyFrame) -> String { "scene-majlis-above-\(frame.rawValue)" }
 
     /// A deed of the last ten nights in the app's one icon style: SF Symbols, or the app's own
     /// glyphs drawn in their weight where SF Symbols has nothing that means it (gpt v22, template

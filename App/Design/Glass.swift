@@ -157,10 +157,13 @@ struct GlassPressStyle: ButtonStyle {
 }
 
 /// The app's card. On the plain page (most screens): opaque, white by day and the night's ink after
-/// Maghrib, with a soft shadow by day and no rim. Over a painting's sky (`paintedPage()`): frosted
-/// glass, a standard material with a little milk and a bright rim that catches the light along its
-/// top; content, so a material, not Liquid Glass (glass controls sit on it without glass on
-/// glass). `tint` colours the card (the reader's teal card, a chosen option's saffron).
+/// Maghrib, with a soft shadow by day and no rim. On a painted screen (`paintedPage()`, and Plus's sky): glass.
+/// By day a clear pane, a little milk and no blur, so the hour's colours come through it; at night a dark
+/// material. Both catch the light along their edge. Content, so not Liquid Glass itself (glass controls sit on
+/// it without glass on glass). `tint` colours the card (the reader's teal card, a chosen option's saffron).
+///
+/// By day it was a material under half a coat of white: "way too solid, even on the home screen, give a lil
+/// glassy effect" (owner, 24 Dec 2026). Home's night cards were the ones he pointed to as glassy.
 struct FrostedCard: ViewModifier {
     var radius: CGFloat = Metrics.cardRadius
     var tint: Color? = nil
@@ -168,31 +171,58 @@ struct FrostedCard: ViewModifier {
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous), dark = scheme == .dark
         if !sky {
             content
                 .background {
                     ZStack {
-                        shape.fill(scheme == .dark ? Palette.plainCardNight : Color.white)
+                        shape.fill(dark ? Palette.plainCardNight : Color.white)
                         if let tint { shape.fill(tint) }
                     }
-                    .shadow(color: Color(hex: 0x5A4220).opacity(scheme == .dark ? 0 : 0.07), radius: 10, y: 3)
+                    .shadow(color: Color(hex: 0x5A4220).opacity(dark ? 0 : 0.07), radius: 10, y: 3)
                 }
         } else {
-            frosted(content, shape: shape)
+            content
+                .background {
+                    ZStack {
+                        if dark { shape.fill(.ultraThinMaterial) } else { shade(shape) }
+                        shape.fill(tint ?? Palette.frost)
+                    }
+                }
+                .overlay { GlassEdge(radius: radius) }
         }
     }
 
-    private func frosted(_ content: Content, shape: RoundedRectangle) -> some View {
-        content
-            .background {
-                ZStack {
-                    shape.fill(.ultraThinMaterial)
-                    shape.fill(tint ?? Palette.frost)
-                }
-            }
-            .overlay(shape.strokeBorder(LinearGradient(colors: [Palette.rimTop, Palette.rimBottom],
-                                                       startPoint: .top, endPoint: .bottom), lineWidth: 1))
+    /// The pane's shadow by day, only outside it: seen through the pane it would grey it.
+    private func shade(_ shape: RoundedRectangle) -> some View {
+        shape.fill(Color.white)
+            .shadow(color: Color(hex: 0x5A4220).opacity(0.13), radius: 14, y: 6)
+            .mask { Around(radius: radius).fill(style: FillStyle(eoFill: true)) }
+    }
+
+    private struct Around: Shape {
+        let radius: CGFloat
+        func path(in rect: CGRect) -> Path {
+            var path = Path(rect.insetBy(dx: -44, dy: -44))
+            path.addPath(RoundedRectangle(cornerRadius: radius, style: .continuous).path(in: rect))
+            return path
+        }
+    }
+}
+
+/// The light along a pane's edge: bright at the top, fainter down the sides, with a soft glow just inside.
+struct GlassEdge: View {
+    let radius: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        ZStack {
+            shape.strokeBorder(Palette.rimGlow, lineWidth: 5)
+            shape.strokeBorder(Palette.rimGlow, lineWidth: 2.5)
+            shape.strokeBorder(LinearGradient(colors: [Palette.rimTop, Palette.rimBottom], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
