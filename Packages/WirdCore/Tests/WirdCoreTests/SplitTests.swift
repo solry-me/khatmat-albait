@@ -136,4 +136,53 @@ final class JuzAssignmentTests: XCTestCase {
         }
         XCTAssertEqual(KhatmahSplit.makeCode(length: 4).count, 4)
     }
+
+    // MARK: Pages set by hand
+
+    func testSharesGiveExactlyThePagesTheyWereSetFor() {
+        let shares: [PrayerSlot: Int] = [.fajr: 10, .dhuhr: 1, .asr: 1, .maghrib: 1, .isha: 1]
+        XCTAssertEqual(WirdPlanner.prayerSplit(14, over: Set(PrayerSlot.obligatory), shares: shares), [10, 1, 1, 1, 1])
+        // Another day's total keeps the proportions, whole pages, and loses none.
+        XCTAssertEqual(WirdPlanner.prayerSplit(7, over: Set(PrayerSlot.obligatory), shares: shares), [5, 1, 1, 0, 0])
+        for pages in 0...70 {
+            let split = WirdPlanner.prayerSplit(pages, over: Set(PrayerSlot.obligatory), shares: shares)
+            XCTAssertEqual(split.reduce(0, +), pages)
+            XCTAssertTrue(split.allSatisfy { $0 >= 0 })
+        }
+    }
+
+    func testSharesOfPrayersNotReadAfterAreIgnored() {
+        XCTAssertEqual(WirdPlanner.prayerSplit(6, over: [.fajr, .isha], shares: [.fajr: 2, .asr: 9, .isha: 1]), [4, 0, 0, 0, 2])
+        // Shares that name none of the prayers left (they've all passed) fall back to an even split.
+        XCTAssertEqual(WirdPlanner.prayerSplit(4, over: [.maghrib, .isha], shares: [.fajr: 4]), [0, 0, 0, 2, 2])
+    }
+
+    func testChangingOnePrayer() {
+        // A daily goal is the sum of its prayers.
+        XCTAssertEqual(WirdPlanner.split([1, 1, 1, 1, 1], changing: 0, by: 9, keepsTotal: false), [10, 1, 1, 1, 1])
+        XCTAssertEqual(WirdPlanner.split([1, 1, 1, 1, 1], changing: 2, by: -1, keepsTotal: false), [1, 1, 0, 1, 1])
+        XCTAssertEqual(WirdPlanner.split([1, 0, 0, 0, 0], changing: 0, by: -1, keepsTotal: false), [1, 0, 0, 0, 0], "never an empty day")
+        XCTAssertEqual(WirdPlanner.split([0, 1, 0, 0, 0], changing: 0, by: -3, keepsTotal: false), [0, 1, 0, 0, 0])
+        // A khatmah's day keeps its total: the page comes from the fullest prayer, or goes to the lightest.
+        XCTAssertEqual(WirdPlanner.split([5, 4, 4, 4, 4], changing: 0, by: 1, keepsTotal: true), [6, 4, 4, 4, 3])
+        XCTAssertEqual(WirdPlanner.split([5, 4, 4, 4, 4], changing: 0, by: -5, keepsTotal: true).reduce(0, +), 21)
+        XCTAssertEqual(WirdPlanner.split([5, 4, 4, 4, 4], changing: 0, by: -5, keepsTotal: true)[0], 0)
+        XCTAssertEqual(WirdPlanner.split([21, 0, 0, 0, 0], changing: 0, by: 1, keepsTotal: true), [21, 0, 0, 0, 0])
+        XCTAssertEqual(WirdPlanner.split([21, 0, 0, 0, 0], changing: 0, by: -1, keepsTotal: true), [20, 1, 0, 0, 0])
+    }
+
+    func testSettingPagesByHandIsSavedAndAnEvenSplitIsNot() throws {
+        var s = AppSettings()
+        s.setPages([10, 0, 1, 1, 2])
+        XCTAssertEqual(s.readingSlots, [.fajr, .asr, .maghrib, .isha])
+        XCTAssertEqual(s.shares, [.fajr: 10, .asr: 1, .maghrib: 1, .isha: 2])
+        let back = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(s))
+        XCTAssertEqual(back, s)
+        s.setPages([2, 1, 1, 1, 1])
+        XCTAssertNil(s.prayerShares)
+        XCTAssertNil(s.readingPrayers)
+        let before = s
+        s.setPages([0, 0, 0, 0, 0])
+        XCTAssertEqual(s, before, "a day with nothing after any prayer isn't a split")
+    }
 }

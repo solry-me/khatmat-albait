@@ -55,10 +55,13 @@ public struct ReminderOptions: Equatable, Sendable {
     public var readingSlots: Set<PrayerSlot>
     public var scheduledGoal: WirdGoal?
     public var resetsAtFajr: Bool
+    /// Pages set by hand for each prayer (nil = shared out evenly).
+    public var shares: [PrayerSlot: Int]?
 
     public init(location: PrayerLocation, method: PrayerMethod, hanafiAsr: Bool, prayerReminders: Bool,
                 splitAfterPrayers: Bool, readingSlots: Set<PrayerSlot>, scheduledGoal: WirdGoal?, resetsAtFajr: Bool,
-                readingReminders: Bool = true, nightReminderMinute: Int? = nil) {
+                readingReminders: Bool = true, nightReminderMinute: Int? = nil, shares: [PrayerSlot: Int]? = nil) {
+        self.shares = shares
         self.nightReminderMinute = nightReminderMinute
         self.readingReminders = readingReminders
         self.location = location; self.method = method; self.hanafiAsr = hanafiAsr
@@ -99,7 +102,7 @@ public enum ReminderPlanner {
             ? nextFajr ?? WirdClock(timeZone: options.location.timeZone, resetMinute: 4 * 60).start(of: day.next)
             : day.next.startDate(in: options.location.timeZone)
         var live = Set<PrayerSlot>()
-        var amounts = WirdPlanner.prayerSplit(target, over: selected)
+        var amounts = WirdPlanner.prayerSplit(target, over: selected, shares: options.shares)
         for (i, slot) in all.enumerated() where selected.contains(slot) {
             if slot == current {
                 live.insert(slot)
@@ -112,7 +115,7 @@ public enum ReminderPlanner {
             }
         }
         guard !live.isEmpty else { return amounts }
-        let split = WirdPlanner.prayerSplit(remaining, over: live)
+        let split = WirdPlanner.prayerSplit(remaining, over: live, shares: options.shares)
         for (i, slot) in all.enumerated() where live.contains(slot) { amounts[i] = split[i] }
         return amounts
     }

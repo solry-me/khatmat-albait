@@ -20,7 +20,8 @@ extension AppSettings {
                         hanafiAsr: hanafiAsr, prayerReminders: prayerReminders,
                         splitAfterPrayers: splitAfterPrayers, readingSlots: readingSlots,
                         scheduledGoal: scheduledGoal, resetsAtFajr: resetRule == .afterFajr,
-                        readingReminders: readingEnabled, nightReminderMinute: nightEnabled ? nightReminderMinute : nil)
+                        readingReminders: readingEnabled, nightReminderMinute: nightEnabled ? nightReminderMinute : nil,
+                        shares: shares)
     }
 
     var effectiveMethod: PrayerMethod {

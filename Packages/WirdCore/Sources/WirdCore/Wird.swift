@@ -84,11 +84,50 @@ public enum WirdPlanner {
     /// Splits a day's pages across the prayers the person chose to read after, in prayer order.
     /// Returns five numbers aligned with `PrayerSlot.obligatory` (0 for prayers not chosen).
     /// 21 over {fajr, maghrib} -> [11,0,0,10,0]. An empty choice falls back to all five.
-    public static func prayerSplit(_ pages: Int, over slots: Set<PrayerSlot>) -> [Int] {
+    ///
+    /// With `shares` (pages the person set for each prayer) the day keeps their proportions: exactly
+    /// their numbers while the day's total is the one they were set for, scaled when it changes (a
+    /// khatmah's day moves between 20 and 21). Whole pages, by largest remainder.
+    /// 14 with shares 10,1,1,1,1 -> [10,1,1,1,1]; 7 -> [5,1,1,0,0].
+    public static func prayerSplit(_ pages: Int, over slots: Set<PrayerSlot>, shares: [PrayerSlot: Int]? = nil) -> [Int] {
         let chosen = PrayerSlot.obligatory.filter { slots.contains($0) }
         guard !chosen.isEmpty else { return prayerSplit(pages) }
+        let weights = PrayerSlot.obligatory.map { chosen.contains($0) ? max(0, shares?[$0] ?? 0) : 0 }
+        let total = weights.reduce(0, +)
+        if shares != nil, total > 0, pages > 0 {
+            var out = weights.map { $0 * pages / total }
+            let order = weights.indices.sorted { a, b in
+                let ra = weights[a] * pages % total, rb = weights[b] * pages % total
+                return ra == rb ? a < b : ra > rb
+            }
+            for i in order.prefix(pages - out.reduce(0, +)) { out[i] += 1 }
+            return out
+        }
         var parts = prayerSplit(pages, parts: chosen.count)[...]
         return PrayerSlot.obligatory.map { chosen.contains($0) ? parts.popFirst() ?? 0 : 0 }
+    }
+
+    /// One prayer's pages changed by hand. A daily goal is the sum of its prayers, so its total moves;
+    /// a khatmah's day is set by its finish (`keepsTotal`), so the page comes from the prayer with the
+    /// most, or goes to the one with the fewest that is still read after. The day never falls to nothing.
+    public static func split(_ split: [Int], changing i: Int, by delta: Int, keepsTotal: Bool) -> [Int] {
+        guard split.indices.contains(i) else { return split }
+        var out = split
+        for _ in 0..<abs(delta) {
+            let up = delta > 0
+            guard up || out[i] > 0 else { break }
+            if keepsTotal {
+                let others = out.indices.filter { $0 != i }
+                let partner = up ? others.filter { out[$0] > 0 }.max { (out[$0], $0) < (out[$1], $1) }
+                                 : (others.filter { out[$0] > 0 }.min { (out[$0], $0) < (out[$1], $1) } ?? others.first)
+                guard let partner else { break }
+                out[partner] += up ? -1 : 1
+            } else if !up, out.reduce(0, +) <= 1 {
+                break
+            }
+            out[i] += up ? 1 : -1
+        }
+        return out
     }
 
     /// Splits a day's pages across the five prayers as evenly as possible, larger parts first.

@@ -507,7 +507,7 @@ final class AppModel {
     }
 
     /// The original full-day allocation for the onboarding preview.
-    var prayerSplit: [Int] { WirdPlanner.prayerSplit(targetToday, over: settings.readingSlots) }
+    var prayerSplit: [Int] { WirdPlanner.prayerSplit(targetToday, over: settings.readingSlots, shares: settings.shares) }
 
     /// Before Fajr with a midnight reset, the row still belongs to last night's reading day.
     var livePrayerSplit: [Int] {
@@ -515,7 +515,7 @@ final class AppModel {
             return Array(repeating: 0, count: PrayerSlot.obligatory.count)
         }
         let left = isWirdDone ? 0 : pagesLeftToday
-        guard let times = prayerDayTimes else { return WirdPlanner.prayerSplit(left, over: settings.readingSlots) }
+        guard let times = prayerDayTimes else { return WirdPlanner.prayerSplit(left, over: settings.readingSlots, shares: settings.shares) }
         let split = ReminderPlanner.prayerSplit(target: targetToday, remaining: left, options: settings.reminderOptions,
                                                 day: today, times: times, nextFajr: prayerTimes(on: today.next)?.fajr,
                                                 now: now, prayed: prayersPrayed)
