@@ -335,9 +335,7 @@ private struct PageFoot: View {
         .animation(.spring(response: 0.25, dampingFraction: 0.7), value: ready)
     }
 
-    /// Pulling past the foot is read from iOS 18's scroll views; before them the page is pressed.
     private func hint(_ ready: Bool) -> String {
-        guard #available(iOS 18.0, *) else { return marks ? Copy.Reader.pressAfter(page) : Copy.Reader.press }
         if ready { return marks ? Copy.Reader.letGoAfter(page) : Copy.Reader.letGo }
         return marks ? Copy.Reader.pullUpAfter(page) : Copy.Reader.pullUp
     }
@@ -345,7 +343,7 @@ private struct PageFoot: View {
 
 /// A page and its foot in one scroll. Pulled past its end and let go beyond the mark, it turns. How far it
 /// has been pulled lives here, so the page above, held as it was made, isn't laid out again for every step of
-/// the ring. Before iOS 18 there is no scroll geometry to follow: the foot is pressed instead.
+/// the ring.
 private struct PullToTurn<Page: View, Foot: View>: View {
     private let enabled: Bool
     private let turn: () -> Void
@@ -367,7 +365,7 @@ private struct PullToTurn<Page: View, Foot: View>: View {
     }
 
     var body: some View {
-        let scroll = ScrollView(.vertical) {
+        ScrollView(.vertical) {
             VStack(spacing: 18) {
                 page
                 foot(pull)
@@ -377,29 +375,24 @@ private struct PullToTurn<Page: View, Foot: View>: View {
         }
         .scrollIndicators(.hidden)
         .meltsUnderHeader()
-        if #available(iOS 18.0, *) {
-            scroll
-                .scrollBounceBehavior(.always, axes: .vertical)
-                // 48 pt past the end counts: about 95 of the finger's, after the scroll view's own resistance.
-                .onScrollGeometryChange(for: CGFloat.self) { g in
-                    let part: CGFloat = min(1, max(0, Self.beyondEnd(g) / 48))
-                    return (part * 40).rounded() / 40
-                } action: { _, now in
-                    if now != past { past = now }
-                }
-                .onScrollPhaseChange { old, new, context in
-                    let held = new == .tracking || new == .interacting
-                    if held, old != .tracking, old != .interacting {
-                        fromFoot = Self.beyondEnd(context.geometry) >= -16
-                    }
-                    // Let go (not still under the finger) past the mark.
-                    if old == .interacting, !held {
-                        if pull >= 1 { turn() }
-                        fromFoot = false
-                    }
-                }
-        } else {
-            scroll
+        .scrollBounceBehavior(.always, axes: .vertical)
+        // 48 pt past the end counts: about 95 of the finger's, after the scroll view's own resistance.
+        .onScrollGeometryChange(for: CGFloat.self) { g in
+            let part: CGFloat = min(1, max(0, Self.beyondEnd(g) / 48))
+            return (part * 40).rounded() / 40
+        } action: { _, now in
+            if now != past { past = now }
+        }
+        .onScrollPhaseChange { old, new, context in
+            let held = new == .tracking || new == .interacting
+            if held, old != .tracking, old != .interacting {
+                fromFoot = Self.beyondEnd(context.geometry) >= -16
+            }
+            // Let go (not still under the finger) past the mark.
+            if old == .interacting, !held {
+                if pull >= 1 { turn() }
+                fromFoot = false
+            }
         }
     }
 
@@ -407,7 +400,6 @@ private struct PullToTurn<Page: View, Foot: View>: View {
     /// is visible runs on under the tab bar, so at rest it already ends the bar's height (83 pt) below the
     /// content. Left out, that alone was more than a full pull: any touch at a page's foot turned the page and
     /// counted it (measured on the simulator, 24 Dec 2026).
-    @available(iOS 18.0, *)
     private nonisolated static func beyondEnd(_ g: ScrollGeometry) -> CGFloat {
         g.visibleRect.maxY - max(g.contentSize.height + g.contentInsets.bottom, g.visibleRect.height - g.contentInsets.top)
     }

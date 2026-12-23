@@ -41,7 +41,7 @@ struct SwipeToRead: ViewModifier {
             .background { under }
             .environment(\.layoutDirection, .leftToRight)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .modifier(SidewaysPan(enabled: commit != nil && !leaving, moved: moved, ended: ended))
+            .gesture(SidewaysPan(enabled: commit != nil && !leaving, moved: moved, ended: ended))
             .sensoryFeedback(.impact(weight: .light), trigger: armed) { _, now in now }
             .task(id: teaches && !touched && commit != nil) { await teach() }
     }
@@ -127,22 +127,7 @@ struct SwipeToRead: ViewModifier {
 
 /// A sideways drag that leaves up and down to the page: it only starts when the finger is going
 /// across, and once it has started the page doesn't scroll. Distances are the screen's own points.
-private struct SidewaysPan: ViewModifier {
-    let enabled: Bool
-    let moved: (CGFloat) -> Void
-    let ended: (_ distance: CGFloat, _ speed: CGFloat, _ travel: CGFloat) -> Void
-
-    func body(content: Content) -> some View {
-        if #available(iOS 18.0, *) {
-            content.gesture(PanRecognizer(enabled: enabled, moved: moved, ended: ended))
-        } else {
-            content.modifier(DragFallback(enabled: enabled, moved: moved, ended: ended))
-        }
-    }
-}
-
-@available(iOS 18.0, *)
-private struct PanRecognizer: UIGestureRecognizerRepresentable {
+private struct SidewaysPan: UIGestureRecognizerRepresentable {
     let enabled: Bool
     let moved: (CGFloat) -> Void
     let ended: (_ distance: CGFloat, _ speed: CGFloat, _ travel: CGFloat) -> Void
@@ -204,7 +189,6 @@ enum SwipeLog {
 /// `translation` can still say zero at the moment it asks whether to begin, when a busy phone hands over the
 /// whole swipe at once: the swipe was taken for "not sideways" and dropped, and the card never moved (the robot
 /// finger, three swipes in eleven, 24 Dec 2026).
-@available(iOS 18.0, *)
 private final class AcrossPan: UIPanGestureRecognizer {
     private var from = CGPoint.zero, to = CGPoint.zero
     private var fresh = true
@@ -244,37 +228,4 @@ private final class AcrossPan: UIPanGestureRecognizer {
 
     /// The card is a button too, and its press must not take the swipe away.
     override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
-}
-
-/// Before iOS 18: SwiftUI's own drag, its direction settled once at the start.
-private struct DragFallback: ViewModifier {
-    let enabled: Bool
-    let moved: (CGFloat) -> Void
-    let ended: (_ distance: CGFloat, _ speed: CGFloat, _ travel: CGFloat) -> Void
-    @State private var across: Bool?
-    /// False again when the drag ends, and when the system takes it away (which `onEnded` never hears of).
-    @GestureState private var live = false
-
-    func body(content: Content) -> some View {
-        content.simultaneousGesture(
-            DragGesture(minimumDistance: 12, coordinateSpace: .global)
-                .updating($live) { _, live, _ in live = true }
-                .onChanged { drag in
-                    let sideways = across ?? (abs(drag.translation.width) > abs(drag.translation.height) * 1.15)
-                    if across == nil { across = sideways }
-                    if sideways { moved(drag.translation.width) }
-                }
-                .onEnded { drag in
-                    if across == true { ended(drag.translation.width, drag.velocity.width, drag.translation.width) }
-                    across = nil
-                },
-            including: enabled ? .all : .subviews)
-        .onChange(of: live) { _, now in
-            guard !now else { return }
-            DispatchQueue.main.async {
-                if across == true { ended(0, 0, 0) }
-                across = nil
-            }
-        }
-    }
 }
