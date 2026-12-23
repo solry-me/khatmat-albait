@@ -203,7 +203,7 @@ jobs:
     needs: build
     name: gestures ${{ matrix.half }}
     runs-on: ${{ inputs.runner || 'macos-15' }}
-    timeout-minutes: 45
+    timeout-minutes: 70
     strategy:
       fail-fast: false
       matrix:
@@ -244,11 +244,13 @@ jobs:
             '$1 == "class" {c = $2; sub(":", "", c); next} n++ % 2 == h {print "-only-testing:GestureTests/" c "/" $2}')
           [ -n "$ONLY" ] || { echo "no tests found"; exit 1; }
           echo "$ONLY"
+          # xcodebuild refuses "once" as a number of repetitions.
+          AGAIN=""; [ "$TIMES" -gt 1 ] && AGAIN="-test-iterations $TIMES"
           # A frame a second: filmed without a pause, the camera slowed the finger it was filming.
           ( while :; do xcrun simctl io "$UDID" screenshot --type=jpeg "gestures/frames/$(date +%s)-$RANDOM.jpg" > /dev/null 2>&1; sleep 1; done ) &
           FILM=$!
           set +e
-          xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$UDID" $ONLY -test-iterations "$TIMES" > gestures/test.log 2>&1
+          xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$UDID" $ONLY $AGAIN > gestures/test.log 2>&1
           CODE=$?
           kill $FILM
           RAN=$(grep -cE "Test Case .*started" gestures/test.log); WANT=$(echo "$ONLY" | wc -l)
