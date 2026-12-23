@@ -2,7 +2,7 @@ import StoreKit
 import SwiftUI
 import WirdCore
 
-/// «ختمة البيت بلس»: the lit street and what Plus brings (`PlusStage`), the two plans, and the button in Plus's
+/// «ختمة البيت بلس»: what Plus brings (`PlusPage`), the two plans, and the button in Plus's
 /// own colour with its terms. Tools only; worship is always free. Never forced: the sheet always closes
 /// with its handle, and «لا أستطيع الدفع الآن» gives Plus for free. Shows the price, the period,
 /// the trial and what follows it, auto-renewal, how to cancel, restore and the links, as Apple
@@ -41,15 +41,14 @@ struct PaywallView: View {
     }
 
     var body: some View {
-        PlusStage(tallFoot: true) {
-            // The sheet's name, over the sky: «ختمة البيت بلس».
+        PlusPage {
             plusNamed(Copy.Paywall.title).font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
-                .padding(.top, 26)
+                .padding(.top, 24)
         } foot: {
             purchaseSection
         }
         .sheet(isPresented: $showCantAfford) {
-            CantAffordSheet { finish() }.nightSheet()
+            CantAffordSheet { finish() }.paperSheet()
         }
         .task {
             if ScreenshotMode.screen == "paywall-cantafford" { showCantAfford = true }

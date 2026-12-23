@@ -73,55 +73,35 @@ final class InsightsTests: XCTestCase {
         XCTAssertNil(Insights.lostRun(of: state([4: 5, 3: 5, 2: 0, 0: 5]), today: today), "a new one has begun")
     }
 
-    // MARK: The month's door
-
-    private func month(_ lit: Int, missed: Int = 0, paused: Int = 0, before: Int = 0, ahead: Int = 0) -> Insights.Month {
-        Insights.Month(year: 1448, month: 9, days: Array(repeating: .none, count: before) + Array(repeating: .lit, count: lit)
-                       + Array(repeating: .missed, count: missed) + Array(repeating: .paused, count: paused) + Array(repeating: .ahead, count: ahead))
+    /// This Hijri month, as the year holds it.
+    private func thisMonth(_ s: WirdState) -> Insights.Month {
+        let now = hijri.date(for: today).month
+        return Insights.year(of: s, today: today, hijri: hijri).first { $0.month == now }!
     }
 
-    func testFiveDaysInSixOpenTheDoor() {
-        XCTAssertEqual(month(0, ahead: 30).needed, 25)
-        XCTAssertEqual(month(0, ahead: 29).needed, 25)
-        XCTAssertFalse(month(24, missed: 5).isOpen)
-        XCTAssertTrue(month(25, missed: 4).isOpen)
-        XCTAssertEqual(month(12, ahead: 17).left, 13)
-        XCTAssertTrue(month(12, missed: 3, ahead: 14).canOpen)
-        XCTAssertFalse(month(5, missed: 10, ahead: 14).canOpen)
-    }
-
-    func testAMonthBegunLateOrPausedAsksOnlyForItsOwnDays() {
-        XCTAssertEqual(month(3, before: 19, ahead: 8).needed, 10)
-        XCTAssertEqual(month(10, missed: 0, paused: 8, ahead: 11).needed, 18, "eight paused days leave twenty-one")
-        XCTAssertFalse(month(0, before: 30).isOpen, "a month before the record has no door to open")
-        XCTAssertFalse(month(0, before: 30).begun)
+    func testTheExpectedFinishIsThePlansUntilThereIsAPace() {
+        let end = today.adding(days: 17)
+        XCTAssertEqual(Insights.expectedFinish(of: state([:]), scheduled: .khatmah(count: 1, start: today, end: end), today: today), end)
+        XCTAssertEqual(Insights.expectedFinish(of: state([:]), scheduled: nil, today: today), today.adding(days: 121), "604 pages, five a day")
+        let read = state([2: 10, 1: 10, 0: 10], goal: 10)
+        XCTAssertEqual(Insights.expectedFinish(of: read, scheduled: nil, today: today), Insights.finish(of: read, today: today))
     }
 
     func testDaysTheAppStayedClosedAreMissed() {
         // Read ten and nine days ago, and today; nothing recorded between.
-        let m = Insights.month(of: state([10: 5, 9: 5, 0: 5]), today: today, hijri: hijri)
+        let m = thisMonth(state([10: 5, 9: 5, 0: 5]))
         XCTAssertEqual(m.days[0], .none, "before the record")
         XCTAssertEqual(m.days[2], .lit)
         XCTAssertEqual(m.days[3], .missed)
         XCTAssertEqual(m.days.filter { $0 == .missed }.count, 8)
-        XCTAssertEqual(m.counted, m.days.count - 1)
+        XCTAssertEqual(m.lit, 3)
+        XCTAssertEqual(m.part, 3 / Double(m.days.count), accuracy: 0.001)
     }
 
-    func testPausingTodayAsksForADayLessAtOnce() {
+    func testAPausedTodayIsPausedAtOnce() {
         var s = state([1: 5])
-        let before = Insights.month(of: s, today: today, hijri: hijri).counted
+        XCTAssertEqual(thisMonth(s).days[11], .ahead)
         s.pausedDays.insert(today)
-        let after = Insights.month(of: s, today: today, hijri: hijri)
-        XCTAssertEqual(after.counted, before - 1)
-        XCTAssertEqual(after.days[11], .paused)
-    }
-
-    func testThisMonth() {
-        let m = Insights.month(of: state([1: 5, 0: 5]), today: today, hijri: hijri)
-        XCTAssertEqual(m.month, 9)
-        XCTAssertEqual(m.lit, 2)
-        XCTAssertEqual(m.days[9], .none, "10 Ramadan, before the record")
-        XCTAssertEqual(m.days[12], .ahead)
-        XCTAssertEqual(m, Insights.year(of: state([1: 5, 0: 5]), today: today, hijri: hijri).first)
+        XCTAssertEqual(thisMonth(s).days[11], .paused)
     }
 }

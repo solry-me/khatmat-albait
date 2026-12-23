@@ -401,12 +401,6 @@ def majlis_scene():
 MAJLIS_FLOOR_CUT = 910
 
 
-def street_scene():
-    """v29: the house's street at night with every door open (Plus's page). One house is free; the street is Plus."""
-    p = os.path.join(GPT, "v29", "raw", "street.png")
-    if os.path.exists(p):
-        imageset("scene-street", Image.open(p), fmt="jpg", quality=88)
-
 def main():
     os.makedirs(ASSETS, exist_ok=True)
     json.dump({"info": {"author": "xcode", "version": 1}, "properties": {"provides-namespace": False}},
@@ -417,7 +411,6 @@ def main():
     house_scene()
     lastten_scene()
     majlis_scene()
-    street_scene()
     # Retired pictures (the doors, the cut-outs, the cartoon icons, the old scenes) are no longer
     # built: no screen draws them, and they were half the app's size (23 Dec 2026). Their sources
     # stay in design/illustrations.

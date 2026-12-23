@@ -71,8 +71,6 @@ struct HomeView: View {
                                 // house of one the only face would be your own, which the day card
                                 // already shows (inviting lives on the Family tab).
                                 HomeKhatmahCard(showReader: showReader)
-                                // The month's door: what a day read brings nearer.
-                                if model.thisMonth.counted > 0 { MonthDoorCard() }
                                 if let circle = model.circles.primary, circle.members.count > 1 {
                                     // Opens the house this card shows, whichever the family tab last showed.
                                     HomeFamilyCard(circle: circle, myID: model.circles.myID,
@@ -128,11 +126,11 @@ struct HomeView: View {
                 // Screenshot mode opens these once the first layout has settled: asked for while
                 // Home was still measuring its cards, a sheet was sometimes dropped (r56, r57).
                 guard let screen = ScreenshotMode.screen,
-                      ["lastten", "record", "pause"].contains(where: { screen.hasPrefix($0) }) else { return }
+                      ["lastten", "record", "pause", "year"].contains(where: { screen.hasPrefix($0) }) else { return }
                 try? await Task.sleep(for: .milliseconds(1800))
                 guard !Task.isCancelled else { return }
                 if screen.hasPrefix("lastten") { showLastTen = true }
-                if screen.hasPrefix("record") { showRecord = true }
+                if screen.hasPrefix("record") || screen.hasPrefix("year") { showRecord = true }
                 if screen.hasPrefix("pause") { showPause = true }
             }
         }

@@ -585,32 +585,12 @@ enum Copy {
         static let khatmahs = "ختمات"
     }
 
-    /// A month is a door that opens once most of its days are read; the year is twelve of them.
-    enum Doors {
-        static let year = "أبواب السنة"
-        static let yearPlus = "أبواب السنة مع بلس"
-        static let yearLine = "باب لكل شهر تتمّ قراءته"
-        static func of(_ month: String) -> String { "باب \(month)" }
-        static func opens(in days: Int) -> String { "يُفتح بعد \(Common.ofDays(days)) من القراءة" }
-        static let stands = "مفتوح، تقبّل الله"
-        /// Too few days are left for it.
-        static let next = "أيامك المضيئة محفوظة في سجلّك"
-        static func lit(_ n: Int, of needed: Int) -> String { "أضاء \(n.ar) من \(Common.ofDays(needed))" }
-        /// Once it is open the count stands alone: «٣٠ من ٢٥» says nothing.
-        static func lit(_ n: Int) -> String { "أضاء \(Common.days(n))" }
-        static func summary(_ open: Int, days: Int) -> String {
-            let doors: String
-            switch open {
-            case 0: doors = "أول باب في الطريق"
-            case 1: doors = "باب واحد مفتوح"
-            case 2: doors = "بابان مفتوحان"
-            case 3...10: doors = "\(open.ar) أبواب مفتوحة"
-            default: doors = "\(open.ar) بابًا مفتوحًا"
-            }
-            return days > 0 ? "\(doors)، والأيام المضيئة: \(days.ar)" : doors
-        }
-        static let withPlus = "محفوظ مع بلس"
-        static let keepAll = "إبقاء كل الأبواب مضيئة"
+    /// The year by its months, and what Plus reads in it.
+    enum Year {
+        static let title = "سنتك شهرًا بشهر"
+        static func summary(_ days: Int) -> String { days > 0 ? "\(Common.days(days)) من القراءة" : "تبدأ بأول يوم مكتمل" }
+        static func read(_ n: Int, of length: Int) -> String { "\(n.ar) من \(Common.ofDays(length))" }
+        static let seeAll = "عرض السنة كاملة"
         static let forecast = "الختمة بهذه الوتيرة"
         static let forecastAsk = "متى الختمة بهذه الوتيرة؟"
         static let forecastSoon = "يظهر موعد الختمة المتوقع بعد ثلاثة أيام من القراءة."
@@ -724,12 +704,13 @@ enum Copy {
         static let subtitle = "القرآن وخطتك والتذكير وبيت العائلة مجانًا دائمًا."
         /// The yearly plan against twelve months, rounded down.
         static func saving(_ percent: Int) -> String { "توفير \(percent.ar)٪" }
-        static let headline = "بيتك مضيء طوال السنة"
+        static let headline = "ما يعينك على الختمة"
+        /// On a tile that has nothing of the reader's own to show yet.
+        static let example = "مثال"
         static let benefitApps = "قفل التطبيقات بلا حدود"
-        static let benefitCircles = "حتى ١٠ بيوت لأهلك وأصحابك"
-        static let benefitDoors = "باب لكل شهر تتمّ قراءته"
-        static let benefitForecast = "موعد الختمة بوتيرتك"
-        static let benefitRhythm = "أثبت أيامك في الأسبوع"
+        static let benefitCircles = "١٠ بيوت لمن تحب"
+        static let benefitForecast = "موعد ختمتك بوتيرتك"
+        static let benefitRhythm = "أثبت أيامك"
         static let plusShort = "بلس"
         static let yearly = "سنوي"
         static let monthly = "شهري"

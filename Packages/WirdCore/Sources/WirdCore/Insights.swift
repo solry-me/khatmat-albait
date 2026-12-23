@@ -20,19 +20,8 @@ public enum Insights {
         }
         public var lit: Int { days.filter { $0 == .lit }.count }
 
-        // Each month has a door. Five days in six open it, so a day missed doesn't spoil the month, and a
-        // month begun halfway asks only for the days that were left. Paused days count neither way.
-
-        /// The days this month could be lit in: not before the record began, and not paused.
-        public var counted: Int { days.filter { $0 != .none && $0 != .paused }.count }
-        public var needed: Int { Int((Double(counted) * 5 / 6).rounded(.up)) }
-        public var isOpen: Bool { counted > 0 && lit >= needed }
-        /// Lit days still to go before it opens.
-        public var left: Int { max(0, needed - lit) }
-        /// Whether the days ahead are enough to open it.
-        public var canOpen: Bool { isOpen || (counted > 0 && lit + days.filter { $0 == .ahead }.count >= needed) }
-        /// How near the door is, 0 to 1.
-        public var progress: Double { needed > 0 ? min(1, Double(lit) / Double(needed)) : 0 }
+        /// How much of the month was read, 0 to 1.
+        public var part: Double { days.isEmpty ? 0 : Double(lit) / Double(days.count) }
         /// Reading reached this month at all.
         public var begun: Bool { days.contains { $0 != .none && $0 != .ahead } || lit > 0 }
     }
@@ -59,13 +48,6 @@ public enum Insights {
             opening = opening.adding(days: length)
             return Month(year: h.year, month: h.month, days: days)
         }
-    }
-
-    /// This Hijri month.
-    public static func month(of state: WirdState, today: DayKey, hijri: HijriCalendar) -> Month {
-        let h = hijri.date(for: today), first = today.adding(days: 1 - h.day)
-        let length = hijri.monthLength(year: h.year, month: h.month), began = state.days.keys.min()
-        return Month(year: h.year, month: h.month, days: (0..<length).map { light(first.adding(days: $0), in: state, today: today, first: began) })
     }
 
     public static func light(_ day: DayKey, in state: WirdState, today: DayKey) -> Light {
@@ -103,6 +85,20 @@ public enum Insights {
         guard left > 0, let pace = pace(of: state, today: today) else { return nil }
         let days = Int((Double(left) / pace).rounded(.up))
         return days <= 3650 ? today.adding(days: days) : nil
+    }
+
+    /// The day the khatmah ends at the pace of late, or, with too few days read to have one, by the plan: the
+    /// one waiting for Ramadan, the open one, or so many pages a day.
+    public static func expectedFinish(of state: WirdState, scheduled: WirdGoal?, today: DayKey) -> DayKey {
+        if case let .khatmah(_, _, end, _)? = scheduled, end > today { return end }
+        if let day = finish(of: state, today: today) { return day }
+        switch state.goal {
+        case let .khatmah(_, _, end, _) where end > today: return end
+        case let .daily(pages) where pages > 0:
+            let left = max(1, Quran.pageCount - state.khatmahPages.count)
+            return today.adding(days: Int((Double(left) / Double(pages)).rounded(.up)))
+        default: return today.adding(days: 30)
+        }
     }
 
     /// For each weekday from Sunday, how many of its days with a goal were completed, out of how many,

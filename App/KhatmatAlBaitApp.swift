@@ -129,7 +129,7 @@ struct RootView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.gray)
             }
         }
-        .sheet(isPresented: $paywall) { PaywallView().nightSheet() }
+        .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
         .onAppear(perform: applyScreenshotRoute)
         // The family path ends in the house (create it, or join with a code).
         .onChange(of: model.settings.onboardingDone) { _, done in

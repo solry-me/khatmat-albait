@@ -4,7 +4,7 @@ import WirdCore
 /// «سجلّك»: how far you've come. The streak large on the teal card the app keeps for progress (the
 /// mushaf's and the lock's), over a bar of the month: the days read, and how many are left. Under it
 /// the month itself (`MonthGrid`), where days read in a row join into one band and today's ring fills
-/// with today's pages. Then the way to the year's doors (`DoorsRow`). Through Shawwal, Ramadan's
+/// with today's pages. Then the way to the year (`YearRow`). Through Shawwal, Ramadan's
 /// month comes first and Shawwal's under it: on Eid the month just lived must not give way to thirty
 /// unlit days (r33).
 ///
@@ -47,8 +47,8 @@ private struct RecordPage: View {
                 .padding(.top, 22)
             progress
             months
-            // The year this month belongs to: its real lamps, and the rest of it waiting.
-            DoorsRow()
+            // The year this month belongs to.
+            YearRow()
         }
         .padding(.horizontal, Metrics.gutter)
         .padding(.bottom, 12)       // the sheet adds the home indicator's room

@@ -102,7 +102,7 @@ struct DemoScenario {
             hour = 9
         // 27 Ramadan, the khatmah read by the 26th: after Asr is logged (reading, r36 #8), and
         // "home-finished-isha" at Isha unlogged (the named pause stays).
-        case "home-finished", "home-finished-isha", "doors-plus":
+        case "home-finished", "home-finished-isha", "year-plus":
             day = start.adding(days: 26)
             readToday = 0
             if screen == "home-finished-isha" { hour = 20; minute = 30 }
@@ -181,7 +181,7 @@ struct DemoScenario {
                 continue
             }
             // "home-finished": a few pages over the plan every day, so the last is read on the 26th.
-            if screen.hasPrefix("home-finished") || screen == "doors-plus" {
+            if screen.hasPrefix("home-finished") || screen == "year-plus" {
                 for _ in 0..<min(24, Quran.pageCount + 1 - page) { state.markRead(page: page, day: d); page += 1 }
                 d = d.next
                 continue
@@ -200,9 +200,8 @@ struct DemoScenario {
             for (slot, at) in [(PrayerSlot.fajr, 5 * 60 + 6), (.dhuhr, 12 * 60 + 7), (.asr, 15 * 60 + 24), (.maghrib, 17 * 60 + 50)]
             where mins >= at { state.togglePrayer(slot, day: day) }
         }
-        // "doors": the year's doors, free, after two months of reading; "doors-plus": the same with Plus, on 27
-        // Ramadan, its door open. Rajab was read whole, Sha'ban with too many gaps.
-        if screen.hasPrefix("doors") {
+        // "year": the year, free, after two months of reading; "year-plus": the same with Plus, on 27 Ramadan. Rajab was read whole, Sha'ban with too many gaps.
+        if screen.hasPrefix("year") {
             for back in 1...55 where back > 27 || back % 3 != 0 {
                 let dd = start.adding(days: -back)
                 var record = DayRecord(target: 5)

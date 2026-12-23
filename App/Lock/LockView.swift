@@ -48,7 +48,7 @@ struct LockView: View {
             if !lock.choose(draft, premium: model.isPremium) { paywall = true }
             model.syncLock()
         }
-        .sheet(isPresented: $paywall) { PaywallView().nightSheet() }
+        .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
         // Like Home and the family's house, the page follows the hour: after Maghrib it turns to
         // the night theme (it stayed on the noon sky and cream cards at Isha).
         .environment(\.colorScheme, model.skyPhase(system: systemScheme).isDark ? .dark : .light)

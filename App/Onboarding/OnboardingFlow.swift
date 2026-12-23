@@ -86,13 +86,6 @@ struct OnboardingFlow: View {
             if code != nil, step == .welcome, model.settings.pendingIntent != "joined" { joining = true }
         }
         .animation(.easeInOut(duration: 0.3), value: step)
-        // The last step is a night page whatever the theme: a white clock over it. (Once setup is done the
-        // tabs set the window's style themselves.)
-        .onChange(of: step) { _, now in
-            for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-                for window in scene.windows { window.overrideUserInterfaceStyle = now == .plus ? .dark : .unspecified }
-            }
-        }
         .onAppear {
             step = startStep
             if model.ramadanWindow == nil { choice = .daily(5) }
@@ -1024,7 +1017,7 @@ private struct LockScreenPreview: View {
     }
 }
 
-/// The last step sells, plainly: one promise, the street lit up, what Plus brings, and a way on that costs
+/// The last step sells, plainly: one promise, what Plus brings, shown, and a way on that costs
 /// nothing, in sight. (It was two small grey cards and «البدء مجانًا»; owner, 23 Dec 2026:
 /// "you make the screen look the most underwhelming".)
 private struct PlusStep: View {
@@ -1033,7 +1026,7 @@ private struct PlusStep: View {
     @State private var paywall = false
 
     var body: some View {
-        PlusStage {
+        PlusPage {
             OnboardingHeader().padding(.top, 8).padding(.horizontal, 20)
         } foot: {
             VStack(spacing: 0) {
@@ -1051,6 +1044,6 @@ private struct PlusStep: View {
             .padding(.bottom, 10)
         }
         .task { await model.store.load() }
-        .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }).nightSheet() }
+        .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }).paperSheet() }
     }
 }
