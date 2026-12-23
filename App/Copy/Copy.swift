@@ -482,6 +482,7 @@ enum Copy {
         static let removeBody = "يتغيّر رمز البيت وتُلغى الدعوات السابقة."
         static let rotateCode = "تغيير رمز البيت"
         static let rotateBody = "يتوقّف الرمز السابق عن العمل."
+        static let slowLine = "الاتصال بطيء، والمحاولة مستمرة."
         static let connectionFailed = "تعذّر الاتصال. يُرجى المحاولة لاحقًا."
         static let takenElsewhere = "أصبح الجزء من نصيب أحد أهل البيت، وحُدّثت الأجزاء."
         static let completed = "تمّت الختمة، الحمد لله."

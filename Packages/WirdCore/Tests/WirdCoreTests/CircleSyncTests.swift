@@ -83,6 +83,16 @@ final class CircleSyncTests: XCTestCase {
         let retained = await remote.session
         XCTAssertEqual(retained?.userID, "same-user")
     }
+    /// Joining waits on its answers with a spinner: a line that is down is known in seconds, not minutes.
+    func testNoRequestWaitsAWholeMinute() async {
+        CircleHTTP.reset(status: 503, body: "offline")
+        _ = try? await client(expired: false).join(code: "K7Q2MXAF", memberName: "عبدالله")
+        _ = try? await client(expired: false).myCircles(today: "2027-02-10")
+        _ = try? await client(expired: false, saved: false).userID()
+        let waits = CircleHTTP.captured().map(\.timeoutInterval)
+        XCTAssertGreaterThanOrEqual(waits.count, 3)
+        XCTAssertTrue(waits.allSatisfy { $0 <= 20 }, "\(waits)")
+    }
     func testConcurrentInitialSignInIsSingleFlight() async throws {
         CircleHTTP.reset(status: 200, body: """
         {"access_token":"new-access","refresh_token":"new-refresh","expires_in":3600,"user":{"id":"new-user"}}

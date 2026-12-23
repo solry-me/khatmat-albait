@@ -106,6 +106,8 @@ struct JoinCircleSheet: View {
     @State private var myName = ""
     @State private var avatar: AvatarKind?
     @State private var joining = false
+    /// Joining is taking its time: said, or the spinner alone looks stuck.
+    @State private var slow = false
     @State private var message: String?
     /// A pasted sentence with no code in it: say so instead of leaving the button silently off.
     @State private var unreadablePaste = false
@@ -140,7 +142,7 @@ struct JoinCircleSheet: View {
                 }
                 Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
                 // A sentence is ink (GLASS.md): red measured 2.1–2.8:1 on the sheet's wash.
-                if let message { Text(message).font(Typo.captionBold).foregroundStyle(Palette.ink) }
+                if let message = slow ? Copy.Circle.slowLine : message { Text(message).font(Typo.captionBold).foregroundStyle(Palette.ink) }
                 Button {
                     // A new house past the plan's limit: Free offers Plus; Plus at ten says so.
                     if model.circles.house(withCode: code) == nil && !model.circles.canAddHouse(premium: model.isPremium) {
@@ -181,7 +183,13 @@ struct JoinCircleSheet: View {
             .padding(24)
             .disabled(joining)
         }
-        .speaks(unreadablePaste ? Copy.Circle.codeUnreadable : nil)
+        .speaks(unreadablePaste ? Copy.Circle.codeUnreadable : slow ? Copy.Circle.slowLine : nil)
+        .task(id: joining) {
+            slow = false
+            guard joining else { return }
+            try? await Task.sleep(for: .seconds(6))
+            if !Task.isCancelled { slow = true }
+        }
         .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.large])

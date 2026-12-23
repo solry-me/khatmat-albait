@@ -394,7 +394,9 @@ public actor SupabaseCircles {
         if !query.isEmpty { components.queryItems = query }
         var request = URLRequest(url: components.url!)
         request.httpMethod = method
-        if let timeout { request.timeoutInterval = timeout }
+        // iOS waits a minute for each, and joining a house asks three times in a row with its button spinning. These
+        // are small answers: twenty seconds of silence is a line that isn't there.
+        request.timeoutInterval = timeout ?? 20
         request.setValue(anonKey, forHTTPHeaderField: "apikey")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let token = auth ? try await validSession().accessToken : anonKey
