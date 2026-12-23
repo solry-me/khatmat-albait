@@ -410,8 +410,8 @@ struct MonthGrid: View {
     }
 }
 
-/// A group of rows on a page (settings, the record's Plus row): a raised card, an optional title
-/// and line under it, rows inside with dashed lines between.
+/// A group of rows on a page (settings, a sheet): a frosted card with an optional title and a line under
+/// it. The rows go inside, with `DashedDivider` between them.
 struct GroupCard<Content: View>: View {
     var title: String? = nil
     var subtitle: String? = nil
@@ -532,7 +532,7 @@ func plusNamed(_ string: String, plus colour: Color = Palette.lilacInk) -> Text 
     return Text(line)
 }
 
-/// The line between rows: a hairline, as in Apple's lists (dashes are kept for notes still to do).
+/// The line between rows: a hairline, as in Apple's lists. (It was dashed once; only the name still is.)
 struct DashedDivider: View {
     var body: some View {
         Rectangle()
@@ -588,8 +588,8 @@ struct NajdiStar: View {
     }
 }
 
-/// A choice on a page (onboarding's options, the goal): a frosted card; once chosen its frost turns
-/// soft saffron with a saffron ring and the check at the end.
+/// A choice on a page (the goal): a frosted card; once chosen its frost turns soft saffron, with the
+/// check at the end (`OptionBackground`).
 struct OptionCard: View {
     let title: String
     var detail: String? = nil
@@ -701,8 +701,8 @@ struct PrayerChoices<Choice: View>: View {
     }
 }
 
-/// The ready plan's row, also used for prayer choices at accessibility sizes.
-/// Keep the sky beside the words when the page count needs its own line.
+/// A prayer as a row, for Home's prayers at accessibility sizes. The sky stays beside the words when
+/// the page count needs its own line.
 struct PrayerAllocationRow: View {
     let slot: PrayerSlot
     let title: String
@@ -918,7 +918,6 @@ struct ClosesSheet: ViewModifier {
 }
 
 // MARK: Icons
-
 
 /// A flat tile holding an SF Symbol, beside a row's name. Neutral (plaster, ink glyph) unless its
 /// colour means something by the app's colour meanings (lilac: Plus): a colour that means nothing

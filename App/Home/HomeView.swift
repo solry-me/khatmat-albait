@@ -63,7 +63,7 @@ struct HomeView: View {
                                     Button(Copy.Settings.locationChanged, action: openSettings)
                                         .buttonStyle(SecondaryButtonStyle())
                                 }
-                                // Behind on the khatmah: a dashed note under the day card (the button
+                                // Behind on the khatmah: a note under the day card (the button
                                 // floats above the tab bar, the same place every day).
                                 if !model.isWirdDone, let catchUp = model.catchUp {
                                     CatchUpNote(info: catchUp)

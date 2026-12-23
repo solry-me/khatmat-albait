@@ -270,7 +270,7 @@ struct LockView: View {
     }
 }
 
-/// A chosen app: its icon with a small lock on the corner, and its name under it.
+/// A chosen app: its icon, dimmed while it is locked, and its name under it.
 private struct LockedApp<Icon: View, Name: View>: View {
     /// Only while the shield holds (not when the lock is off or today's reading has opened the apps).
     var locked = true

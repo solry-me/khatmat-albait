@@ -257,8 +257,6 @@ struct SettingsView: View {
             .padding(.top, 22)
     }
 
-    /// What Home and the plan say: before Ramadan the warm-up and then the khatmah; a khatmah
-    /// with its real finish day, so a week's delay into Shawwal shows here too (r31).
     /// What «إيقاف اليوم» does to today's pages: spread over a khatmah's days ahead, wait for later
     /// on its last day or after it, or nothing at all for a daily wird.
     private var pauseEffect: Copy.Settings.PauseEffect {
@@ -266,6 +264,8 @@ struct SettingsView: View {
         return end > model.today ? .spreads : .waits
     }
 
+    /// What Home and the plan say: before Ramadan the warm-up and then the khatmah; a khatmah
+    /// with its real finish day, so a week's delay into Shawwal shows here too (r31).
     private var goalDescription: String {
         if let scheduled = model.settings.scheduledGoal, case let .khatmah(n, _, _, _) = scheduled,
            case let .daily(p) = model.state.goal {

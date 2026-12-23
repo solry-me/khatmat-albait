@@ -92,9 +92,6 @@ struct DayCard: View {
         }
     }
 
-    /// Only on days that are different: before Ramadan, the last ten nights, the 29th evening and
-    /// Eid. In the last ten it is the way into the nights' page, so it is raised with a chevron
-    /// (PRESSABLE); the others only say what day it is, so they lie flat.
     /// The sighting's result: «غدًا» in the evening, «اليوم» once midnight has turned the date (r37 #5).
     private func moonResult(_ length: Int) -> String {
         let pastMidnight = model.civilToday != model.nightDay
@@ -102,6 +99,9 @@ struct DayCard: View {
         return pastMidnight ? Copy.Season.eidToday : Copy.Season.eidTomorrow
     }
 
+    /// Only on days that are different: before Ramadan, the last ten nights, the 29th evening and Eid. In the
+    /// last ten it is the way into the nights' page, so it is a glass pill with a chevron; the others only say
+    /// what day it is.
     @ViewBuilder private var seasonLine: some View {
         // Keep the trail accessible on night 30, alongside the quieter sighting action.
         if case let .ramadan(_, _, tonight?) = model.season, model.season.isLastTenNights {

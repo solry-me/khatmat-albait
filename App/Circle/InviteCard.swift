@@ -1,7 +1,7 @@
 import SwiftUI
 import WirdCore
 
-/// The house for the shareable card: Home's house at night, and the thirty parts under it.
+/// The house for the shareable card: Home's house at night, and how much of the khatmah is read under it.
 struct HouseView: View {
     let circle: ReadingCircle
     var width: CGFloat = 348

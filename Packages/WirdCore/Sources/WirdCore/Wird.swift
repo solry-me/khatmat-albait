@@ -356,10 +356,11 @@ public struct WirdState: Codable, Equatable, Sendable {
     }
 
     /// Marks a page as read today. Re-reading the same page on the same day doesn't count twice.
-    @discardableResult
+    ///
     /// `coversNewRound`: the page was deliberately read again (every verse swiped anew), so a page
     /// counted earlier today still covers a round that has closed since. A repeated tap or page
     /// turn leaves it alone.
+    @discardableResult
     public mutating func markRead(page: Int, day: DayKey, at date: Date = Date(), coversNewRound: Bool = false) -> MarkResult {
         precondition((1...Quran.pageCount).contains(page))
         var r = record(for: day)

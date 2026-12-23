@@ -1,12 +1,9 @@
 import SwiftUI
 import WirdCore
 
-/// Choosing your picture. The chosen one stands on soft saffron frost, as a chosen OptionCard
-/// does, its name in full ink and bold. It used to wear a saffron ring, the yellow outline the owner
-/// rejected on every card and tile (18 Dec 2026). The others' names are softened ink, which holds
-/// 4.5:1 on the sheet's wash (grey ink 2 measured 3.9:1).
 /// The six painted faces as tiles, large: setup's «أيّ صورة تشبهك؟» and settings' «صورتك». The men over
-/// the women, from the youngest to the eldest. The chosen tile fills, as a chosen option does.
+/// the women, from the youngest to the eldest. The chosen tile fills, as a chosen option does, and wears no
+/// ring: that was the yellow outline the owner rejected on every card and tile (18 Dec 2026).
 struct FaceGrid: View {
     @Binding var selection: AvatarKind?
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -77,7 +74,9 @@ struct FaceSheet: View {
     }
 }
 
-/// The same faces in one small row, inside a form that has more to ask.
+/// The same faces in one small row, inside a form that has more to ask. The chosen one stands on soft saffron,
+/// its name in full ink and bold. The others' names are softened ink, which holds 4.5:1 on the sheet's wash
+/// (grey ink 2 measured 3.9:1).
 struct AvatarPicker: View {
     /// Nil until one is picked; pressing the chosen one again takes it back.
     @Binding var selection: AvatarKind?

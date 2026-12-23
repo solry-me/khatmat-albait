@@ -1,7 +1,7 @@
 import SwiftUI
 import WirdCore
 
-/// Tapping a window: which juz it is, whose it is, and what I can do with it.
+/// One part of the khatmah: which juz it is, whose it is, and what I can do with it.
 struct JuzSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss

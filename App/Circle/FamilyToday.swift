@@ -1,7 +1,7 @@
 import SwiftUI
 import WirdCore
 
-/// The family today: one face per member in a ring that fills with today's reading (saffron while
+/// The family today: one face per member in a ring that fills with today's reading (amber while
 /// under way, a closed palm ring once done, no tick), «أنت» under your own, and inviting as the last face.
 /// Every face, and «التفاصيل», opens who holds which juz.
 struct FamilyToday: View {

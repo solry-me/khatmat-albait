@@ -169,6 +169,7 @@ public struct AppSettings: Codable, Equatable {
 
     // Lock (Phase B; hidden behind FeatureFlags.lock)
     public var lockEnabled = false
+    /// No longer read: short unlocks are counted in the lock's shared progress. Older saves still hold the key.
     public var emergencyUnlocksUsed: [DayKey: Int] = [:]
 
     // Premium
@@ -176,7 +177,7 @@ public struct AppSettings: Codable, Equatable {
     /// When a free trial started here ends; a reminder can go out two days before.
     public var trialEndsAt: Date?
 
-    // Onboarding answers (kept on the phone; only coarse buckets go to analytics)
+    /// Answers to a setup quiz that is gone (23 Dec 2026). Nothing reads them; older saves still hold the key.
     public var onboardingAnswers: OnboardingAnswers?
     /// "family" creates a house, "joined" resumes personal setup then opens the house.
     /// Older saves may still have "join" (enter a code after setup).
