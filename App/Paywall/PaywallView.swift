@@ -44,15 +44,15 @@ struct PaywallView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
-                VStack(spacing: 4) {
+            VStack(spacing: 14) {
+                VStack(spacing: 2) {
                     plusNamed(Copy.Paywall.title).font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
                     Text(Copy.Paywall.headline).font(Typo.display(31)).foregroundStyle(Palette.ink)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                 }
-                .padding(.top, 30)
+                .padding(.top, 26)
                 PlusPitch()
                 if typeSize.isAccessibilitySize { purchaseSection.padding(.horizontal, -Metrics.gutter) }
             }

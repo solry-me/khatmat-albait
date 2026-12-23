@@ -14,7 +14,7 @@ struct YearOfLight: View, Animatable {
         set { shown = newValue }
     }
 
-    private static let gapRatio: CGFloat = 0.34, rowRatio: CGFloat = 0.62
+    private static let gapRatio: CGFloat = 0.34, rowRatio: CGFloat = 0.5
     private static let shape: CGFloat = (30 + 29 * gapRatio) / (12 + 11 * rowRatio)
 
     var body: some View {
@@ -82,7 +82,7 @@ struct PlusPitch: View {
         let own = Insights.year(of: model.state, today: model.today, hijri: model.hijri)
         // Your own year once it has something to show; until then what a year becomes, and it says so.
         let real = own.reduce(0) { $0 + $1.lit } >= 60
-        VStack(alignment: .leading, spacing: short ? 14 : 22) {
+        VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(Copy.Year.title).font(Typo.display(20)).foregroundStyle(Palette.ink)
@@ -91,11 +91,12 @@ struct PlusPitch: View {
                 }
                 YearOfLight(months: real ? own : Insights.example, shown: shown)
             }
-            .padding(18)
+            .padding(16)
             .frosted(radius: 30)
-            VStack(alignment: .leading, spacing: short ? 8 : 13) {
+            VStack(alignment: .leading, spacing: short ? 7 : 10) {
                 ForEach((FeatureFlags.lock ? [Copy.Paywall.benefitApps] : [])
-                        + [Copy.Paywall.benefitYear, Copy.Paywall.benefitForecast, Copy.Paywall.benefitRhythm, Copy.Paywall.benefitCircles], id: \.self) { line in
+                        // The year itself is the picture above: said again it only pushed the rest out of sight.
+                        + [Copy.Paywall.benefitForecast, Copy.Paywall.benefitRhythm, Copy.Paywall.benefitCircles], id: \.self) { line in
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         Image(systemName: "checkmark").font(.system(size: 14, weight: .heavy)).foregroundStyle(Palette.lilacInk)
                             .accessibilityHidden(true)
@@ -142,11 +143,12 @@ struct YearCard: View {
     var surface: CGFloat = 26
     /// A row, the year in small at its end: a way in, where the page is about something else.
     var small = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var open = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if small { row } else { full }
+            if small && !typeSize.isAccessibilitySize { row } else { full }
             if let dismiss {
                 Button(Copy.Year.notNow, action: dismiss).buttonStyle(QuietButtonStyle()).frame(maxWidth: .infinity)
                     .padding(.vertical, -8)

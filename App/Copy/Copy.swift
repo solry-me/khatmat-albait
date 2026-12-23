@@ -719,7 +719,6 @@ enum Copy {
         static let headline = "كل يوم قراءة يضيء سنتك"
         static let benefitApps = "قفل عدد غير محدود من التطبيقات"
         static let benefitCircles = "حتى ١٠ بيوت، في كل بيت حتى ٣٠ شخصًا"
-        static let benefitYear = "سنتك كاملة، يومًا بيوم"
         static let benefitForecast = "موعد الختمة بوتيرتك الحالية"
         static let benefitRhythm = "أثبت أيام الأسبوع عندك"
         static let plusShort = "بلس"
