@@ -179,7 +179,7 @@ struct HomeView: View {
         } else {
             Button { if action == .read { openReader() } else { showPause = true } } label: {
                 switch action {
-                case .confirm(let slot): Label(Copy.Pause.confirm(slot), systemImage: "checkmark.circle")
+                case .confirm(let slot): Label(Copy.Pause.confirm(slot), systemImage: "checkmark")
                 case .pauseRunning: Label(Copy.Pause.running, systemImage: "hourglass")
                 case .pause(let slot): Text(Copy.Pause.button(slot))
                 case .read, .lightWird: Text(Copy.Reader.keepReading)

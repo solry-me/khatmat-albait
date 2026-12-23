@@ -448,12 +448,13 @@ struct ReaderSettingsSheet: View {
         VStack(alignment: .leading, spacing: 22) {
             ScreenHeader(title: Copy.Reader.settings)
             VStack(alignment: .leading, spacing: 10) {
-                Text(Copy.Reader.fontSize).font(Typo.bodyBold)
+                Text(Copy.Reader.fontSize).font(Typo.bodyBold).accessibilityHidden(true)      // the slider says it
                 // «ع» small and large, like the reader's own size button (a bare alef read as «١»).
                 HStack(spacing: 14) {
                     Text("ع").font(Typo.quran(16)).accessibilityHidden(true)
                     Slider(value: $model.look.fontSize, in: 19...36, step: 1)
                         .accessibilityLabel(Copy.Reader.fontSize)
+                        .accessibilityValue(Int(model.look.fontSize).ar)
                     Text("ع").font(Typo.quran(30)).accessibilityHidden(true)
                 }
             }
