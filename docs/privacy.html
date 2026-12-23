@@ -11,34 +11,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>سياسة الخصوصية · ختمة البيت</title>
+<title>سياسة خصوصية «ختمة البيت»</title>
 <style>
-  :root { --paper:#FBF4E6; --card:#FFFCF5; --ink:#141414; --ink2:#5F5A54; --line:#E6DCC9; --accent:#8A5F12; }
+  /* The app's own page and cards (App/Design/Theme.swift), as in join.html: cream by day, black at night, never blue. */
+  :root { color-scheme: light dark; --page:#E5DCCD; --card:#FFFFFF; --ink:#141414; --ink2:#4F4A44; --accent:#1F5C50; --shade:0 6px 20px rgba(90,66,32,.10); }
   @media (prefers-color-scheme: dark) {
-    :root { --paper:#141A22; --card:#202A36; --ink:#F3EADB; --ink2:#C4BCB0; --line:#3A4553; --accent:#E3B65A; }
+    :root { --page:#0B0A0A; --card:#1E1B1A; --ink:#F6EFE4; --ink2:#C9C1B6; --accent:#E6AE52; --shade:none; }
   }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--paper); color:var(--ink);
-         font: 17px/1.8 -apple-system, "SF Arabic", "Geeza Pro", "Segoe UI", Tahoma, sans-serif; }
-  main { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; }
-  h1, h2 { line-height: 1.35; }
-  h1 { font-size: 30px; margin: 0 0 4px; }
-  h2 { font-size: 20px; margin: 36px 0 8px; }
-  .meta { color: var(--ink2); font-size: 15px; margin: 0 0 28px; }
-  .summary { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 16px 20px; }
-  .summary ul { margin: 0; padding-inline-start: 20px; }
-  li { margin: 4px 0; }
+  html { font-size:106.25%; background:var(--page); -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  /* On an iPhone, the text size chosen in its settings. */
+  @supports (-webkit-touch-callout:none) { html { font:-apple-system-body; } }
+  body { margin:0; background:var(--page); color:var(--ink); overflow-wrap:break-word;
+         font-family:-apple-system, "SF Arabic", "Geeza Pro", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+         font-size:1rem; line-height:1.75; }
+  main { max-width: 640px; margin: 0 auto; padding: 40px 20px 64px; }
+  h1, h2 { line-height: 1.35; font-weight: 800; text-wrap: balance; }
+  h1 { font-size: 1.75rem; margin: 0 0 8px; }
+  h2 { font-size: 1.15rem; margin: 32px 0 6px; }
+  .meta { color: var(--ink2); font-size: .9rem; line-height: 1.6; margin: 0 0 24px; }
+  .summary { background: var(--card); border-radius: 26px; padding: 16px 20px; box-shadow: var(--shade); }
+  .summary ul { margin: 0; padding-inline-start: 18px; }
+  li { margin: 6px 0; }
   p { margin: 8px 0; }
-  a { color: var(--accent); }
-  hr { border: 0; border-top: 2px dashed var(--line); margin: 56px 0; }
-  [lang="en"] { font-size: 16px; line-height: 1.6; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  hr { border: 0; border-top: 1px solid var(--ink2); opacity: .35; margin: 56px 0 40px; }
+  [lang="en"] { line-height: 1.6; }
 </style>
 </head>
 <body>
 <main>
 
 <h1>سياسة الخصوصية</h1>
-<p class="meta">تطبيق «ختمة البيت» · يشغّله Solry · آخر تحديث: ٢٤ ديسمبر ٢٠٢٦</p>
+<p class="meta">تطبيق «ختمة البيت»، يشغّله Solry<br>آخر تحديث: ٢٤ ديسمبر ٢٠٢٦</p>
 
 <div class="summary">
   <ul>
@@ -93,7 +98,7 @@
 
 <section lang="en" dir="ltr">
 <h1>Privacy Policy</h1>
-<p class="meta">Khatmat al-Bait · operated by Solry · Last updated: 24 December 2026</p>
+<p class="meta">Khatmat al-Bait, operated by Solry<br>Last updated: 24 December 2026</p>
 
 <div class="summary">
   <ul>
