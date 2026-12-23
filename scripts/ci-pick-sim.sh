@@ -1,13 +1,15 @@
 #!/bin/bash
-# Picks and boots the simulator for the shots (DEVICE: pro, small, max) and sets TEXT_SIZE.
+# Picks and boots the simulator for the shots (DEVICE: pro, small, max) and sets TEXT_SIZE. The newest iOS
+# installed, or the one $IOS names ("18", "18.5").
 set -eo pipefail
 UDID=$(xcrun simctl list devices available -j | python3 -c '
 import json,os,re,sys
 d=json.load(sys.stdin)["devices"]
 want=os.environ.get("DEVICE","pro")
+ios=os.environ.get("IOS","").replace(".","-")
 best=None
 for rt,devs in d.items():
-    if "iOS" not in rt: continue
+    if "iOS" not in rt or ios and not re.search("iOS-"+ios+"(-|$)", rt): continue
     for x in devs:
         name=x["name"]
         if not name.startswith("iPhone"): continue
@@ -23,6 +25,7 @@ for rt,devs in d.items():
             fit=1 if re.fullmatch(r"iPhone \d+ Pro", name) else 0
         score=(fit, rt, name)
         if best is None or score>best[0]: best=(score,x["udid"],name,rt)
+if best is None: sys.exit("::error::no iPhone simulator with iOS "+ios.replace("-","."))
 print(best[1]); print(best[2]+" / "+best[3], file=sys.stderr)')
 echo "udid=$UDID" >> "$GITHUB_OUTPUT"
 xcrun simctl boot "$UDID" || true

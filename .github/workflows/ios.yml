@@ -46,6 +46,10 @@ on:
         description: "Also run WirdCore tests on macOS"
         type: boolean
         default: false
+      ios:
+        description: "The iOS version to run on, such as 18 (the oldest the app supports; the macos-15 runners have it). Empty: the newest installed"
+        type: string
+        default: ""
       runner:
         description: "macOS runner. macos-15 (arm) is several times faster but at busy hours GitHub can't start it within 15 minutes and drops the job; macos-15-intel is slower and nearly always free"
         type: choice
@@ -53,8 +57,11 @@ on:
         default: macos-15
 
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.ref }}-${{ inputs.ios }}        # two iOS versions can run side by side
   cancel-in-progress: true
+
+env:
+  IOS: ${{ inputs.ios }}        # read by scripts/ci-pick-sim.sh
 
 jobs:
   build:
