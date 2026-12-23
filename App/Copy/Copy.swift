@@ -46,6 +46,8 @@ enum Copy {
         static func days(_ n: Int) -> String {
             counted(n, one: "يوم واحد", two: "يومان", plural: "أيام", singular: "يوم", countedSingular: "يومًا")
         }
+        /// After a noun it belongs to: «مواظبة يومين». Only the dual changes its written form.
+        static func ofDays(_ n: Int) -> String { n == 2 ? "يومين" : days(n) }
         static func people(_ n: Int) -> String {
             counted(n, one: "شخص واحد", two: "شخصان", plural: "أشخاص", singular: "شخص", countedSingular: "شخصًا")
         }
@@ -103,7 +105,7 @@ enum Copy {
 
         static let notifyTitle = "تذكير لطيف"
         static let notifyBody = "عند كل صلاة، ومرة في المساء إن بقيت صفحات."
-        static func tryPlus(_ duration: String) -> String { "تجربة بلس \(duration) مجانًا" }
+        static func tryPlus(_ duration: String) -> String { "تجربة بلس المجانية: \(duration)" }
         static let continueFree = "متابعة مجانًا"
         static let notifyAllow = "تفعيل التذكير"
     }
@@ -126,8 +128,8 @@ enum Copy {
         static func pagesLeft(_ n: Int) -> String { "المتبقّي: \(Common.pages(n))" }
         static let wirdDone = "اكتملت قراءة اليوم"
         /// From Maghrib, with a run that tonight would end.
-        static func keepsRun(_ pages: Int, _ days: Int) -> String { "\(Common.pages(pages)) وتستمر مواظبة \(Common.days(days))" }
-        static func runLost(_ days: Int) -> String { "انطفأت مواظبة \(Common.days(days))" }
+        static func keepsRun(_ pages: Int, _ days: Int) -> String { "المتبقّي: \(Common.pages(pages)) لتستمرّ مواظبة \(Common.ofDays(days))" }
+        static func runLost(_ days: Int) -> String { "انطفأت مواظبة \(Common.ofDays(days))" }
         static let runLostLine = "أيامك الماضية محفوظة، وقراءة اليوم تُشعلها من جديد."
         /// Asked when a prayer is tapped before its time (it can still be logged, for joining prayers).
         static func earlyPrayerTitle(_ slot: PrayerSlot) -> String { "لم يدخل وقت صلاة \(Prayer.name(slot)) بعد" }
@@ -300,8 +302,8 @@ enum Copy {
         /// sura or the part when it stops mid-page.
         static func markPage(_ n: Int) -> String { "قرأتُ \(page(n))" }
         /// At a mushaf page's foot: what pulling up past it does.
-        static let pullUp = "بالسحب إلى الأعلى"
-        static func pullUpTo(_ next: Int) -> String { "بالسحب إلى الأعلى، ثم \(page(next))" }
+        static let pullUp = "السحب للأعلى ينقل إليها"
+        static func pullUpTo(_ next: Int) -> String { "السحب للأعلى ينقل إلى \(page(next))" }
         /// Under the bar while reading for the house: the part's own pages.
         static func partPages(_ read: Int, _ total: Int) -> String {
             read == 0 ? Common.pages(total) : "\(read.ar) من \(Common.pages(total, afterPreposition: true))"
@@ -596,7 +598,7 @@ enum Copy {
             default: return n == 2 ? "يومان مضيئان" : "يوم مضيء"
             }
         }
-        static func litDays(_ n: Int) -> String { "\(n.ar) \(litNoun(n))" }
+        static func litDays(_ n: Int) -> String { n == 1 ? "يوم مضيء واحد" : n == 2 ? "يومان مضيئان" : "\(n.ar) \(litNoun(n))" }
         /// Under the year on Home, after the day's reading.
         static let afterDay = "أضاء يوم جديد. بلس يحفظ السنة كلها."
         static let inRecord = "هذا الشهر معك دائمًا، والسنة كلها مع بلس."
@@ -701,7 +703,7 @@ enum Copy {
         static let logPrayer = "تسجيل الصلاة"
         static let wirdTitle = "صفحات اليوم بانتظارك"
         static let wirdBody = "قراءة هادئة قبل النوم، ليكون ختام يومك بالقرآن."
-        static func runEnds(_ days: Int) -> String { "مواظبة \(Common.days(days)) تنتهي الليلة" }
+        static func runEnds(_ days: Int) -> String { "مواظبة \(Common.ofDays(days)) تنتهي الليلة" }
         static let runEndsBody = "صفحات اليوم تُبقيها مضيئة."
         /// After the last planned prayer reminder (iOS holds only so many): one tap carries them on.
         static let reopenBody = "يكفي فتح التطبيق ليستمرّ التذكير بالصلوات."
@@ -713,7 +715,7 @@ enum Copy {
         static let subtitle = "القرآن وخطتك والتذكير وبيت العائلة مجانًا دائمًا."
         /// The yearly plan against twelve months, rounded down.
         static func saving(_ percent: Int) -> String { "توفير \(percent.ar)٪" }
-        static let headline = "لا يضيع يوم قرأته"
+        static let headline = "كل يوم قراءة يضيء سنتك"
         static let benefitApps = "قفل عدد غير محدود من التطبيقات"
         static let benefitCircles = "حتى ١٠ بيوت، في كل بيت حتى ٣٠ شخصًا"
         static let benefitYear = "سنتك كاملة، يومًا بيوم"
@@ -735,7 +737,7 @@ enum Copy {
         // The amount, its currency and its period stay together: at large text «ثم ٩٩» ended a
         // line with «ر.س سنويًا» lost under the fade (r32).
         static func monthlyEquivalent(_ price: String) -> String { "أي \(Common.unbroken(price)) في الشهر" }
-        static func ctaTrial(_ duration: String) -> String { "تجربة \(duration) مجانًا" }
+        static func ctaTrial(_ duration: String) -> String { "تجربة مجانية: \(duration)" }
         static let ctaBuy = "الاشتراك الآن"
         /// The terms under the button (new wording: proofread). Apple's line is 24 hours before the
         /// renewal, as SPEC and the trial reminder say; «بيوم» was vaguer. Saying that cancelling in
@@ -952,7 +954,7 @@ extension Copy.Onboarding {
 
     static let planRamadanNote = "حتى رمضان: ٥ صفحات يوميًا للتهيئة، ثم تبدأ الختمة من الفاتحة في أول يوم من رمضان."
 
-    static let tryTitle = "سحبة بعد كل آية"
+    static let tryTitle = "سحبة جانبية بعد كل آية"
     static let tryDone = "تمّت سورة العصر"
 
     static let notifyNoAds = "لا نرسل عروضًا أو إعلانات، ولا نستخدم بياناتك لتتبّعك."
