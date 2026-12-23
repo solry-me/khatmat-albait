@@ -9,6 +9,8 @@ import WirdCore
 final class ReadingFocus {
     /// The words alone.
     private(set) var on = false
+    /// How tall the card is.
+    fileprivate(set) var card: CGFloat = 150
     @ObservationIgnored private var motion = ReadingMotion()
 
     func toggle() { set(!on) }
@@ -32,20 +34,18 @@ final class ReadingFocus {
 struct ReaderStage<Card: View, Words: View>: View {
     let focus: ReadingFocus
     @ViewBuilder let card: Card
-    /// Told how much room the card takes at the top just now.
-    @ViewBuilder let words: (_ top: CGFloat) -> Words
-    @State private var height: CGFloat = 150
+    @ViewBuilder let words: Words
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        words(focus.on ? 0 : height)
+        words
             .overlay(alignment: .top) {
                 card.scrollIfTooTall()
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { focus.card = $0 }
                     // Even a wrapped family notice, in the largest text, must leave room for the verses.
                     .padding(.bottom, 144)
                     .frame(maxHeight: .infinity, alignment: .top)
-                    .offset(y: focus.on && !reduceMotion ? -(height + 80) : 0)
+                    .offset(y: focus.on && !reduceMotion ? -(focus.card + 80) : 0)
                     .opacity(focus.on ? 0 : 1)
                     .allowsHitTesting(!focus.on)
                     .accessibilityHidden(focus.on)
@@ -54,24 +54,27 @@ struct ReaderStage<Card: View, Words: View>: View {
 }
 
 extension View {
-    /// The mushaf's scroll, under its card and the tab bar: it keeps `top` free at rest, goes out of sight softly at
-    /// both ends, and tells the focus how it is read.
-    func readsUnder(_ top: CGFloat, focus: ReadingFocus, night: Bool) -> some View {
-        modifier(ReadsUnder(top: top, focus: focus, night: night))
+    /// The mushaf's scroll, under its card and the tab bar: it keeps the card's room free at rest, goes out of
+    /// sight softly at both ends, and tells the focus how it is read.
+    func readsUnder(_ focus: ReadingFocus, night: Bool) -> some View {
+        modifier(ReadsUnder(focus: focus, night: night))
     }
 }
 
 private struct ReadsUnder: ViewModifier {
-    let top: CGFloat
     let focus: ReadingFocus
     let night: Bool
+
+    /// What stands over the words just now, whose edge they soften under.
+    private var top: CGFloat { focus.on ? 1 : max(1, focus.card) }
 
     private struct Place: Equatable {
         var y, top, end: Double
     }
 
     func body(content: Content) -> some View {
-        edges(content.contentMargins(.top, 14, for: .scrollContent))
+        // The room at the top is the same with the card away: at the start of a page the words would have moved up.
+        edges(content.contentMargins(.top, 14 + max(1, focus.card) - top, for: .scrollContent))
             .onScrollPhaseChange { _, phase in
                 // Moved by hand, or gliding on from it. What the app scrolls itself says nothing about reading.
                 reading = phase == .interacting || phase == .decelerating
@@ -92,12 +95,12 @@ private struct ReadsUnder: ViewModifier {
     @ViewBuilder private func edges(_ content: some View) -> some View {
         if #available(iOS 26.0, *), ScreenshotMode.screen?.contains("-fade") != true {
             content
-                .safeAreaBar(edge: .top, spacing: 0) { Color.clear.frame(height: max(1, top)) }
+                .safeAreaBar(edge: .top, spacing: 0) { Color.clear.frame(height: top) }
                 .scrollEdgeEffectStyle(.soft, for: .vertical)
         } else {
             let page = night ? Palette.night : Palette.plainPage
             content
-                .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: max(1, top)) }
+                .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: top) }
                 .overlay(alignment: .top) {
                     VStack(spacing: 0) {
                         page.frame(height: max(1, top - 6)).background { page.ignoresSafeArea(edges: .top) }

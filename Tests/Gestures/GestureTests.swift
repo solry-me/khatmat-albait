@@ -137,7 +137,8 @@ final class GestureTests: XCTestCase {
 
     /// A tap does either, and not a line moves.
     func testTappingThePageLeavesTheWordsAlone() {
-        for screen in ["reader-mid", "reader-pages-mid"] {
+        // Partway down, and at the very start of a page, where the card's room could close up.
+        for screen in ["reader-mid", "reader-pages-mid", "reader-pages"] {
             open(screen)
             bars(true, "\(screen) opens with them")
             let word = screen == "reader-mid" ? verse("٧٥")
@@ -245,7 +246,7 @@ final class GestureTests: XCTestCase {
     /// The page is named on the card, which reading on sends away: a tap brings it back.
     private func onPage(_ n: String, within s: TimeInterval = 5) -> Bool {
         if !index.waitForExistence(timeout: 3) { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap() }
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "، صفحة \(n)")).firstMatch.waitForExistence(timeout: s)
+        return app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "، صفحة \(n)")).firstMatch.waitForExistence(timeout: s)
     }
 
     /// Down to the page's foot, and no further: one more swipe from there is the pull that turns the page. The last

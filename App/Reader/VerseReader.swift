@@ -147,7 +147,7 @@ struct VerseReader: View {
             ReaderHeader(at: reading ?? anchor, night: night, openFamily: openFamily,
                          openIndex: { showIndex = true }, openSettings: { openSettings([sura]) },
                          undo: model.canUndo(marks) ? undoLast : nil)
-        } words: { top in
+        } words: {
             ScrollViewReader { proxy in
                 List {
                     ForEach(items(for: section)) { item in
@@ -163,7 +163,7 @@ struct VerseReader: View {
                 .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
                 .environment(\.defaultMinListRowHeight, 1)
-                .readsUnder(top, focus: focus, night: night)
+                .readsUnder(focus, night: night)
                 .task(id: scrollTarget) {
                     guard let id = scrollTarget else { return }
                     await bring(id, with: proxy)

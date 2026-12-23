@@ -86,13 +86,13 @@ struct PageReader: View {
                          openFamily: openFamily, openIndex: { showIndex = true },
                          openSettings: { openSettings(Set(model.readerVerses(onPage: model.readerPage).map(\.sura)).sorted()) },
                          undo: model.canUndo(marks) ? undoLast : nil, turned: turned)
-        } words: { top in
+        } words: {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(model.readerPages, id: \.self) { p in
                         MushafPage(page: p, night: night, fontSize: model.look.fontSize,
                                    isRead: model.isReaderPageRead(p), canMark: model.readerPartChange == nil,
-                                   next: p < model.readerPages.upperBound ? p + 1 : nil, top: top, focus: focus) { finish(p) }
+                                   next: p < model.readerPages.upperBound ? p + 1 : nil, focus: focus) { finish(p) }
                         .containerRelativeFrame(.horizontal)
                         .id(p)
                     }
@@ -242,15 +242,13 @@ struct MushafPage: View {
     var canMark = true
     /// The page after this one, if any.
     let next: Int?
-    /// The room the card over it takes.
-    let top: CGFloat
     let focus: ReadingFocus
     let finish: () -> Void
 
     var body: some View {
         let model = QuranPageModel(page: page)
         let ink = Color(night ? Palette.pageNightInk : Palette.pageInk), paper = night ? Palette.plainCardNight : Color(hex: 0xFFFCF5)
-        PullToTurn(enabled: next != nil, top: top, focus: focus, night: night, turn: finish) {
+        PullToTurn(enabled: next != nil, focus: focus, night: night, turn: finish) {
             VStack(spacing: 6) {
                 ForEach(model.blocks) { block in
                     switch block {
@@ -362,7 +360,6 @@ private struct PageFoot: View {
 /// the ring.
 private struct PullToTurn<Page: View, Foot: View>: View {
     private let enabled: Bool
-    private let top: CGFloat
     private let focus: ReadingFocus
     private let night: Bool
     private let turn: () -> Void
@@ -376,9 +373,8 @@ private struct PullToTurn<Page: View, Foot: View>: View {
     /// not turning: it shot through three pages and counted them all read (the robot finger, 23 Dec 2026).
     @State private var fromFoot = false
 
-    init(enabled: Bool, top: CGFloat, focus: ReadingFocus, night: Bool, turn: @escaping () -> Void, @ViewBuilder page: () -> Page, @ViewBuilder foot: @escaping (CGFloat) -> Foot) {
+    init(enabled: Bool, focus: ReadingFocus, night: Bool, turn: @escaping () -> Void, @ViewBuilder page: () -> Page, @ViewBuilder foot: @escaping (CGFloat) -> Foot) {
         self.enabled = enabled
-        self.top = top
         self.focus = focus
         self.night = night
         self.turn = turn
@@ -396,7 +392,7 @@ private struct PullToTurn<Page: View, Foot: View>: View {
             .padding(.bottom, 54)       // clear of the soft edge over the tab bar
         }
         .scrollIndicators(.hidden)
-        .readsUnder(top, focus: focus, night: night)
+        .readsUnder(focus, night: night)
         .scrollBounceBehavior(.always, axes: .vertical)
         // 48 pt past the end counts: about 95 of the finger's, after the scroll view's own resistance.
         .onScrollGeometryChange(for: CGFloat.self) { g in
