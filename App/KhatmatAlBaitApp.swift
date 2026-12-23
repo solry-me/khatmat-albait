@@ -64,6 +64,8 @@ struct KhatmatAlBaitApp: App {
             _model = State(initialValue: model)
             AppDelegate.logPrayer = { slot, day in await model.logPrayer(slot, day: day) }
             AppDelegate.open = { model.requestedPlace = $0 }
+            // Before the first sync, which runs once this is done.
+            model.circles.dayEnds = { [weak model] day in model?.clock.sharedEnd(of: day) }
         }
     }
 

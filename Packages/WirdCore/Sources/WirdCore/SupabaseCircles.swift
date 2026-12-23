@@ -82,6 +82,8 @@ public actor SupabaseCircles {
     public private(set) var session: Session?
     private var authentication: Task<Session, Error>?
     private var sessionNeedsSave = false
+    /// The reading day for which the server wouldn't take the day's end (`reportProgress`).
+    private var dayEndsRefusedOn: String?
     /// The last refresh ended the session for good (`Failure.authLost`); a new sign-in clears it.
     public private(set) var sessionLost = false
     private let saveSession: @Sendable (Session) throws -> Void
@@ -320,10 +322,21 @@ public actor SupabaseCircles {
         return saved.userID
     }
 
-    public func reportProgress(circleID: String, day: String, pages: Int, target: Int, streak: Int) async throws {
-        try await updateMembership(circleID: circleID, fields: [
-            "day": day, "today_pages": pages, "today_target": target
-        ])
+    /// - Parameter dayEnds: when this reading day ends here (`WirdClock.sharedEnd`), so relatives whose
+    ///   date is already another still see it until then.
+    public func reportProgress(circleID: String, day: String, pages: Int, target: Int, streak: Int, dayEnds: Date? = nil) async throws {
+        let report: [String: Any] = ["day": day, "today_pages": pages, "today_target": target]
+        guard let dayEnds, dayEndsRefusedOn != day else { return try await updateMembership(circleID: circleID, fields: report) }
+        var full = report
+        full["day_ends"] = dayEnds.formatted(.iso8601)
+        do { try await updateMembership(circleID: circleID, fields: full) }
+        catch Failure.http(let status, _) where [400, 403, 404].contains(status) {
+            // A server not yet migrated refuses the whole report for the column it doesn't know, so
+            // the report goes without it. Offered again the next day: a phone that never closes the
+            // app then finds out by itself.
+            try await updateMembership(circleID: circleID, fields: report)
+            dayEndsRefusedOn = day
+        }
     }
 
     // MARK: Decoding

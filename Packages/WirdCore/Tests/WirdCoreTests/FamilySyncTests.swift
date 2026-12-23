@@ -98,6 +98,57 @@ final class FamilySyncTests: XCTestCase {
         XCTAssertEqual(ScriptedHTTP.seen().map(\.path), ["my_circles", "take_juz"])
     }
 
+    // MARK: When a reading day ends
+
+    private let ends = Date(timeIntervalSince1970: 1_803_006_000)     // 2027-02-19T03:00:00Z
+
+    func testAReportSaysWhenItsDayEnds() async throws {
+        ScriptedHTTP.reset([(204, "")])
+        try await client().reportProgress(circleID: "house", day: "2027-02-18", pages: 4, target: 5, streak: 0, dayEnds: ends)
+        XCTAssertEqual(ScriptedHTTP.seen().first?.body["day_ends"] as? String, "2027-02-19T03:00:00Z")
+        ScriptedHTTP.reset([(204, "")])
+        try await client().reportProgress(circleID: "house", day: "2027-02-18", pages: 4, target: 5, streak: 0)
+        XCTAssertNil(ScriptedHTTP.seen().first?.body["day_ends"])
+    }
+
+    /// The live server doesn't know the column yet: the report still arrives, and it isn't asked
+    /// twice for every page read.
+    func testAServerWithoutTheColumnStillGetsTheReport() async throws {
+        let unknown = #"{"code":"PGRST204","message":"Could not find the 'day_ends' column of 'circle_members' in the schema cache"}"#
+        ScriptedHTTP.reset([(400, unknown), (204, ""), (204, ""), (204, "")])
+        let remote = client()
+        try await remote.reportProgress(circleID: "house", day: "2027-02-18", pages: 4, target: 5, streak: 0, dayEnds: ends)
+        try await remote.reportProgress(circleID: "house", day: "2027-02-18", pages: 5, target: 5, streak: 0, dayEnds: ends)
+        try await remote.reportProgress(circleID: "house", day: "2027-02-19", pages: 1, target: 5, streak: 0, dayEnds: ends)
+        let seen = ScriptedHTTP.seen()
+        XCTAssertEqual(seen.map { $0.body["day_ends"] != nil }, [true, false, false, true], "offered again the next day")
+        XCTAssertEqual(seen.map { $0.body["today_pages"] as? Int }, [4, 4, 5, 1])
+    }
+
+    func testAFailingServerIsNotTakenForOneWithoutTheColumn() async throws {
+        ScriptedHTTP.reset([(503, "down"), (204, "")])
+        let remote = client()
+        do {
+            try await remote.reportProgress(circleID: "house", day: "2027-02-18", pages: 4, target: 5, streak: 0, dayEnds: ends)
+            XCTFail("the report didn't arrive")
+        } catch { XCTAssertEqual(error as? SupabaseCircles.Failure, .http(503, "down")) }
+        try await remote.reportProgress(circleID: "house", day: "2027-02-18", pages: 4, target: 5, streak: 0, dayEnds: ends)
+        XCTAssertEqual(ScriptedHTTP.seen().map { $0.body["day_ends"] != nil }, [true, true])
+    }
+
+    func testTheSharedEndKeepsTheMinuteOfFajrOnThePhone() {
+        let riyadh = TimeZone(identifier: "Asia/Riyadh")!
+        let day = DayKey(year: 2027, month: 2, day: 18)
+        for minute in [5 * 60, 5 * 60 + 17, 5 * 60 + 59] {
+            XCTAssertEqual(WirdClock(timeZone: riyadh, resetMinute: minute).sharedEnd(of: day).formatted(.iso8601), "2027-02-19T02:00:00Z")
+        }
+        XCTAssertEqual(WirdClock(timeZone: riyadh).sharedEnd(of: day).formatted(.iso8601), "2027-02-18T21:00:00Z")
+        // A half-hour zone: never later than the day's real end.
+        let kabul = WirdClock(timeZone: TimeZone(identifier: "Asia/Kabul")!)
+        XCTAssertEqual(kabul.sharedEnd(of: day).formatted(.iso8601), "2027-02-18T19:00:00Z")
+        XCTAssertLessThanOrEqual(kabul.sharedEnd(of: day), kabul.start(of: day.next))
+    }
+
     // MARK: Looking again, and saying what happened
 
     func testTheFamilyScreenAsksLessOftenOnlyWhileTheServerFails() {

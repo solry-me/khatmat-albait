@@ -36,6 +36,9 @@ final class CircleService {
     @ObservationIgnored private var syncAgain = false
     @ObservationIgnored private var pace = SyncPace()
     @ObservationIgnored private var notice = SyncNotice()
+    /// When a reading day ends on this phone, for relatives whose date is already another. The app
+    /// answers it (its clock knows Fajr and the city); without it reports go by date alone.
+    @ObservationIgnored var dayEnds: (@MainActor (DayKey) -> Date?)?
     private var pending: [Action] = []
     private(set) var leaveRejected = false
     var leaving: Bool { pending.contains { $0.kind == "leave" } }
@@ -57,6 +60,8 @@ final class CircleService {
 
     private struct Report: Codable, Equatable {
         var day: String; var pages: Int; var target: Int
+        /// Asked for as it's sent, never saved.
+        var ends: Date? = nil
     }
     private struct Action: Codable, Identifiable {
         var id = UUID().uuidString
@@ -477,12 +482,14 @@ final class CircleService {
             // Only this fresh response can confirm membership. Recheck consent after
             // every await, since leave() may run during the fetch or another PATCH.
             for circle in fetched {
-                guard !deleting, sharesProgress(circle.id),
-                      let report = desiredReport, lastReported[circle.id] != report else { continue }
+                guard !deleting, sharesProgress(circle.id), let wanted = desiredReport else { continue }
+                let ends = DayKey(string: wanted.day).flatMap { dayEnds?($0) }
+                let report = Report(day: wanted.day, pages: wanted.pages, target: wanted.target, ends: ends)
+                guard lastReported[circle.id] != report else { continue }
                 do {
                     try await sendProgress(to: circle.id) {
                         try await remote.reportProgress(circleID: circle.id, day: report.day, pages: report.pages,
-                                                        target: report.target, streak: 0)
+                                                        target: report.target, streak: 0, dayEnds: report.ends)
                     }
                     if sharesProgress(circle.id) { lastReported[circle.id] = report }
                 } catch { failed = true }

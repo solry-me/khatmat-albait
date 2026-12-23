@@ -33,3 +33,12 @@ public struct SyncNotice: Sendable, Equatable {
         abs(now.timeIntervalSince(raisedAt)) < Self.stands ? text : nil
     }
 }
+
+extension WirdClock {
+    /// When this reading day ends, as told to the server: down to the whole hour. The day usually ends
+    /// at Fajr, and its exact minute would hint at where someone lives.
+    public func sharedEnd(of day: DayKey) -> Date {
+        let end = start(of: day.next).timeIntervalSinceReferenceDate
+        return Date(timeIntervalSinceReferenceDate: (end / 3600).rounded(.down) * 3600)
+    }
+}
