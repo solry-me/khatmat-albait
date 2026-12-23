@@ -88,6 +88,32 @@ struct KhatmatAlBaitApp: App {
     }
 }
 
+/// The record can't be read yet (r44 #3). Before the phone's first unlock that has passed by the time anyone looks;
+/// for any other reason the page stayed blank for good, with nothing to read or press.
+private struct RecordUnread: View {
+    @Environment(AppModel.self) private var model
+    @State private var says = false
+
+    var body: some View {
+        VStack(spacing: 20) {
+            if says {
+                Text(Copy.Home.recordUnread).font(Typo.body).foregroundStyle(Palette.ink)
+                    .multilineTextAlignment(.center).lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(Copy.Common.retry) { model.reloadAfterUnlock() }
+                    .buttonStyle(SecondaryButtonStyle())
+            }
+        }
+        .padding(.horizontal, Metrics.gutter)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .plainPage()
+        .task {
+            try? await Task.sleep(for: .seconds(3))
+            if !Task.isCancelled { says = true }
+        }
+    }
+}
+
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
@@ -99,8 +125,7 @@ struct RootView: View {
     var body: some View {
         Group {
             if model.storageLocked {
-                // Waiting for the phone's first unlock to read the record (r44 #3).
-                PlainPage()
+                RecordUnread()
             } else if model.settings.onboardingDone {
                 tabs
             } else {
