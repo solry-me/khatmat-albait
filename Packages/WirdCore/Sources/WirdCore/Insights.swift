@@ -15,6 +15,9 @@ public enum Insights {
         public let year: Int
         public let month: Int
         public let days: [Light]
+        public init(year: Int, month: Int, days: [Light]) {
+            self.year = year; self.month = month; self.days = days
+        }
         public var lit: Int { days.filter { $0 == .lit }.count }
     }
 
