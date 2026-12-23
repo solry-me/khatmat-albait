@@ -90,8 +90,6 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
     @State private var tab: AppTab = .today
     @State private var paywall = false
     @State private var showSettings = false
@@ -198,9 +196,6 @@ struct RootView: View {
     private var tabs: some View {
         // Apple's tab bar, floating on glass (GLASS.md). Owner's order: home, lock, family, then
         // the mushaf at the far end.
-        // From the live settings, including when VoiceOver starts mid-page.
-        let keepTabs = voiceOver || switchControl
-        let hideTabs = model.readerFocus && !keepTabs
         return TabView(selection: $tab) {
             HomeView(showReader: { tab = .mushaf },
                      openSettings: { showSettings = true },
@@ -215,13 +210,12 @@ struct RootView: View {
             CircleView(pendingJoinCode: $joinCode, openReaderAt: { page in model.openReader(at: page); tab = .mushaf })
                 .tabItem { TabLabel(tab: .circle, selected: tab == .circle, dark: barIsDark) }
                 .tag(AppTab.circle)
-            ReaderView(tabsHidden: hideTabs, openFamily: {
+            ReaderView(openFamily: {
                 // Back to the house the open part belongs to; leaving the mushaf closes the part.
                 // A house made offline may have its real id by now (r37 #6).
                 if let id = model.readerPart?.circleID { model.circles.select(model.circles.resolvedID(id)) }
                 tab = .circle
             })
-                .toolbar(hideTabs ? .hidden : .visible, for: .tabBar)
                 .tabItem { TabLabel(tab: .mushaf, selected: tab == .mushaf, dark: barIsDark) }
                 .tag(AppTab.mushaf)
         }
@@ -229,7 +223,6 @@ struct RootView: View {
         .sensoryFeedback(.selection, trigger: tab)
         .sheet(isPresented: $showSettings) { SettingsView().paperSheet() }
         .onChange(of: tab) { previous, _ in
-            model.readerFocus = false
             if previous == .mushaf, model.readerPart != nil { model.openReaderAtBookmark() }
         }
         .onChange(of: windowStyle, initial: true) { _, style in

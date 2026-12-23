@@ -1,0 +1,194 @@
+import SwiftUI
+import UIKit
+
+/// The one swipe that marks a verse read, the same in setup and in the mushaf. The card follows the
+/// finger either way and uncovers palm with a tick; past a short distance, or with a light flick, it
+/// leaves; otherwise it springs back.
+///
+/// Setup had a gesture of its own and the mushaf had the list's, which wants most of a row's width
+/// before it counts (owner, 23 Dec 2026, on his phone: "the gestures seem to not match", "i have to
+/// commit hard on the swipe", "swiping right and left on the same card repetdly is very jarring").
+/// It is a modifier so that only the card's position changes while it moves: the verse itself isn't
+/// drawn again for every step of the finger.
+struct SwipeToRead: ViewModifier {
+    /// Nil when there is nothing to mark here (a verse still waiting, a part no longer yours).
+    let commit: (() -> Void)?
+    /// Slide aside now and then to show the gesture, until a finger tries it.
+    var teaches = false
+    var radius: CGFloat = 22
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var x: CGFloat = 0
+    @State private var width: CGFloat = 360
+    @State private var armed = false
+    @State private var leaving = false
+    @State private var touched = false
+
+    /// Far enough to count: about a fifth of the card.
+    private var reach: CGFloat { min(84, width * 0.24) }
+    /// A flick: this fast (points a second), however short.
+    private static let flick: CGFloat = 320
+
+    func body(content: Content) -> some View {
+        content
+            // The verse keeps its own reading direction; the slide is in points across the screen (a
+            // right-to-left page turns an offset round, and the card left against the finger).
+            .environment(\.layoutDirection, .rightToLeft)
+            .offset(x: x)
+            .background { under }
+            .environment(\.layoutDirection, .leftToRight)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .modifier(SidewaysPan(enabled: commit != nil && !leaving, moved: moved, ended: ended))
+            .sensoryFeedback(.impact(weight: .light), trigger: armed) { _, now in now }
+            .task(id: teaches && !touched && commit != nil) { await teach() }
+    }
+
+    /// Palm behind the card, a tick waiting at each end: whichever side the card uncovers shows its
+    /// own, so crossing the middle changes nothing abruptly.
+    private var under: some View {
+        let pulled = min(1, abs(x) / reach)
+        return RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .fill(Palette.palm)
+            .overlay {
+                HStack {
+                    tick(shown: x > 0, pulled)
+                    Spacer(minLength: 0)
+                    tick(shown: x < 0, pulled)
+                }
+                .padding(.horizontal, 24)
+            }
+            .opacity(leaving ? 0 : min(1, abs(x) / 10))
+            .accessibilityHidden(true)
+    }
+
+    private func tick(shown: Bool, _ pulled: CGFloat) -> some View {
+        Image(systemName: "checkmark").font(.system(size: 20, weight: .heavy))
+            .foregroundStyle(Palette.onAccent)
+            .scaleEffect(armed ? 1.15 : 0.6 + 0.35 * pulled)
+            .opacity(shown ? pulled : 0)
+            .animation(.spring(response: 0.25, dampingFraction: 0.55), value: armed)
+    }
+
+    private func moved(_ distance: CGFloat) {
+        touched = true
+        // Interactive: it catches a card still springing back without a jump.
+        withAnimation(.interactiveSpring(response: 0.08, dampingFraction: 0.95)) { x = distance }
+        let past = abs(distance) >= reach
+        if past != armed { armed = past }
+    }
+
+    private func ended(_ distance: CGFloat, _ speed: CGFloat) {
+        let flicked = abs(speed) > Self.flick && abs(distance) > 12 && (speed > 0) == (distance > 0)
+        // Pulled out, then clearly thrown back: a change of mind.
+        let returned = abs(speed) > Self.flick && (speed > 0) != (distance > 0)
+        guard let commit, !returned, flicked || abs(distance) >= reach else {
+            armed = false
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) { x = 0 }
+            return
+        }
+        leaving = true
+        let away = (distance > 0 ? 1 : -1) * (width + 60)
+        withAnimation(.easeOut(duration: reduceMotion ? 0 : 0.2)) { x = away }
+        Task {
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 130))
+            commit()
+            // Still here (nothing was marked): back to its place.
+            try? await Task.sleep(for: .milliseconds(700))
+            armed = false
+            leaving = false
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { x = 0 }
+        }
+    }
+
+    private func teach() async {
+        if ScreenshotMode.screen == "reader-teach" { x = 64; return }
+        guard teaches, !touched, commit != nil, !reduceMotion, ScreenshotMode.screen == nil else { return }
+        try? await Task.sleep(for: .seconds(1.2))
+        while !Task.isCancelled && !touched {
+            withAnimation(.easeInOut(duration: 0.45)) { x = 64 }
+            try? await Task.sleep(for: .seconds(0.75))
+            if touched || Task.isCancelled { return }
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { x = 0 }
+            try? await Task.sleep(for: .seconds(4))
+        }
+    }
+}
+
+/// A sideways drag that leaves up and down to the page: it only starts when the finger is going
+/// across, and once it has started the page doesn't scroll. Distances are the screen's own points.
+private struct SidewaysPan: ViewModifier {
+    let enabled: Bool
+    let moved: (CGFloat) -> Void
+    let ended: (CGFloat, CGFloat) -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.gesture(PanRecognizer(enabled: enabled, moved: moved, ended: ended))
+        } else {
+            content.modifier(DragFallback(enabled: enabled, moved: moved, ended: ended))
+        }
+    }
+}
+
+@available(iOS 18.0, *)
+private struct PanRecognizer: UIGestureRecognizerRepresentable {
+    let enabled: Bool
+    let moved: (CGFloat) -> Void
+    let ended: (CGFloat, CGFloat) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Direction { Direction() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func updateUIGestureRecognizer(_ pan: UIPanGestureRecognizer, context: Context) { pan.isEnabled = enabled }
+
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+        let distance = pan.translation(in: pan.view?.window).x
+        switch pan.state {
+        case .began:
+            // From here, not from the first touch: the finger has already gone a little way.
+            pan.setTranslation(.zero, in: pan.view?.window)
+            moved(0)
+        case .changed: moved(distance)
+        case .ended: ended(distance, pan.velocity(in: pan.view?.window).x)
+        case .cancelled, .failed: ended(0, 0)
+        default: break
+        }
+    }
+
+    final class Direction: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
+            let v = pan.velocity(in: pan.view)
+            return abs(v.x) > abs(v.y) * 1.15
+        }
+    }
+}
+
+/// Before iOS 18: SwiftUI's own drag, its direction settled once at the start.
+private struct DragFallback: ViewModifier {
+    let enabled: Bool
+    let moved: (CGFloat) -> Void
+    let ended: (CGFloat, CGFloat) -> Void
+    @State private var across: Bool?
+
+    func body(content: Content) -> some View {
+        content.simultaneousGesture(
+            DragGesture(minimumDistance: 12, coordinateSpace: .global)
+                .onChanged { drag in
+                    let sideways = across ?? (abs(drag.translation.width) > abs(drag.translation.height) * 1.15)
+                    if across == nil { across = sideways }
+                    if sideways { moved(drag.translation.width) }
+                }
+                .onEnded { drag in
+                    if across == true { ended(drag.translation.width, drag.velocity.width) }
+                    across = nil
+                },
+            including: enabled ? .all : .subviews)
+    }
+}

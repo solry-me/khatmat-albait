@@ -249,7 +249,6 @@ enum Copy {
 
     enum Reader {
         static let tab = "المصحف"
-        static let showTabs = "إظهار شريط التبويب"
         static func spokenVerse(_ n: Int, _ body: String) -> String { "الآية \(n.ar)، \(body)" }
         static let currentVerse = "الآية الحالية"
         static let startHere = "تبدأ القراءة من هذه الآية."
@@ -266,8 +265,6 @@ enum Copy {
         static let familyFinished = "تمّت الختمة المشتركة، الحمد لله"
         static let backToFamily = "العودة إلى العائلة"
         static func sura(_ name: String) -> String { "سورة \(name)" }
-        static let markRead = "قرأتُ هذه الصفحة"
-        static let marked = "قُرئت"
         static let keepReading = "متابعة القراءة"
         static let toHome = "العودة إلى الرئيسية"
         static let backHome = "العودة"
@@ -279,7 +276,6 @@ enum Copy {
         static let themePaper = "ورقي"
         static let themeNight = "ليلي"
         static let source = "نصّ المصحف من مشروع تنزيل (tanzil.net) — برواية حفص عن عاصم، بالرسم العثماني."
-        static func todayCounter(_ read: Int, _ target: Int) -> String { read == 0 ? Common.pages(target) : "\(read.ar) من \(target.ar)" }
         // Verse cards (new: proofread).
         static let suraIndex = "الفهرس"
         static let indexSuras = "السور"
@@ -291,6 +287,13 @@ enum Copy {
         /// At a page's end in the verse reader: one tap for the whole page, or for what is left of the
         /// sura or the part when it stops mid-page.
         static func markPage(_ n: Int) -> String { "قرأتُ \(page(n))" }
+        /// At a mushaf page's foot: what pulling up past it does.
+        static let pullUp = "بالسحب إلى الأعلى"
+        static func pullUpTo(_ next: Int) -> String { "بالسحب إلى الأعلى، ثم \(page(next))" }
+        /// Under the bar while reading for the house: the part's own pages.
+        static func partPages(_ read: Int, _ total: Int) -> String {
+            read == 0 ? Common.pages(total) : "\(read.ar) من \(Common.pages(total, afterPreposition: true))"
+        }
         static let markToSuraEnd = "قرأتُ إلى آخر السورة"
         static let markToHere = "قرأتُ إلى هنا"
         static func suraProgress(_ read: Int, _ total: Int) -> String { "\(read.ar) من \(ayas(total, afterPreposition: true))" }
@@ -317,11 +320,6 @@ enum Copy {
         static func todayPages(_ read: Int, _ target: Int) -> String {
             read == 0 ? "اليوم: \(Common.pages(target))" : "اليوم \(read.ar) من \(Common.pages(target, afterPreposition: true))"
         }
-        /// While reading a family part: the count beside it is still the personal day's (r31).
-        static func personalToday(_ read: Int, _ target: Int) -> String {
-            read == 0 ? "القراءة الشخصية: \(Common.pages(target))" : "القراءة الشخصية: \(read.ar) من \(Common.pages(target, afterPreposition: true))"
-        }
-        static let personalLabel = "القراءة الشخصية"
         static let readTitle = "الآيات المقروءة"
         static let readHint = "سحب الآية جانبًا يُلغي علامة القراءة."
     }

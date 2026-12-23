@@ -9,7 +9,6 @@ import WirdCore
 /// the history capsule (the sura title at accessibility sizes) opens them to undo one. A page
 /// counts toward today once all its verses are read. The bar shows progress through the sura.
 struct VerseReader: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let night: Bool
@@ -21,13 +20,14 @@ struct VerseReader: View {
     @State private var anchor = VerseRef(1, 1)
     @State private var scrollTarget: String?
     @State private var showIndex = false
-    @State private var showRead = false
     @State private var didAppear = false
     /// Suras whose basmala card has been dismissed this session (it isn't a numbered verse,
     /// so it isn't saved; it disappears for good once verse 1 is read).
     @State private var basmalaRead: Set<Int> = []
     /// Verses marked with a swipe or a press so far, on this phone: after three the gesture is known.
     @AppStorage(VerseCard.learnedKey) private var marked = 0
+    /// What was marked here since the mushaf opened, latest last: «تراجُع» takes back one at a time.
+    @State private var marks: [[VerseRef]] = []
     /// Bumped when a whole page is marked, for its tap of success.
     @State private var pagesMarked = 0
 
@@ -111,7 +111,9 @@ struct VerseReader: View {
         let basmalaCurrent = showsBasmala(section) && anchor.aya == 1
         let focus = basmalaCurrent ? nil : section.current(from: anchor)
         VStack(spacing: 0) {
-            header(section, focus: focus)
+            ReaderHeader(at: focus ?? anchor, night: night, openFamily: openFamily,
+                         openIndex: { showIndex = true }, openSettings: openSettings,
+                         undo: marks.isEmpty || model.readerPartChange != nil ? nil : undoLast)
                 .scrollIfTooTall()
                 .layoutPriority(1)
             ScrollViewReader { proxy in
@@ -127,7 +129,7 @@ struct VerseReader: View {
                 .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
                 .environment(\.defaultMinListRowHeight, 1)
-                .simultaneousGesture(TapGesture().onEnded { if model.readerFocus { model.readerFocus = false } })
+                .meltsUnderHeader()
                 .onChange(of: scrollTarget) { _, id in
                     guard let id else { return }
                     DispatchQueue.main.async {
@@ -164,11 +166,6 @@ struct VerseReader: View {
             .presentationDetents([.large])
             .paperSheet()
         }
-        .sheet(isPresented: $showRead) {
-            ReadVersesSheet(sura: sura)
-                .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
-                .paperSheet()
-        }
         .task {
             if ScreenshotMode.screen?.hasPrefix("reader-index") == true { showIndex = true }
             if ScreenshotMode.screen == "reader-pageend" {
@@ -176,134 +173,7 @@ struct VerseReader: View {
                 try? await Task.sleep(for: .milliseconds(1200))
                 scrollTarget = "e\(model.readerPage)"
             }
-            if ScreenshotMode.screen == "reader-verses" { showRead = true }
         }
-    }
-
-    // MARK: Header
-
-    private func header(_ section: ReaderSection, focus: VerseRef?) -> some View {
-        let info = model.quran.sura(sura)
-        let read = section.read.count
-        let verse = focus ?? anchor
-        let page = model.quran.page(of: verse)
-        // The juz of the verse being read, not of its page's first verse: four juz begin mid-page
-        // (3:93 on page 62, 5:82 on 121, 9:93 on 201, 46:1 on 502), and the header said «الجزء ٣»
-        // over the opening verses of juz 4.
-        let place = model.readerPart.map { "\(Copy.Reader.familyPart($0.juz))\n\(Copy.Reader.page(page))" }
-            ?? "\(Copy.Reader.juz(model.quran.juz(of: verse)))، \(Copy.Reader.page(page))"
-        let cream = Color(hex: 0xFFF6E3)
-        return VStack(spacing: 10) {
-            // One card holds the sura: index, name and place, settings, and progress.
-            // Give a long location the full width below the controls.
-            VStack(spacing: 9) {
-                let index = SuraCardTile(symbol: "list.bullet", label: Copy.Reader.suraIndex, night: night) {
-                    showIndex = true
-                }
-                let settings = SuraCardTile(symbol: "gearshape", label: Copy.Reader.settings, night: night, action: openSettings)
-                let location = VStack(spacing: 2) {
-                    Text(Copy.Reader.sura(info.name)).font(Typo.display(22)).foregroundStyle(cream)
-                    Text(place).font(Typo.captionBold).foregroundStyle(cream.opacity(0.88))
-                }
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-
-                ViewThatFits(in: .horizontal) {
-                    if !typeSize.isAccessibilitySize {
-                        HStack(spacing: 12) {
-                            index
-                            Spacer(minLength: 0)
-                            location.fixedSize()
-                            Spacer(minLength: 0)
-                            settings
-                        }
-                    }
-                    VStack(spacing: 4) {
-                        HStack(spacing: 12) {
-                            index
-                            Spacer(minLength: 0)
-                            settings
-                        }
-                        if typeSize.isAccessibilitySize {
-                            // The location opens history when the separate progress row is absent.
-                            Button { showRead = true } label: {
-                                VStack(spacing: 4) {
-                                    location
-                                    HStack(spacing: 4) {
-                                        Text(Copy.Reader.readTitle).font(Typo.captionBold)
-                                        Image(systemName: "chevron.forward")
-                                            .font(.system(size: 12, weight: .bold))
-                                            .accessibilityHidden(true)
-                                    }
-                                    .foregroundStyle(cream)
-                                }
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("\(Copy.Reader.sura(info.name))، \(place)، \(Copy.Reader.readTitle)")
-                            .accessibilityValue(section.summary)
-                        } else {
-                            location
-                        }
-                    }
-                }
-                SlimProgress(value: Double(read) / Double(max(1, section.total)))
-            }
-            .padding(.horizontal, 12).padding(.vertical, 10)
-            .frosted(radius: 26, tint: Palette.teal.opacity(0.94))
-
-            // The family part open here is no longer this reader's: its line replaces the
-            // progress, at every text size, and the verses stay where they are (r36 #4).
-            if let change = model.readerPartChange {
-                FamilyPartNotice(change: change, ink: ink, openFamily: openFamily)
-            } else if !typeSize.isAccessibilitySize {
-                progressRow(section)
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 6)
-        .padding(.bottom, 4)
-        .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: read)
-    }
-
-    private func progressRow(_ section: ReaderSection) -> some View {
-        let read = section.read.count
-        // Read verses on the right (they went that way), today's pages on the left.
-        return HStack(spacing: 8) {
-            // The verses already read, to put one back. It opens something, so it is a clear
-            // glass capsule with a chevron, the app's small second action (GLASS.md); it was a
-            // soft saffron count badge, which reads as a label, and saffron is for the main
-            // action. Until a verse of this sura is read there is nothing to open, and the bar
-            // in the card already says so.
-            if read > 0 {
-                Button { showRead = true } label: {
-                    HStack(spacing: 6) {
-                        // Named for what it opens. It carried «٧٢ من ١١١ آية», a fourth pair of numbers
-                        // at the top of the page saying what the card's bar already shows.
-                        Text(Copy.Reader.readTitle)
-                        Chevron()
-                    }
-                }
-                .buttonStyle(SecondaryButtonStyle(height: 36, fullWidth: false))
-                .accessibilityValue(section.summary)
-                // The count's springy pop stays still with Reduce Motion on (a constant trigger
-                // never fires); the number itself still changes.
-                .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? 0 : read) { view, s in
-                    view.scaleEffect(s)
-                } keyframes: { _ in
-                    KeyframeTrack {
-                        SpringKeyframe(1.08, duration: 0.15)
-                        SpringKeyframe(1.0, duration: 0.3)
-                    }
-                }
-            }
-            Spacer(minLength: 8)
-            DailyPageCount(ink: ink)
-        }
-        // As tall as the capsule even before it shows, so the verses don't jump down when the
-        // first one is read. 44, not 36: SecondaryButtonStyle never goes under Apple's 44 pt
-        // touch target.
-        .frame(minHeight: 44)
     }
 
     // MARK: Rows
@@ -323,6 +193,7 @@ struct VerseReader: View {
                        current: ref == focus, start: ref) {
                 guard !model.readerMarks.contains(ref) else { return }
                 model.toggleVerse(ref)
+                marks.append([ref])
                 anchor = ref
             }
         case .pageEnd(let end):
@@ -370,9 +241,6 @@ struct VerseReader: View {
             transaction.disablesAnimations = reduceMotion
             withTransaction(transaction, mark)
             marked += 1
-            // A turn later: the list's tap-to-show-the-bar also fires on the verse's number and
-            // would undo this straight away (r40 #1).
-            DispatchQueue.main.async { model.readerFocus = true }
         }
         let select: () -> Void = {
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
@@ -388,20 +256,21 @@ struct VerseReader: View {
                              select: select,
                              markRead: current && model.readerPartChange == nil ? markRead : nil)
         if number == nil {
-            swipeable(card)
+            card
         } else {
-            swipeable(card).contextMenu { VerseMenu(ref: start, sura: model.quran.sura(start.sura).name, text: text) }
+            card.contextMenu { VerseMenu(ref: start, sura: model.quran.sura(start.sura).name, text: text) }
         }
     }
 
-    @ViewBuilder private func swipeable(_ card: VerseCard) -> some View {
-        if let action = card.markRead {
-            card
-                .swipeActions(edge: .leading, allowsFullSwipe: true) { swipeButton(card.actionTitle, action) }
-                .swipeActions(edge: .trailing, allowsFullSwipe: true) { swipeButton(card.actionTitle, action) }
-        } else {
-            card
+    /// Takes back the last verse marked here (or the whole page marked at once) and returns to it.
+    private func undoLast() {
+        guard model.readerPartChange == nil, let last = marks.popLast(), let first = last.first else { return }
+        withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85)) {
+            for ref in last where model.readerMarks.contains(ref) { model.toggleVerse(ref) }
+            if first.sura != sura { sura = first.sura }
+            anchor = first
         }
+        scrollTarget = "v\(first.sura):\(first.aya)"
     }
 
     /// The whole page at once: its cards go and the next page's first verse comes to the top.
@@ -412,19 +281,12 @@ struct VerseReader: View {
         withTransaction(transaction) {
             basmalaRead.insert(last.sura)
             model.markVerses(end.refs, on: end.page)
+            marks.append(end.refs)
             anchor = last
         }
         pagesMarked += 1
         let section = ReaderSection(sura, model: model)
         scrollTarget = section.current(from: last).map { "v\($0.sura):\($0.aya)" } ?? "d\(sura)"
-        DispatchQueue.main.async { model.readerFocus = true }
-    }
-
-    private func swipeButton(_ title: String, _ markRead: @escaping () -> Void) -> some View {
-        Button(role: .destructive, action: markRead) {
-            Label(title, systemImage: "checkmark")
-        }
-        .tint(Palette.palm)
     }
 
     // MARK: Navigation
@@ -500,58 +362,10 @@ struct ReaderSection {
     }
 }
 
-private struct DailyPageCount: View {
-    @Environment(AppModel.self) private var model
-    let ink: Color
-
-    var body: some View {
-        // The book while today's pages are still going; once they're done, iOS's bare palm
-        // check (the seal with a tick was a badge, and ticks in badges are gone).
-        HStack(spacing: 5) {
-            Image(systemName: model.isWirdDone ? "checkmark" : "book.fill")
-                .foregroundStyle(model.isWirdDone ? Palette.palmDeep : ink.opacity(0.7))
-                .accessibilityHidden(true)      // the words say it
-            let target = model.shownTargetToday
-            Text(target > 0
-                 ? (model.readerPart != nil ? Copy.Reader.personalToday(model.pagesReadToday, target)
-                                            : Copy.Reader.todayPages(model.pagesReadToday, target))
-                 : model.pagesReadToday > 0 ? Copy.Home.pagesToday(model.pagesReadToday)
-                 : (model.isPausedToday ? Copy.Home.restToday : Copy.Home.noWirdToday))
-                .foregroundStyle(ink.opacity(0.7))
-        }
-        .font(Typo.smallBold)
-    }
-}
-
-/// A round clear-glass tool on the sura card (the index, the reading's settings).
-private struct SuraCardTile: View {
-    let symbol: String
-    let label: String
-    /// The mushaf's night page: the glass turns dark over the teal, so the glyph turns cream.
-    var night = false
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            // Tools, not the screen's main action: clear glass on the teal card. By day the glass
-            // reads pale there, so the glyph is deep teal (cream was 1.8:1); at night it reads
-            // dark, so cream.
-            Image(systemName: symbol)
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(night ? Palette.onNight : Color(hex: 0x163430))
-                .frame(width: 44, height: 44)
-                .contentShape(Circle())
-                .glassSurface(in: Circle())
-        }
-        .buttonStyle(GlassPressStyle())
-        .accessibilityLabel(label)
-    }
-}
-
 /// One verse on a card. The current verse has its saffron number and full ink; the ones after it
 /// wait, a little dimmed. Marking the current one read is a swipe to either side, or a press on its
-/// number. Until that is known the card says so in a line under it, and now and then slides a little to
-/// show the palm and the tick behind it, as a swipe does.
+/// number (`SwipeToRead`). Until that is known a line under it says so, and the card slides a little now
+/// and then to show the palm and the tick behind it.
 /// `number` nil is the basmala card: centred, with no badge; a press anywhere on it moves on.
 struct VerseCard: View {
     /// How many verses someone marks before the card stops showing how.
@@ -568,41 +382,21 @@ struct VerseCard: View {
     var teaches = false
     /// Say it in words too (onboarding's step already does, in its subtitle).
     var saysHow = true
-    /// How far a finger has it now (onboarding's own drag; the reader's is the list's).
-    var pull: CGFloat = 0
     let select: () -> Void
     let markRead: (() -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.layoutDirection) private var direction
-    @State private var nudge: CGFloat = 0
 
     var actionTitle: String { number == nil ? Copy.Reader.continueBasmala : Copy.Reader.markVerse }
 
     var body: some View {
         if let markRead {
-            let slid = pull + nudge
             VStack(spacing: 8) {
                 Group {
                     if number == nil { Button(action: markRead) { face }.buttonStyle(.plain) } else { face }
                 }
                 .accessibilityAction(named: Text(actionTitle), markRead)
                 .accessibilityHint(number == nil ? Copy.Reader.basmalaHint : Copy.Reader.markVerseVoiceOverHint)
-                .environment(\.layoutDirection, direction)
-                .offset(x: slid)
-                // What a swipe uncovers: palm and its tick, on the side the card slid away from.
-                .background(alignment: slid < 0 ? .trailing : .leading) {
-                    if slid != 0 {
-                        Image(systemName: "checkmark").font(.system(size: 19, weight: .bold))
-                            .foregroundStyle(Palette.onAccent)
-                            .frame(width: 58)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: slid < 0 ? .trailing : .leading)
-                            .background(Palette.palm, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                            .accessibilityHidden(true)
-                    }
-                }
-                // The slide is in points across the screen: a right-to-left page turns an offset round,
-                // so a card would leave against the finger.
-                .environment(\.layoutDirection, .leftToRight)
+                .modifier(SwipeToRead(commit: markRead, teaches: teaches))
                 if teaches && saysHow {
                     Text(Copy.Reader.swipeHow).font(Typo.captionBold)
                         .foregroundStyle((night ? Color(Palette.pageNightInk) : Palette.ink).opacity(0.75))
@@ -611,7 +405,6 @@ struct VerseCard: View {
                         .transition(.opacity)
                 }
             }
-            .task(id: teaches && pull == 0) { await showGesture() }
         } else if current {
             // Still readable after reassignment, with no invitation to mark it.
             face
@@ -623,21 +416,6 @@ struct VerseCard: View {
         }
     }
 
-    /// The card slides aside and springs back, now and then, for as long as it teaches.
-    private func showGesture() async {
-        // To the right, where the verses already read are.
-        if ScreenshotMode.screen == "reader-teach" { nudge = 62; return }
-        guard teaches, pull == 0, !reduceMotion, ScreenshotMode.screen == nil else { nudge = 0; return }
-        try? await Task.sleep(for: .seconds(1.4))
-        while !Task.isCancelled {
-            withAnimation(.easeInOut(duration: 0.4)) { nudge = 62 }
-            try? await Task.sleep(for: .seconds(0.7))
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { nudge = 0 }
-            try? await Task.sleep(for: .seconds(5))
-        }
-        nudge = 0
-    }
-
     private var face: some View {
         let centered = number == nil
         let ink = night ? Color(Palette.pageNightInk) : Color(Palette.pageInk)
@@ -647,6 +425,9 @@ struct VerseCard: View {
             .foregroundStyle(ink.opacity(current ? 1 : 0.84))
             .lineSpacing(fontSize * 0.3)
             .multilineTextAlignment(centered ? .center : .leading)
+            // Every word, always: offered less height, SwiftUI ended a verse with «…» (setup, on the
+            // owner's phone, 23 Dec 2026).
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
             .padding(.vertical, 4)
         return Group {
@@ -790,7 +571,6 @@ struct ReadVersesSheet: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(section.summary)
                             .font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                        DailyPageCount(ink: Palette.ink)
                         if !refs.isEmpty {
                             Text(Copy.Reader.readHint).font(Typo.caption).foregroundStyle(Palette.inkSoft)
                         }

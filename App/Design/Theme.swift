@@ -160,9 +160,7 @@ enum Palette {
     static let onNight = Color(hex: 0xFFF6E3)
 
     /// Mushaf page colours (independent of the app theme so the reader can be paper or night).
-    static let pagePaper = UIColor(hex: 0xFCF7EC)
     static let pageInk = UIColor(hex: 0x1F1A15)
-    static let pageNight = UIColor(hex: nightHex)
     static let pageNightInk = UIColor(hex: 0xEFE7D6)
     static let markerPaper = UIColor(hex: 0xA8772C)
     /// Small print beside the paper's gold (a page number between verses): the deep amber of the

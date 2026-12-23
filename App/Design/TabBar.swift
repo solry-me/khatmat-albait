@@ -81,17 +81,6 @@ private enum TabPicture {
     }
 }
 
-/// A small round glass button in a screen's corner (the reader's text size).
-struct RoundStepButton: View {
-    let symbol: String
-    let label: String
-    var action: () -> Void
-
-    var body: some View {
-        GlassIconButton(symbol: symbol, label: label, size: 44, action: action)
-    }
-}
-
 // MARK: Sheets
 
 extension View {

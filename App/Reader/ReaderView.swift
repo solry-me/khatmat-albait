@@ -6,7 +6,6 @@ import WirdCore
 struct ReaderView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var colorScheme
-    let tabsHidden: Bool
     /// «العودة إلى العائلة»: the house this part belongs to.
     var openFamily: () -> Void = {}
     @State private var showSettings = false
@@ -20,32 +19,24 @@ struct ReaderView: View {
             case .pages: PageReader(night: night, openFamily: openFamily) { showSettings = true }
             }
         }
-        // Room at the foot for that button, so it never covers «قرأتُ هذه الصفحة» (r42 #2).
-        .contentMargins(.bottom, tabsHidden ? 56 : 0, for: .scrollContent)
-        // Verses melt away above the bar instead of showing through it (whole pages have their own foot).
-        .tabBarScrim(dark: night, hidden: tabsHidden || model.settings.readerLayout == .pages)
-        // While the bar steps aside for reading, a small glass button sits where it was and brings
-        // it back (a tap anywhere does too). In the sura card it made the card change size and the
-        // verses jump each time the bar hid (r40 #2).
-        .overlay(alignment: .bottom) {
-            if tabsHidden {
-                GlassIconButton(symbol: "chevron.up", label: Copy.Reader.showTabs, size: 44) { model.readerFocus = false }
-                    .padding(.bottom, 6)
-            }
-        }
+        // The tab bar stays where it is, as on every tab: it stepped aside after a verse and came back
+        // on a tap, and nobody could say when (owner, 23 Dec 2026: "the tab hiding is very
+        // inconsistent"). What scrolls down to it melts away above it.
+        .tabBarScrim(dark: night)
         // A sync may move the open part to someone else or finish the household's khatmah. The
         // page stays where it is (it used to jump to the personal bookmark, an unrelated passage:
         // r36 #4); the reader says what changed and offers the way back (FamilyPartNotice).
         .id(model.readerPart)
         .modifier(StaysAwake(activity: [model.readerPage, model.readerMarks.count, model.readerJump]))
         .plainPage(dark: night)
-        .sheet(isPresented: $showSettings) { ReaderSettingsSheet().presentationDetents([.height(470)]).paperSheet() }
-        .task { if ScreenshotMode.screen == "reader-settings" { showSettings = true } }
+        .sheet(isPresented: $showSettings) { ReaderSettingsSheet().paperSheet() }
+        .task { if ["reader-settings", "reader-verses"].contains(ScreenshotMode.screen) { showSettings = true } }
     }
 }
 
-/// The mushaf, page by page, right to left. A page counts as read when the user taps
-/// «قرأتُ هذه الصفحة», or moves on after spending at least `autoReadSeconds` on it.
+/// The mushaf, page by page, right to left. A page counts as read when the reader comes to its foot and
+/// pulls up (or taps there), which also turns to the next; or turns sideways after spending at least
+/// `autoReadSeconds` on it.
 struct PageReader: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var model
@@ -55,6 +46,9 @@ struct PageReader: View {
     @State private var visiblePage: Int?
     @State private var arrivedAt = Date()
     @State private var showIndex = false
+    /// The page on its way out (up) and the next on its way in, when turned from the foot.
+    @State private var lift: CGFloat = 0
+    @State private var shown = 1.0
     @Environment(\.scenePhase) private var scenePhase
 
     static let autoReadSeconds: TimeInterval = 20
@@ -62,16 +56,16 @@ struct PageReader: View {
     var body: some View {
         let page = visiblePage ?? model.readerPage
         VStack(spacing: 0) {
-            topBar(page: page)
+            ReaderHeader(at: model.readerVerses(onPage: page).first ?? model.quran.firstVerse(onPage: page), night: night,
+                         openFamily: openFamily, openIndex: { showIndex = true }, openSettings: openSettings)
                 .scrollIfTooTall()
                 .layoutPriority(1)
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(model.readerPages, id: \.self) { p in
                         MushafPage(page: p, night: night, fontSize: model.settings.readerFontSize,
-                                   isRead: model.isReaderPageRead(p), canMark: model.readerPartChange == nil) {
-                            model.markRead(page: p)
-                        }
+                                   isRead: model.isReaderPageRead(p), canMark: model.readerPartChange == nil,
+                                   next: p < model.readerPages.upperBound ? p + 1 : nil) { finish(p) }
                         .containerRelativeFrame(.horizontal)
                         .id(p)
                     }
@@ -81,7 +75,8 @@ struct PageReader: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $visiblePage)
             .scrollIndicators(.hidden)
-            .simultaneousGesture(TapGesture().onEnded { if model.readerFocus { model.readerFocus = false } })
+            .offset(y: lift)
+            .opacity(shown)
             .frame(minHeight: 144)
         }
         .sheet(isPresented: $showIndex) {
@@ -116,83 +111,29 @@ struct PageReader: View {
                 if Date().timeIntervalSince(arrivedAt) >= Self.autoReadSeconds {
                     model.markRead(page: old)
                 }
-                model.readerFocus = true
             }
             model.readerPage = new
         }
     }
 
-    private func topBar(page: Int) -> some View {
-        let quran = model.quran
-        let first = model.readerVerses(onPage: page).first ?? quran.firstVerse(onPage: page)
-        let sura = quran.sura(first.sura)
-        let part = model.readerPart.map { Copy.Reader.familyPart($0.juz) } ?? Copy.Reader.juz(quran.juz(of: first))
-        let ink = night ? Color(Palette.pageNightInk) : Palette.ink
-        let done = model.isWirdDone
-        return VStack(spacing: 12) {
-            let location = VStack(alignment: .leading, spacing: 1) {
-                Text(Copy.Reader.sura(sura.name)).font(Typo.display(22)).foregroundStyle(ink)
-                // Ink at 78% (GLASS.md's subtitle on the wash): 60% measured 4.3–4.5:1.
-                Text(verbatim: "\(part)، \(Copy.Reader.page(page))")
-                    .font(Typo.caption).foregroundStyle(ink.opacity(0.78))
+    /// The foot of a page: it is read, and the next one rises into its place from below, the way the
+    /// finger was going.
+    private func finish(_ page: Int) {
+        if model.readerPartChange == nil, !model.isReaderPageRead(page) { model.markRead(page: page) }
+        guard page < model.readerPages.upperBound else { return }
+        guard !reduceMotion else { model.readerPage = page + 1; return }
+        withAnimation(.easeIn(duration: 0.17)) { lift = -80; shown = 0 }
+        Task {
+            try? await Task.sleep(for: .milliseconds(180))
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) {
+                model.readerPage = page + 1
+                lift = 90
             }
-            // The index too: this layout had no way to a sura, a juz or a page but turning to it.
-            let controls = GlassGroup(spacing: 10) {
-                HStack(spacing: 10) {
-                    RoundStepButton(symbol: "list.bullet", label: Copy.Reader.suraIndex) { showIndex = true }
-                    RoundStepButton(symbol: "gearshape", label: Copy.Reader.settings, action: openSettings)
-                }
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    location.fixedSize()
-                    Spacer(minLength: 0)
-                    controls
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    controls.frame(maxWidth: .infinity, alignment: .trailing)
-                    location.fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            // Today's reading, at a glance while turning pages; or, once the family part open
-            // here is no longer this reader's, what changed and the way back.
-            if let change = model.readerPartChange {
-                FamilyPartNotice(change: change, ink: ink, openFamily: openFamily)
-            } else {
-            HStack(spacing: 10) {
-                if model.shownTargetToday == 0 {
-                    Text(model.pagesReadToday > 0 ? Copy.Home.pagesToday(model.pagesReadToday)
-                         : (model.isPausedToday ? Copy.Home.restToday : Copy.Home.noWirdToday))
-                        .font(Typo.smallBold).foregroundStyle(ink.opacity(0.8))
-                } else {
-                    // Reading a family part: this count is still the personal day's (r31).
-                    Text(model.readerPart != nil ? Copy.Reader.personalLabel : Copy.Home.wirdLabel)
-                        .font(Typo.smallBold).foregroundStyle(ink.opacity(0.7))
-                    // Deep amber, deep palm once done: saffron and palm were 1.8:1 and 2.9:1 on the
-                    // paper page (r39 #9); at night they resolve to their bright shades.
-                    ReadingProgressBar(fraction: model.todayRecord.progress, fill: done ? Palette.palmDeep : Palette.amber, height: 14)
-                        .environment(\.colorScheme, night ? .dark : .light)
-                        .scaleEffect(y: 0.8)
-                        .accessibilityHidden(true)
-                    Group {
-                        if done {
-                            // Deep palm: day palm is too faint for an 11 pt mark on the pale page.
-                            Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Palette.palmDeep)
-                                .accessibilityHidden(true)
-                        }
-                        Text(Copy.Reader.todayCounter(model.pagesReadToday, model.targetToday))
-                            .font(Typo.smallBold).foregroundStyle(ink.opacity(0.8))
-                    }
-                }
-            }
-            .animation(reduceMotion ? nil : .spring(response: 0.4), value: model.pagesReadToday)
-            // One line to VoiceOver: «قراءة اليوم، ١٢ من ٢١».
-            .accessibilityElement(children: .combine)
-            }
+            try? await Task.sleep(for: .milliseconds(40))
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { lift = 0; shown = 1 }
         }
-        .padding(.horizontal, Metrics.gutter)
-        .padding(.top, 6)
-        .padding(.bottom, 10)
     }
 }
 
@@ -235,8 +176,10 @@ extension AppSettings {
     }
 }
 
+/// One page of the mushaf on a card like the verses', with nothing drawn around it (it had a double gold
+/// rule and a shaded spine; owner, 23 Dec 2026: "Why does the page look like that with the yellow
+/// outline"). At its foot, one control turns the page.
 struct MushafPage: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var bodyScale: CGFloat = 1
     let page: Int
     let night: Bool
@@ -244,7 +187,11 @@ struct MushafPage: View {
     let isRead: Bool
     /// False once the family part open here is no longer this reader's: nothing to mark.
     var canMark = true
-    let markRead: () -> Void
+    /// The page after this one, if any.
+    let next: Int?
+    let finish: () -> Void
+    /// How far the foot has been pulled up, 0 to 1 (1 turns the page when let go).
+    @State private var pull: CGFloat = 0
 
     var body: some View {
         let model = QuranPageModel(page: page)
@@ -252,19 +199,18 @@ struct MushafPage: View {
         let style = QuranTextStyle(fontSize: CGFloat(fontSize) * bodyScale,
                                    ink: night ? Palette.pageNightInk : Palette.pageInk,
                                    marker: night ? Palette.markerNight : Palette.markerPaper)
-        let gold = Color(night ? Palette.markerNight : Palette.markerPaper)
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         ScrollView(.vertical) {
-            VStack(spacing: 14) {
+            VStack(spacing: 18) {
                 VStack(spacing: 6) {
                     ForEach(model.blocks) { block in
                         switch block {
                         case let .suraHeader(sura, _):
-                            SuraHeader(name: sura.name, color: gold)
+                            SuraHeader(name: sura.name)
                         case let .basmala(text, _):
                             Text(text)
                                 .font(Typo.quran(fontSize * 0.92))
                                 .foregroundStyle(Color(style.ink))
+                                .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity)
                                 .padding(.bottom, 2)
                         case let .verses(refs):
@@ -278,119 +224,123 @@ struct MushafPage: View {
                                 }
                         }
                     }
-                    PageMedallion(page: page, color: gold, ink: Color(style.ink))
-                        .padding(.top, 10)
+                    Text(page.ar).font(Typo.display(15)).foregroundStyle(Color(style.ink).opacity(0.7))
+                        .padding(.top, 6)
+                        .accessibilityLabel(Copy.Reader.page(page))
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 22)
-                .padding(.bottom, 14)
-                .background(Color(night ? Palette.pageNight : Palette.pagePaper), in: shape)
-                .overlay { SpineShade(page: page, night: night) }
-                // A fine double rule inside the edge, as in a printed mushaf.
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(gold.opacity(0.55), lineWidth: 1)
-                        .padding(7)
-                        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
-                            .strokeBorder(gold.opacity(0.28), lineWidth: 0.7)
-                            .padding(10))
-                        .allowsHitTesting(false)
-                }
-                // A page lifted off the desk by a soft shadow, as a sheet of paper is.
-                .shadow(color: .black.opacity(night ? 0.45 : 0.12), radius: 12, y: 4)
+                .padding(.horizontal, 18)
+                .padding(.top, 18)
+                .padding(.bottom, 12)
+                .frosted(radius: 26, tint: night ? Palette.plainCardNight : Color(hex: 0xFFFCF5))
 
-                if isRead {
-                    // Read, said plainly where the button was: iOS's bare palm check and the word.
-                    // Not a circle tick (gone app-wide) and not a pill, which read as a second,
-                    // greyed-out button. As tall as the button, so the page doesn't jump.
-                    HStack(spacing: 6) {
-                        ListCheck(kind: .done)
-                        Text(Copy.Reader.marked).font(Typo.bodyBold).foregroundStyle(Color(style.ink))
-                    }
-                    .frame(minHeight: 50)       // a floor, so large text isn't squeezed
-                    .transition(.scale(scale: 0.85).combined(with: .opacity))
-                } else if canMark {
-                    Button(action: markRead) {
-                        Text(Copy.Reader.markRead)
-                    }
-                    .buttonStyle(PrimaryButtonStyle(height: 50, radius: 18))
-                    .frame(maxWidth: 260)
-                    .transition(.scale(scale: 0.85).combined(with: .opacity))
-                }
-            }
-            .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.75), value: isRead)
-            .sensoryFeedback(.success, trigger: isRead) { _, new in new }
-            .padding(.horizontal, 14)
-            .padding(.top, 2)
-            .padding(.bottom, 24)
-        }
-        .scrollIndicators(.hidden)
-    }
-}
-
-/// The page number in an eight-pointed star, at the foot of the page.
-struct PageMedallion: View {
-    let page: Int
-    let color: Color
-    let ink: Color
-
-    var body: some View {
-        ZStack {
-            StarShape().fill(color.opacity(0.12))
-            StarShape().stroke(color, lineWidth: 1.2)
-            Text(page.ar).font(Typo.naskh(page > 99 ? 12 : 14)).foregroundStyle(ink.opacity(0.75))
-        }
-        .frame(width: 40, height: 40)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Copy.Reader.page(page))
-    }
-}
-
-/// In the printed mushaf odd pages sit on the right and even pages on the left. A soft shadow on
-/// the inner (spine) edge tells the reader which side of the open book they're on.
-struct SpineShade: View {
-    let page: Int
-    let night: Bool
-
-    var body: some View {
-        // Odd page = right-hand page, so its spine is on the left edge (and vice versa).
-        let spineOnLeft = page % 2 == 1
-        LinearGradient(colors: [Color.black.opacity(night ? 0.35 : 0.07), .clear],
-                       startPoint: spineOnLeft ? .leading : .trailing,
-                       endPoint: spineOnLeft ? .trailing : .leading)
-            .frame(width: 26)
-            .frame(maxWidth: .infinity, alignment: spineOnLeft ? .leading : .trailing)
-            .environment(\.layoutDirection, .leftToRight)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .allowsHitTesting(false)
-    }
-}
-
-struct SuraHeader: View {
-    let name: String
-    let color: Color
-
-    var body: some View {
-        ZStack {
-            Capsule().stroke(color, lineWidth: 1.2)
-            Capsule().inset(by: 3.5).stroke(color.opacity(0.35), lineWidth: 0.8)
-            HStack {
-                StarShape().fill(color).frame(width: 9, height: 9)
-                Spacer()
-                Text(Copy.Reader.sura(name)).font(Typo.naskh(20)).foregroundStyle(color)
-                Spacer()
-                StarShape().fill(color).frame(width: 9, height: 9)
+                PageFoot(page: page, next: next, isRead: isRead, canMark: canMark, pull: pull,
+                         ink: Color(style.ink), finish: finish)
             }
             .padding(.horizontal, 16)
+            .padding(.bottom, 54)       // clear of the fade over the tab bar
         }
-        .frame(minHeight: 46)       // the frame grows round the name at large text sizes
-        .padding(.vertical, 6)
+        .scrollIndicators(.hidden)
+        .meltsUnderHeader()
+        .modifier(PullUp(enabled: next != nil, pull: $pull, turn: finish))
+    }
+}
+
+/// What to do at the foot of a page: pull up, or press. Its ring fills as the page is pulled, and says
+/// plainly what letting go does.
+private struct PageFoot: View {
+    let page: Int
+    let next: Int?
+    let isRead: Bool
+    let canMark: Bool
+    let pull: CGFloat
+    let ink: Color
+    let finish: () -> Void
+
+    var body: some View {
+        let ready = pull >= 1
+        if next != nil || (canMark && !isRead) {
+            Button(action: finish) {
+                VStack(spacing: 10) {
+                    ZStack {
+                        Circle().fill(ready ? Palette.palm : Palette.control)
+                        Circle().trim(from: 0, to: pull).stroke(Palette.palmDeep, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .padding(-5)
+                        Image(systemName: next == nil ? "checkmark" : "arrow.up")
+                            .font(.system(size: 19, weight: .bold))
+                            .foregroundStyle(ready ? Palette.onAccent : ink)
+                            .offset(y: -4 * pull)
+                    }
+                    .frame(width: 52, height: 52)
+                    .scaleEffect(ready ? 1.12 : 1)
+                    VStack(spacing: 2) {
+                        Text(isRead || !canMark ? next.map(Copy.Reader.page) ?? "" : Copy.Reader.markPage(page))
+                            .font(Typo.display(19)).foregroundStyle(ink)
+                        if let next {
+                            Text(isRead || !canMark ? Copy.Reader.pullUp : Copy.Reader.pullUpTo(next))
+                                .font(Typo.caption).foregroundStyle(ink.opacity(0.75))
+                        }
+                    }
+                    .multilineTextAlignment(.center)
+                }
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+                .animation(.spring(response: 0.25, dampingFraction: 0.6), value: ready)
+            }
+            .buttonStyle(FlatPressStyle())
+            .sensoryFeedback(.impact(weight: .medium), trigger: ready) { _, now in now }
+        }
+    }
+}
+
+/// Follows a scroll pulled past its end and, let go beyond the mark, turns the page. Before iOS 18 there
+/// is no scroll geometry to follow: the control at the foot is pressed instead.
+private struct PullUp: ViewModifier {
+    let enabled: Bool
+    @Binding var pull: CGFloat
+    let turn: () -> Void
+    /// How far past the end counts, after the scroll view's own resistance.
+    private static let reach: CGFloat = 58
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content
+                .scrollBounceBehavior(.always, axes: .vertical)
+                .onScrollGeometryChange(for: CGFloat.self) { g in
+                    let past = g.visibleRect.maxY - max(g.contentSize.height, g.visibleRect.height)
+                    return (min(1, max(0, past / Self.reach)) * 40).rounded() / 40
+                } action: { _, now in
+                    if enabled, now != pull { pull = now }
+                }
+                .onScrollPhaseChange { old, new in
+                    // Let go (not still under the finger) past the mark.
+                    if old == .interacting, new != .interacting, enabled, pull >= 1 { turn() }
+                }
+        } else {
+            content
+        }
+    }
+}
+
+/// A sura's name where it opens in the page: cream on teal, the card's own colours at the top.
+struct SuraHeader: View {
+    let name: String
+
+    var body: some View {
+        Text(Copy.Reader.sura(name)).font(Typo.display(20)).foregroundStyle(Color(hex: 0xFFF6E3))
+            .padding(.vertical, 9)
+            .frame(maxWidth: .infinity)
+            .background(Palette.teal, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .padding(.vertical, 8)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
 struct ReaderSettingsSheet: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    @State private var history = false
+    @State private var height: CGFloat = 520
 
     var body: some View {
         @Bindable var model = model
@@ -419,12 +369,30 @@ struct ReaderSettingsSheet: View {
                                    (.paper, Copy.Reader.themePaper), (.night, Copy.Reader.themeNight)],
                          selection: $model.settings.readerTheme)
             }
+            // Verse by verse, what's read leaves the list: this is where all of it can be put back
+            // («تراجُع» on the sura's card takes back the latest).
+            if model.settings.readerLayout == .verses {
+                GroupCard {
+                    Button { history = true } label: {
+                        ListRow(symbol: "arrow.uturn.backward", title: Copy.Reader.readTitle) { Chevron() }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
             Text(Copy.Reader.source).font(Typo.small).foregroundStyle(Palette.ink2)
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
         }
         .padding(24)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        .frame(maxHeight: .infinity, alignment: .top)
         .scrollIfTooTall()
         .environment(\.layoutDirection, .rightToLeft)
+        .presentationDetents([.height(height)])
+        .sheet(isPresented: $history) {
+            ReadVersesSheet(sura: (model.readerVerses(onPage: model.readerPage).first ?? VerseRef(1, 1)).sura)
+                .presentationDetents([.medium, .large])
+                .paperSheet()
+        }
+        .task { if ScreenshotMode.screen == "reader-verses" { history = true } }
     }
 }

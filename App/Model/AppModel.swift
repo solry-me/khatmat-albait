@@ -616,9 +616,6 @@ final class AppModel {
 
     /// The page the reader shows. Set before switching to the Mushaf tab.
     var readerPage: Int = 1
-    /// True while the user is reading: the tab tray steps aside. A tap on the page brings it back.
-    var readerFocus = false
-
     /// Bumped whenever something outside the reader asks it to open at `readerPage`, so the
     /// verse list jumps there even if the page number didn't change.
     private(set) var readerJump = 0
