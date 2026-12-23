@@ -202,6 +202,67 @@ final class WirdStateTests: XCTestCase {
         XCTAssertTrue(WirdPlanner.khatmahProgress(for: s).isComplete)
     }
 
+    /// However the round closes, the next one opens at al-Fatiha: it opened after the stretch skipped earlier,
+    /// with everything before it unread.
+    func testTheNextRoundOpensAtTheFirstPage() {
+        var skipped = WirdState(goal: .daily(pages: 5))
+        for page in 1...604 where !(50...55).contains(page) { skipped.markRead(page: page, day: d0) }
+        var last = skipped, paper = skipped, house = skipped
+        for page in 50...55 { last.markRead(page: page, day: d0.next) }
+        XCTAssertEqual(last.khatmahsCompleted, 1)
+        XCTAssertEqual(last.nextPage, 1)
+        paper.markRead(page: 50, day: d0.next)
+        XCTAssertEqual(paper.confirmPaperReading(on: d0.next), .completedKhatmah(wirdAlsoCompleted: false))
+        XCTAssertEqual(paper.nextPage, 1)
+        // Read for the house, a page leaves one's own place alone, except that one which closes the round.
+        house.markRead(page: 30, day: d0.next)
+        for page in 50...54 { house.markRead(page: page, day: d0.next, keepsBookmark: true) }
+        XCTAssertEqual(house.nextPage, 31)
+        house.markRead(page: 55, day: d0.next, keepsBookmark: true)
+        XCTAssertEqual(house.khatmahsCompleted, 1)
+        XCTAssertEqual(house.nextPage, 1)
+    }
+
+    /// Anything a person can do, in any order: undo gives back exactly what was there, and the numbers agree.
+    func testNothingDoneInAnyOrderBreaksTheRecord() {
+        var state = UInt64(20270208)
+        func roll(_ n: Int) -> Int { state = state &* 6364136223846793005 &+ 1442695040888963407; return Int(state >> 33) % n }
+        for run in 0..<12 {
+            var s = WirdState(goal: run % 2 == 0 ? .daily(pages: 1 + roll(30)) : .khatmah(count: 1 + roll(3), start: d0, end: d0.adding(days: 28)))
+            var today = d0
+            _ = s.record(for: today)        // as the app does, before anything can be marked
+            for _ in 0..<60 {
+                switch roll(12) {
+                case 0...5:
+                    for page in s.nextPage..<min(605, s.nextPage + 1 + roll(40)) {
+                        let before = s
+                        if case .completedKhatmah = s.markRead(page: page, day: today, coversNewRound: roll(2) == 0) { continue }
+                        guard let receipt = s.receipt(for: page, on: today, since: before) else { continue }
+                        var back = s
+                        back.takeBack(receipt)
+                        let same = back.khatmahPages == before.khatmahPages && back.nextPage == before.nextPage
+                            && back.goalPagesRead == before.goalPagesRead && back.days.keys == before.days.keys
+                            && back.days.allSatisfy { $1.pages == before.days[$0]?.pages && $1.completedAt == before.days[$0]?.completedAt }
+                            && back.goalPagesCovered(before: today) == before.goalPagesCovered(before: today)
+                        XCTAssertTrue(same, "run \(run), page \(page)")
+                    }
+                case 6: today = today.adding(days: 1 + roll(3))
+                case 7: today = today.previous        // the phone's clock put back
+                case 8: s.setGoal(.daily(pages: 1 + roll(40)), today: today)
+                case 9: s.setGoal(.khatmah(count: 1 + roll(2), start: today, end: today.adding(days: roll(29))), today: today)
+                case 10: s.extendFinish(days: 7, today: today)
+                default: _ = s.confirmPaperReading(on: today)
+                }
+                let record = s.record(for: today)
+                XCTAssertTrue((0...Quran.pageCount).contains(record.target), "run \(run)")
+                XCTAssertLessThan(s.khatmahPages.count, Quran.pageCount, "a whole round is closed at once, run \(run)")
+                XCTAssertLessThanOrEqual(s.goalPagesCovered(before: today), s.goalPagesCovered, "run \(run)")
+                XCTAssertEqual(Set(record.pages).count, record.pages.count, "a page counts once a day, run \(run)")
+                XCTAssertLessThanOrEqual(s.streak(asOf: today), s.longestStreak(), "run \(run)")
+            }
+        }
+    }
+
     func testReReadingCountsOnlyForTheDailyWirdAndReplanningUsesCoverage() {
         var s = WirdState(goal: .khatmah(count: 1, start: d0, end: d0.next))
         for page in 1...300 { s.markRead(page: page, day: d0) }

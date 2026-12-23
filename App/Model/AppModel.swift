@@ -136,6 +136,13 @@ final class AppModel {
     /// has none: whoever wants to read on just does, and the reader's card says it (owner, 24 Dec 2026).
     var khatmahJustDone = false
 
+    /// That page goes, and the mushaf under it opens where the next khatmah begins: it was left at the last page
+    /// read, whose verses had come back unread. A part open for the house stays as it is.
+    func closeKhatmahDone() {
+        khatmahJustDone = false
+        if readerPart == nil { openReaderAtBookmark() }
+    }
+
     init(storage: Storage = .live, demo: DemoScenario? = nil) {
         self.storage = storage
         self.store = StoreService()
@@ -553,8 +560,7 @@ final class AppModel {
     /// Counts a page in the personal record. Reading for the family keeps the bookmark where it was.
     private func countPage(_ page: Int, keepBookmark: Bool = false, swipedAgain: Bool = false) {
         var updated = state
-        let result = updated.markRead(page: page, day: today, at: now, coversNewRound: swipedAgain)
-        if keepBookmark { updated.nextPage = state.nextPage }
+        let result = updated.markRead(page: page, day: today, at: now, coversNewRound: swipedAgain, keepsBookmark: keepBookmark)
         state = updated
         // A page read on one of the ten nights (after Maghrib, or before Fajr) also lights the
         // night's «قراءة القرآن»: the same reading was logged twice (r33). A tap still undoes it.

@@ -112,7 +112,7 @@ struct RootView: View {
         .allowsHitTesting(!model.khatmahJustDone)
         .overlay {
             if model.khatmahJustDone {
-                KhatmahDoneView(dismiss: { model.khatmahJustDone = false }, goHome: { tab = .today })
+                KhatmahDoneView(dismiss: { model.closeKhatmahDone() }, goHome: { tab = .today })
                     .transition(.opacity)
                     .onDisappear {
                         // The marked row may be gone, or Home may now be selected.
