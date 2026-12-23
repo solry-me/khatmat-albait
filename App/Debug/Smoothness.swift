@@ -230,7 +230,7 @@ final class Smoothness: NSObject {
     static func place(_ screen: String) {
         guard let view = longest(over: -2000) else { return }
         let end = view.contentSize.height + view.adjustedContentInset.bottom - view.bounds.height
-let y = screen.hasSuffix("-foot") ? end : screen.hasSuffix("-pulled") ? -view.adjustedContentInset.top - 190
+        let y = screen.hasSuffix("-foot") ? end : screen.hasSuffix("-pulled") ? -view.adjustedContentInset.top - 190
             : min(end, view.contentOffset.y + 210)
         view.setContentOffset(CGPoint(x: view.contentOffset.x, y: y), animated: false)
     }

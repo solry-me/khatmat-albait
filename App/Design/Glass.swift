@@ -317,24 +317,19 @@ private struct TabBarScrim: ViewModifier {
     let hidden: Bool
     @Environment(\.colorScheme) private var scheme
     /// The page alone from just above the bar's top edge (about 80 pt with the home indicator, and on an
-    /// SE), under 45 of fade: ended level with it, half a line of a verse still showed along the bar.
-    private static let height: CGFloat = 135
+    /// SE): ended level with it, half a line of a verse still showed along the bar.
+    private static let bar: CGFloat = 88
 
     func body(content: Content) -> some View {
-        let page = dark ?? (scheme == .dark) ? Palette.night : Palette.plainPage
         content.overlay {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                LinearGradient(stops: [.init(color: page.opacity(0), location: 0), .init(color: page.opacity(0.6), location: 0.18),
-                                       .init(color: page, location: 0.33), .init(color: page, location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-                    .frame(height: Self.height)
+                SoftEdge(edge: .bottom, dark: dark ?? (scheme == .dark), solid: Self.bar)
             }
             .ignoresSafeArea(edges: .bottom)
-            .opacity(hidden ? 0 : 1)
-            .animation(.easeInOut(duration: 0.25), value: hidden)
+            // Down with the bar, whose movement it shares.
+            .offset(y: hidden ? 160 : 0)
             .allowsHitTesting(false)
-            .accessibilityHidden(true)
         }
     }
 }

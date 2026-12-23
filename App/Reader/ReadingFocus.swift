@@ -38,24 +38,22 @@ struct ReaderStage<Card: View, Words: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        words
-            .overlay(alignment: .top) {
+        words.overlay(alignment: .top) {
+            if !focus.on {
                 card.scrollIfTooTall()
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { focus.card = $0 }
                     // Even a wrapped family notice, in the largest text, must leave room for the verses.
                     .padding(.bottom, 144)
                     .frame(maxHeight: .infinity, alignment: .top)
-                    .offset(y: focus.on && !reduceMotion ? -(focus.card + 80) : 0)
-                    .opacity(focus.on ? 0 : 1)
-                    .allowsHitTesting(!focus.on)
-                    .accessibilityHidden(focus.on)
+                    .transition(reduceMotion ? .opacity : .offset(y: -focus.card - 80).combined(with: .opacity))
             }
+        }
     }
 }
 
 extension View {
-    /// The mushaf's scroll, under its card and the tab bar: it keeps the card's room free at rest, goes out of
-    /// sight softly at both ends, and tells the focus how it is read.
+    /// The mushaf's scroll, under its card and the tab bar: it goes out of sight softly at both ends, and tells the
+    /// focus how it is read.
     func readsUnder(_ focus: ReadingFocus, night: Bool) -> some View {
         modifier(ReadsUnder(focus: focus, night: night))
     }
@@ -64,17 +62,28 @@ extension View {
 private struct ReadsUnder: ViewModifier {
     let focus: ReadingFocus
     let night: Bool
-
-    /// What stands over the words just now, whose edge they soften under.
-    private var top: CGFloat { focus.on ? 1 : max(1, focus.card) }
+    @State private var reading = false
+    /// Something has gone under the card. At rest nothing has, and the first line's card stands whole.
+    @State private var under = false
 
     private struct Place: Equatable {
         var y, top, end: Double
     }
 
     func body(content: Content) -> some View {
-        // The room at the top is the same with the card away: at the start of a page the words would have moved up.
-        edges(content.contentMargins(.top, 14 + max(1, focus.card) - top, for: .scrollContent))
+        content
+            .contentMargins(.top, 14, for: .scrollContent)
+            // The card's room stays when it goes: a change here moves the words by as much, wherever they were
+            // (measured, 24 Dec 2026), and iOS's movement would then be taken for the reader's.
+            .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: max(1, focus.card)) }
+            .overlay(alignment: .top) {
+                SoftEdge(edge: .top, dark: night, solid: max(1, focus.card - 6))
+                    // With the card away, just under the clock.
+                    .offset(y: focus.on ? -focus.card - 2 : 0)
+                    .opacity(under ? 1 : 0)
+                    .animation(.easeOut(duration: 0.2), value: under)
+            }
+            .tabBarScrim(dark: night, hidden: focus.on)
             .onScrollPhaseChange { _, phase in
                 // Moved by hand, or gliding on from it. What the app scrolls itself says nothing about reading.
                 reading = phase == .interacting || phase == .decelerating
@@ -84,32 +93,8 @@ private struct ReadsUnder: ViewModifier {
                 Place(y: g.contentOffset.y.rounded(), top: -g.contentInsets.top.rounded(),
                       end: (g.contentSize.height + g.contentInsets.bottom - g.containerSize.height).rounded())
             } action: { _, now in
+                if under != (now.y > now.top + 8) { under.toggle() }
                 if reading { focus.moved(to: now.y, top: now.top, end: now.end) }
             }
-    }
-
-    @State private var reading = false
-
-    /// iOS 26's own soft edge: the words blur and fade as they go under a bar (owner, 24 Dec 2026: "a blur effect
-    /// instead of the shadow"). Before it, they fade into the page.
-    @ViewBuilder private func edges(_ content: some View) -> some View {
-        if #available(iOS 26.0, *), ScreenshotMode.screen?.contains("-fade") != true {
-            content
-                .safeAreaBar(edge: .top, spacing: 0) { Color.clear.frame(height: top) }
-                .scrollEdgeEffectStyle(.soft, for: .vertical)
-        } else {
-            let page = night ? Palette.night : Palette.plainPage
-            content
-                .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: top) }
-                .overlay(alignment: .top) {
-                    VStack(spacing: 0) {
-                        page.frame(height: max(1, top - 6)).background { page.ignoresSafeArea(edges: .top) }
-                        LinearGradient(colors: [page, page.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 24)
-                    }
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                }
-                .tabBarScrim(dark: night, hidden: focus.on)
-        }
     }
 }

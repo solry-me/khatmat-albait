@@ -60,6 +60,7 @@
 		76850E9C56AADCE14E6C2C62 /* ArabicDate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47AC105333B55036C56D8E24 /* ArabicDate.swift */; };
 		792074BBFC736E3416FA0BAA /* JuzSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3ECE962D15A920F7E0D5990 /* JuzSheet.swift */; };
 		7A852605F0255F266DA45928 /* IBMPlexSansArabic-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 30E0152415B5A7F4D97B031F /* IBMPlexSansArabic-Medium.ttf */; };
+		7AB5D51ACA7709C34A1BC349 /* SoftEdge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C6606394DC92E3D775BF66F /* SoftEdge.swift */; };
 		7E3C2DCBF1963C7B94603408 /* ReadingProgressBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D810A5E2AAA019EE2BEE6A69 /* ReadingProgressBar.swift */; };
 		7EAA3E3519F66040C9079B68 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 64F1B85C942F7B12365E6C82 /* Assets.xcassets */; };
 		8083568F99921EA0D3756828 /* Products.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 6285788FA8853C82A43EB048 /* Products.storekit */; };
@@ -155,6 +156,7 @@
 		00239DA07F4235EF06DCEFD3 /* GestureTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GestureTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		09509C2558D0DECF705383ED /* Storage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Storage.swift; sourceTree = "<group>"; };
 		09CE4716429AACCBD205D311 /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
+		0C6606394DC92E3D775BF66F /* SoftEdge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoftEdge.swift; sourceTree = "<group>"; };
 		0DB708727C95ED730F31252D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		0F3F0D8A7DE01834B6363E1E /* AppModel+Lock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Lock.swift"; sourceTree = "<group>"; };
 		0FE78CE430BE77087877F0E2 /* CircleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircleView.swift; sourceTree = "<group>"; };
@@ -334,6 +336,7 @@
 				E2EB85EA8DEBAF13CBC722CD /* PagesPerPrayer.swift */,
 				D810A5E2AAA019EE2BEE6A69 /* ReadingProgressBar.swift */,
 				2B782D210A67B92093E33309 /* SkyPainting.swift */,
+				0C6606394DC92E3D775BF66F /* SoftEdge.swift */,
 				70819B1F07630388C6CB9BA9 /* StarShape.swift */,
 				1F7B29D1EAC9426276FD94EB /* TabBar.swift */,
 				DF71EEC95528DC8349B8186A /* TabLight.swift */,
@@ -791,6 +794,7 @@
 				E290B9EEFB024D25771834C9 /* SkyPainting.swift in Sources */,
 				BEC2FADC17414F6CD5331FF2 /* SkyScene.swift in Sources */,
 				FE38243860590E1D960D4C30 /* Smoothness.swift in Sources */,
+				7AB5D51ACA7709C34A1BC349 /* SoftEdge.swift in Sources */,
 				E83D9DB4C5DF55BCED3F9B96 /* StarShape.swift in Sources */,
 				9686B8479781B165CD88B259 /* StaysAwake.swift in Sources */,
 				DE6ED96D6393DC21D236F5CC /* StepScaffold.swift in Sources */,
