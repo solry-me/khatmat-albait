@@ -189,6 +189,15 @@ public struct DayRecord: Codable, Equatable, Sendable {
     /// The wird for this day was finished (a day with a target of 0 is neither complete nor missed).
     public var isComplete: Bool { target > 0 && (completedAt != nil || pages.count >= target) }
     public var progress: Double { target == 0 ? 1 : min(1, Double(pages.count) / Double(target)) }
+    public var litVents: Int? { Self.litVents(read: pages.count, of: target, done: isComplete) }
+
+    /// How many of the painted house's five vent clusters are lit at night, on Home and in the widgets: the
+    /// day's reading in fifths, all five once it's done. None on a day with nothing set (nil: the house stays
+    /// as painted).
+    static func litVents(read: Int, of target: Int, done: Bool) -> Int? {
+        guard target > 0 else { return nil }
+        return done ? 5 : min(5, read * 5 / target)
+    }
 }
 
 public enum MarkResult: Equatable, Sendable {

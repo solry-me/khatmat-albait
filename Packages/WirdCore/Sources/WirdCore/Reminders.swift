@@ -17,8 +17,7 @@ public struct ReadingDayRule: Sendable {
         let civil = DayKey(date, timeZone: tz)
         guard resetsAtFajr else { return civil }
         guard let fajr = PrayerCalculator.times(on: civil, at: location, method: method)?.fajr else {
-            // No Fajr that day (polar summer or winter): the app's own 04:00 fallback reset.
-            return WirdClock(timeZone: tz, resetMinute: 4 * 60).day(for: date)
+            return WirdClock(timeZone: tz, resetMinute: WirdClock.resetMinuteWithoutFajr).day(for: date)
         }
         return date < fajr ? civil.previous : civil
     }
@@ -106,7 +105,7 @@ public enum ReminderPlanner {
         if selected.isEmpty { selected = Set(all) }
         let current = times.current(at: now)
         let reset = options.resetsAtFajr
-            ? nextFajr ?? WirdClock(timeZone: options.location.timeZone, resetMinute: 4 * 60).start(of: day.next)
+            ? nextFajr ?? WirdClock(timeZone: options.location.timeZone, resetMinute: WirdClock.resetMinuteWithoutFajr).start(of: day.next)
             : day.next.startDate(in: options.location.timeZone)
         var live = Set<PrayerSlot>()
         var amounts = WirdPlanner.prayerSplit(target, over: selected, shares: options.shares)
@@ -125,6 +124,21 @@ public enum ReminderPlanner {
         let split = WirdPlanner.prayerSplit(remaining, over: live, shares: options.shares)
         for (i, slot) in all.enumerated() where live.contains(slot) { amounts[i] = split[i] }
         return amounts
+    }
+
+    /// Home's row: the same five amounts, but a prayer already past shows none. Its planned pages and what is
+    /// left today never added up (٥+٥+٧+٧+٧ beside «المتبقّي: ٢١», r29). The tiles of now and later share what
+    /// is left, so the row always sums to the day's remainder.
+    public static func livePrayerSplit(target: Int, remaining: Int, options: ReminderOptions,
+                                       day: DayKey, times: PrayerTimesDay, nextFajr: Date?,
+                                       now: Date, prayed: Set<PrayerSlot>) -> [Int] {
+        let split = prayerSplit(target: target, remaining: remaining, options: options, day: day, times: times,
+                                nextFajr: nextFajr, now: now, prayed: prayed)
+        let current = times.current(at: now)
+        return zip(PrayerSlot.obligatory, split).map { slot, pages in
+            guard slot != current, let start = times.time(slot), start <= now else { return pages }
+            return 0
+        }
     }
 
     /// A reminder's instant as iOS wants it. The calendar goes with the parts: they carry a Gregorian

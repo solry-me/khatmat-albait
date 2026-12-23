@@ -229,42 +229,28 @@ final class AppModel {
         now = .now
         let newDay = clock.day(for: now)
         let calendarDay = DayKey(now, timeZone: timeZone)
-        let beforeFajr = prayerTimes.map { now < $0.fajr } ?? false
-        guard newDay != today || calendarDay != refreshedCalendarDay || beforeFajr != refreshedBeforeFajr else { return false }
+        guard newDay != today || calendarDay != refreshedCalendarDay || isBeforeFajr != refreshedBeforeFajr else { return false }
         refreshDay()
         Task { await rescheduleNotifications() }
         return true
     }
 
+    /// Between midnight and today's Fajr, when the evening's prayers and night still stand.
+    private var isBeforeFajr: Bool { prayerTimes.map { now < $0.fajr } ?? false }
+
     var clock: WirdClock {
-        var resetMinute = 0
-        if settings.resetRule == .afterFajr {
-            let calendarDay = DayKey(now, timeZone: timeZone)
-            if let fajr = PrayerCalculator.times(on: calendarDay, at: settings.effectiveLocation, method: settings.effectiveMethod)?.fajr {
-                var cal = Calendar(identifier: .gregorian); cal.timeZone = timeZone
-                let c = cal.dateComponents([.hour, .minute], from: fajr)
-                resetMinute = c.hour! * 60 + c.minute!
-            } else {
-                resetMinute = 4 * 60
-            }
-        }
-        return WirdClock(timeZone: timeZone, resetMinute: resetMinute)
+        WirdClock(at: now, location: settings.effectiveLocation, method: settings.effectiveMethod,
+                  resetsAtFajr: settings.resetRule == .afterFajr)
     }
 
     func refreshDay() {
         today = clock.day(for: now)
         let calendarDay = DayKey(now, timeZone: timeZone)
-        let ramadanNow = hijri.date(for: calendarDay).month == HijriDate.ramadan
-        prayerTimes = PrayerCalculator.times(on: calendarDay, at: settings.effectiveLocation,
-                                             method: settings.effectiveMethod, hanafiAsr: settings.hanafiAsr,
-                                             inRamadan: ramadanNow)
-        previousPrayerTimes = PrayerCalculator.times(on: calendarDay.previous, at: settings.effectiveLocation,
-                                                      method: settings.effectiveMethod, hanafiAsr: settings.hanafiAsr,
-                                                      inRamadan: hijri.date(for: calendarDay.previous).month == HijriDate.ramadan)
-        let beforeFajr = prayerTimes.map { now < $0.fajr } ?? false
+        prayerTimes = prayerTimes(on: calendarDay)
+        previousPrayerTimes = prayerTimes(on: calendarDay.previous)
         refreshedCalendarDay = calendarDay
-        refreshedBeforeFajr = beforeFajr
-        season = hijri.season(on: calendarDay, beforeFajr: beforeFajr)
+        refreshedBeforeFajr = isBeforeFajr
+        season = hijri.season(on: calendarDay, beforeFajr: isBeforeFajr)
         if let scheduled = settings.scheduledGoal, case let .khatmah(_, start, _, _) = scheduled, today >= start {
             // 1 Ramadan: a new khatmah from the first page, whatever the warm-up covered. Only once:
             // the plan can still be waiting in settings that couldn't be saved that day.
@@ -346,24 +332,11 @@ final class AppModel {
         return targets
     }
 
-    /// No lock on the days of Eid (1–3 Shawwal), whatever the plan: leftover Ramadan pages, or a
-    /// finish date chosen on Eid morning, don't shut a family's apps on Eid (r33, the lead's call).
-    /// Reading still counts. From reset to reset: the chosen sighting's three days, or, before
-    /// anyone chose, every day Eid could be (Ramadan of 29 or 30 days: four days, so a phone left
-    /// closed never locks on Eid morning; the 30th of Ramadan goes unlocked if it comes).
     /// Inside the days of Eid now, on the app's clock (the lock card says so).
     var inEidQuiet: Bool { eidQuiet.contains { $0.contains(now) } }
 
-    var eidQuiet: [DateInterval] {
-        let year = hijri.eidYear(on: civilToday)
-        // Known once chosen, or once the 29th's evening has passed and the app is open on the day
-        // after: then the app's own calendar decides (a choice equal to the computed length isn't
-        // stored, so most years were still "unsighted" and left Ramadan 30 or 4 Shawwal open; r42).
-        let start = hijri.ramadan(ofHijriYear: year)?.start
-        let known = settings.ramadanLength?[year] != nil || start.map { today >= $0.adding(days: 29) } == true
-        guard let days = hijri.eidDays(year: year, sighted: known) else { return [] }
-        return [DateInterval(start: clock.start(of: days.lowerBound), end: clock.start(of: days.upperBound.adding(days: 1)))]
-    }
+    /// The days of Eid, when the reading lock stays off. Reading still counts.
+    private var eidQuiet: [DateInterval] { hijri.eidQuiet(civil: civilToday, reading: today, clock: clock) }
 
     /// The daily reset (after Fajr, or midnight) as hour and minute on the device's own clock,
     /// which is what Screen Time schedules use.
@@ -389,14 +362,8 @@ final class AppModel {
     var isPausedToday: Bool { state.pausedDays.contains(today) }
     var pagesLeftToday: Int { max(0, targetToday - pagesReadToday) }
     var isWirdDone: Bool { todayRecord.isComplete }
-    /// How many of the house's five vent clusters are lit at night: today's reading in fifths,
-    /// lit right to left as Arabic reads (GLASS.md). All five once it's done; none on a day with
-    /// nothing set (the house stays as painted then).
-    var litVents: Int? {
-        guard targetToday > 0 else { return nil }
-        if isWirdDone { return 5 }
-        return min(5, pagesReadToday * 5 / targetToday)
-    }
+    /// The house's lit vents, right to left as Arabic reads (GLASS.md).
+    var litVents: Int? { todayRecord.litVents }
     var streak: Int { state.streak(asOf: today) }
     /// Nights stay on their evening's record through midnight, until Fajr.
     var nightDay: DayKey {
@@ -585,16 +552,9 @@ final class AppModel {
         }
         let left = isWirdDone ? 0 : pagesLeftToday
         guard let times = prayerDayTimes else { return WirdPlanner.prayerSplit(left, over: settings.readingSlots, shares: settings.shares) }
-        let split = ReminderPlanner.prayerSplit(target: targetToday, remaining: left, options: settings.reminderOptions,
-                                                day: today, times: times, nextFajr: prayerTimes(on: today.next)?.fajr,
-                                                now: now, prayed: prayersPrayed)
-        // A prayer already past shows no count: its planned pages and what is left today never
-        // added up (٥+٥+٧+٧+٧ beside «المتبقّي: ٢١», r29). The tiles of now and later share
-        // what is left, so the row always sums to the day's remainder.
-        return zip(PrayerSlot.obligatory, split).map { slot, pages in
-            guard slot != currentPrayer, let start = times.time(slot), start <= now else { return pages }
-            return 0
-        }
+        return ReminderPlanner.livePrayerSplit(target: targetToday, remaining: left, options: settings.reminderOptions,
+                                               day: today, times: times, nextFajr: prayerTimes(on: today.next)?.fajr,
+                                               now: now, prayed: prayersPrayed)
     }
 
     /// Another day's prayer times with the reader's own settings (the onboarding plan made before
@@ -607,8 +567,7 @@ final class AppModel {
     /// The obligatory prayer that comes next, for the home header.
     var nextPrayer: (slot: PrayerSlot, time: Date)? {
         if let next = prayerTimes?.next(after: now, includingPreviousNight: previousPrayerTimes) { return next }
-        let tomorrow = DayKey(now, timeZone: timeZone).next
-        return PrayerCalculator.times(on: tomorrow, at: settings.effectiveLocation, method: settings.effectiveMethod).map { (.fajr, $0.fajr) }
+        return prayerTimes(on: civilToday.next).map { (.fajr, $0.fajr) }
     }
 
     var isPremium: Bool { store.hasPlus || settings.cantAffordGranted }
@@ -978,18 +937,12 @@ final class AppModel {
     /// night's Isha is its prayer), whichever rule starts the reading day.
     var prayerDay: DayKey { nightDay }
     /// That day's prayer times.
-    var prayerDayTimes: PrayerTimesDay? {
-        if let times = prayerTimes, now < times.fajr { return previousPrayerTimes }
-        return prayerTimes
-    }
+    var prayerDayTimes: PrayerTimesDay? { isBeforeFajr ? previousPrayerTimes : prayerTimes }
     /// The prayers ticked on that day.
     var prayersPrayed: Set<PrayerSlot> { state.existingRecord(for: prayerDay)?.prayers ?? [] }
 
     /// The prayer whose time it is (nil between sunrise and Dhuhr).
-    var currentPrayer: PrayerSlot? {
-        if let times = prayerTimes, now < times.fajr { return previousPrayerTimes?.current(at: now) }
-        return prayerTimes?.current(at: now)
-    }
+    var currentPrayer: PrayerSlot? { prayerDayTimes?.current(at: now) }
 
     /// Starts a prayer pause: the chosen apps lock for its length when the lock can (never shorter
     /// than iOS allows), and the length is remembered for next time.
@@ -1127,16 +1080,7 @@ final class AppModel {
 
     /// Between Maghrib and Fajr. Only then has the night the checklist belongs to begun: by day the
     /// tiles waited for tonight, and last night's qiyam logged after school lit the wrong night (r36).
-    var isNightNow: Bool {
-        // No prayer times (far north in winter): a plain evening window, 18:00 to 05:00, so the
-        // tiles don't open at noon for tomorrow's night (r37 #11).
-        guard let times = prayerTimes else {
-            var cal = Calendar(identifier: .gregorian); cal.timeZone = timeZone
-            let hour = cal.component(.hour, from: now)
-            return hour >= 18 || hour < 5
-        }
-        return currentPrayer == .maghrib || currentPrayer == .isha || now < times.fajr
-    }
+    var isNightNow: Bool { PrayerTimesDay.isNight(at: now, times: prayerTimes, timeZone: timeZone) }
 
     func toggleNightDeed(_ deed: NightDeed) {
         // Same as a prayer: a tap on a night checklist that turned over at Fajr is not applied.

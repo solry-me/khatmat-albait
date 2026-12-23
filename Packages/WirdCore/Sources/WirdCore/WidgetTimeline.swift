@@ -108,11 +108,8 @@ public struct WidgetMoment: Equatable, Sendable {
     public var pagesLeft: Int { hasReading ? max(0, target - pagesRead) : 0 }
     public var isDone: Bool { hasReading && pagesRead >= target }
     public var progress: Double { target > 0 ? min(1, Double(pagesRead) / Double(target)) : 0 }
-    /// The house's lit vents, as on Home: today's reading in fifths, all five once it's done.
-    public var litVents: Int? {
-        guard target > 0 else { return nil }
-        return pagesRead >= target ? 5 : min(5, pagesRead * 5 / target)
-    }
+    /// The house's lit vents, as on Home.
+    public var litVents: Int? { DayRecord.litVents(read: pagesRead, of: target, done: pagesRead >= target) }
 }
 
 public enum WidgetTimeline {
