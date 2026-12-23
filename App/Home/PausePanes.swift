@@ -55,6 +55,9 @@ struct PausePanes: View {
             let panes = cards(width: g.size.width, side: side)
             let house = SkyPainting(moment: .still(frame), size: CGSize(width: side, height: side),
                                     doorOpen: doorOpen, lights: lights)
+                // One flat picture before it is greyed, or the sun's screen-blended sprite shows as a
+                // dark box (as `PrayerSky`).
+                .compositingGroup()
                 .offset(x: -CGFloat(Self.left) * side, y: picture - CGFloat(Self.bottom) * side)
             ZStack(alignment: .topLeading) {
                 Palette.card
@@ -121,8 +124,9 @@ struct PausePanes: View {
             LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: soft)
             Color.black.frame(width: width + 2 * soft)
         }
+        // No animation between seconds: the edge moves less than a point in each, and twenty minutes
+        // of continuous drawing would only warm the phone. Confirming the prayer animates the rest.
         .offset(x: front - soft / 2)
-        .animation(.linear(duration: 1), value: front)
     }
 
     private func label(_ i: Int) -> some View {
@@ -130,7 +134,7 @@ struct PausePanes: View {
         return VStack(spacing: 0) {
             Text(Copy.Pause.steps[i]).font(Typo.display(17))
                 .foregroundStyle(reached ? Palette.ink : Palette.ink2)
-            Text(Copy.Pause.minutes(minutes[i])).font(Typo.small)
+            Text(Copy.Pause.minutes(minutes[i])).font(Typo.caption)
                 .foregroundStyle(Palette.ink2)
                 .contentTransition(.numericText())
         }

@@ -136,7 +136,7 @@ private struct RecordPage: View {
                 let state = mark(day), today = day == model.today, later = day > model.today
                 return MonthGrid.Day(
                     number: i + 1, mark: state, today: today, later: later,
-                    progress: today ? model.todayRecord.progress : 0,
+                    progress: today && model.targetToday > 0 ? model.todayRecord.progress : nil,
                     // The month genitive after a day number: «١ ذي القعدة» (r38, r42).
                     label: "\((i + 1).ar) \(ArabicDate.monthName(month, genitive: true))",
                     value: dayValue(state, today: today, later: later, hadGoal: (model.state.days[day]?.target ?? 0) > 0))

@@ -924,7 +924,7 @@ extension Copy.Onboarding {
     static let planWhenSubtitle = "الضغط على صلاة يضيف القراءة بعدها أو يلغيها، وتتوزّع الصفحات من جديد."
 
     static let tryTitle = "تجربة سريعة"
-    static let trySubtitle = "سورة العصر آيةً آيةً. بعد قراءة كل آية، يمكن سحبها يمينًا أو يسارًا."
+    static let trySubtitle = "بعد قراءة كل آية، يمكن سحبها يمينًا أو يسارًا."
     static let tryWait = "يُتاح «التالي» بعد قراءة السورة"
     static let tryDone = "هكذا كل يوم: تتمّ القراءة، فيُفتح الباب."
 

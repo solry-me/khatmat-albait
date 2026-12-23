@@ -184,21 +184,23 @@ private struct PauseRunning: View {
                 .frame(height: 84)
                 .transition(.scale(scale: 0.6).combined(with: .opacity))
                 .accessibilityLabel(Copy.Pause.logged(pause.slot))
-        } else if !done {
-            let time = clock(left)
+        } else {
+            // Run out, it stays at «٠:٠٠» until the prayer is confirmed: without it the cards jumped
+            // down the page as the time ended.
+            let time = clock(max(0, left))
             ViewThatFits(in: .horizontal) {
                 ForEach([88, 64, 44] as [CGFloat], id: \.self) { size in
                     Text(time).font(Typo.display(size)).monospacedDigit().fixedSize()
                 }
             }
-            .foregroundStyle(Palette.ink)
+            .foregroundStyle(done ? Palette.inkSoft : Palette.ink)
             // Baloo's line box stands taller than its numerals.
             .padding(.vertical, -14)
             .contentTransition(.numericText(countsDown: true))
             .animation(.default, value: time)
             .transition(.opacity)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(Copy.Pause.untilEnd) \(time)")
+            .accessibilityLabel(done ? Copy.Pause.ended : "\(Copy.Pause.untilEnd) \(time)")
         }
     }
 

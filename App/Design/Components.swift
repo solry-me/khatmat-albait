@@ -402,8 +402,8 @@ struct MonthGrid: View {
         var mark: Mark = .quiet
         var today = false
         var later = false
-        /// Today's reading so far, 0 to 1.
-        var progress = 0.0
+        /// Today's reading so far, 0 to 1; nil on a day with no pages set (its ring is whole).
+        var progress: Double?
         var label = ""
         var value = ""
     }
@@ -491,9 +491,10 @@ struct MonthGrid: View {
             // Dec 2026). Until then the ring fills with today's pages, as the family's rings do.
             .overlay {
                 if day.today {
+                    let part = done ? 1 : day.progress.map { min($0, 0.95) } ?? 1
                     ZStack {
-                        Circle().stroke(Palette.ink.opacity(done ? 0 : 0.18), lineWidth: 3)
-                        Circle().trim(from: 0, to: done ? 1 : min(day.progress, 0.95))
+                        Circle().stroke(Palette.ink.opacity(part < 1 ? 0.18 : 0), lineWidth: 3)
+                        Circle().trim(from: 0, to: part)
                             .stroke(done ? Palette.onAccent : Palette.ink, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                     }

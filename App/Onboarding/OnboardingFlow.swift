@@ -433,7 +433,7 @@ private struct WhoStep: View {
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
-            .padding(.top, 10).padding(.bottom, 8)
+            .padding(.top, 22).padding(.bottom, 20)
             .panel(padding: 14)       // a route to choose: flat (only the main button is raised)
             .contentShape(Rectangle())
         }
@@ -743,7 +743,8 @@ private struct DemoVerseCard: View {
         VerseCard(number: number, text: text, current: current, night: scheme == .dark, fontSize: 25,
                   teaches: current && hint && !touched, saysHow: false, pull: drag,
                   select: tap, markRead: current ? read : nil)
-            .simultaneousGesture(DragGesture(minimumDistance: 20)
+            // The window's own points: the card's follow the finger whichever way the page reads.
+            .simultaneousGesture(DragGesture(minimumDistance: 20, coordinateSpace: .global)
                 .onChanged { value in
                     guard current, abs(value.translation.width) > abs(value.translation.height) else { return }
                     touched = true

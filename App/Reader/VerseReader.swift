@@ -573,6 +573,7 @@ struct VerseCard: View {
     let select: () -> Void
     let markRead: (() -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var direction
     @State private var nudge: CGFloat = 0
 
     var actionTitle: String { number == nil ? Copy.Reader.continueBasmala : Copy.Reader.markVerse }
@@ -586,6 +587,7 @@ struct VerseCard: View {
                 }
                 .accessibilityAction(named: Text(actionTitle), markRead)
                 .accessibilityHint(number == nil ? Copy.Reader.basmalaHint : Copy.Reader.markVerseVoiceOverHint)
+                .environment(\.layoutDirection, direction)
                 .offset(x: slid)
                 // What a swipe uncovers: palm and its tick, on the side the card slid away from.
                 .background(alignment: slid < 0 ? .trailing : .leading) {
@@ -595,11 +597,12 @@ struct VerseCard: View {
                             .frame(width: 58)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: slid < 0 ? .trailing : .leading)
                             .background(Palette.palm, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                            // Physical sides: the slide is in points across the screen.
-                            .environment(\.layoutDirection, .leftToRight)
                             .accessibilityHidden(true)
                     }
                 }
+                // The slide is in points across the screen: a right-to-left page turns an offset round,
+                // so a card would leave against the finger.
+                .environment(\.layoutDirection, .leftToRight)
                 if teaches && saysHow {
                     Text(Copy.Reader.swipeHow).font(Typo.captionBold)
                         .foregroundStyle((night ? Color(Palette.pageNightInk) : Palette.ink).opacity(0.75))
@@ -622,11 +625,12 @@ struct VerseCard: View {
 
     /// The card slides aside and springs back, now and then, for as long as it teaches.
     private func showGesture() async {
-        if ScreenshotMode.screen == "reader-teach" { nudge = -62; return }
+        // To the right, where the verses already read are.
+        if ScreenshotMode.screen == "reader-teach" { nudge = 62; return }
         guard teaches, pull == 0, !reduceMotion, ScreenshotMode.screen == nil else { nudge = 0; return }
         try? await Task.sleep(for: .seconds(1.4))
         while !Task.isCancelled {
-            withAnimation(.easeInOut(duration: 0.4)) { nudge = -62 }
+            withAnimation(.easeInOut(duration: 0.4)) { nudge = 62 }
             try? await Task.sleep(for: .seconds(0.7))
             withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { nudge = 0 }
             try? await Task.sleep(for: .seconds(5))
