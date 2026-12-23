@@ -47,7 +47,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                     DashedDivider()
-                    ListRow(symbol: "book.fill", title: Copy.Settings.split) {
+                    ListRow(symbol: "book.fill", title: Copy.Settings.split, controlSpeaks: true) {
                         Toggle(Copy.Settings.split, isOn: $model.settings.splitAfterPrayers).labelsHidden()
                     }
                     if model.settings.splitAfterPrayers, model.dayTotalIsFixed || model.ramadanWindow != nil {
@@ -58,7 +58,7 @@ struct SettingsView: View {
                         .buttonStyle(.plain)
                     }
                     DashedDivider()
-                    ListRow(symbol: "clock.arrow.circlepath", title: Copy.Settings.resetTime, stacksAtLargeText: true) {
+                    ListRow(symbol: "clock.arrow.circlepath", title: Copy.Settings.resetTime, stacksAtLargeText: true, controlSpeaks: true) {
                         Picker(Copy.Settings.resetTime, selection: $model.settings.resetRule) {
                             Text(Copy.Settings.resetAfterFajr).tag(AppSettings.ResetRule.afterFajr)
                             Text(Copy.Settings.resetMidnight).tag(AppSettings.ResetRule.midnight)
@@ -73,7 +73,8 @@ struct SettingsView: View {
                         DashedDivider()
                         ListRow(symbol: "pause.fill", title: Copy.Settings.pauseToday,
                                     subtitle: Copy.Settings.pauseHint(pause: pauseEffect,
-                                                                      lock: FeatureFlags.lock && model.settings.lockEnabled)) {
+                                                                      lock: FeatureFlags.lock && model.settings.lockEnabled),
+                                    controlSpeaks: true) {
                             Toggle(Copy.Settings.pauseToday, isOn: Binding(get: { model.isPausedToday },
                                                                            set: { _ in model.pauseToday() }))
                                 .labelsHidden()
@@ -82,12 +83,12 @@ struct SettingsView: View {
                 }
 
                 GroupCard(title: Copy.Settings.remindersTitle) {
-                    ListRow(symbol: "bell.fill", title: Copy.Settings.reminders) {
+                    ListRow(symbol: "bell.fill", title: Copy.Settings.reminders, controlSpeaks: true) {
                         Toggle(Copy.Settings.reminders, isOn: model.reminderBinding(\.prayerReminders)).labelsHidden()
                     }
                     DashedDivider()
                     ListRow(symbol: "book.fill", title: Copy.Settings.readingReminders,
-                            subtitle: Copy.Settings.readingRemindersHint) {
+                            subtitle: Copy.Settings.readingRemindersHint, controlSpeaks: true) {
                         Toggle(Copy.Settings.readingReminders, isOn: model.reminderBinding(\.readingEnabled)).labelsHidden()
                     }
                     DashedDivider()
@@ -124,7 +125,7 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                     DashedDivider()
                     ListRow(symbol: "sun.horizon.fill", title: Copy.Settings.followSky,
-                                subtitle: Copy.Settings.followSkyHint) {
+                                subtitle: Copy.Settings.followSkyHint, controlSpeaks: true) {
                         Toggle(Copy.Settings.followSky, isOn: Binding(get: { model.settings.skyFollowsTime },
                                                                       set: { model.settings.followSky = $0 }))
                             .labelsHidden()
@@ -138,7 +139,7 @@ struct SettingsView: View {
 
                 GroupCard(title: Copy.Settings.subscription) {
                     if model.settings.trialEndsAt != nil {
-                        ListRow(symbol: "bell.fill", title: Copy.Settings.trialReminder) {
+                        ListRow(symbol: "bell.fill", title: Copy.Settings.trialReminder, controlSpeaks: true) {
                             Toggle(Copy.Settings.trialReminder, isOn: model.reminderBinding(\.trialEnabled)).labelsHidden()
                         }
                         DashedDivider()
@@ -214,6 +215,7 @@ struct SettingsView: View {
                         Text(verbatim: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
                             .font(Typo.caption).foregroundStyle(Palette.ink2)
                     }
+                    .accessibilityElement(children: .combine)
                 }
             }
             .padding(.horizontal, Metrics.gutter)
@@ -257,7 +259,7 @@ struct SettingsView: View {
             .padding(.top, 22)
     }
 
-    /// What «إيقاف اليوم» does to today's pages: spread over a khatmah's days ahead, wait for later
+    /// What «استراحة اليوم» does to today's pages: spread over a khatmah's days ahead, wait for later
     /// on its last day or after it, or nothing at all for a daily wird.
     private var pauseEffect: Copy.Settings.PauseEffect {
         guard let end = model.khatmahEnd, !model.state.isKhatmahGoalFinished else { return .rest }
@@ -297,7 +299,7 @@ struct CalculationSheet: View {
                     ListRow(symbol: "clock.fill", title: Copy.Settings.method,
                             subtitle: model.settings.method == nil
                                 ? Copy.Settings.automaticMethod(Copy.Prayer.method(model.settings.effectiveLocation.automaticMethod)) : nil,
-                            stacksAtLargeText: true) {
+                            stacksAtLargeText: true, controlSpeaks: true) {
                         Picker(Copy.Settings.method, selection: $model.settings.method) {
                             Text(Copy.Settings.automatic)
                                 .tag(PrayerMethod?.none)
@@ -308,19 +310,20 @@ struct CalculationSheet: View {
                         .labelsHidden()
                     }
                     DashedDivider()
-                    ListRow(symbol: "sun.max.fill", title: Copy.Settings.asrHanafi) {
+                    ListRow(symbol: "sun.max.fill", title: Copy.Settings.asrHanafi, controlSpeaks: true) {
                         Toggle(Copy.Settings.asrHanafi, isOn: $model.settings.hanafiAsr).labelsHidden()
                     }
                     DashedDivider()
                     ListRow(symbol: "moon.fill", title: Copy.Settings.hijriAdjust,
-                                subtitle: model.settings.hijriAdjustment == 0 ? Copy.Settings.noAdjustment
-                                    : (model.settings.hijriAdjustment > 0 ? "+" : "−") + abs(model.settings.hijriAdjustment).ar) {
+                                subtitle: Copy.Settings.hijriShift(model.settings.hijriAdjustment)) {
                         Stepper(Copy.Settings.hijriAdjust, value: $model.settings.hijriAdjustment, in: -2...2).labelsHidden()
+                            // Said as it moves: the words that change are beside it.
+                            .accessibilityValue(Copy.Settings.hijriShift(model.settings.hijriAdjustment))
                     }
                     if let year = model.ramadanLengthYear {
                         DashedDivider()
                         ListRow(symbol: "moon.stars.fill", title: Copy.Settings.ramadanLength,
-                                subtitle: Copy.Settings.ramadanLengthHint, stacksAtLargeText: true) {
+                                subtitle: Copy.Settings.ramadanLengthHint, stacksAtLargeText: true, controlSpeaks: true) {
                             Picker(Copy.Settings.ramadanLength, selection: Binding(
                                 get: { model.hijri.monthLength(year: year, month: HijriDate.ramadan) },
                                 set: { model.settings.setRamadanLength($0, for: year) })) {
@@ -369,7 +372,7 @@ struct GoalEditor: View {
                     }
                     ForEach(model.ramadanKhatmahChoices, id: \.self) { n in
                         let goal = model.hijri.ramadanGoal(count: n, window: w)
-                        OptionCard(title: Copy.Onboarding.khatmahsBy(n), selected: isCurrent(goal)) {
+                        OptionCard(title: Copy.Settings.khatmahCount(n), selected: isCurrent(goal)) {
                             // Reapplying the checked plan would erase all progress before today.
                             if !isCurrent(goal) { model.chooseRamadanGoal(count: n) }
                             dismiss()

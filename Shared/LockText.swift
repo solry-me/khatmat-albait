@@ -35,7 +35,7 @@ enum LockText {
         f.dateStyle = .none
         return "تنتهي وقفة الصلاة عند \(f.string(from: until))، ويبقى قفل القراءة إن لم تكتمل قراءة اليوم."
     }
-    static let pauseClose = "حسنًا"
+    static let pauseClose = "إغلاق"
 
     /// The notification the lock screen sends (extensions can't open the app themselves).
     static let openReaderNote = "المصحف بانتظارك حيث توقّفت."
