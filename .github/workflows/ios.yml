@@ -22,6 +22,10 @@ on:
         description: "Also build an unsigned copy for a real iPhone (scripts/ci-phone.sh), to be signed and installed from a Mac"
         type: boolean
         default: false
+      compile_cache:
+        description: "Reuse compiled pieces from earlier runs (Xcode 26's compilation cache). GitHub only finds them on the same branch or main, so keep one branch for builds"
+        type: boolean
+        default: false
       core_tests:
         description: "Also run WirdCore tests on macOS"
         type: boolean
@@ -65,6 +69,16 @@ jobs:
           brew install xcodegen
           xcodegen generate --spec project.lock.yml
 
+      # Keyed by what goes into each piece, not by file times: a piece is reused only if nothing it is made
+      # of has changed.
+      - name: Compiled pieces from earlier runs
+        if: ${{ inputs.compile_cache }}
+        uses: actions/cache@v4
+        with:
+          path: cas
+          key: cas-${{ inputs.runner || 'macos-15' }}-${{ github.run_id }}
+          restore-keys: cas-${{ inputs.runner || 'macos-15' }}-
+
       # The whole module at once, unoptimised. File by file (Debug's way) took twice as long, and reusing the
       # last build saved nothing: a change to the words or the colours recompiled all 122 files anyway.
       - name: Build
@@ -74,9 +88,11 @@ jobs:
             -destination "generic/platform=iOS Simulator" -derivedDataPath build \
             ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             SWIFT_COMPILATION_MODE=wholemodule SWIFT_OPTIMIZATION_LEVEL=-Onone ENABLE_DEBUG_DYLIB=NO DEBUG_INFORMATION_FORMAT=dwarf \
+            ${{ inputs.compile_cache && 'COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$PWD/cas" COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES' || '' }} \
             -showBuildTimingSummary build-for-testing 2>&1 | tee build.log | xcbeautify --renderer github-actions
           # Where the time went, for the next time someone asks.
           sed -n '/Build Timing Summary/,$p' build.log | head -30
+          echo "cache hits: $(grep -ciE 'cache hit' build.log || true), misses: $(grep -ciE 'cache miss' build.log || true)"; du -sh cas 2>/dev/null || true
 
       - name: Core tests
         if: ${{ inputs.core_tests }}
