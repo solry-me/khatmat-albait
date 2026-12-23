@@ -132,6 +132,19 @@ public final class Quran: @unchecked Sendable {
         return first...max(first, last)
     }
 
+    /// How many verses a juz holds, from the verse it opens with to the next one's.
+    public func verseCount(inJuz juz: Int) -> Int {
+        precondition((1...Quran.juzCount).contains(juz))
+        return (juz < Quran.juzCount ? juzStarts[juz] : Quran.verseCount) - juzStarts[juz - 1]
+    }
+
+    /// The suras with a verse in a juz.
+    public func suras(inJuz juz: Int) -> ClosedRange<Int> {
+        let first = firstVerse(ofJuz: juz).sura
+        let end = juz < Quran.juzCount ? juzStarts[juz] : Quran.verseCount
+        return first...ref(at: end - 1).sura
+    }
+
     /// The suras whose first verse is on this page, in order.
     public func surasStarting(onPage page: Int) -> [Int] {
         verses(onPage: page).filter { $0.aya == 1 }.map(\.sura)

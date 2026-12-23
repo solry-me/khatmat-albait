@@ -712,10 +712,7 @@ final class AppModel {
 
     var readerSuras: ClosedRange<Int> {
         guard let part = readerPart else { return 1...114 }
-        let first = quran.firstVerse(ofJuz: part.juz).sura
-        guard part.juz < Quran.juzCount else { return first...114 }
-        let next = quran.firstVerse(ofJuz: part.juz + 1)
-        return first...(next.aya == 1 ? next.sura - 1 : next.sura)
+        return quran.suras(inJuz: part.juz)
     }
 
     func readerVerses(inSura sura: Int) -> [VerseRef] {

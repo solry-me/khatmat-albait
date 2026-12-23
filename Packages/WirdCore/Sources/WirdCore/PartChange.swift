@@ -1,0 +1,67 @@
+import Foundation
+
+/// What a member does to one part of the house's khatmah. It shows on the phone at once, waits for a connection
+/// if there is none, and is taken back if the server refuses it.
+public struct PartChange: Equatable, Sendable {
+    public enum Kind: Equatable, Sendable {
+        /// Ticked as read, or the tick taken back.
+        case set(done: Bool)
+        /// Taken over from `holder`, the one named when it was offered (nil: a part no one held).
+        case take(from: String?)
+        /// Given back, for anyone to take.
+        case release
+    }
+
+    public let juz: Int
+    /// The round it was confirmed for (`khatmahsCompleted` then). A part moves only in that round, as on the
+    /// server (r37 #2).
+    public let round: Int
+    public let kind: Kind
+
+    public init(juz: Int, round: Int, kind: Kind) { self.juz = juz; self.round = round; self.kind = kind }
+}
+
+extension ReadingCircle {
+    /// Shows a change made by the member `me`. False, and nothing changes, when it no longer fits the house.
+    ///
+    /// `finishesRound`: a house kept on this phone alone begins its next round with the last tick. With a
+    /// server the round finishes only when it accepts that tick and its next roster says so (r37 #3): until then
+    /// all thirty stay read here, and nothing announces a family finish the server might still refuse.
+    public mutating func apply(_ change: PartChange, by me: String, finishesRound: Bool) -> Bool {
+        guard khatmahsCompleted == change.round, let j = khatmah.firstIndex(where: { $0.juz == change.juz }) else { return false }
+        switch change.kind {
+        case .set(let done):
+            guard khatmah[j].memberID == me else { return false }
+            khatmah[j].done = done
+            if finishesRound && khatmah.count == Quran.juzCount && khatmah.allSatisfy(\.done) {
+                khatmahsCompleted += 1
+                for i in khatmah.indices { khatmah[i].done = false }
+            }
+        case .take(let holder):
+            guard !khatmah[j].done, khatmah[j].memberID == holder || khatmah[j].memberID == me else { return false }
+            khatmah[j].memberID = me
+        case .release:
+            guard !khatmah[j].done, khatmah[j].memberID == me else { return false }
+            khatmah[j].memberID = nil
+        }
+        return true
+    }
+
+    /// Undoes what `apply` showed for a change the server refused, so the refusal stands even when the fetch
+    /// that follows fails. False where the change is not what stands there now.
+    public mutating func revert(_ change: PartChange, by me: String) -> Bool {
+        guard khatmahsCompleted == change.round, let j = khatmah.firstIndex(where: { $0.juz == change.juz }) else { return false }
+        switch change.kind {
+        case .set(let done):
+            guard khatmah[j].memberID == me, khatmah[j].done == done else { return false }
+            khatmah[j].done = !done
+        case .take(let holder):
+            guard khatmah[j].memberID == me, holder != me, !khatmah[j].done else { return false }
+            khatmah[j].memberID = holder
+        case .release:
+            guard khatmah[j].memberID == nil, !khatmah[j].done else { return false }
+            khatmah[j].memberID = me
+        }
+        return true
+    }
+}

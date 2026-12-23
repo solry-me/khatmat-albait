@@ -88,6 +88,17 @@ final class CircleService {
         var avatar: String? = nil
         var dedication: String? = nil
         var limit: Int? = nil
+
+        /// What it does to one part of the khatmah; nil for what concerns the whole house.
+        var part: PartChange? {
+            guard let juz, let round else { return nil }
+            switch kind {
+            case "set": return PartChange(juz: juz, round: round, kind: .set(done: done ?? false))
+            case "take": return PartChange(juz: juz, round: round, kind: .take(from: expected))
+            case "release": return PartChange(juz: juz, round: round, kind: .release)
+            default: return nil
+            }
+        }
     }
 
     var isRemote: Bool { remote != nil }
@@ -583,46 +594,16 @@ final class CircleService {
             if let m = circles[c].members.firstIndex(where: { $0.id == myID }) { circles[c].members[m].avatar = action.avatar }
             return
         }
-        guard let juz = action.juz, let j = circles[c].khatmah.firstIndex(where: { $0.juz == juz }) else { return }
-        // A part moves only in the round it was confirmed for, as on the server (r37 #2).
-        guard circles[c].khatmahsCompleted == action.round else { return }
-        switch action.kind {
-        case "set":
-            guard circles[c].khatmah[j].memberID == myID else { return }
-            circles[c].khatmah[j].done = action.done ?? false
-            // With a server, the round finishes only when the server accepts the last tick and
-            // the next roster says so (r37 #3). Until then all thirty stay read here, and nothing
-            // announces a family finish the server might still refuse. On the phone alone it
-            // finishes at once.
-            if !isRemote && circles[c].khatmah.count == 30 && circles[c].khatmah.allSatisfy(\.done) {
-                circles[c].khatmahsCompleted += 1
-                for i in circles[c].khatmah.indices { circles[c].khatmah[i].done = false }
-            }
-        case "take":
-            if !circles[c].khatmah[j].done && (circles[c].khatmah[j].memberID == action.expected || circles[c].khatmah[j].memberID == myID) {
-                circles[c].khatmah[j].memberID = myID
-            }
-        case "release":
-            if circles[c].khatmah[j].memberID == myID && !circles[c].khatmah[j].done { circles[c].khatmah[j].memberID = nil }
-        default: break
-        }
+        // On a copy, so a change that no longer fits redraws nothing.
+        var house = circles[c]
+        if let change = action.part, house.apply(change, by: myID, finishesRound: !isRemote) { circles[c] = house }
     }
 
-    /// Undoes what `apply` showed for an action the server refused, so the refusal stands even
-    /// when the fetch that follows fails. Only where the action took effect.
+    /// Takes back what `apply` showed for an action the server refused.
     private func revert(_ action: Action) {
-        guard let c = circles.firstIndex(where: { $0.id == action.circleID }), circles[c].khatmahsCompleted == action.round,
-              let j = circles[c].khatmah.firstIndex(where: { $0.juz == action.juz }) else { return }
-        let slot = circles[c].khatmah[j]
-        switch action.kind {
-        case "set":
-            if slot.memberID == myID, slot.done == action.done { circles[c].khatmah[j].done = !(action.done ?? false) }
-        case "take":
-            if slot.memberID == myID, action.expected != myID, !slot.done { circles[c].khatmah[j].memberID = action.expected }
-        case "release":
-            if slot.memberID == nil, !slot.done { circles[c].khatmah[j].memberID = myID }
-        default: break
-        }
+        guard let change = action.part, let c = circles.firstIndex(where: { $0.id == action.circleID }) else { return }
+        var house = circles[c]
+        if house.revert(change, by: myID) { circles[c] = house }
     }
 
     /// The first sign-in. Houses drafted before it named this phone with an empty id; they name
@@ -782,7 +763,7 @@ final class CircleService {
                 let added = Set(mine).subtracting(juzLedger[key] ?? [])
                 juzLedger[key, default: []].formUnion(mine)
                 changed = true
-                let finished = juzLedger[key]!.count >= Self.verseCount(inJuz: slot.juz, quran: quran)
+                let finished = juzLedger[key]!.count >= quran.verseCount(inJuz: slot.juz)
                 if finished { setJuzDone(slot.juz, in: circle.id, done: true) }
                 credits.append(FamilyCredit(part: part, verses: added, finished: finished))
             }
@@ -829,21 +810,11 @@ final class CircleService {
         guard let circle = circles.first(where: { $0.id == circleID }),
               let slot = circle.khatmah.first(where: { $0.juz == juz }), slot.memberID == myID, slot.done else { return }
         let key = FamilyPart(circleID: circleID, round: circle.khatmahsCompleted, juz: juz).key
-        if let read = juzLedger[key], read.count >= Self.verseCount(inJuz: juz, quran: quran), let last = read.max() {
+        if let read = juzLedger[key], read.count >= quran.verseCount(inJuz: juz), let last = read.max() {
             juzLedger[key]?.remove(last)
             save()
         }
         setJuzDone(juz, in: circleID, done: false)
-    }
-
-    private static var juzSizes: [Int: Int] = [:]
-    private static func verseCount(inJuz juz: Int, quran: Quran) -> Int {
-        if let n = juzSizes[juz] { return n }
-        let n = quran.pages(inJuz: juz).reduce(0) { total, page in
-            total + quran.verses(onPage: page).filter { quran.juz(of: $0) == juz }.count
-        }
-        juzSizes[juz] = n
-        return n
     }
 
     /// Takes a part from `holder` (nil: a free part). The holder is the one named when it was
