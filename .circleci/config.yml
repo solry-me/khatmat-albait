@@ -1,12 +1,12 @@
 # The full check on a fast Mac (M4 Pro), for the round before a copy goes on a phone. The free plan has about 150
-# minutes of it a month, so it runs only when the branch `mac` is pushed (scripts/ask-mac.sh does it); every other
+# minutes of it a month (iOS 27, which the owner's phone and most others run), so it runs only when the branch `mac` is pushed (scripts/ask-mac.sh does it); every other
 # branch is ignored, and everyday runs stay on GitHub (.github/workflows/ios.yml).
 version: 2.1
 
 jobs:
   check:
     macos:
-      xcode: "26.6"
+      xcode: "27.3"
     resource_class: m4pro.medium
     steps:
       - checkout
