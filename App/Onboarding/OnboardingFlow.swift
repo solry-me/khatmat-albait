@@ -57,18 +57,18 @@ struct OnboardingFlow: View {
             switch step {
             case .welcome:
                 WelcomeStep(next: { intent = .me; go(.you) }, join: { joining = true })
-            case .you: YouStep(next: advance)
+            case .you: YouStep(next: { advance(from: .you) })
             case .who:
                 WhoStep { family in
                     intent = family ? .family : .me
-                    advance()
+                    advance(from: .who)
                 }
-            case .name: NameStep(next: advance)
-            case .location: LocationStep(next: advance)
-            case .plan: PlanStep(choice: $choice, forFamily: intent != .me, next: advance)
-            case .tryIt: TryItStep(next: advance)
-            case .notify: NotifyStep(next: advance)
-            case .lock: LockStep(next: advance)
+            case .name: NameStep(next: { advance(from: .name) })
+            case .location: LocationStep(next: { advance(from: .location) })
+            case .plan: PlanStep(choice: $choice, forFamily: intent != .me, next: { advance(from: .plan) })
+            case .tryIt: TryItStep(next: { advance(from: .tryIt) })
+            case .notify: NotifyStep(next: { advance(from: .notify) })
+            case .lock: LockStep(next: { advance(from: .lock) })
             case .plus: PlusStep { finish() }
             }
         }
@@ -115,7 +115,10 @@ struct OnboardingFlow: View {
         withAnimation { step = next }
     }
 
-    private func advance() {
+    /// On from a step, once. Two presses of «تفعيل التذكير» each waited for iOS's question and each moved on when it
+    /// was answered, past the page about Plus and out of setup; two on a city passed over the pages after each prayer.
+    private func advance(from answered: Step) {
+        guard step == answered else { return }
         guard let i = path.firstIndex(of: step), i + 1 < path.count else { finish(); return }
         // The reading day can turn while setup is open: confirm a replacement before applying a plan that is
         // no longer there.
