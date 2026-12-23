@@ -22,6 +22,10 @@ on:
         description: "How many times the robot finger does each swipe: a fault that comes and goes needs more than one"
         type: string
         default: "1"
+      only:
+        description: "Only the swipe tests whose name matches this (a regular expression); both machines then run them"
+        type: string
+        default: ""
       phone:
         description: "Also build an unsigned copy for a real iPhone (scripts/ci-phone.sh), to be signed and installed from a Mac"
         type: boolean
@@ -236,12 +240,15 @@ jobs:
           UDID: ${{ steps.sim.outputs.udid }}
           HALF: ${{ matrix.half }}
           TIMES: ${{ inputs.repeat || '1' }}
+          PICK: ${{ inputs.only }}
         run: |
           mkdir -p products gestures/frames
           tar -xzf app.tgz -C products
           # Every other test, read from the files themselves, so a new one is always in one half or the other.
           ONLY=$(cat Tests/Gestures/*.swift | grep -oE 'class [A-Za-z0-9]+: XCTestCase|func test[A-Za-z0-9_]+' | awk -v h="$HALF" \
             '$1 == "class" {c = $2; sub(":", "", c); next} n++ % 2 == h {print "-only-testing:GestureTests/" c "/" $2}')
+          [ -z "$PICK" ] || ONLY=$(cat Tests/Gestures/*.swift | grep -oE 'class [A-Za-z0-9]+: XCTestCase|func test[A-Za-z0-9_]+' | awk -v p="$PICK" \
+            '$1 == "class" {c = $2; sub(":", "", c); next} $2 ~ p {print "-only-testing:GestureTests/" c "/" $2}')
           [ -n "$ONLY" ] || { echo "no tests found"; exit 1; }
           echo "$ONLY"
           # xcodebuild refuses "once" as a number of repetitions.
@@ -253,6 +260,8 @@ jobs:
           xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$UDID" $ONLY $AGAIN > gestures/test.log 2>&1
           CODE=$?
           kill $FILM
+          # What the app itself saw of each swipe.
+          xcrun simctl spawn "$UDID" log show --last 2h --style compact --predicate 'category == "swipe"' > gestures/app.log 2>&1 || true
           RAN=$(grep -cE "Test Case .*started" gestures/test.log); WANT=$(echo "$ONLY" | wc -l)
           [ "$RAN" -ge "$WANT" ] || { echo "::error::only $RAN of $WANT tests ran"; CODE=1; }
           grep -E "Test Case .*(started|passed|failed)|error:|Executed" gestures/test.log | tail -60

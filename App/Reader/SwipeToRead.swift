@@ -1,3 +1,4 @@
+import os
 import SwiftUI
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
@@ -158,6 +159,7 @@ private struct PanRecognizer: UIGestureRecognizerRepresentable {
         // short one (the robot finger, 23 Dec 2026).
         let travel = pan.way.x
         let distance = travel > 0 ? max(0, travel - 10) : min(0, travel + 10)
+        if pan.state != .changed { SwipeLog.note("state \(pan.state.rawValue) way \(pan.way.x) speed \(pan.velocity(in: nil).x) in \(pan.lasted)") }
         switch pan.state {
         case .began, .changed: moved(distance)
         case .ended: ended(distance, pan.velocity(in: nil).x, travel)
@@ -169,7 +171,9 @@ private struct PanRecognizer: UIGestureRecognizerRepresentable {
     final class Direction: NSObject, UIGestureRecognizerDelegate {
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? AcrossPan else { return true }
-            return abs(pan.way.x) > abs(pan.way.y) * 1.15
+            let across = abs(pan.way.x) > abs(pan.way.y) * 1.15
+            SwipeLog.note("begin? \(across) way \(pan.way.x),\(pan.way.y)")
+            return across
         }
 
         /// The page waits to scroll until this has settled that the finger isn't going across. Left to a race,
@@ -177,6 +181,17 @@ private struct PanRecognizer: UIGestureRecognizerRepresentable {
         func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
             (other.view as? UIScrollView)?.panGestureRecognizer === other
         }
+    }
+}
+
+/// What each swipe looked like from inside, for the robot finger's runs only: CI keeps it beside the film
+/// (`app.log`), so a swipe that was missed says why.
+enum SwipeLog {
+    private static let log = Logger(subsystem: "app.khatmatalbait", category: "swipe")
+    static func note(_ words: @autoclosure () -> String) {
+        guard ScreenshotMode.screen != nil else { return }
+        let line = words()
+        log.notice("SWIPE \(line, privacy: .public)")
     }
 }
 
@@ -188,6 +203,9 @@ private struct PanRecognizer: UIGestureRecognizerRepresentable {
 private final class AcrossPan: UIPanGestureRecognizer {
     private var from = CGPoint.zero, to = CGPoint.zero
     private var fresh = true
+    private var began: TimeInterval = 0, latest: TimeInterval = 0
+    /// Seconds since the finger came down, by the touches' own time.
+    var lasted: TimeInterval { latest - began }
     var way: CGPoint { CGPoint(x: to.x - from.x, y: to.y - from.y) }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
@@ -195,17 +213,21 @@ private final class AcrossPan: UIPanGestureRecognizer {
             from = touch.location(in: nil)
             to = from
             fresh = false
+            began = touch.timestamp
+            latest = began
         }
+        SwipeLog.note("down")
         super.touchesBegan(touches, with: event)
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
-        if let touch = touches.first { to = touch.location(in: nil) }
+        if let touch = touches.first { to = touch.location(in: nil); latest = touch.timestamp }
         super.touchesMoved(touches, with: event)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
-        if let touch = touches.first { to = touch.location(in: nil) }
+        if let touch = touches.first { to = touch.location(in: nil); latest = touch.timestamp }
+        SwipeLog.note("up way \(way.x) in \(lasted) state \(state.rawValue)")
         super.touchesEnded(touches, with: event)
     }
 
