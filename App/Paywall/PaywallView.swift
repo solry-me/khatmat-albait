@@ -2,18 +2,22 @@ import StoreKit
 import SwiftUI
 import WirdCore
 
-/// «ختمة البيت بلس»: what Plus brings (`PlusPage`), the two plans, and the button in Plus's
-/// own colour with its terms. Tools only; worship is always free. Never forced: the sheet always closes
-/// with its handle, and «لا أستطيع الدفع الآن» gives Plus for free. Shows the price, the period,
-/// the trial and what follows it, auto-renewal, how to cancel, restore and the links, as Apple
-/// requires (guideline 3.1.2).
+/// «ختمة البيت بلس» on two pages (`PlusPage`): what Plus brings, then how the trial goes, the two plans and the
+/// button with its terms. Setup shows the first itself and opens this at the second. Tools only; worship is
+/// always free. Never forced: the sheet always closes with its handle, and «لا أستطيع الدفع الآن» gives Plus
+/// for free. Shows the price, the period, the trial and what follows it, auto-renewal, how to cancel, restore
+/// and the links, as Apple requires (guideline 3.1.2).
 struct PaywallView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     var onFinish: (() -> Void)? = nil
+    /// Setup has already shown what Plus brings.
+    var fromSetup = false
 
     enum Plan { case yearly, monthly }
-    @State private var plan: Plan = .yearly
+    @State private var plan: Plan = ScreenshotMode.screen == "paywall-monthly" ? .monthly : .yearly
+    /// On to the trial and the price.
+    @State private var onward = ["paywall-price", "paywall-monthly"].contains(ScreenshotMode.screen)
     @State private var purchasing = false
     @State private var showCantAfford = false
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -22,7 +26,25 @@ struct PaywallView: View {
     private var yearlyPrice: String { model.store.yearly?.displayPrice ?? (demo ? "٩٩ ر.س" : "") }
     private var monthlyPrice: String { model.store.monthly?.displayPrice ?? (demo ? "٢٩ ر.س" : "") }
     private var selectedAvailable: Bool { demo || (plan == .yearly ? model.store.yearly != nil : model.store.monthly != nil) }
-    private var trial: Bool { plan == .yearly && model.store.offersTrial }
+    private var trialOffered: Bool { model.store.offersTrial }
+    private var trial: Bool { plan == .yearly && trialOffered }
+
+    /// What happens and when, for the plan chosen.
+    private var steps: [PlusSteps.Step] {
+        let days = model.store.trialDays
+        guard trial else {
+            return [.init(symbol: "lock.open.fill", when: Copy.Paywall.today, what: Copy.Paywall.opensAndCharges(plan == .yearly ? yearlyPrice : monthlyPrice)),
+                    .init(symbol: "arrow.clockwise", when: plan == .yearly ? Copy.Paywall.everyYear : Copy.Paywall.everyMonth, what: Copy.Paywall.renews),
+                    .init(symbol: "xmark", when: Copy.Paywall.anyTime, what: Copy.Paywall.cancels)]
+        }
+        // The reminder is promised only when it can arrive; otherwise the last day to cancel is said instead
+        // (Apple's line is 24 hours before the end).
+        let reminded = model.store.showsTrialReminder && model.settings.trialEnabled && model.remindersAllowed
+        return [.init(symbol: "lock.open.fill", when: Copy.Paywall.today, what: Copy.Paywall.opens),
+                reminded ? .init(symbol: "bell.fill", when: Copy.Paywall.after(days - 2), what: Copy.Paywall.reminds)
+                         : .init(symbol: "calendar", when: Copy.Paywall.after(max(1, days - 1)), what: Copy.Paywall.lastToCancel),
+                .init(symbol: "star.fill", when: Copy.Paywall.after(days), what: Copy.Paywall.begins)]
+    }
 
     /// The yearly price spread over twelve months, as App Store formats it.
     private var yearlyPerMonth: String? {
@@ -41,11 +63,27 @@ struct PaywallView: View {
     }
 
     var body: some View {
-        PlusPage(tallFoot: true) {
+        let price = fromSetup || onward
+        PlusPage(headline: !price ? Copy.Paywall.headline : trial ? Copy.Paywall.nothingToday : Copy.Paywall.allFromToday,
+                 tallFoot: price) {
             plusNamed(Copy.Paywall.title).font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
-                .padding(.top, 24)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .overlay(alignment: .leading) {
+                    if onward && !fromSetup { BackTile { withAnimation(.smooth(duration: 0.4)) { onward = false } } }
+                }
+                .padding(.horizontal, Metrics.gutter)
+                .padding(.top, 16)
+        } card: { dense in
+            if price { PlusSteps(steps: steps, dense: dense) } else { PlusBenefits() }
         } foot: {
-            purchaseSection
+            if price { purchaseSection } else {
+                Button(trialOffered ? Copy.Paywall.freeFor(model.store.trialLength) : Copy.Paywall.seeOptions) {
+                    withAnimation(.smooth(duration: 0.4)) { onward = true }
+                }
+                .buttonStyle(PrimaryButtonStyle(fill: Palette.lilacButton))
+                .padding(.horizontal, Metrics.gutter)
+                .padding(.bottom, 16)
+            }
         }
         .sheet(isPresented: $showCantAfford) {
             CantAffordSheet { finish() }.nightSheet()
@@ -119,21 +157,13 @@ struct PaywallView: View {
             } label: {
                 // Words only: sparkles meant nothing the words don't say.
                 if purchasing { ProgressView().tint(Palette.onAccent) } else {
-                    Text(trial ? Copy.Paywall.ctaTrial(model.store.trialLength) : Copy.Paywall.ctaBuy)
+                    Text(trial ? Copy.Paywall.ctaTrial : Copy.Paywall.ctaBuy)
                 }
             }
             .buttonStyle(PrimaryButtonStyle(fill: Palette.lilacButton))
             .disabled(purchasing || !selectedAvailable)
 
             if typeSize.isAccessibilitySize { terms }
-
-            // The reminder is on unless switched off in Settings; said here only when it can
-            // actually arrive. A switch in the plans was squeezed against this foot (r56).
-            if trial && model.store.showsTrialReminder && model.settings.trialEnabled && model.remindersAllowed {
-                Text(Copy.Paywall.trialReminderNote).font(Typo.small).foregroundStyle(Palette.inkSoft)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 8)
-            }
 
             // A purchase or restore error stays with the controls.
             if let error = model.store.lastError, !demo {

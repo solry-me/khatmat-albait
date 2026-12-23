@@ -38,7 +38,7 @@
           "introductoryOffer" : {
             "internalID" : "6740000011",
             "paymentMode" : "free",
-            "subscriptionPeriod" : "P3D"
+            "subscriptionPeriod" : "P1W"
           },
           "localizations" : [
             {

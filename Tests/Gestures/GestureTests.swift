@@ -5,6 +5,17 @@ import XCTest
 final class GestureTests: XCTestCase {
     private var app: XCUIApplication!
 
+    /// The first launch on a build machine took 36 seconds and swallowed the first touch (24 Dec 2026): one
+    /// launch before the tests, so what they measure is the app.
+    override class func setUp() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-screenshot", "reader"]
+        app.launch()
+        _ = app.tabBars.firstMatch.waitForExistence(timeout: 60)
+        sleep(4)
+        app.terminate()
+    }
+
     override func setUp() {
         continueAfterFailure = true
         app = XCUIApplication()
@@ -47,7 +58,7 @@ final class GestureTests: XCTestCase {
 
     func testAQuarterOfTheCardMarksIt() {
         open("reader")
-        for (n, dx) in [("٧٣", CGFloat(110)), ("٧٤", CGFloat(-110))] {
+        for (n, dx) in [("٧٣", CGFloat(110)), ("٧٤", CGFloat(-110)), ("٧٥", CGFloat(110)), ("٧٦", CGFloat(-110))] {
             let card = verse(n)
             XCTAssertTrue(card.waitForExistence(timeout: 10))
             drag(card, dx: dx, velocity: 220, hold: 0.4)

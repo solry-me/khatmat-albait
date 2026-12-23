@@ -126,7 +126,7 @@ Write in plain, warm Arabic that every Arab understands. Keep dialect for market
   - «إحصاءات وأدوات (ويدجت) لشاشتك»
   - «جداول قفل مخصّصة»
 - Plans:
-  - **Yearly, SAR 99** (selected by default, with «الأوفر» badge), with a 3-day free trial
+  - **Yearly, SAR 99** (selected by default, with «الأوفر» badge), with a 7-day free trial (it was 3 days; the finish date needs three days of reading before it can be told, so the trial ended as it appeared)
   - **Monthly, SAR 29**, no trial
   - Apple converts prices to each country's currency. Only the Saudi price is set by hand.
 - Small print: price, billing period and auto-renew in clear Arabic, plus «يمكنك الإلغاء في أي وقت من إعدادات Apple، قبل انتهاء التجربة بـ ٢٤ ساعة على الأقل.» Clear trial wording stops the "charged after I cancelled" 1-star reviews.

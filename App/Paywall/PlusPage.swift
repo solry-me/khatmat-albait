@@ -1,15 +1,17 @@
 import SwiftUI
 import WirdCore
 
-/// The page that offers Plus, in setup and on its own: the reading spot in the house's own majlis, the mushaf
-/// open on its stand by the lamp and Fajr in the window (gpt v31), over what Plus brings on one card of glass,
-/// each with its icon. The room's floor runs on under the cards, so the glass has its light to hold. Always
+/// The two pages that offer Plus (what it brings, then how the trial goes and the price): the reading spot in the house's own majlis, the mushaf
+/// open on its stand by the lamp and Fajr in the window (gpt v31), over one card of glass. The room's floor runs on under the cards, so the glass has its light to hold. Always
 /// this hour, whatever the time or theme. (Before, 23 Dec 2026: 365 squares; a street of lit houses, "5 open
 /// doors??? what exactly is it supposed to mean"; and solid coloured tiles, which "go against the glassy look".)
-struct PlusPage<Top: View, Foot: View>: View {
-    /// The foot is tall (the plans and the terms): the benefits stand closer, and two by two on a short phone.
+struct PlusPage<Top: View, Card: View, Foot: View>: View {
+    let headline: String
+    /// The foot is tall (the plans and the terms): what stands over it is closer, and shorter on a small phone.
     var tallFoot = false
     @ViewBuilder let top: Top
+    /// Told whether the phone is short.
+    @ViewBuilder let card: (_ dense: Bool) -> Card
     @ViewBuilder let foot: Foot
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -24,7 +26,7 @@ struct PlusPage<Top: View, Foot: View>: View {
             // Words and terms are never squeezed: what doesn't fit under the least of the painting scrolls.
             let scrolls = typeSize.isAccessibilitySize || wordsHeight + footHeight + 160 > full
             // Where the headline starts, on the bare floor just under the rug.
-            let headline = scrolls ? 270 : full - wordsHeight - footHeight
+            let start = scrolls ? 270 : full - wordsHeight - footHeight
             let dense = tallFoot && full < 720 && !typeSize.isAccessibilitySize
             ZStack(alignment: .top) {
                 if scrolls {
@@ -32,16 +34,16 @@ struct PlusPage<Top: View, Foot: View>: View {
                         VStack(spacing: 0) {
                             // The painting and the page's name go up with the rest, so no words cross them.
                             top.padding(.top, geo.safeAreaInsets.top)
-                                .frame(maxWidth: .infinity, minHeight: headline, alignment: .top)
+                                .frame(maxWidth: .infinity, minHeight: start, alignment: .top)
                             measured(dense: dense)
                         }
                         .padding(.bottom, 16)
-                        .background(alignment: .top) { room(width: geo.size.width, rug: headline) }
+                        .background(alignment: .top) { room(width: geo.size.width, rug: start) }
                     }
                     .scrollIndicators(.hidden)
                     .ignoresSafeArea(edges: .top)
                 } else {
-                    room(width: geo.size.width, rug: headline).offset(y: -geo.safeAreaInsets.top)
+                    room(width: geo.size.width, rug: start).offset(y: -geo.safeAreaInsets.top)
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
                         measured(dense: dense)
@@ -71,11 +73,11 @@ struct PlusPage<Top: View, Foot: View>: View {
 
     private func words(dense: Bool) -> some View {
         VStack(spacing: tallFoot ? 8 : 12) {
-            Text(Copy.Paywall.headline).font(Typo.display(tallFoot ? 27 : 30)).foregroundStyle(Palette.ink)
+            Text(headline).font(Typo.display(tallFoot ? 27 : 32)).foregroundStyle(Palette.ink)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            PlusBenefits(dense: dense, close: tallFoot)
+            card(dense)
         }
         .padding(.horizontal, Metrics.gutter)
         .padding(.bottom, tallFoot ? 14 : 20)
@@ -104,6 +106,8 @@ struct PlusPage<Top: View, Foot: View>: View {
                 .breathes()
         }
         .offset(y: rug - edge * tall)
+        // From one page to the next the room moves with the words.
+        .animation(lit && !reduceMotion ? .smooth(duration: 0.5) : nil, value: rug)
         .frame(width: width, alignment: .top)
         .environment(\.layoutDirection, .leftToRight)
         .allowsHitTesting(false)
@@ -120,9 +124,7 @@ extension View {
 }
 
 /// What Plus brings, on glass, a coloured icon to each.
-private struct PlusBenefits: View {
-    let dense: Bool
-    let close: Bool
+struct PlusBenefits: View {
 
     private struct Benefit: Identifiable {
         let symbol: String, color: UInt32, words: String
@@ -138,25 +140,17 @@ private struct PlusBenefits: View {
     }
 
     var body: some View {
-        Group {
-            if dense {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 8) {
-                    ForEach(all) { row($0, tile: 32, size: 13) }
-                }
-            } else {
-                let tight = close || all.count > 4
-                VStack(spacing: tight ? 8 : 11) {
-                    ForEach(all) { row($0, tile: tight ? 36 : 42, size: tight ? 16 : 17) }
-                }
-            }
+        let tight = all.count > 4
+        VStack(spacing: tight ? 8 : 11) {
+            ForEach(all) { row($0, tile: tight ? 36 : 42, size: tight ? 16 : 17) }
         }
-        .padding(.horizontal, dense ? 12 : 16)
-        .padding(.vertical, dense ? 10 : 13)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 13)
         .frosted(radius: Metrics.heroRadius)
     }
 
     private func row(_ item: Benefit, tile: CGFloat, size: CGFloat) -> some View {
-        HStack(spacing: dense ? 8 : 14) {
+        HStack(spacing: 14) {
             IconTile(symbol: item.symbol, color: Color(hex: item.color), size: tile)
             Text(item.words).font(Typo.display(size)).foregroundStyle(Palette.ink)
                 .multilineTextAlignment(.leading)
@@ -166,4 +160,63 @@ private struct PlusBenefits: View {
         }
         .accessibilityElement(children: .combine)
     }
+}
+
+/// How it goes from here, a day at a time: free today, a reminder, then the price; or, with no trial, what is
+/// paid and when. Six of the 32 apps looked at on 24 Dec 2026 show the trial this way (Opal, Headspace, Finch);
+/// it answers the fear of forgetting before it is felt.
+struct PlusSteps: View {
+    struct Step: Identifiable {
+        let symbol: String, when: String, what: String
+        var id: String { symbol }
+    }
+    let steps: [Step]
+    let dense: Bool
+
+    var body: some View {
+        let disc: CGFloat = dense ? 28 : 38
+        VStack(alignment: .leading, spacing: dense ? 8 : 14) {
+            ForEach(Array(steps.enumerated()), id: \.element.id) { i, step in
+                HStack(spacing: dense ? 10 : 14) {
+                    Image(systemName: step.symbol)
+                        .font(.system(size: disc * 0.42, weight: .semibold))
+                        .foregroundStyle(i == 0 ? Palette.onAccent : Palette.ink)
+                        .frame(width: disc, height: disc)
+                        .background(i == 0 ? Palette.lilacButton : Self.quiet, in: Circle())
+                    words(step)
+                    Spacer(minLength: 0)
+                }
+                // One thread through the days, behind the discs.
+                .background(alignment: .topLeading) {
+                    if i < steps.count - 1 {
+                        GeometryReader { geo in
+                            Self.quiet.frame(width: 3, height: geo.size.height + (dense ? 8 : 14))
+                                .offset(x: disc / 2 - 1.5, y: geo.size.height / 2)
+                        }
+                    }
+                }
+                .zIndex(Double(-i))
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, dense ? 10 : 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frosted(radius: Metrics.heroRadius)
+    }
+
+    @ViewBuilder private func words(_ step: Step) -> some View {
+        let when = Text(step.when).font(Typo.display(dense ? 15 : 17)).foregroundStyle(Palette.ink)
+        let what = Text(step.what).font(Typo.ui(dense ? 12.5 : 13.5)).foregroundStyle(Palette.inkSoft)
+        if dense {
+            HStack(alignment: .firstTextBaseline, spacing: 8) { when.fixedSize(); what.fixedSize(horizontal: false, vertical: true) }
+        } else {
+            VStack(alignment: .leading, spacing: 0) { when; what }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// Solid, so the thread doesn't show through a disc.
+    private static let quiet = Color(hex: 0x5B4A4C)
 }

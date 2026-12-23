@@ -294,7 +294,7 @@ struct RootView: View {
         case let s where s.hasPrefix("circle") || s.hasPrefix("juz"): tab = .circle
         case let s where s.hasPrefix("lock"): tab = .lock
         case let s where s.hasPrefix("settings"): presentLater { showSettings = true }
-        case "paywall", "paywall-night", "paywall-cantafford": presentLater { paywall = true }
+        case let s where s.hasPrefix("paywall"): presentLater { paywall = true }
         case "completion": model.celebration = .wird
         case let s where s.hasPrefix("completion-khatmah"): model.celebration = .khatmah
         default: tab = .today

@@ -49,7 +49,10 @@ final class StoreService {
     var monthly: Product? { products.first { $0.id == Self.monthlyID } }
 
     var offersTrial: Bool { Self.showsDemoPrices || (trialEligible && trialDuration != nil) }
-    var trialLength: String { trialDuration ?? Copy.Common.days(3) }
+    /// A week: the day the khatmah ends can be told only after three days of reading, and three days was the
+    /// whole trial (24 Dec 2026). The App Store's own offer decides once it is loaded.
+    var trialLength: String { trialDuration ?? Copy.Common.days(7) }
+    private(set) var trialDays = 7
     var showsTrialReminder: Bool { ScreenshotMode.screen != nil || trialHasReminderWindow }
 
     func load(force: Bool = false) async {
@@ -127,10 +130,11 @@ final class StoreService {
         let value = offer.period.value * offer.periodCount
         trialHasReminderWindow = offer.period.unit != .day || value > 2
         switch offer.period.unit {
-        case .day: trialDuration = Copy.Common.days(value)
-        case .week: trialDuration = Copy.Paywall.trialWeeks(value)
-        case .month: trialDuration = Copy.Paywall.trialMonths(value)
-        case .year: trialDuration = Copy.Paywall.trialYears(value)
+        case .day: trialDuration = Copy.Common.days(value); trialDays = value
+        // One week is said in days, as its steps are.
+        case .week: trialDuration = value == 1 ? Copy.Common.days(7) : Copy.Paywall.trialWeeks(value); trialDays = value * 7
+        case .month: trialDuration = Copy.Paywall.trialMonths(value); trialDays = value * 30
+        case .year: trialDuration = Copy.Paywall.trialYears(value); trialDays = value * 365
         @unknown default: trialDuration = nil
         }
     }

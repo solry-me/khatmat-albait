@@ -110,7 +110,8 @@ struct YearSheet: View {
                     Text(Copy.Paywall.plusShort).font(Typo.bodyBold).foregroundStyle(Palette.lilacInk)
                 }
             }
-            KhatmahBar(fraction: open ? month.part : 0)
+            // Without Plus no bar at all: an empty one said nothing was read.
+            if open { KhatmahBar(fraction: month.part) }
         }
         .accessibilityElement(children: .combine)
     }

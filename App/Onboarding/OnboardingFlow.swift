@@ -1033,11 +1033,13 @@ private struct PlusStep: View {
     @State private var paywall = false
 
     var body: some View {
-        PlusPage {
+        PlusPage(headline: Copy.Paywall.headline) {
             OnboardingHeader().padding(.top, 8).padding(.horizontal, 20)
+        } card: { _ in
+            PlusBenefits()
         } foot: {
             VStack(spacing: 0) {
-                Button(model.store.offersTrial ? Copy.Onboarding.tryPlus(model.store.trialLength) : Copy.Paywall.seeOptions) { paywall = true }
+                Button(model.store.offersTrial ? Copy.Paywall.freeFor(model.store.trialLength) : Copy.Paywall.seeOptions) { paywall = true }
                     .buttonStyle(PrimaryButtonStyle(fill: Palette.lilacButton))
                 Button(Copy.Onboarding.continueFree, action: done)
                     .buttonStyle(QuietButtonStyle())
@@ -1047,6 +1049,6 @@ private struct PlusStep: View {
             .padding(.bottom, 10)
         }
         .task { await model.store.load() }
-        .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }).nightSheet() }
+        .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }, fromSetup: true).nightSheet() }
     }
 }

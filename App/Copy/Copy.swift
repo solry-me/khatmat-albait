@@ -105,7 +105,6 @@ enum Copy {
 
         static let notifyTitle = "تذكير لطيف"
         static let notifyBody = "عند كل صلاة، ومرة في المساء إن بقيت صفحات."
-        static func tryPlus(_ duration: String) -> String { "تجربة بلس المجانية: \(duration)" }
         static let continueFree = "متابعة مجانًا"
         static let notifyAllow = "تفعيل التذكير"
     }
@@ -702,7 +701,22 @@ enum Copy {
         static let title = "ختمة البيت بلس"
         /// The yearly plan against twelve months, rounded down.
         static func saving(_ percent: Int) -> String { "توفير \(percent.ar)٪" }
-        static let headline = "ما يعينك على الختمة"
+        static let headline = "لتكتمل ختمتك"
+        // The second page: how it goes from here.
+        static func freeFor(_ length: String) -> String { "\(length) مجانًا" }
+        static let nothingToday = "لا يُخصم شيء اليوم"
+        static let allFromToday = "بلس كاملًا من اليوم"
+        static let today = "اليوم"
+        static func after(_ days: Int) -> String { "بعد \(Common.ofDays(days))" }
+        static let opens = "يُفتح بلس كاملًا"
+        static func opensAndCharges(_ price: String) -> String { "يُفتح بلس كاملًا، ويُخصم \(Common.unbroken(price))" }
+        static let reminds = "نذكّرك أن التجربة توشك أن تنتهي"
+        static let lastToCancel = "آخر موعد للإلغاء دون خصم"
+        static let begins = "يبدأ الاشتراك، إلا إن أُلغي قبلها"
+        static let everyYear = "كل سنة"
+        static let renews = "يتجدّد الاشتراك حتى يُلغى"
+        static let anyTime = "في أي وقت"
+        static let cancels = "الإلغاء من إعدادات حساب Apple"
         static let benefitApps = "قفل التطبيقات بلا حدود"
         static let benefitCircles = "حتى ١٠ بيوت لأهلك وأصحابك"
         static let benefitForecast = "موعد ختمتك بوتيرتك الحالية"
@@ -724,7 +738,7 @@ enum Copy {
         // The amount, its currency and its period stay together: at large text «ثم ٩٩» ended a
         // line with «ر.س سنويًا» lost under the fade (r32).
         static func monthlyEquivalent(_ price: String) -> String { "أي \(Common.unbroken(price)) في الشهر" }
-        static func ctaTrial(_ duration: String) -> String { "تجربة مجانية: \(duration)" }
+        static let ctaTrial = "بدء التجربة المجانية"
         static let ctaBuy = "الاشتراك الآن"
         /// The terms under the button (new wording: proofread). Apple's line is 24 hours before the
         /// renewal, as SPEC and the trial reminder say; «بيوم» was vaguer. Saying that cancelling in
@@ -737,8 +751,6 @@ enum Copy {
         }
         static let restore = "استعادة المشتريات"
         static let nothingToRestore = "لم نجد اشتراكًا سابقًا على حساب Apple هذا."
-        /// Under the trial button, when the reminder can arrive.
-        static let trialReminderNote = "نذكّرك قبل نهاية التجربة بيومين."
         static let terms = "الشروط"
         static let privacy = "الخصوصية"
         static let cantAfford = "لا أستطيع الدفع الآن"
