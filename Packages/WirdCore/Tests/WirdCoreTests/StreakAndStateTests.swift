@@ -239,6 +239,18 @@ final class WirdStateTests: XCTestCase {
         XCTAssertEqual(house.nextPage, 1)
     }
 
+    func testPagesThatClosedAKhatmahAreReadAgainForTheNext() {
+        var s = WirdState(goal: .daily(pages: 5))
+        for page in 4...604 { s.markRead(page: page, day: d0) }
+        for page in 1...3 { s.markRead(page: page, day: d0.next) }
+        XCTAssertEqual(s.khatmahsCompleted, 1)
+        XCTAssertFalse(s.isRead(1, on: d0.next), "the new khatmah hasn't got it")
+        XCTAssertEqual(s.markRead(page: 1, day: d0.next, coversNewRound: true), .counted)
+        XCTAssertTrue(s.isRead(1, on: d0.next))
+        XCTAssertEqual(s.days[d0.next]?.pages, [1, 2, 3], "and the day counts it once")
+        XCTAssertFalse(s.isRead(1, on: d0.adding(days: 2)))
+    }
+
     /// Anything a person can do, in any order: undo gives back exactly what was there, and the numbers agree.
     func testNothingDoneInAnyOrderBreaksTheRecord() {
         var state = UInt64(20270208)

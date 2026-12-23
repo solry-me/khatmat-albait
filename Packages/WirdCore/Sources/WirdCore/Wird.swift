@@ -279,6 +279,13 @@ public struct WirdState: Codable, Equatable, Sendable {
 
     // MARK: Days
 
+    /// Read on this day, and for the khatmah that is open. The pages that closed the last one can be the first of
+    /// the next (someone who had begun at page 4 reads 1 to 3 at the end): shown as read, they were passed over,
+    /// and were a gap in the new one.
+    public func isRead(_ page: Int, on day: DayKey) -> Bool {
+        days[day]?.pages.contains(page) == true && khatmahPages.contains(page)
+    }
+
     /// The record for a day, created with its target if it doesn't exist yet.
     public mutating func record(for day: DayKey) -> DayRecord {
         if var r = days[day] {

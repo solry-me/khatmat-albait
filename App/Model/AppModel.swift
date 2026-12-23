@@ -555,9 +555,12 @@ final class AppModel {
         // The page belongs to the reading day of this instant, and is stamped with it.
         syncClock()
         let verses = quran.verses(onPage: page)
+        // A round begins with no verse marked: marked now, the page is read for the one that is open, even if it
+        // was read earlier today for the one before.
+        let fresh = !isPageFullyRead(page)
         readVerses.formUnion(verses)
         credits += circles.creditRead(verses, quran: quran)
-        countPage(page)
+        countPage(page, swipedAgain: fresh)
     }
 
     /// Counts a page in the personal record. Reading for the family keeps the bookmark where it was.
@@ -666,7 +669,7 @@ final class AppModel {
         readVerses.formUnion(verses)
         // An earlier day's page can still have a verse missing after an undo. Never count it twice.
         guard !state.khatmahPages.contains(page), isPageFullyRead(page) else { return }
-        countPage(page, keepBookmark: true)
+        countPage(page, keepBookmark: true, swipedAgain: true)
     }
 
     /// The marks that hide cards and populate the reader’s undo history.
@@ -698,7 +701,7 @@ final class AppModel {
     }
 
     func isReaderPageRead(_ page: Int) -> Bool {
-        guard readerPart != nil else { return todayRecord.pages.contains(page) }
+        guard readerPart != nil else { return state.isRead(page, on: today) }
         return readerVerses(onPage: page).allSatisfy(readerMarks.contains)
     }
 
@@ -783,6 +786,8 @@ final class AppModel {
 
     /// Marks something read and hands back its undo.
     func marking(_ refs: [VerseRef], on page: Int, _ mark: () -> Void) -> Marked {
+        // The page that finished the khatmah, pressed twice: the second press isn't the next one's first page.
+        guard !khatmahJustDone else { return .nothing }
         syncClock()
         let before = state, personal = readVerses, shown = readerMarks
         credits = []
