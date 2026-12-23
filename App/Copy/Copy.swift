@@ -314,8 +314,6 @@ enum Copy {
         static let pullUp = "السحب للأعلى يفتحها"
         static func letGoAfter(_ page: Int) -> String { "الإفلات يفتحها، وتُحسب \(self.page(page))" }
         static let letGo = "الإفلات يفتحها"
-        static func pressAfter(_ page: Int) -> String { "الضغط هنا بعد قراءة \(self.page(page))" }
-        static let press = "الضغط هنا يفتحها"
         /// VoiceOver: what pressing there does, without the pulling.
         static func turnsTo(_ next: Int) -> String { "الانتقال إلى \(page(next))" }
         /// VoiceOver, on the page's number once the page counts.

@@ -7,7 +7,7 @@ import WirdCore
 //   app's character lives (the house in the light of the hour, the colours of a Najdi door);
 // - the control layer: the tab bar, the buttons in a screen's corners, and the one main action.
 //   These float on Apple's Liquid Glass over the content, which shows and bends through them.
-// Glass is only for controls, never for content, and never glass on glass. On iOS 17 and 18,
+// Glass is only for controls, never for content, and never glass on glass. On iOS 18,
 // where there is no Liquid Glass, the same controls sit on a frosted material.
 
 extension View {
@@ -55,17 +55,12 @@ private struct ControlRim<S: Shape>: View {
 }
 
 extension View {
-    /// The control a sheet or full-screen page grows out of (iOS 18+): with `zooms(from:in:)` on
+    /// The control a sheet or full-screen page grows out of: with `zooms(from:in:)` on
     /// the page, it opens by zooming out of this control and shrinks back into it when closed, so
     /// you see where it came from (Apple: "sheets can morph directly out of the buttons that
     /// present them").
-    @ViewBuilder
     func zoomSource(_ id: String, in namespace: Namespace.ID) -> some View {
-        if #available(iOS 18.0, *) {
-            self.matchedTransitionSource(id: id, in: namespace)
-        } else {
-            self
-        }
+        matchedTransitionSource(id: id, in: namespace)
     }
 
     /// A sheet or full-screen page that grows out of the control marked `zoomSource(id, in:)`.
@@ -84,10 +79,8 @@ struct ZoomFrom: ViewModifier {
     func body(content: Content) -> some View {
         if reduceMotion {
             content
-        } else if #available(iOS 18.0, *) {
-            content.navigationTransition(.zoom(sourceID: id, in: namespace))
         } else {
-            content
+            content.navigationTransition(.zoom(sourceID: id, in: namespace))
         }
     }
 }
@@ -350,15 +343,8 @@ private struct StatusBarScrim: ViewModifier {
     @State private var scrolled = false
 
     func body(content: Content) -> some View {
-        Group {
-            if #available(iOS 18.0, *) {
-                content.onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 8 } action: { _, now in
-                    scrolled = now
-                }
-            } else {
-                // No scroll geometry before iOS 18: the frost stays (over a calm sky it barely shows).
-                content.onAppear { scrolled = true }
-            }
+        content.onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 8 } action: { _, now in
+            scrolled = now
         }
         .overlay(alignment: .top) {
             // The status bar's height from the window: a GeometryReader in this overlay read 0 under

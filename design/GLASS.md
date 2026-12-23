@@ -77,7 +77,7 @@ Apple now builds every screen from two layers. We follow it exactly:
 - **Content runs edge to edge.** The paintings go behind the status bar and under the tab bar; the glass floats over them.
 - **Legibility over paintings.** Text on a painting has a soft shadow in the opposite tone. Glass over a busy painting is the regular kind (never clear). Check dawn, noon and night.
 - **Motion is the glass's.** Glass controls react to touch on their own (`interactive`). Groups blend and morph (`GlassGroup`). Nothing bounces for decoration.
-- **Older iPhones.** On iOS 17 and 18 the same controls sit on a frosted material (`glassSurface` handles it). The deployment target stays iOS 17.
+- **Older iPhones.** On iOS 18 the same controls sit on a frosted material (`glassSurface` handles it). The deployment target is iOS 18.
 - **Accessibility comes free.** Reduce Transparency frosts the glass, Increase Contrast outlines it, Reduce Motion stills it. Don't fight these with custom fills on glass.
 
 ## Doing more with the paintings
