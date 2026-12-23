@@ -24,13 +24,15 @@ drive() {
 stage warm; drive smooth-warm smooth/warm.txt 40            # the first launch on a build machine is slow
 stage numbers; drive smooth smooth/numbers.txt 240
 grep SMOOTH smooth/numbers.txt || { echo "::error::the app said nothing"; exit 1; }
-for what in ${PROFILES:-theme home tabs}; do
+for what in ${PROFILES:-verses pages sky scroll tabs}; do
   stage "profile $what"
-  drive "smooth-$what" "smooth/$what-numbers.txt" 60 &
-  sleep 5
+  xcrun simctl launch --console-pty --terminate-running-process "$UDID" app.khatmatalbait.ios -screenshot "smooth-$what+ship" > "smooth/$what-numbers.txt" 2>&1 &
+  for _ in $(seq 30); do grep -q "SMOOTH | [A-Zt]" "smooth/$what-numbers.txt" 2>/dev/null && break; sleep 1; done
   PID=$(pgrep -f 'KhatmatAlBait.app/KhatmatAlBait' | head -1)
-  # Without sudo the machine lets it see the process but none of its stacks.
-  sudo sample "$PID" 20 1 -mayDie -file "smooth/$what.txt" > /dev/null 2>&1 || echo "::warning::no profile of $what"
+  # The app goes on until it is closed, and is closed only once this has read it: sampled to its end, or closed
+  # first, the profile came out empty.
+  sudo sample "$PID" 10 1 -file "smooth/$what.txt" > /dev/null 2>&1 || echo "::warning::no profile of $what"
+  xcrun simctl terminate "$UDID" app.khatmatalbait.ios > /dev/null 2>&1 || true
   wait
   sudo chmod a+r "smooth/$what.txt"; grep -q "Thread_" "smooth/$what.txt" || echo "::warning::the profile of $what is empty"
 done

@@ -33,33 +33,35 @@ final class Smoothness: NSObject {
         await rest(3)
         watch()
         say("| step | longest hold ms | held in all ms | frames missed |")
-        // One thing over and over, for a profiler to look at.
+        // One thing over and over until it is closed, for a profiler to look at. (Closed first, it leaves the
+        // profiler nothing to read.)
         switch ScreenshotMode.screen {
         case "smooth-warm": return finish()
-        case "smooth-theme":
-            for layout in [AppSettings.ReaderLayout.verses, .pages] {
-                model.openPersonalReader(at: 10)
-                model.look.layout = layout
-                go(.mushaf)
-                await rest(1)
-                for n in 0..<8 { await step("\(layout): theme \(n)", 0.6) { model.look.theme = n % 2 == 0 ? .night : .paper } }
+        case "smooth-verses", "smooth-pages":
+            model.openPersonalReader(at: 10)
+            model.look.layout = ScreenshotMode.screen == "smooth-pages" ? .pages : .verses
+            go(.mushaf)
+            await rest(1)
+            while !Task.isCancelled {
+                await step("theme to night", 0.6) { model.look.theme = .night }
+                await step("theme to paper", 0.6) { model.look.theme = .paper }
             }
-            return finish()
-        case "smooth-home":
-            for n in 0..<3 {
-                await step("Home: sky by the phone \(n)", 1.6) { model.settings.followSky = false }
-                await step("Home: sky by the hour \(n)", 1.6) { model.settings.followSky = true }
-                await scroll("Home: scroll down \(n)", 500)
-                await scroll("Home: scroll up \(n)", -500)
+        case "smooth-sky":
+            while !Task.isCancelled {
+                await step("Home: sky by the phone", 1.6) { model.settings.followSky = false }
+                await step("Home: sky by the hour", 1.6) { model.settings.followSky = true }
             }
-            return finish()
+        case "smooth-scroll":
+            while !Task.isCancelled {
+                await scroll("Home: scroll down", 500)
+                await scroll("Home: scroll up", -500)
+            }
         case "smooth-tabs":
-            for n in 0..<5 {
-                await step("to the family \(n)", 1) { go(.circle) }
-                await step("to the mushaf \(n)", 1) { go(.mushaf) }
-                await step("to Home \(n)", 1) { go(.today) }
+            while !Task.isCancelled {
+                await step("to the family", 1) { go(.circle) }
+                await step("to the mushaf", 1) { go(.mushaf) }
+                await step("to Home", 1) { go(.today) }
             }
-            return finish()
         default: break
         }
         // The second time round everything has been drawn once: what is left is what it costs every time.
