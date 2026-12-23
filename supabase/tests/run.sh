@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 container="circle-tests-$$"
-trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+trap 'docker rm -fv "$container" >/dev/null 2>&1 || true' EXIT
 docker run --rm -d --name "$container" -e POSTGRES_HOST_AUTH_METHOD=trust -v "$PWD/supabase:/sql:ro" postgres:16-alpine >/dev/null
 # Over TCP: the image first starts a temporary server on its socket alone, then restarts it.
 for attempt in {1..60}; do
