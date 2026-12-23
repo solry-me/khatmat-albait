@@ -29,6 +29,8 @@ final class CircleService {
     private(set) var deletedOnPhoneOnly = false
     /// The file that remembers an account whose session the server ended.
     private static let lostAccount = "circle-lost-account"
+    /// The file that keeps a notice until it's seen.
+    private static let unseenNotice = "circle-notice"
     private let files: CircleFiles
     private let project: String
     private var unavailable = false
@@ -44,7 +46,15 @@ final class CircleService {
     /// Set when something changed while a sync was running, so it runs once more.
     @ObservationIgnored private var syncAgain = false
     @ObservationIgnored private var pace = SyncPace()
-    @ObservationIgnored private var notice = SyncNotice()
+    /// Kept in a file until the family tab has shown it. The sync that opens the app, on Home, is the one that
+    /// learns a house's owner has removed this member; closed before the tab was opened, the app forgot, and the
+    /// house was gone without a word.
+    @ObservationIgnored private var notice = SyncNotice() {
+        didSet {
+            guard !demo, notice.unseen != oldValue.unseen else { return }
+            if let text = notice.unseen { try? files.write(text, Self.unseenNotice) } else { try? files.remove(Self.unseenNotice) }
+        }
+    }
     /// When a reading day ends on this phone, for relatives whose date is already another. The app
     /// answers it (its clock knows Fajr and the city); without it reports go by date alone.
     @ObservationIgnored var dayEnds: (@MainActor (DayKey) -> Date?)?
@@ -157,6 +167,7 @@ final class CircleService {
         do {
             if let failure { throw failure }
             try restore()
+            if let text = (try? files.read(String.self, Self.unseenNotice)) ?? nil { announce(text) }
         } catch {
             unavailable = true
             // Locked files open at the first unlock. An account that reads but makes no sense never will.
@@ -325,7 +336,7 @@ final class CircleService {
         myID = ""
         draftID = nil
         forgetHouses()
-        lastError = Copy.Circle.connectionLost
+        announce(Copy.Circle.connectionLost)
         save()
     }
 

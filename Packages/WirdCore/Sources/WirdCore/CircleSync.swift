@@ -31,6 +31,9 @@ public struct SyncNotice: Sendable, Equatable {
     public mutating func seen(at now: Date) { if text != nil, seenAt == nil { seenAt = now } }
     public mutating func clear() { text = nil }
 
+    /// What no one has been shown yet, for the app to keep.
+    public var unseen: String? { seenAt == nil ? text : nil }
+
     /// The notice to show now, or nil. A clock set back must not keep it up for hours.
     public func standing(at now: Date) -> String? {
         guard let seenAt else { return text }
