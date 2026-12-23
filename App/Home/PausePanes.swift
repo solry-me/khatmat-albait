@@ -26,6 +26,7 @@ struct PausePanes: View {
     var lights: Int? = nil
 
     @ScaledMetric(relativeTo: .body) private var footHeight: CGFloat = 60
+    @Environment(\.colorScheme) private var scheme
 
     /// The steps' lengths in a pause of `total` minutes: one to settle, four for wudu, the rest to pray.
     static func minutes(of total: Int) -> [Int] { [1, 4, max(1, total - 5)] }
@@ -62,8 +63,11 @@ struct PausePanes: View {
             ZStack(alignment: .topLeading) {
                 Palette.card
                 ZStack(alignment: .topLeading) {
-                    // As grey as a prayer still to pray on Home.
-                    house.saturation(0.12).opacity(0.5)
+                    // As grey as a prayer still to pray on Home. At night less faded and a little
+                    // lifted: at half strength the house sank into the dark card.
+                    house.saturation(0.12)
+                        .brightness(scheme == .dark ? 0.07 : 0)
+                        .opacity(scheme == .dark ? 0.9 : 0.5)
                     house.mask(alignment: .topLeading) { colour(panes, width: g.size.width) }
                 }
                 .frame(width: g.size.width, height: picture, alignment: .topLeading)

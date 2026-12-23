@@ -82,7 +82,8 @@ private struct RecordPage: View {
         let left = max(0, end.days(since: model.today) + (model.isWirdDone ? 0 : 1))
         let run = Copy.Record.run(model.streak)
         // A month that is over is measured, not counted down.
-        let tail = left > 0 ? Copy.Record.left(left) : Copy.Home.progress(read, month.length)
+        // (None read: nothing to say, and a lone «٠» reads as a dot.)
+        let tail = left > 0 ? Copy.Record.left(left) : read > 0 ? Copy.Home.progress(read, month.length) : ""
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 if let number = run.number {
@@ -108,7 +109,7 @@ private struct RecordPage: View {
         .frosted(radius: Metrics.heroRadius, tint: Palette.teal.opacity(0.94))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Copy.Home.streak(model.streak))
-        .accessibilityValue("\(month.name)، \(tail)")
+        .accessibilityValue(tail.isEmpty ? month.name : "\(month.name)، \(tail)")
     }
 
     /// This Hijri month, after Ramadan's while it is Shawwal.

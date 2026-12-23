@@ -185,15 +185,24 @@ private struct PauseRunning: View {
                 .transition(.scale(scale: 0.6).combined(with: .opacity))
                 .accessibilityLabel(Copy.Pause.logged(pause.slot))
         } else {
-            // Run out, it stays at «٠:٠٠» until the prayer is confirmed: without it the cards jumped
-            // down the page as the time ended.
+            // Run out, the clock gives its place to the question the button under it answers. The clock
+            // still holds the room, or the cards jumped down the page as the time ended. (Not «٠:٠٠»:
+            // an Arabic zero is a dot, and four of them say nothing.)
             let time = clock(max(0, left))
             ViewThatFits(in: .horizontal) {
                 ForEach([88, 64, 44] as [CGFloat], id: \.self) { size in
                     Text(time).font(Typo.display(size)).monospacedDigit().fixedSize()
                 }
             }
-            .foregroundStyle(done ? Palette.inkSoft : Palette.ink)
+            .foregroundStyle(Palette.ink)
+            .opacity(done ? 0 : 1)
+            .overlay {
+                if done {
+                    Text(Copy.Pause.askPrayed).font(Typo.display(30)).foregroundStyle(Palette.ink)
+                        .multilineTextAlignment(.center)
+                        .fixedSize()
+                }
+            }
             // Already the largest thing here: grown with the text it squeezed the cards under it.
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
             // Baloo's line box stands taller than its numerals.
@@ -202,7 +211,7 @@ private struct PauseRunning: View {
             .animation(.default, value: time)
             .transition(.opacity)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(done ? Copy.Pause.ended : "\(Copy.Pause.untilEnd) \(time)")
+            .accessibilityLabel(done ? Copy.Pause.askPrayed : "\(Copy.Pause.untilEnd) \(time)")
         }
     }
 

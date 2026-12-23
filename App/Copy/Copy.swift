@@ -215,6 +215,8 @@ enum Copy {
         static func locked(_ n: Int) -> String { "التطبيقات المقفلة: \(n.ar)" }
         static let lockedUntilReading = "تبقى التطبيقات مقفلة حتى تكتمل قراءة اليوم"
         static let finish = "أنهيتُ صلاتي"
+        /// Where the clock was, once the time is up.
+        static let askPrayed = "هل تمّت الصلاة؟"
         static let ended = "انتهت الوقفة"
         static func logged(_ slot: PrayerSlot?) -> String {
             slot.map { "سُجّلت صلاة \(Prayer.name($0))" } ?? "انتهت الوقفة"
