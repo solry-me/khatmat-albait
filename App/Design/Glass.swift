@@ -26,7 +26,7 @@ extension View {
                     shape.fill(.ultraThinMaterial)
                 }
             }
-            .overlay(shape.stroke(Color.white.opacity(0.35), lineWidth: 0.75))
+            .overlay(ControlRim(shape: shape))
             .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
         }
     }
@@ -41,6 +41,17 @@ extension View {
     /// tabs always stand on a clean page. Faces and verses showed through the glass and below it.
     /// Put it on the ScrollView, under `floatingAction`. `dark` for a page with a theme of its own.
     func tabBarScrim(dark: Bool? = nil, hidden: Bool = false) -> some View { modifier(TabBarScrim(dark: dark, hidden: hidden)) }
+}
+
+/// A control's rim before iOS 26. Increase Contrast makes it an outline, which Liquid Glass draws by itself.
+private struct ControlRim<S: Shape>: View {
+    let shape: S
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let firm = contrast == .increased
+        shape.stroke(firm ? Palette.controlEdge : Color.white.opacity(0.35), lineWidth: firm ? 1.5 : 0.75)
+    }
 }
 
 extension View {

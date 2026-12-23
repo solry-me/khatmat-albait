@@ -86,10 +86,18 @@ private struct RecordPage: View {
             .lineLimit(1).minimumScaleFactor(0.5)
             SlimProgress(value: Double(read) / Double(max(1, month.length)))
                 .padding(.top, 14)
-            HStack(spacing: 12) {
-                Text(verbatim: month.name)
-                Spacer(minLength: 0)
-                Text(tail)
+            // One under the other where they don't fit: at the largest text a long month's name and the days
+            // left both ended in «…».
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    Text(verbatim: month.name)
+                    Spacer(minLength: 0)
+                    Text(tail)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: month.name)
+                    if !tail.isEmpty { Text(tail) }
+                }
             }
             .font(Typo.captionBold)
             .lineLimit(1).minimumScaleFactor(0.6)

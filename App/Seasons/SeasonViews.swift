@@ -255,6 +255,8 @@ struct DeedTile: View {
     let deed: NightDeed
     let done: Bool
     let action: () -> Void
+    /// iOS's Differentiate Without Colour: a bare check by the name as well, as on Home's prayers.
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColour
 
     var body: some View {
         Button(action: action) {
@@ -273,11 +275,14 @@ struct DeedTile: View {
                 .frame(width: 70, height: 70)
                 .frosted(radius: 18, tint: done ? Palette.palm : nil)
                 .animation(.spring(duration: 0.3), value: done)
-                // Let the full name set the row height.
-                Text(Copy.LastTen.deedLong(deed))
-                    .font(Typo.ui(13, .bold)).foregroundStyle(Palette.ink)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 4) {
+                    if done && withoutColour { ListCheck(kind: .done, size: 12) }
+                    // Let the full name set the row height.
+                    Text(Copy.LastTen.deedLong(deed))
+                        .font(Typo.ui(13, .bold)).foregroundStyle(Palette.ink)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .contentShape(Rectangle())
         }

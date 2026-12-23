@@ -495,8 +495,8 @@ struct CatchUpNote: View {
                 } label: {
                     Text(Copy.Home.catchUpLighter(info.perDayIfExtended, until: end.map { model.hijriDayMonth($0.adding(days: 7)) } ?? ""))
                         .font(Typo.ui(14, .bold))
-                        // Two lines at large text sizes rather than «…».
-                        .lineLimit(2).minimumScaleFactor(0.8)
+                        // As many lines as it needs: its end, the pages a day, is what is being chosen.
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
             }
@@ -786,10 +786,15 @@ struct PrayerStep: View {
         Group {
             if asRow {
                 Button(action: action) {
-                    PrayerAllocationRow(slot: slot, title: Copy.Prayer.name(slot), pages: pages,
-                                        lit: prayed, titleColor: isNow ? Palette.ink : Palette.ink2)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+                    HStack(spacing: 8) {
+                        PrayerAllocationRow(slot: slot, title: Copy.Prayer.name(slot), pages: pages,
+                                            lit: prayed, titleColor: isNow ? Palette.ink : Palette.ink2)
+                        // Beside words this large the lit picture is small, and its colour alone said prayed.
+                        // The check's place is kept, so the pages stay in one column.
+                        ListCheck(kind: .done, size: 20).opacity(prayed ? 1 : 0)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(FlatPressStyle())
             } else {

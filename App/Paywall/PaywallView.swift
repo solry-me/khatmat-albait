@@ -21,6 +21,8 @@ struct PaywallView: View {
     @State private var purchasing = false
     @State private var showCantAfford = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// iOS's Differentiate Without Colour: a bare check by the chosen plan's name as well as its fill.
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColour
 
     private var demo: Bool { StoreService.showsDemoPrices }
     private var yearlyPrice: String { model.store.yearly?.displayPrice ?? (demo ? "٩٩ ر.س" : "") }
@@ -119,20 +121,38 @@ struct PaywallView: View {
         }
     }
 
-    /// Underlined and bold, so they read as links rather than more of the terms above (r41 #6).
-    private func footLink(_ title: String) -> some View {
+    /// Underlined and bold, so they read as links rather than more of the terms above (r41 #6). `wide`: one of
+    /// two columns, on as many lines as it needs.
+    private func footLink(_ title: String, wide: Bool) -> some View {
         Text(title).underline()
-            .fixedSize(horizontal: false, vertical: typeSize.isAccessibilitySize)
+            .fixedSize(horizontal: false, vertical: wide)
             // 44 pt wide as well as tall: «الشروط» alone was about 34 pt on an SE (r32).
-            .frame(minWidth: 44, maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
+            .frame(minWidth: 44, maxWidth: wide ? .infinity : nil, minHeight: 44)
             .contentShape(Rectangle())
     }
 
-    @ViewBuilder private var links: some View {
-        Button { Task { await restore() } } label: { footLink(Copy.Paywall.restore) }
-        Link(destination: Config.termsURL) { footLink(Copy.Paywall.terms) }
-        Link(destination: Config.privacyURL) { footLink(Copy.Paywall.privacy) }
-        Button { showCantAfford = true } label: { footLink(Copy.Paywall.cantAfford) }
+    @ViewBuilder private func firstLinks(wide: Bool) -> some View {
+        Button { Task { await restore() } } label: { footLink(Copy.Paywall.restore, wide: wide) }
+        Link(destination: Config.termsURL) { footLink(Copy.Paywall.terms, wide: wide) }
+    }
+
+    @ViewBuilder private func lastLinks(wide: Bool) -> some View {
+        Link(destination: Config.privacyURL) { footLink(Copy.Paywall.privacy, wide: wide) }
+        Button { showCantAfford = true } label: { footLink(Copy.Paywall.cantAfford, wide: wide) }
+    }
+
+    private var linksInRow: some View {
+        HStack(spacing: 14) { firstLinks(wide: false); lastLinks(wide: false) }
+            .lineLimit(1).minimumScaleFactor(0.85)
+    }
+
+    private var linksInColumns: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 12) { firstLinks(wide: true) }
+            HStack(spacing: 12) { lastLinks(wide: true) }
+        }
+        .multilineTextAlignment(.center)
+        .padding(.top, 12)
     }
 
     @ViewBuilder private var terms: some View {
@@ -180,14 +200,15 @@ struct PaywallView: View {
 
             Group {
                 if typeSize.isAccessibilitySize {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 2), spacing: 8) {
-                        links
+                    linksInColumns
+                } else if typeSize > .large {
+                    // Larger text, before the accessibility sizes: «لا أستطيع الدفع الآن» ended in «…» on an SE.
+                    ViewThatFits(in: .horizontal) {
+                        linksInRow
+                        linksInColumns
                     }
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 12)
                 } else {
-                    HStack(spacing: 14) { links }
-                        .lineLimit(1).minimumScaleFactor(0.85)
+                    linksInRow
                 }
             }
             .buttonStyle(.plain)
@@ -202,14 +223,18 @@ struct PaywallView: View {
     /// fills, in Plus's colour. The saving is plain text, never a pill (owner, 18 Dec 2026).
     private func planCard(_ p: Plan, title: String, note: String?, price: String, equivalent: String?) -> some View {
         let selected = plan == p, large = typeSize.isAccessibilitySize
+        let name = HStack(spacing: 4) {
+            if selected && withoutColour { ListCheck(kind: .chosen, size: 13) }
+            Text(title).font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
+        }
         return Button { plan = p } label: {
             VStack(alignment: .leading, spacing: 2) {
                 if large {
-                    Text(title).font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
+                    name
                     if let note { Text(note).font(Typo.captionBold).foregroundStyle(Palette.lilacInk) }
                 } else {
                     HStack(spacing: 6) {
-                        Text(title).font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
+                        name
                         Spacer(minLength: 4)
                         if let note { Text(note).font(Typo.captionBold).foregroundStyle(Palette.lilacInk) }
                     }

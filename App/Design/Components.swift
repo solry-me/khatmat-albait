@@ -343,8 +343,9 @@ struct MonthGrid: View {
     let firstWeekday: Int
     let days: [Day]
 
-    /// The light itself, by day and at night, and the ink on it.
-    static let lit = Color(light: 0xF5D793, dark: 0xF0D08C)
+    /// The light itself, by day and at night, and the ink on it. Its pale gold is 1.4:1 on the white card, 3:1
+    /// with Increase Contrast.
+    static let lit = Color(light: 0xF5D793, dark: 0xF0D08C, firmLight: 0xBF8A1E, firmDark: 0xF0D08C)
     /// A day still to come: a step fainter than a past day's `ink2`, over 3:1 on the card.
     static let laterInk = Color(light: 0x72695F, dark: 0xA3A19C)
 

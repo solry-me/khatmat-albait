@@ -342,18 +342,22 @@ private struct AloneCard: View {
 /// When your own parts are all read and others' remain: a note and an offer to help with one.
 private struct HelpRow: View {
     var help: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 12) {
+        // The button under the words at accessibility sizes: in its 96 pt «أساعد» broke mid-word.
+        let large = typeSize.isAccessibilitySize
+        let row = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+        row {
             VStack(alignment: .leading, spacing: 3) {
                 Text(Copy.Circle.allMineDone).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                 Text(Copy.Circle.helpBody).font(Typo.caption).foregroundStyle(Palette.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 0)
+            if !large { Spacer(minLength: 0) }
             Button(Copy.Circle.helpButton, action: help)
-                .buttonStyle(SecondaryButtonStyle(height: 44, radius: 14))
-                .frame(width: 96)
+                .buttonStyle(SecondaryButtonStyle(height: 44, radius: 14, fullWidth: !large))
+                .frame(width: large ? nil : 96)
         }
         .panel(padding: 16)
     }
@@ -1011,6 +1015,8 @@ struct FaceGrid: View {
     @Binding var selection: AvatarKind?
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.shortStep) private var short
+    /// iOS's Differentiate Without Colour: the chosen tile's fill is all that marks it.
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColour
 
     var body: some View {
         let rows: [[AvatarKind]] = typeSize.isAccessibilitySize
@@ -1033,8 +1039,11 @@ struct FaceGrid: View {
         return Button { selection = kind } label: {
             VStack(spacing: 10) {
                 Avatar(name: kind.label, kind: kind, size: short ? 70 : 84, ring: nil)
-                Text(kind.label).font(Typo.display(18)).foregroundStyle(Palette.ink)
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                HStack(spacing: 4) {
+                    if chosen && withoutColour { ListCheck(kind: .chosen, size: 14) }
+                    Text(kind.label).font(Typo.display(18)).foregroundStyle(Palette.ink)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                }
             }
             .padding(.top, short ? 10 : 14).padding(.bottom, short ? 4 : 8)
             .frame(maxWidth: .infinity)
@@ -1076,8 +1085,18 @@ struct FaceSheet: View {
 struct AvatarPicker: View {
     /// Nil until one is picked; pressing the chosen one again takes it back.
     @Binding var selection: AvatarKind?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // Six names across broke mid-word at the largest text: there it is setup's grid.
+        if typeSize.isAccessibilitySize {
+            FaceGrid(selection: Binding(get: { selection }, set: { selection = $0 == selection ? nil : $0 }))
+        } else {
+            row
+        }
+    }
+
+    private var row: some View {
         HStack(spacing: 6) {
             ForEach(AvatarKind.allCases) { kind in
                 let chosen = selection == kind

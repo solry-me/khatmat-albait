@@ -23,6 +23,15 @@ extension Color {
         self = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
     }
 
+    /// A fill that is pale on purpose, and the firmer one iOS's Increase Contrast asks for.
+    init(light: UInt32, dark: UInt32, firmLight: UInt32, firmDark: UInt32) {
+        self = Color(UIColor { traits in
+            let firm = traits.accessibilityContrast == .high
+            if traits.userInterfaceStyle == .dark { return UIColor(hex: firm ? firmDark : dark) }
+            return UIColor(hex: firm ? firmLight : light)
+        })
+    }
+
     /// A see-through colour that adapts to light and dark mode.
     init(light: UInt32, _ lightAlpha: CGFloat, dark: UInt32, _ darkAlpha: CGFloat) {
         self = Color(UIColor {
@@ -92,7 +101,8 @@ enum Palette {
     static let saffron = Color(light: 0xEDAA33, dark: 0xE6AE52)
     /// Soft fills carry `ink` (dark by day, cream at night), never `onAccent`.
     /// At night chosen is brighter, not coloured: a dark amber is brown (as the tab you're on, 23 Dec 2026).
-    static let saffronSoft = Color(light: 0xF6E0B0, dark: 0x4A443D)
+    /// The firm pair goes only as far as a chosen card's small grey line still reads on it (4.7:1).
+    static let saffronSoft = Color(light: 0xF6E0B0, dark: 0x4A443D, firmLight: 0xDEAA45, firmDark: 0x665D56)
     /// Error lines, the only text in red. By day they sit on the sky wash or a frosted card, where
     /// CC6047 measured 1.9–3:1; 743020 is the same brick hue, deep enough for 4.5:1 on the wash's
     /// middle (where the forms' errors fall) and 7:1 on a card.
@@ -127,7 +137,8 @@ enum Palette {
     /// A second action's glass on the plain page and its cards: warm sand by day, a lifted ink at
     /// night. Clear glass vanished on a white card (owner, 21 Dec 2026: "buttons are a bit hard to
     /// see"); over a painted screen's sky they stay clear.
-    static let control = Color(light: 0xDAC9A6, dark: 0x37322E)
+    /// Sand is 1.6:1 on a white card and 1.2:1 on the page; the firm pair holds 3:1 or more on both.
+    static let control = Color(light: 0xDAC9A6, dark: 0x37322E, firmLight: 0x8C7848, firmDark: 0x6F665E)
     /// A small well inside a frosted card (a neutral icon tile, an empty tick, a quiet day).
     static let well = Color(light: 0x5A4220, 0.08, dark: 0xFFFFFF, 0.10)
     /// Opaque marks against frost and the calm page, or the reader and lock's teal cards.
