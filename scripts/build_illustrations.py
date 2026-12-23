@@ -401,6 +401,13 @@ def majlis_scene():
 MAJLIS_FLOOR_CUT = 910
 
 
+def reading_scene():
+    """v31: the majlis seen closer, the mushaf open on its stand by the lamp and Fajr in the window: the page
+    that offers Plus (v31/brief.md)."""
+    p = os.path.join(GPT, "v31", "reading.png")
+    if os.path.exists(p):
+        imageset("scene-reading", Image.open(p), fmt="jpg", quality=90)
+
 def main():
     os.makedirs(ASSETS, exist_ok=True)
     json.dump({"info": {"author": "xcode", "version": 1}, "properties": {"provides-namespace": False}},
@@ -411,6 +418,7 @@ def main():
     house_scene()
     lastten_scene()
     majlis_scene()
+    reading_scene()
     # Retired pictures (the doors, the cut-outs, the cartoon icons, the old scenes) are no longer
     # built: no screen draws them, and they were half the app's size (23 Dec 2026). Their sources
     # stay in design/illustrations.

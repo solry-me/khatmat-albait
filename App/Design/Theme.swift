@@ -243,6 +243,8 @@ enum Art {
         "scene-house-\(frame.rawValue)" + (open ? "-open" : "")
     }
     static let houseSky = "scene-house-sky"
+    /// Plus's page: the majlis seen closer, the mushaf open on its stand by the lamp, Fajr in the window (gpt v31).
+    static let reading = "scene-reading"
     static let sun = "sprite-sun"
     static let moon = "sprite-moon"
 

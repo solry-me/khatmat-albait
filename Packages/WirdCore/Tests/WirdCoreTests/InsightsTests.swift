@@ -79,14 +79,6 @@ final class InsightsTests: XCTestCase {
         return Insights.year(of: s, today: today, hijri: hijri).first { $0.month == now }!
     }
 
-    func testTheExpectedFinishIsThePlansUntilThereIsAPace() {
-        let end = today.adding(days: 17)
-        XCTAssertEqual(Insights.expectedFinish(of: state([:]), scheduled: .khatmah(count: 1, start: today, end: end), today: today), end)
-        XCTAssertEqual(Insights.expectedFinish(of: state([:]), scheduled: nil, today: today), today.adding(days: 121), "604 pages, five a day")
-        let read = state([2: 10, 1: 10, 0: 10], goal: 10)
-        XCTAssertEqual(Insights.expectedFinish(of: read, scheduled: nil, today: today), Insights.finish(of: read, today: today))
-    }
-
     func testDaysTheAppStayedClosedAreMissed() {
         // Read ten and nine days ago, and today; nothing recorded between.
         let m = thisMonth(state([10: 5, 9: 5, 0: 5]))

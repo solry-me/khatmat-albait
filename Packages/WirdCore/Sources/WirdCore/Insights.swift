@@ -87,20 +87,6 @@ public enum Insights {
         return days <= 3650 ? today.adding(days: days) : nil
     }
 
-    /// The day the khatmah ends at the pace of late, or, with too few days read to have one, by the plan: the
-    /// one waiting for Ramadan, the open one, or so many pages a day.
-    public static func expectedFinish(of state: WirdState, scheduled: WirdGoal?, today: DayKey) -> DayKey {
-        if case let .khatmah(_, _, end, _)? = scheduled, end > today { return end }
-        if let day = finish(of: state, today: today) { return day }
-        switch state.goal {
-        case let .khatmah(_, _, end, _) where end > today: return end
-        case let .daily(pages) where pages > 0:
-            let left = max(1, Quran.pageCount - state.khatmahPages.count)
-            return today.adding(days: Int((Double(left) / Double(pages)).rounded(.up)))
-        default: return today.adding(days: 30)
-        }
-    }
-
     /// For each weekday from Sunday, how many of its days with a goal were completed, out of how many,
     /// over the last twelve weeks before today. Paused days are left out.
     public static func weekdays(of state: WirdState, today: DayKey) -> [(done: Int, of: Int)] {

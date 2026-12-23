@@ -41,14 +41,14 @@ struct PaywallView: View {
     }
 
     var body: some View {
-        PlusPage {
+        PlusPage(tallFoot: true) {
             plusNamed(Copy.Paywall.title).font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
                 .padding(.top, 24)
         } foot: {
             purchaseSection
         }
         .sheet(isPresented: $showCantAfford) {
-            CantAffordSheet { finish() }.paperSheet()
+            CantAffordSheet { finish() }.nightSheet()
         }
         .task {
             if ScreenshotMode.screen == "paywall-cantafford" { showCantAfford = true }

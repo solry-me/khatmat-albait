@@ -700,17 +700,14 @@ enum Copy {
 
     enum Paywall {
         static let title = "ختمة البيت بلس"
-        /// What never costs anything, said beside the offer.
-        static let subtitle = "القرآن وخطتك والتذكير وبيت العائلة مجانًا دائمًا."
         /// The yearly plan against twelve months, rounded down.
         static func saving(_ percent: Int) -> String { "توفير \(percent.ar)٪" }
         static let headline = "ما يعينك على الختمة"
-        /// On a tile that has nothing of the reader's own to show yet.
-        static let example = "مثال"
         static let benefitApps = "قفل التطبيقات بلا حدود"
-        static let benefitCircles = "١٠ بيوت لمن تحب"
-        static let benefitForecast = "موعد ختمتك بوتيرتك"
-        static let benefitRhythm = "أثبت أيامك"
+        static let benefitCircles = "حتى ١٠ بيوت لأهلك وأصحابك"
+        static let benefitForecast = "موعد ختمتك بوتيرتك الحالية"
+        static let benefitRhythm = "أثبت أيامك في الأسبوع"
+        static let benefitYear = "سنتك كاملة، شهرًا بشهر"
         static let plusShort = "بلس"
         static let yearly = "سنوي"
         static let monthly = "شهري"
