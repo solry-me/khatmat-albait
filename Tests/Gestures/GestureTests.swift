@@ -97,6 +97,16 @@ final class GestureTests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 4))
     }
 
+    /// Any verse in sight can be swiped, not only the one being read; the reading stays where it was.
+    func testSwipingALaterVerse() {
+        open("reader")
+        let later = verse("٧٤")
+        XCTAssertTrue(later.waitForExistence(timeout: 10))
+        drag(later, dx: 120, velocity: 300, hold: 0.2)
+        XCTAssertTrue(gone(later))
+        XCTAssertTrue(verse("٧٣").exists)
+    }
+
     // MARK: Setup's trial: the same swipe
 
     func testTheTrialReadsThreeVerses() {

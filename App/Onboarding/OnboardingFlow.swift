@@ -732,7 +732,7 @@ private struct TryItStep: View {
                             VerseCard(number: aya, text: quran.displayParts(VerseRef(sura, aya)).body,
                                       current: focus == aya, night: scheme == .dark, fontSize: 25,
                                       teaches: focus == aya && read.isEmpty, saysHow: false,
-                                      select: { focus = aya }, markRead: focus == aya ? mark : nil)
+                                      select: { focus = aya }, markRead: focus == aya ? mark : nil, swipe: mark)
                                 .transition(.opacity)
                         }
                     }

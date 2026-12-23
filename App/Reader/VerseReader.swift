@@ -190,13 +190,14 @@ struct VerseReader: View {
         case .page(let p):
             PageDivider(page: p, night: night)
         case .verse(let ref):
-            let part = model.readerPart
+            let part = model.readerPart, reading = ref == focus
             readingRow(number: ref.aya, text: model.quran.displayParts(ref).body,
                        current: ref == focus, start: ref) {
                 // The card leaves before its verse is marked: by then the reader may be somewhere else.
                 guard model.readerPart == part, !model.readerMarks.contains(ref) else { return }
                 keep(model.marking([ref], on: model.quran.page(of: ref)) { model.toggleVerse(ref) })
-                if sura == ref.sura { anchor = ref }
+                // One further down leaves the reading where it was.
+                if sura == ref.sura, reading { anchor = ref }
             }
         case .pageEnd(let end):
             Button { markPageEnd(end) } label: {
@@ -256,7 +257,8 @@ struct VerseReader: View {
                              fontSize: model.settings.readerFontSize,
                              teaches: ScreenshotMode.screen.map { $0 == "reader-teach" } ?? (marked < VerseCard.learnedAfter),
                              select: select,
-                             markRead: current && model.readerPartChange == nil ? markRead : nil)
+                             markRead: current && model.readerPartChange == nil ? markRead : nil,
+                             swipe: model.readerPartChange == nil ? markRead : nil)
         if number == nil {
             card
         } else {
@@ -388,35 +390,45 @@ struct VerseCard: View {
     /// Say it in words too (onboarding's step already does, in its subtitle).
     var saysHow = true
     let select: () -> Void
+    /// Pressing the number, on the current verse only.
     let markRead: (() -> Void)?
+    /// Swiping, on any verse in sight: on one still waiting it only moved the reading there, and felt like a
+    /// swipe that hadn't worked (23 Dec 2026).
+    let swipe: (() -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var actionTitle: String { number == nil ? Copy.Reader.continueBasmala : Copy.Reader.markVerse }
 
     var body: some View {
-        if let markRead {
-            VStack(spacing: 8) {
-                Group {
-                    if number == nil { Button(action: markRead) { face }.buttonStyle(.plain) } else { face }
-                }
-                .accessibilityAction(named: Text(actionTitle), markRead)
-                .accessibilityHint(number == nil ? Copy.Reader.basmalaHint : Copy.Reader.markVerseVoiceOverHint)
-                .modifier(SwipeToRead(commit: markRead, teaches: teaches))
-                if teaches && saysHow {
-                    Text(Copy.Reader.swipeHow).font(Typo.captionBold)
-                        .foregroundStyle((night ? Color(Palette.pageNightInk) : Palette.ink).opacity(0.75))
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .transition(.opacity)
-                }
+        VStack(spacing: 8) {
+            touchable
+                .modifier(SwipeToRead(commit: swipe, teaches: teaches && markRead != nil))
+            if teaches && saysHow && markRead != nil {
+                Text(Copy.Reader.swipeHow).font(Typo.captionBold)
+                    .foregroundStyle((night ? Color(Palette.pageNightInk) : Palette.ink).opacity(0.75))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity)
             }
+        }
+    }
+
+    /// Taps, not buttons: a button under the finger took a sideways drag for a press.
+    @ViewBuilder private var touchable: some View {
+        if let markRead {
+            Group {
+                if number == nil { face.onTapGesture(perform: markRead) } else { face }
+            }
+            .accessibilityAction(named: Text(actionTitle), markRead)
+            .accessibilityHint(number == nil ? Copy.Reader.basmalaHint : Copy.Reader.markVerseVoiceOverHint)
         } else if current {
             // Still readable after reassignment, with no invitation to mark it.
             face
         } else {
-            Button(action: select) { face }
-                .buttonStyle(.plain)
-                // The button's own action starts here; a named action said it twice (r42).
+            face.onTapGesture(perform: select)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(.default, select)
+                // The card's own action starts here; a named action said it twice (r42).
                 .accessibilityHint(Copy.Reader.startHere)
         }
     }

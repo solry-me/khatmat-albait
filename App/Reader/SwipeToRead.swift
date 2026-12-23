@@ -152,14 +152,13 @@ private struct PanRecognizer: UIGestureRecognizerRepresentable {
     func updateUIGestureRecognizer(_ pan: UIPanGestureRecognizer, context: Context) { pan.isEnabled = enabled }
 
     func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
-        // From where it was recognised, not from the first touch: the finger had already gone a little way.
-        // (Not `setTranslation`: that clears the speed too, and a quick flick then counted as a slow one.)
-        if pan.state == .began { context.coordinator.start = pan.translation(in: pan.view?.window).x }
+        // Less the ten points it takes to tell a swipe from a tap, so the card doesn't start with a jump. Never
+        // more: on a busy phone the swipe is noticed late, and measured from there a full pull counted as a
+        // short one (the robot finger, 23 Dec 2026).
         let travel = pan.translation(in: pan.view?.window).x
-        let distance = travel - context.coordinator.start
+        let distance = travel > 0 ? max(0, travel - 10) : min(0, travel + 10)
         switch pan.state {
-        case .began: moved(0)
-        case .changed: moved(distance)
+        case .began, .changed: moved(distance)
         case .ended: ended(distance, pan.velocity(in: pan.view?.window).x, travel)
         case .cancelled, .failed: ended(0, 0, 0)
         default: break
@@ -167,11 +166,11 @@ private struct PanRecognizer: UIGestureRecognizerRepresentable {
     }
 
     final class Direction: NSObject, UIGestureRecognizerDelegate {
-        var start: CGFloat = 0
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
-            let v = pan.velocity(in: pan.view)
-            return abs(v.x) > abs(v.y) * 1.15
+            // The way it has gone, not its speed at this instant, which is still zero for a very quick flick.
+            let way = pan.translation(in: pan.view)
+            return abs(way.x) > abs(way.y) * 1.15
         }
     }
 }
