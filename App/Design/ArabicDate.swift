@@ -24,6 +24,8 @@ enum ArabicDate {
     static func gregorian(_ date: Date, tz: TimeZone) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ar")
+        // Named, not left to the phone: set to Saudi Arabia it counts in Umm al-Qura's years.
+        f.calendar = Calendar(identifier: .gregorian)
         f.timeZone = tz
         f.dateFormat = "d MMMM y"
         return ArabicNumerals.convert(f.string(from: date))

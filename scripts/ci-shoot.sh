@@ -23,6 +23,10 @@ xcrun simctl io "$UDID" screenshot shots/.size.png > /dev/null
 BLANK=$(sips -g pixelWidth -g pixelHeight shots/.size.png | awk '/pixel/{p=p?p*$2:$2} END{print int(p/15.8)}'); rm -f shots/.size.png
 echo "a shot under $BLANK bytes is blank"
 for s in $SCREENS; do
+  # "home%sa": the screen on a phone set to Saudi Arabia, where the phone's own calendar is Umm al-Qura. A
+  # reminder built without naming its calendar was set for the Hijri year 2026 (24 Dec 2026).
+  region=(); [[ "$s" == *%sa* ]] && region=(-AppleLocale ar_SA -AppleLanguages "(ar)")
+  s=${s/\%sa/}; saved=$s; [ ${#region[@]} -gt 0 ] && saved="$s-sa"
   name=${s%@*}; mode=light
   [[ "$s" == *@dark ]] && mode=dark
   xcrun simctl ui "$UDID" appearance "$mode"
@@ -57,7 +61,7 @@ for s in $SCREENS; do
     continue
   fi
   rm -f "$READY"
-  xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot "$name" > /dev/null
+  xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot "$name" ${region[@]+"${region[@]}"} > /dev/null
   waited=0
   while [ ! -f "$READY" ] && [ $waited -lt 30 ]; do sleep 1; waited=$((waited + 1)); done
   if [ ! -f "$READY" ]; then
@@ -70,7 +74,7 @@ for s in $SCREENS; do
     else echo "the app isn't running" > "shots/late/${s/@/-}.txt"; fi
   fi
   sleep 1
-  out="shots/$PREFIX${s/@/-}.png"
+  out="shots/$PREFIX${saved/@/-}.png"
   xcrun simctl io "$UDID" screenshot "$out" > /dev/null
   # Still on the plain launch screen (a tiny PNG)? Give it longer, then relaunch once.
   for try in 1 2 3; do
@@ -78,7 +82,7 @@ for s in $SCREENS; do
     if [ $try -eq 3 ]; then
       echo "::warning::$s still blank; relaunching"
       xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
-      xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot "$name" > /dev/null
+      xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot "$name" ${region[@]+"${region[@]}"} > /dev/null
     fi
     sleep 4
     xcrun simctl io "$UDID" screenshot "$out" > /dev/null
