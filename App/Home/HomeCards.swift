@@ -166,9 +166,8 @@ struct HomeKhatmahCard: View {
                 DashedDivider().padding(.vertical, 12)
                 ForecastRow()
             }
-            if let gap {
-                gapActions(gap)
-            } else if !progress.isComplete, let left = model.leftPlace {
+            // Where the reading was a day or two ago, before an older gap.
+            if !progress.isComplete, let left = model.leftPlace {
                 let sura = model.quran.headerSura(ofPage: left).name
                 DashedDivider().padding(.vertical, 12)
                 LineWithButton {
@@ -184,6 +183,7 @@ struct HomeKhatmahCard: View {
                     .accessibilityLabel(Copy.Reader.backTo(sura))
                 }
             }
+            if let gap { gapActions(gap) }
         }
         .panel(padding: 16)
     }

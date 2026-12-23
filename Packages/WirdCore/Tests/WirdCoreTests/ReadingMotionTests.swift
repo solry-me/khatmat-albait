@@ -40,6 +40,19 @@ final class ReadingMotionTests: XCTestCase {
         XCTAssertTrue(away([-59, -65], from: true, top: -59))
     }
 
+    func testBackAtTheTopTheyComeHoweverShortTheWay() {
+        XCTAssertFalse(away([-155, -170, -190, -200], from: true))
+        XCTAssertTrue(away([-155, -170, -190], from: true), "not yet at the top")
+        XCTAssertTrue(away([-200, -200], from: true), "nor by resting there")
+    }
+
+    /// A page turned at its foot is counted, and loses the line that said how: shorter, it settles higher up.
+    func testThePageShrinkingIsNotScrollingBack() {
+        var motion = ReadingMotion()
+        for y in [3000.0, 3040, 3060] { XCTAssertNil(motion.moved(to: y, top: -200, end: 3000, hidden: true)) }
+        for y in [3040.0, 2980, 2920] { XCTAssertNil(motion.moved(to: y, top: -200, end: 2920, hidden: true)) }
+    }
+
     func testAPageShorterThanTheScreen() {
         XCTAssertFalse(away([-200, -150, -100], end: -200))
     }

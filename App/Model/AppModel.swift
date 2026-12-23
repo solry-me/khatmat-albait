@@ -648,6 +648,7 @@ final class AppModel {
 
     func returnToLeftPlace() {
         state.returnToLeftPlace(on: today)
+        syncWidgets()       // they name the sura to go on from
         openReaderAtBookmark()
     }
 

@@ -521,6 +521,9 @@ final class CircleService {
             circles = fetched + provisional
             for action in pending { apply(action) }
             applyReport()
+            // Written before the houses are: closed while the reports below are on their way, the app would open
+            // without the house and without a word.
+            if let removedFrom { notice.raise(Copy.Circle.membershipEnded(removedFrom)) }
             save()
 
             // Only this fresh response can confirm membership. Recheck consent after
@@ -547,10 +550,10 @@ final class CircleService {
             return house.isWithRelative(change, me: myID)
         }
         // What happened to a change is known only to this sync; being offline, the next one says too.
-        let event: String? = removedFrom.map(Copy.Circle.membershipEnded)
-            ?? (houseLimit ? Copy.Circle.houseLimit
-                : rejected ? Copy.Circle.rejected
-                : changedOwner ? Copy.Circle.takenElsewhere : nil)
+        let event: String? = removedFrom != nil ? nil       // raised above
+            : houseLimit ? Copy.Circle.houseLimit
+            : rejected ? Copy.Circle.rejected
+            : changedOwner ? Copy.Circle.takenElsewhere : nil
         if let event { notice.raise(event) }
         lastError = writeFailed ? writeError
             : notice.standing(at: .now)

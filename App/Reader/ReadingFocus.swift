@@ -25,7 +25,6 @@ final class ReadingFocus {
     func dayDone() {
         let wait = on ? 0.4 : 0.1
         show()
-        guard !UIAccessibility.isReduceMotionEnabled else { return }
         Task {
             try? await Task.sleep(for: .seconds(wait))
             light += 1
@@ -48,10 +47,11 @@ final class ReadingFocus {
 /// The light that passes over the card when the day's reading is done, the way its bar filled: right to left, once.
 struct PassingLight: View {
     let trigger: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Color.clear
-            .keyframeAnimator(initialValue: 0.0, trigger: trigger) { view, along in
+            .keyframeAnimator(initialValue: 0.0, trigger: reduceMotion ? 0 : trigger) { view, along in
                 view.overlay {
                     GeometryReader { geo in
                         let width = geo.size.width
@@ -108,6 +108,9 @@ private struct ReadsUnder: ViewModifier {
     @State private var reading = false
     /// Something has gone under the card. At rest nothing has, and the first line's card stands whole.
     @State private var under = false
+    /// The card's room, held while the page is scrolled: a notice from the family makes the card taller, and the line
+    /// being read would have jumped down by as much. Back at the top the page makes way for it.
+    @State private var held: CGFloat?
 
     private struct Place: Equatable {
         var y, top, end: Double
@@ -119,7 +122,8 @@ private struct ReadsUnder: ViewModifier {
             // The card's room stays when it goes: a change here moves the words by as much, wherever they were
             // (measured, 24 Dec 2026), and iOS's movement would then be taken for the reader's. The tab bar's too:
             // called back at a page's foot, it hid the way to the next one, and the pull there only scrolled.
-            .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: max(1, focus.card)) }
+            .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: max(1, held ?? focus.card)) }
+            .onChange(of: under) { _, now in held = now ? focus.card : nil }
             .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: focus.bar) }
             .ignoresSafeArea(.container, edges: .bottom)
             .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { now in
@@ -140,7 +144,8 @@ private struct ReadsUnder: ViewModifier {
             }
             .onScrollGeometryChange(for: Place.self) { g in
                 Place(y: g.contentOffset.y.rounded(), top: -g.contentInsets.top.rounded(),
-                      end: (g.contentSize.height + g.contentInsets.bottom - g.containerSize.height).rounded())
+                      // By what is visible, as `PullToTurn.beyondEnd` measured it.
+                      end: (g.contentSize.height + g.contentInsets.bottom - g.visibleRect.height).rounded())
             } action: { _, now in
                 if under != (now.y > now.top + 8) { under.toggle() }
                 if reading { focus.moved(to: now.y, top: now.top, end: now.end) }

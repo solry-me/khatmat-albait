@@ -197,6 +197,35 @@ final class WirdStateTests: XCTestCase {
         XCTAssertNil(s.leftPlace(on: d0.next))
     }
 
+    /// Two pages taken back, one after the other: the place offered is the one before them, not one they made.
+    func testUndoGivesBackThePlaceOfferedToo() throws {
+        var s = WirdState(goal: .daily(pages: 5))
+        for p in 1...99 { s.markRead(page: p, day: d0.adding(days: -1)) }
+        s.markRead(page: 200, day: d0)
+        XCTAssertEqual(s.leftPlace(on: d0), 100)
+        var steps: [WirdState] = [s]
+        for p in [100, 300] { s.markRead(page: p, day: d0); steps.append(s) }
+        XCTAssertEqual(s.leftPlace(on: d0), 101)
+        s.takeBack(try XCTUnwrap(steps[2].receipt(for: 300, on: d0, since: steps[1])))
+        s.takeBack(try XCTUnwrap(steps[1].receipt(for: 100, on: d0, since: steps[0])))
+        XCTAssertEqual(s.nextPage, 201)
+        XCTAssertEqual(s.leftPlace(on: d0), 100)
+    }
+
+    /// A damaged save must not send Home to a page that doesn't exist.
+    func testAPlaceOutsideTheMushafIsNeverOffered() throws {
+        var s = WirdState(goal: .daily(pages: 5))
+        for p in 1...20 { s.markRead(page: p, day: d0) }
+        s.markRead(page: 300, day: d0)
+        XCTAssertEqual(s.leftPlace(on: d0), 21)
+        let json = String(decoding: try JSONEncoder().encode(s), as: UTF8.self)
+        for wrong in ["0", "605", "-3"] {
+            let damaged = json.replacingOccurrences(of: #""page":21"#, with: #""page":\#(wrong)"#)
+            XCTAssertNotEqual(damaged, json)
+            XCTAssertNil(try JSONDecoder().decode(WirdState.self, from: Data(damaged.utf8)).leftPlace(on: d0))
+        }
+    }
+
     func testNoPlaceIsOfferedWhereNoneIsLost() throws {
         var fresh = WirdState(goal: .daily(pages: 5))
         fresh.markRead(page: 300, day: d0)              // the khatmah begins here, from a paper mushaf

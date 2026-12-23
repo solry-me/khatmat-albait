@@ -98,6 +98,7 @@ final class ButtonTests: XCTestCase {
         }) else {
             return XCTFail(seen ? "\(name) never stands still on the screen" : "\(name) is not on the screen", file: file, line: line)
         }
+        print("PRESS \(name) at \(last)")
         control.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
@@ -108,7 +109,10 @@ final class ButtonTests: XCTestCase {
     }
 
     private func appears(_ thing: XCUIElement, _ said: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(soon { thing.exists }, said, file: file, line: line)
+        if soon({ thing.exists }) { return }
+        // What was there instead, by the names it goes by.
+        print("ON THE SCREEN\n" + app.debugDescription)
+        XCTFail(said, file: file, line: line)
     }
 
     private func goes(_ thing: XCUIElement, _ said: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -397,7 +401,6 @@ final class ButtonTests: XCTestCase {
         goes(daily, "choosing a goal closes the goals")
         XCTAssertTrue(soon { goal.exists && goal.label.contains("ختمتان") }, "settings show the goal chosen")
         press(goal, "the goal in settings, a second time")
-        bring(daily, "the daily goal")
         press(daily, "the daily goal, in the goals")
         stepPages(after: "الظهر")
         pullDown("صفحات كل صلاة", anything("بعد الظهر"), "the pages after each prayer")

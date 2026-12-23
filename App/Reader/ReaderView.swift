@@ -38,6 +38,9 @@ struct ReaderView: View {
             focus.dayDone()
             VoiceOver.say(Copy.Home.wirdDone, first: true)
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIAccessibility.switchControlStatusDidChangeNotification)) { _ in
+            if UIAccessibility.isSwitchControlRunning { focus.show() }
+        }
         .onDisappear { focus.show() }
         // A sync may move the open part to someone else or finish the household's khatmah. The
         // page stays where it is (it used to jump to the personal bookmark, an unrelated passage:

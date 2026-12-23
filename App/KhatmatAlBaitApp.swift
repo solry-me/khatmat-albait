@@ -139,7 +139,8 @@ struct RootView: View {
         .overlay {
             if model.khatmahJustDone {
                 KhatmahDoneView(dismiss: { model.closeKhatmahDone() }, goHome: { tab = .today },
-                                beginAgain: { tab = .mushaf })
+                                // One's own, even when the last page was read inside a part for the house.
+                                beginAgain: { model.openReaderAtBookmark(); tab = .mushaf })
                     .background { Color.clear.contentShape(Rectangle()).onTapGesture {}.accessibilityHidden(true) }
                     .transition(.opacity)
                     .onDisappear {

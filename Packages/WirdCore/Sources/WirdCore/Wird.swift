@@ -234,7 +234,7 @@ public struct WirdState: Codable, Equatable, Sendable {
     public var goalPagesCovered: Int { goalRoundsCompleted * Quran.pageCount + khatmahPages.count }
 
     /// A page still to read that the bookmark left for somewhere else, and the day it did (optional: later than 1.0).
-    private struct LeftPlace: Codable, Equatable, Sendable {
+    struct LeftPlace: Codable, Equatable, Sendable {
         let page: Int
         let day: DayKey
     }
@@ -274,7 +274,8 @@ public struct WirdState: Codable, Equatable, Sendable {
     /// the reading (someone going on from a paper mushaf means it to), so nothing moves by itself. Offered that day and
     /// the two after, until the page is read.
     public func leftPlace(on today: DayKey) -> Int? {
-        guard let left = leftPlaceStore, left.page != nextPage, !khatmahPages.contains(left.page),
+        guard let left = leftPlaceStore, (1...Quran.pageCount).contains(left.page),
+              left.page != nextPage, !khatmahPages.contains(left.page),
               (0...2).contains(today.days(since: left.day)) else { return nil }
         return left.page
     }
@@ -456,10 +457,11 @@ public struct WirdState: Codable, Equatable, Sendable {
         /// It joined that day's pages; it was new to the khatmah.
         let counted: Bool, covered: Bool
         let bookmark: (before: Int, after: Int)
+        let left: (before: LeftPlace?, after: LeftPlace?)
         let khatmahs: Int
         public static func == (a: Self, b: Self) -> Bool {
             a.page == b.page && a.day == b.day && a.counted == b.counted && a.covered == b.covered
-                && a.bookmark == b.bookmark && a.khatmahs == b.khatmahs
+                && a.bookmark == b.bookmark && a.left == b.left && a.khatmahs == b.khatmahs
         }
     }
 
@@ -469,7 +471,8 @@ public struct WirdState: Codable, Equatable, Sendable {
         let covered = khatmahPages.contains(page) && !before.khatmahPages.contains(page)
         guard counted || covered || nextPage != before.nextPage else { return nil }
         return PageReceipt(page: page, day: day, counted: counted, covered: covered,
-                           bookmark: (before.nextPage, nextPage), khatmahs: khatmahsCompleted)
+                           bookmark: (before.nextPage, nextPage), left: (before.leftPlaceStore, leftPlaceStore),
+                           khatmahs: khatmahsCompleted)
     }
 
     /// Takes one counted page back: off its own day, out of the khatmah if it was new there, and the bookmark
@@ -490,6 +493,7 @@ public struct WirdState: Codable, Equatable, Sendable {
             days[receipt.day] = r
         }
         if nextPage == receipt.bookmark.after { nextPage = receipt.bookmark.before }
+        if leftPlaceStore == receipt.left.after { leftPlaceStore = receipt.left.before }
     }
 
     /// The verses marked read, as far as this record bears them out. They are two files, and the record can be the

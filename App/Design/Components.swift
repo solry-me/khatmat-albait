@@ -466,8 +466,9 @@ struct ListRow<Icon: View, Trailing: View>: View {
         .accessibilityHidden(controlSpeaks)
     }
 
-    private var control: some View {
-        trailing().accessibilityHint(controlSpeaks ? subtitle ?? "" : "")
+    @ViewBuilder private var control: some View {
+        // Only where there is one: an empty hint still wraps the control in an element of its own.
+        if controlSpeaks, let subtitle, !subtitle.isEmpty { trailing().accessibilityHint(subtitle) } else { trailing() }
     }
 
     var body: some View {

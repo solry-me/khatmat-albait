@@ -26,6 +26,8 @@ struct ReaderHeader: View {
     /// Goes up when the day's reading is done (`ReadingFocus.dayDone`).
     var light = 0
     @AccessibilityFocusState private var atPlace: Bool
+    /// Reading a part for the house, the card counts the part; the day done is said in its place for a moment.
+    @State private var saysDayDone = false
 
     private let cream = Color(hex: 0xFFF6E3)
 
@@ -84,6 +86,12 @@ struct ReaderHeader: View {
         .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: model.pagesReadToday)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: undo == nil)
         .onChange(of: turned) { _, _ in VoiceOver.later { atPlace = true } }
+        .onChange(of: light) { _, _ in saysDayDone = true }
+        .task(id: saysDayDone) {
+            guard saysDayDone else { return }
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { saysDayDone = false } }
+        }
     }
 
     private var place: some View {
@@ -106,7 +114,9 @@ struct ReaderHeader: View {
     private var count: (part: Double?, text: String, done: Bool) {
         if model.readerPart != nil {
             let pages = model.readerPages, read = pages.filter(model.isReaderPageRead).count
-            return (Double(read) / Double(max(1, pages.count)), Copy.Reader.partPages(read, pages.count), read == pages.count)
+            let part = Double(read) / Double(max(1, pages.count))
+            if saysDayDone, model.isWirdDone { return (part, Copy.Home.wirdDone, true) }
+            return (part, Copy.Reader.partPages(read, pages.count), read == pages.count)
         }
         let target = model.shownTargetToday, read = model.pagesReadToday
         guard target > 0 else {

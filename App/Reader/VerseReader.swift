@@ -244,27 +244,43 @@ struct VerseReader: View {
             VStack(spacing: 22) {
                 SuraDone(text: text, ink: ink)
                     .accessibilityFocused($heard, equals: item.id)
-                if s >= model.readerSuras.upperBound { readAgain(s) }
+                // An-Nas, or a part's last sura: nothing to go on to.
+                if s >= model.readerSuras.upperBound { afterSura(s, next: nil) }
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 64).padding(.bottom, 22)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: focus.toggle)        // the page is touched here, with no verse left to touch
         case .next(let s):
-            let name = model.quran.sura(s).name, go = { goToSura(s); land() }
             if reading == nil, !basmalaCurrent {
-                VStack(spacing: 12) {
-                    if let left = model.leftPlace {
-                        // Al-Kahf read on a Friday: the way on is back to the khatmah, not to Maryam.
-                        Button(Copy.Reader.backTo(model.quran.headerSura(ofPage: left).name)) { model.returnToLeftPlace() }
-                            .buttonStyle(PrimaryButtonStyle())
-                        Button(Copy.Reader.onTo(name), action: go).buttonStyle(SecondaryButtonStyle())
-                    } else {
-                        Button(Copy.Reader.onTo(name), action: go).buttonStyle(PrimaryButtonStyle())
-                        readAgain(sura)
-                    }
+                VStack(spacing: 0) {
+                    afterSura(sura, next: s)
+                    // The rest of the page, for the same touch.
+                    Color.clear.frame(height: 200).contentShape(Rectangle())
+                        .onTapGesture(perform: focus.toggle)
+                        .accessibilityHidden(true)
                 }
             } else {
-                NextSuraRow(name: name, night: night, go: go)
+                NextSuraRow(name: model.quran.sura(s).name, night: night) { goToSura(s); land() }
             }
+        }
+    }
+
+    /// The ways on from a finished sura: back to the khatmah if it was left for this one (al-Kahf on a Friday), else
+    /// to the next sura; and once more through this one.
+    @ViewBuilder private func afterSura(_ s: Int, next: Int?) -> some View {
+        let left = model.leftPlace
+        VStack(spacing: 12) {
+            if let left {
+                Button(Copy.Reader.backTo(model.quran.headerSura(ofPage: left).name)) { model.returnToLeftPlace() }
+                    .buttonStyle(PrimaryButtonStyle())
+            }
+            if let next {
+                let on = Button(Copy.Reader.onTo(model.quran.sura(next).name)) { goToSura(next); land() }
+                if left == nil { on.buttonStyle(PrimaryButtonStyle()) } else { on.buttonStyle(SecondaryButtonStyle()) }
+            }
+            // Under two buttons already, a quiet one.
+            if left != nil, next != nil { readAgain(s).buttonStyle(QuietButtonStyle()) } else { readAgain(s).buttonStyle(SecondaryButtonStyle()) }
         }
     }
 
@@ -279,7 +295,6 @@ struct VerseReader: View {
                 goToSura(s)
                 land()
             }
-            .buttonStyle(SecondaryButtonStyle())
         }
     }
 

@@ -23,11 +23,14 @@ public struct ReadingMotion: Equatable, Sendable {
         if hidden, y < top - Self.top { return false }
         // Past either end the page only bounces.
         let now = min(max(y, top), max(top, end))
+        // The page shrank and now ends above where it was: it settles higher up by itself.
+        if let last, last > max(top, end) { self.last = nil }
         guard let last else { self.last = now; from = now; return nil }
         if now != last, (now > last) != down { down = now > last; from = last }
         self.last = now
         if down, !hidden, now - from >= Self.on, end - now >= Self.end { return true }
-        if !down, hidden, from - now >= Self.back { return false }
+        // Back at the very top there is no further to go, however short the way was.
+        if !down, hidden, from - now >= Self.back || now <= top && from > now { return false }
         return nil
     }
 
