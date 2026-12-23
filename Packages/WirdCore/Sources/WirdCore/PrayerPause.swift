@@ -34,6 +34,33 @@ extension WirdState {
     }
 }
 
+/// A prayer ticked from its reminder while the files were still locked: ticked once they can be read.
+public struct HeldPrayer: Codable, Equatable, Sendable {
+    public let slot: PrayerSlot
+    public let day: DayKey
+
+    public init(slot: PrayerSlot, day: DayKey) {
+        self.slot = slot
+        self.day = day
+    }
+}
+
+extension WirdState {
+    /// «تسجيل الصلاة» on a reminder, perhaps pressed the next morning: only ever ticks. Says whether it did.
+    public mutating func logPrayer(_ slot: PrayerSlot, day: DayKey, today: DayKey) -> Bool {
+        guard existingRecord(for: day)?.prayers.contains(slot) != true else { return false }
+        if existingRecord(for: day) == nil {
+            // The app stayed closed that day. Its record says what it already was, so the tick neither
+            // mends a run nor ends one: nothing set after a finished khatmah, otherwise a missed day,
+            // whatever has been read since (a khatmah finished today would plan it at zero, r34).
+            let planned = WirdPlanner.target(for: goal, on: day, pagesReadBefore: goalPagesCovered(before: today))
+            days[day] = DayRecord(target: isGoalFreeGap(day) ? 0 : max(1, planned))
+        }
+        togglePrayer(slot, day: day)
+        return true
+    }
+}
+
 /// The wall deadline is only a recovery estimate. While the process lives, elapsed time
 /// includes suspension and is independent of changes to the device clock.
 public struct PauseCountdown: Sendable {

@@ -398,6 +398,14 @@ public struct WirdState: Codable, Equatable, Sendable {
         nextPage = 1
     }
 
+    /// The dated khatmah `plan` is the one being read, even if its finish has moved since. Settings that
+    /// couldn't be saved on 1 Ramadan (a full disk) still held it as waiting at the next launch, and
+    /// starting it again wiped the pages read in it.
+    public func hasStarted(_ plan: WirdGoal) -> Bool {
+        guard case let .khatmah(count, start, _, _) = goal, case let .khatmah(planned, first, _, _) = plan else { return false }
+        return count == planned && start == first
+    }
+
     /// Explicit confirmation covers every remaining page in this round only. It cannot
     /// add to the daily wird, change the bookmark or count a second time.
     public mutating func confirmPaperReading(on day: DayKey? = nil) -> MarkResult {

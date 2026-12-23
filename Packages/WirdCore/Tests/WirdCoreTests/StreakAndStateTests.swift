@@ -346,6 +346,54 @@ final class WirdStateTests: XCTestCase {
         XCTAssertEqual(s.markRead(page: 604, day: d0.next), .completedKhatmah(wirdAlsoCompleted: true))
     }
 
+    func testAPlanAlreadyStartedIsNotStartedAgain() {
+        let plan = WirdGoal.khatmah(count: 1, start: d0, end: d0.adding(days: 28), deadline: .ramadan(year: 1448, extraDays: 0))
+        XCTAssertFalse(WirdState(goal: .daily(pages: 5)).hasStarted(plan))
+        // A khatmah of one's own running over 1 Ramadan is not Ramadan's.
+        XCTAssertFalse(WirdState(goal: .khatmah(count: 1, start: d0.previous, end: d0.adding(days: 28))).hasStarted(plan))
+        XCTAssertFalse(WirdState(goal: .khatmah(count: 2, start: d0, end: d0.adding(days: 28))).hasStarted(plan))
+        var s = WirdState(goal: .daily(pages: 5))
+        s.startFreshRound()
+        s.setGoal(plan, today: d0)
+        for page in 1...42 { s.markRead(page: page, day: d0) }
+        XCTAssertTrue(s.hasStarted(plan))
+        // Its finish moved a week since: still the same khatmah, with its 42 pages.
+        s.extendFinish(days: 7, today: d0)
+        XCTAssertNotEqual(s.goal, plan)
+        XCTAssertTrue(s.hasStarted(plan))
+    }
+
+    func testAPrayerLoggedTheNextMorningCountsAndMendsNothing() {
+        // Friday the app stayed closed; Saturday at 07:00 its Isha is ticked from the reminder.
+        let friday = d0.next, saturday = d0.adding(days: 2)
+        var s = WirdState(goal: .daily(pages: 1))
+        s.markRead(page: 1, day: d0)
+        s.markRead(page: 2, day: saturday)
+        XCTAssertTrue(s.logPrayer(.isha, day: friday, today: saturday))
+        XCTAssertEqual(s.days[friday]?.prayers, [.isha])
+        XCTAssertFalse(s.logPrayer(.isha, day: friday, today: saturday), "never unticks")
+        XCTAssertEqual(s.days[friday]?.prayers, [.isha])
+        XCTAssertEqual(s.streak(asOf: saturday), 1, "a day missed stays missed")
+
+        // The khatmah was finished on Saturday: Friday still had pages to read.
+        var k = WirdState(goal: .khatmah(count: 1, start: d0, end: saturday))
+        for page in 1...300 { k.markRead(page: page, day: d0) }
+        for page in 301...604 { k.markRead(page: page, day: saturday) }
+        let run = k.streak(asOf: saturday)
+        XCTAssertTrue(k.logPrayer(.isha, day: friday, today: saturday))
+        XCTAssertEqual(k.streak(asOf: saturday), run)
+        XCTAssertGreaterThan(k.days[friday]?.target ?? 0, 0)
+        // Asked on Sunday, after the finish: the same.
+        var late = k
+        late.days[friday] = nil
+        XCTAssertTrue(late.logPrayer(.isha, day: friday, today: saturday.next))
+        XCTAssertGreaterThan(late.days[friday]?.target ?? 0, 0)
+        // A day after the finish had nothing set, so the tick doesn't end the run.
+        XCTAssertTrue(k.logPrayer(.fajr, day: saturday.next, today: saturday.adding(days: 2)))
+        XCTAssertEqual(k.days[saturday.next]?.target, 0)
+        XCTAssertEqual(k.streak(asOf: saturday.adding(days: 2)), run)
+    }
+
     func testPaperConfirmationOnlyCompletesOneRoundAndPersists() throws {
         var s = WirdState(goal: .khatmah(count: 2, start: d0, end: d0.next))
         s.markRead(page: 23, day: d0)

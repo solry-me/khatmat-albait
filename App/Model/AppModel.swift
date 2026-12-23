@@ -27,6 +27,7 @@ final class AppModel {
             guard newValue != stateValue else { return }
             stateValue = newValue
             storage.save(newValue, as: "wird")
+            noteUnsaved()
         }
     }
 
@@ -39,6 +40,7 @@ final class AppModel {
             guard newValue != readVersesValue else { return }
             readVersesValue = newValue
             if frozenNow == nil { storage.save(newValue, as: "verses") }
+            noteUnsaved()
         }
     }
 
@@ -64,13 +66,28 @@ final class AppModel {
                 settingsValue.scheduledGoal = newValue.scheduledGoal?.adjustedRamadan(from: old, to: hijri, pending: true)
                 state.adjustRamadan(from: old, to: hijri, today: clock.day(for: now))
             }
-            storage.save(settingsValue, as: "settings")
+            // After the record: these forget the khatmah waiting for 1 Ramadan once it has started it.
+            storage.save(settingsValue, as: "settings", after: "wird")
+            noteUnsaved()
             if rebuild {
                 refreshAndReschedule()
             } else {
                 refreshDay()
             }
         }
+    }
+
+    /// What was read or chosen couldn't be saved (the phone is full): Home says so until a retry works.
+    private(set) var saveFailed = false
+
+    /// Tries again what the disk refused: every tick, and when the app is left, as iOS may close it then.
+    func retrySaves() {
+        storage.retryUnsaved()
+        noteUnsaved()
+    }
+
+    private func noteUnsaved() {
+        if saveFailed != storage.hasUnsaved { saveFailed = storage.hasUnsaved }
     }
 
     /// "Now", refreshed every 30 seconds and when the app becomes active. Frozen in demo mode.
@@ -131,6 +148,7 @@ final class AppModel {
             }
         }
         refreshDay()
+        if demo == nil, !storage.hasBlocked { tickHeldPrayers() }
         if demo == nil, let pause = settings.activePause { beginCountdown(pause) }
         store.onTrialChanged = { [weak self] ends in
             guard let self, self.frozenNow == nil else { return }
@@ -162,6 +180,7 @@ final class AppModel {
     func tick() {
         lock.refresh()
         guard frozenNow == nil else { return }
+        retrySaves()
         // A short unlock that ran out while the app was open: lock again.
         if !syncClock(), let until = lock.progress.emergencyUntil, until <= now { syncLock() }
         // Timeout opens the apps; only "I've prayed" ticks the prayer.
@@ -215,15 +234,19 @@ final class AppModel {
         refreshedBeforeFajr = beforeFajr
         season = hijri.season(on: calendarDay, beforeFajr: beforeFajr)
         if let scheduled = settings.scheduledGoal, case let .khatmah(_, start, _, _) = scheduled, today >= start {
-            // 1 Ramadan: a new khatmah from the first page, whatever the warm-up covered.
-            state.startFreshRound()
-            readVerses = []
-            state.setGoal(scheduled, today: today)
-            // An open reader jumps to al-Fatiha with the bookmark, so a turn away from the warm-up
-            // page it was showing can't credit that page to Ramadan (r34).
-            readerPart = nil
-            readerPage = state.nextPage
-            readerJump += 1
+            // 1 Ramadan: a new khatmah from the first page, whatever the warm-up covered. Only once:
+            // the plan can still be waiting in settings that couldn't be saved that day.
+            if !state.hasStarted(scheduled) {
+                // The marks first: closed between the saves, the next launch starts it again.
+                readVerses = []
+                state.startFreshRound()
+                state.setGoal(scheduled, today: today)
+                // An open reader jumps to al-Fatiha with the bookmark, so a turn away from the warm-up
+                // page it was showing can't credit that page to Ramadan (r34).
+                readerPart = nil
+                readerPage = state.nextPage
+                readerJump += 1
+            }
             settings.scheduledGoal = nil // re-enters refreshDay once via the setter
             return
         }
@@ -873,7 +896,9 @@ final class AppModel {
         stateValue = state ?? AppModel.defaultState()
         readVersesValue = verses ?? []
         storageLocked = false
+        circles.restoreAfterUnlock()
         refreshDay()
+        tickHeldPrayers()
         Task { await rescheduleNotifications() }
     }
 
@@ -1010,17 +1035,31 @@ final class AppModel {
     /// Home it never unticks, and never writes over files still locked since the phone started.
     func logPrayer(_ slot: PrayerSlot, day: DayKey) async {
         reloadAfterUnlock()
-        guard frozenNow == nil, !storage.hasBlocked else { return }
+        guard frozenNow == nil else { return }
+        guard !storage.hasBlocked else {
+            // Pressed on the lock screen before the phone's first unlock: kept until the record can be read.
+            storage.hold(HeldPrayer(slot: slot, day: day), as: Self.heldPrayers)
+            return
+        }
         syncClock()
-        guard state.existingRecord(for: day)?.prayers.contains(slot) != true, day <= prayerDay else { return }
-        // A past day the app never opened is given no reading goal by this: only its prayer.
-        guard day == today || day == prayerDay || state.existingRecord(for: day) != nil else { return }
-        state.togglePrayer(slot, day: day)
+        guard tickPrayer(slot, day: day) else { return }
+        await rescheduleNotifications()
+    }
+
+    private static let heldPrayers = "held-prayers"
+
+    private func tickHeldPrayers() {
+        for prayer in storage.takeHeld(HeldPrayer.self, from: Self.heldPrayers) { tickPrayer(prayer.slot, day: prayer.day) }
+    }
+
+    @discardableResult
+    private func tickPrayer(_ slot: PrayerSlot, day: DayKey) -> Bool {
+        guard day <= prayerDay, state.logPrayer(slot, day: day, today: today) else { return false }
         if let pending = settings.pendingPause, pending.day == day, pending.slot == slot {
             dismissConfirmation(of: pending)
         }
         syncWidgets()
-        await rescheduleNotifications()
+        return true
     }
 
     /// Between Maghrib and Fajr. Only then has the night the checklist belongs to begun: by day the
