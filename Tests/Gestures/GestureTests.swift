@@ -124,6 +124,15 @@ final class GestureTests: XCTestCase {
         XCTAssertTrue(verse("٧٣").exists)
     }
 
+    /// The mushaf opens where the reading is, however far down the sura (it stayed at the top; 24 Dec 2026).
+    func testOpeningFarDownALongSura() {
+        open("reader-long")         // al-Baqara 282, with all of it unread
+        let card = verse("٢٨٢")
+        XCTAssertTrue(card.waitForExistence(timeout: 15), "the verse is in the list")
+        XCTAssertTrue(app.frame.intersects(card.frame), "and on the screen")
+        XCTAssertFalse(verse("١").exists, "not the top of the sura")
+    }
+
     // MARK: The prayer pause
 
     /// The way a person gets there and back: Home's big button, then the back button. The painting's unseen

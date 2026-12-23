@@ -19,6 +19,7 @@ struct VerseReader: View {
     /// Reading starts here (the page you opened); the first unread verse from here is current.
     @State private var anchor = VerseRef(1, 1)
     @State private var scrollTarget: String?
+    @State private var sight = Sight()
     @State private var showIndex = false
     @State private var didAppear = false
     /// Suras whose basmala card has been dismissed this session (it isn't a numbered verse,
@@ -32,6 +33,35 @@ struct VerseReader: View {
     @State private var pagesMarked = 0
     /// The row VoiceOver is sent to (`land`).
     @AccessibilityFocusState private var heard: String?
+
+    /// The rows on screen. Not observed: nothing is drawn from it.
+    private final class Sight {
+        private(set) var rows: Set<String> = []
+        private(set) var came: Set<String> = []
+        func comes(_ id: String) { rows.insert(id); came.insert(id) }
+        func goes(_ id: String) { rows.remove(id) }
+        func forget() { came = [] }
+        func showed(_ id: String) -> Bool { rows.contains(id) || came.contains(id) }
+    }
+
+    /// Scrolls to a row, and again until it has been seen: asked of a list that has just got its verses, one far
+    /// down was passed over in silence, and the mushaf opened at the top of al-Baqara with «صفحة ٤٨» over it
+    /// (24 Dec 2026). Once it has shown, the finger may take the page anywhere.
+    private func bring(_ id: String, with proxy: ScrollViewProxy) async {
+        // A little below the top, clear of the fade under the header.
+        let place = id.hasPrefix("e") ? UnitPoint.center : UnitPoint(x: 0.5, y: 0.035)
+        let still = reduceMotion || sight.rows.isEmpty
+        sight.forget()
+        await Task.yield()
+        var transaction = Transaction(animation: still ? nil : .easeInOut(duration: 0.3))
+        transaction.disablesAnimations = still
+        withTransaction(transaction) { proxy.scrollTo(id, anchor: place) }
+        for wait in still ? [0.05, 0.1, 0.2, 0.4] : [0.4, 0.1, 0.2, 0.4] {
+            try? await Task.sleep(for: .seconds(wait))
+            if Task.isCancelled || sight.showed(id) { return }
+            proxy.scrollTo(id, anchor: place)
+        }
+    }
 
     private enum Item: Identifiable {
         case basmala(Int)
@@ -122,6 +152,8 @@ struct VerseReader: View {
                 List {
                     ForEach(items(for: section)) { item in
                         row(item, focus: focus, basmalaCurrent: basmalaCurrent)
+                            .onAppear { sight.comes(item.id) }
+                            .onDisappear { sight.goes(item.id) }
                             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
@@ -132,15 +164,10 @@ struct VerseReader: View {
                 .scrollIndicators(.hidden)
                 .environment(\.defaultMinListRowHeight, 1)
                 .meltsUnderHeader()
-                .onChange(of: scrollTarget) { _, id in
-                    guard let id else { return }
-                    DispatchQueue.main.async {
-                        var transaction = Transaction(animation: reduceMotion ? nil : .easeInOut(duration: 0.3))
-                        transaction.disablesAnimations = reduceMotion
-                        withTransaction(transaction) { // A little below the top, clear of the fade under the header.
-                            proxy.scrollTo(id, anchor: id.hasPrefix("e") ? .center : UnitPoint(x: 0.5, y: 0.035)) }
-                        scrollTarget = nil
-                    }
+                .task(id: scrollTarget) {
+                    guard let id = scrollTarget else { return }
+                    await bring(id, with: proxy)
+                    if !Task.isCancelled { scrollTarget = nil }
                 }
             }
             // Even a wrapped family notice must leave a viewport for the verses.
