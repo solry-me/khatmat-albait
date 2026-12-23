@@ -988,7 +988,11 @@ final class CircleService {
         }
     }
 
-    func inviteURL(for circle: ReadingCircle) -> URL { URL(string: "\(Config.inviteScheme)://join/\(circle.code)")! }
+    /// The page that shows the code and opens the app or the App Store; its code is after the #, which browsers
+    /// never send. Until the page is published, the link only an iPhone with the app understands.
+    func inviteURL(for circle: ReadingCircle) -> URL {
+        URL(string: FeatureFlags.invitePage ? "\(Config.invitePageURL)#\(circle.code)" : "\(Config.inviteScheme)://join/\(circle.code)")!
+    }
     private var writeError: String { leaving ? Copy.Circle.leaveNotSaved : Copy.Circle.notSaved }
 
     @discardableResult

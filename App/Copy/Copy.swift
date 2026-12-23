@@ -369,7 +369,10 @@ enum Copy {
         static let tab = "العائلة"
         static let invite = "دعوة الأهل والأصحاب"
         static func inviteMessage(code: String, link: String) -> String {
-            "دعوة للانضمام إلى بيتنا في «ختمة البيت»، لنختم القرآن معًا في رمضان 🤍 الرمز: \(code) — \(link)"
+            let invitation = "دعوة للانضمام إلى بيتنا في «ختمة البيت»، لنختم القرآن معًا في رمضان 🤍"
+            // The page's link (Config.invitePageURL) has a line of its own: beside the code the two make one
+            // left-to-right run, and the code lands at its far end, away from «الرمز».
+            return link.hasPrefix("https") ? "\(invitation)\nالرمز: \(code)\n\(link)" : "\(invitation) الرمز: \(code) — \(link)"
         }
         static let khatmahTitle = "الختمة المشتركة"
         static func juzDone(_ done: Int) -> String { "\(done.ar) من ٣٠ جزءًا" }

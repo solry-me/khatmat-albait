@@ -1,0 +1,190 @@
+<!doctype html>
+<!--
+  The page a family invitation opens: https://solry-me.github.io/khatmat-albait/join.html#K7Q2MXAF
+  How to publish it, and what the app does with it: INVITES.md.
+
+  - The code comes after #, which browsers never send, so it is in no server's log. It is read as the app reads it
+    (InviteCode.swift: eight letters and digits, no I, L, O, 0 or 1) and shown as text, never as HTML.
+  - The house's name isn't in the link or on the page.
+  - Nothing is loaded from anywhere else and nothing is kept: the Content-Security-Policy below allows only this
+    folder's pictures.
+  - ONE THING TO FILL IN: the app's number at the end of the App Store link (class "store"). While there is none,
+    that whole part of the page is hidden.
+-->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<title>دعوة إلى «ختمة البيت»</title>
+<meta name="description" content="ختمة واحدة يتقاسم أهل البيت أجزاءها الثلاثين.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ختمة البيت">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="دعوة لختم القرآن معًا">
+<meta property="og:description" content="ختمة واحدة يتقاسم أهل البيت أجزاءها الثلاثين.">
+<meta property="og:url" content="https://solry-me.github.io/khatmat-albait/join.html">
+<meta property="og:image" content="https://solry-me.github.io/khatmat-albait/join-night.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="538">
+<meta property="og:image:alt" content="بيت نجدي ليلًا، بابه مفتوح ومصباحه مضاء">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  /* The app's colours (App/Design/Theme.swift) and its painted page: the ground falls from the picture to the page
+     (GroundTone.fall), and the cards are clear panes. */
+  :root {
+    color-scheme: light dark;
+    --page:#E5DCCD; --ground:#FBAF58; --ink:#141414; --soft:rgba(20,20,20,.88);
+    --fall: #FBAF58, #FAB15E, #F8B76E, #F5BE82, #F1C697, #EDCFAB, #E9D5BD, #E6DAC8, #E5DCCD;
+    --pane:rgba(255,255,255,.44); --rim:rgba(255,255,255,.95); --shade:0 6px 20px rgba(90,66,32,.12);
+    --saffron:#EDAA33; --control:#DAC9A6; --house:min(56vw, 269px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page:#0B0A0A; --ground:#515059; --ink:#F6EFE4; --soft:#D6CFC5;
+      --fall: #515059, #414047, #343338, #28272B, #1F1E20, #171617, #111010, #0D0C0C, #0B0A0A;
+      --pane:rgba(38,34,31,.72); --rim:rgba(255,255,255,.24); --shade:none;
+      --saffron:#E6AE52; --control:#37322E;
+    }
+  }
+  * { box-sizing:border-box; margin:0; }
+  html { font-size:106.25%; background:var(--page); -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  /* On an iPhone, the text size chosen in its settings. */
+  @supports (-webkit-touch-callout:none) { html { font:-apple-system-body; } }
+  body { background:var(--page); color:var(--ink); overflow-wrap:break-word;
+         font-family:-apple-system, "SF Arabic", "Geeza Pro", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+         font-size:min(1rem, 9vw); line-height:1.65; }
+  main { max-width:480px; margin:0 auto; background:linear-gradient(var(--fall)) 0 var(--house) / 100% 430px no-repeat; }
+  .house { display:block; height:var(--house); background:var(--ground); }
+  .house img { display:block; width:100%; height:100%; object-fit:cover;
+               -webkit-mask-image:linear-gradient(#000 88%, transparent); mask-image:linear-gradient(#000 88%, transparent); }
+  .words { padding:18px 20px 40px; display:grid; gap:14px; }
+  h1, h2, .button { font-family:Baloo, -apple-system, "SF Arabic", "Geeza Pro", "Noto Sans Arabic", Tahoma, sans-serif; font-weight:800; }
+  h1 { font-size:min(1.75rem, 10.5vw); line-height:1.3; text-wrap:balance; }
+  h2 { font-size:min(1.12rem, 9.5vw); line-height:1.4; }
+  .how { font-size:min(.94rem, 9vw); }
+  .soft { color:var(--soft); }
+  .pane { background:var(--pane); border-radius:28px; padding:18px 20px; display:grid; gap:8px;
+          box-shadow:inset 0 1px 0 var(--rim), var(--shade); }
+  .code { text-align:center; }
+  .code .big { direction:ltr; font:700 min(2.3rem, 13vw)/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+            letter-spacing:.06em; -webkit-user-select:all; user-select:all; }
+  .code .big span + span { margin-left:.4em; }
+  .button { display:flex; align-items:center; justify-content:center; width:100%; min-height:54px; padding:10px 22px;
+            border:0; border-radius:27px; background:var(--control); color:var(--ink); font-size:min(1.06rem, 9vw); line-height:1.35;
+            text-align:center; text-decoration:none; cursor:pointer; -webkit-tap-highlight-color:transparent;
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.35); transition:transform .15s; }
+  .button:active { transform:scale(.97); }
+  .open, html:not(.invited) .store { background:var(--saffron); color:#141414; }
+  .get { display:grid; gap:10px; padding-top:10px; }
+  .foot { padding-top:6px; text-align:center; }
+  a:not(.button) { color:var(--ink); display:inline-block; padding:10px; }
+  :focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
+  .heard { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  /* What shows when: an invitation, a link without a good code, a phone the app isn't for, no App Store number yet. */
+  html:not(.invited) .if-invited, .invited .if-not, html:not(.unclear) .if-unclear, .unclear .if-clear,
+  .iphone .if-other, .android .open, .android .get, #stuck:empty { display:none; }
+  .get:has(.store[href$="/id"]) { display:none; }
+  #stuck:not(:empty) + .get h2 { display:none; }   /* it has just said the same */
+  @media (min-width:600px) {
+    main { padding-top:32px; background:none; }
+    .house { border-radius:28px; overflow:hidden; }
+    .house img { -webkit-mask-image:none; mask-image:none; }
+  }
+  @media (prefers-reduced-motion:reduce) { .button { transition:none; } }
+</style>
+</head>
+<body>
+<main>
+  <picture class="house">
+    <source media="(prefers-color-scheme: dark)" srcset="join-night.jpg">
+    <img src="join-day.jpg" width="1024" height="538" alt="">
+  </picture>
+  <div class="words">
+    <h1><span class="if-invited">دعوة لختم القرآن معًا</span><span class="if-not">ختمة تجمع أهل البيت</span></h1>
+    <p class="soft"><span class="if-invited">في تطبيق «ختمة البيت» يتقاسم أهل البيت الأجزاء الثلاثين، ويرى كلٌّ منهم تقدّم الآخرين.</span><span class="if-not">«ختمة البيت» تطبيق لقراءة القرآن: صفحات قليلة بعد كل صلاة، وختمة يتقاسم أهل البيت أجزاءها الثلاثين.</span></p>
+
+    <section class="pane if-other">
+      <h2>التطبيق للآيفون فقط حاليًا</h2>
+      <p>ومن جوال أندرويد تبقى المشاركة ممكنة: يُقرأ جزء من المصحف بالاتفاق مع أهل البيت، ويسجّله أحدهم في التطبيق.</p>
+    </section>
+
+    <section class="pane code if-invited">
+      <h2>رمز البيت</h2>
+      <p class="big" translate="no"><span aria-hidden="true"></span><span aria-hidden="true"></span></p>
+      <span class="heard" lang="en" id="spelled"></span>
+      <button class="button" type="button" id="copy">نسخ الرمز</button>
+      <p class="how">يُدخل في التطبيق: العائلة، ثم «عندي رمز».</p>
+    </section>
+    <section class="pane if-not">
+      <h2><span class="if-unclear">الرمز في هذا الرابط غير صحيح</span><span class="if-clear">وصلتك دعوة؟</span></h2>
+      <p>الرمز مكتوب في رسالة الدعوة، ويُدخل في التطبيق: العائلة، ثم «عندي رمز».</p>
+    </section>
+
+    <a class="button open if-invited" id="open" href="#">فتح الدعوة في التطبيق</a>
+    <p id="stuck" role="status"></p>
+
+    <section class="get">
+      <h2 class="if-invited">ليس على جوالك بعد؟</h2>
+      <a class="button store" href="https://apps.apple.com/app/id">تنزيل التطبيق من App Store</a>
+      <p class="soft if-invited">بعد التنزيل، تكفي العودة إلى رسالة الدعوة وفتح الرابط من جديد، أو إدخال الرمز.</p>
+    </section>
+
+    <p class="foot"><a href="privacy.html">سياسة الخصوصية</a></p>
+  </div>
+</main>
+<p class="heard" role="status" id="said"></p>
+<script>
+  (() => {
+    const root = document.documentElement, $ = id => document.getElementById(id);
+    const phone = navigator.userAgent;
+    root.classList.toggle('android', /Android/i.test(phone));
+    // An iPad says it is a Mac, but no Mac has a touch screen.
+    root.classList.toggle('iphone', /iPhone|iPad|iPod/.test(phone) || (/Macintosh/.test(phone) && navigator.maxTouchPoints > 1));
+
+    let code = '', waiting;
+    function read() {
+      const after = location.hash.slice(1).toUpperCase();
+      code = (after.match(/^[A-HJKMNP-Z2-9]{8}(?![A-Z0-9])/) || [''])[0];
+      root.classList.toggle('invited', code !== '');
+      root.classList.toggle('unclear', code === '' && after !== '');
+      const [first, second] = document.querySelectorAll('.big span');
+      first.textContent = code.slice(0, 4);
+      second.textContent = code.slice(4);
+      $('spelled').textContent = [...code].join(', ');
+      $('open').href = code ? 'khatmatalbait://join/' + code : '#';
+      $('stuck').textContent = '';
+    }
+    read();
+    addEventListener('hashchange', read);
+
+    // Without the app a tap leads nowhere, and a page can't ask whether it is there. Still here a moment later: say why.
+    $('open').addEventListener('click', () => {
+      clearTimeout(waiting);
+      waiting = setTimeout(() => { $('stuck').textContent = 'لم يُفتح التطبيق؟ قد لا يكون على هذا الجوال بعد.'; }, 1800);
+    });
+    document.addEventListener('visibilitychange', () => clearTimeout(waiting));
+
+    $('copy').addEventListener('click', async () => {
+      let done = true;
+      try { await navigator.clipboard.writeText(code); } catch {
+        // An older or stricter browser: select the code, so the phone's own Copy is one tap away.
+        getSelection().selectAllChildren(document.querySelector('.big'));
+        try { done = document.execCommand('copy'); } catch { done = false; }
+      }
+      const words = done ? 'نُسخ الرمز' : 'الرمز محدّد للنسخ';
+      $('copy').textContent = words;
+      $('said').textContent = words;
+      setTimeout(() => { $('copy').textContent = 'نسخ الرمز'; $('said').textContent = ''; }, 2500);
+    });
+  })();
+</script>
+<!-- The app's headline face, Baloo Bhaijaan 2 ExtraBold (SIL Open Font License, App/Resources/Fonts/BalooBhaijaan2-OFL.txt),
+     cut down to the Arabic letters: pyftsubset BalooBhaijaan2-ExtraBold.ttf -\-flavor=woff2 -\-layout-features='*'
+     -\-unicodes=U+20,U+2E,U+3A,U+AB,U+BB,U+60C,U+61F,U+621-63A,U+641-652,U+670 -->
+<style>@font-face { font-family:Baloo; font-weight:800; src:url(data:font/woff2;base64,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) format("woff2"); }</style>
+</body>
+</html>

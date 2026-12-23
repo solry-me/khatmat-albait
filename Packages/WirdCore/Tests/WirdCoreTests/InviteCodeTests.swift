@@ -2,12 +2,37 @@ import XCTest
 @testable import WirdCore
 
 final class InviteCodeTests: XCTestCase {
-    /// The exact shape of `Copy.Circle.inviteMessage`.
+    /// The two exact shapes of `Copy.Circle.inviteMessage`: before the invitation page is published, and after.
     private let invitation = "دعوة للانضمام إلى بيتنا في «ختمة البيت»، لنختم القرآن معًا في رمضان 🤍 الرمز: K7Q2MXAF — khatmatalbait://join/K7Q2MXAF"
 
+    private let page = "https://solry-me.github.io/khatmat-albait/join.html"
+    private var pageInvitation: String {
+        "دعوة للانضمام إلى بيتنا في «ختمة البيت»، لنختم القرآن معًا في رمضان 🤍\nالرمز: K7Q2MXAF\n\(page)#K7Q2MXAF"
+    }
+
     func testWholeInvitationGivesItsCode() {
-        XCTAssertEqual(InviteCode.extract(from: invitation), "K7Q2MXAF")
-        XCTAssertFalse(InviteCode.isUnreadablePaste(invitation))
+        for message in [invitation, pageInvitation] {
+            XCTAssertEqual(InviteCode.extract(from: message), "K7Q2MXAF")
+            XCTAssertFalse(InviteCode.isUnreadablePaste(message))
+        }
+        // As WhatsApp copies several messages at once: a date, a name and other words around it.
+        XCTAssertEqual(InviteCode.extract(from: "[٢٤/١٢، ٨:٤٠ م] أم خالد: \(pageInvitation)\n[٢٤/١٢، ٨:٤١ م] أبو خالد: ما شاء الله"), "K7Q2MXAF")
+    }
+
+    func testThePagesLinkAlone() {
+        XCTAssertEqual(InviteCode.extract(from: "\(page)#K7Q2MXAF"), "K7Q2MXAF")
+        XCTAssertEqual(InviteCode.extract(from: "  \(page)#k7q2mxaf\n"), "K7Q2MXAF")
+        XCTAssertEqual(InviteCode.extract(from: "\(page)#K7Q2MXAF?utm=x"), "K7Q2MXAF")
+        XCTAssertEqual(InviteCode.read("\(page)#K7Q2MXAF9"), .unreadable)
+        XCTAssertEqual(InviteCode.read("\(page)#K7Q2MX"), .unreadable)
+        XCTAssertEqual(InviteCode.read("\(page)#"), .unreadable)
+        XCTAssertEqual(InviteCode.read(page), .unreadable)
+    }
+
+    func testThePagesLinkMustAgreeToo() {
+        XCTAssertEqual(InviteCode.read("الرمز: K7Q2MXAF\n\(page)#ABCDEFGH"), .unreadable)
+        XCTAssertEqual(InviteCode.read("\(page)#K7Q2MXAF khatmatalbait://join/ABCDEFGH"), .unreadable)
+        XCTAssertEqual(InviteCode.extract(from: "\(page)#K7Q2MXAF khatmatalbait://join/K7Q2MXAF"), "K7Q2MXAF")
     }
 
     func testInvitationWithoutLinkUsesTheLabel() {

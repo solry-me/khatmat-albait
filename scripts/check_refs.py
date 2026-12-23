@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Finds uses of text, colours, fonts and art names that don't exist, and wording the owner dropped.
+"""Finds uses of text, colours, fonts and art names that don't exist, wording the owner dropped, and an invitation
+page (docs/join.html) that no longer agrees with the app.
 
 `swiftc -parse` on Linux doesn't type-check, so removing a line of Copy that a screen still used only
 showed after a ten-minute CI build. Run it before pushing:
@@ -48,12 +49,35 @@ def members(text):
     return found
 
 
+def invitation_page():
+    """The page is its own copy of two things the app decides: its address, and what a code looks like."""
+    def read(*path):
+        return open(os.path.join(ROOT, *path), encoding="utf-8").read()
+    page, config = read("docs", "join.html"), read("App", "Model", "AppSettings.swift")
+    reader = read("Packages", "WirdCore", "Sources", "WirdCore", "InviteCode.swift")
+    address = re.search(r'invitePageURL = URL\(string: "([^"]+)"', config).group(1)
+    letters = re.search(r'alphabet = Set\("(\w+)"', reader).group(1)
+    length = re.search(r"length = (\d+)", reader).group(1)
+    shape = re.search(r"/\^(\[[^\]]+\])\{(\d+)\}", page)
+    bad = []
+    if f'property="og:url" content="{address}"' not in page:
+        bad.append(f"docs/join.html: its og:url isn't Config.invitePageURL ({address})")
+    if "JOIN.HTML#" not in reader or not address.endswith("/join.html"):
+        bad.append("InviteCode.swift: doesn't look for the end of Config.invitePageURL")
+    if not shape or shape.group(2) != length or \
+            set(filter(re.compile(shape.group(1)).match, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")) != set(letters):
+        bad.append("docs/join.html: accepts other codes than InviteCode.swift")
+    bad += [f"docs/join.html:{n}: dropped wording" for n, line in enumerate(page.split("\n"), 1)
+            if DROPPED.search(VOWELS.sub("", line))]
+    return bad
+
+
 def main():
     texts = {f: open(f, encoding="utf-8").read() for f in SOURCES}
     known = set()
     for text in texts.values():
         known |= {m for m in members(text) if m.split(".")[0] in ("Copy", "Palette", "Typo", "Art", "Metrics")}
-    bad = []
+    bad = invitation_page()
     for f, text in texts.items():
         for n, line in enumerate(clean(text).split("\n"), 1):
             for ref in re.findall(r"\b(Copy(?:\.[A-Z]\w+)+\.[a-z]\w*|(?:Palette|Typo|Art|Metrics)\.[a-z]\w*)", line):

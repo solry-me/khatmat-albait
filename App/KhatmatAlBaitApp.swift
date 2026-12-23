@@ -176,7 +176,7 @@ struct RootView: View {
                 model.requestedPlace = place
                 return
             }
-            // khatmatalbait://join/K7Q2MX
+            // khatmatalbait://join/K7Q2MXAF, from an invitation or the button on its page (docs/join.html)
             if url.host == "join", let code = url.pathComponents.last, code.count >= 4 {
                 joinCode = code
                 if model.settings.onboardingDone { tab = .circle }
