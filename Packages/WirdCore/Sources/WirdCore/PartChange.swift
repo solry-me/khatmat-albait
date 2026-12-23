@@ -47,6 +47,15 @@ extension ReadingCircle {
         return true
     }
 
+    /// Whether a refused change is because a relative holds the part now, which is said to the reader. Only in the
+    /// round it was made for: when the reply to a khatmah's last tick was lost on the way, the next round had
+    /// shared the parts out again by the time it was asked about, and whoever finished the family's khatmah was
+    /// told their part had gone to someone else. Nor of a part no one holds (one given back, its reply lost).
+    public func isWithRelative(_ change: PartChange, me: String) -> Bool {
+        guard khatmahsCompleted == change.round, let slot = khatmah.first(where: { $0.juz == change.juz }) else { return false }
+        return slot.memberID != nil && slot.memberID != me
+    }
+
     /// Undoes what `apply` showed for a change the server refused, so the refusal stands even when the fetch
     /// that follows fails. False where the change is not what stands there now.
     public mutating func revert(_ change: PartChange, by me: String) -> Bool {

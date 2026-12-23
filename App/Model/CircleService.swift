@@ -532,8 +532,8 @@ final class CircleService {
             pace.looked(failing: SupabaseCircles.serverIsFailing(error))
         }
         let changedOwner = contested.contains { action in
-            guard let slot = house(action.circleID)?.khatmah.first(where: { $0.juz == action.juz }) else { return false }
-            return slot.memberID != myID
+            guard let change = action.part, let house = house(action.circleID) else { return false }
+            return house.isWithRelative(change, me: myID)
         }
         // What happened to a change is known only to this sync; being offline, the next one says too.
         let event: String? = removedFrom.map(Copy.Circle.membershipEnded)
