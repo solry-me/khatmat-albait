@@ -146,11 +146,16 @@ public struct PrayerLocation: Codable, Equatable, Sendable {
     public var cityName: String?
     /// Missing on older saves. Only offer to refresh a known device fix, never a pinned city.
     public var deviceDerived: Bool?
+    /// The phone's own zone when it was located. Missing on older saves.
+    public var deviceZoneID: String?
 
     public var automaticMethod: PrayerMethod { PrayerMethod.forCountry(countryCode) }
 
+    /// The phone's zone has changed since it was located. Compared with the place's own zone alone, a phone kept
+    /// on another one (set by hand to home's, or under another of the zone's names) was told to update its city on
+    /// Home for ever, however often it did.
     public func needsRefresh(in zone: TimeZone) -> Bool {
-        deviceDerived == true && timeZone.identifier != zone.identifier
+        deviceDerived == true && ![timeZone.identifier, deviceZoneID].contains(zone.identifier)
     }
 
     /// Use the same 0.01° grid for the geocoder and for saved prayer settings.
@@ -166,12 +171,13 @@ public struct PrayerLocation: Codable, Equatable, Sendable {
     }
 
     /// The coordinate, zone and country must come from the same fix.
-    public static func deviceFix(latitude: Double, longitude: Double, zone: TimeZone?,
-                                 countryCode: String?, cityName: String?) -> PrayerLocation? {
+    public static func deviceFix(latitude: Double, longitude: Double, zone: TimeZone?, countryCode: String?,
+                                 cityName: String?, deviceZone: TimeZone = .current) -> PrayerLocation? {
         guard let zone, let countryCode, !countryCode.isEmpty else { return nil }
         var location = PrayerLocation(latitude: latitude, longitude: longitude, timeZoneID: zone.identifier,
                                       countryCode: countryCode, cityName: cityName)
         location.deviceDerived = true
+        location.deviceZoneID = deviceZone.identifier
         return location.roundedForStorage
     }
 
