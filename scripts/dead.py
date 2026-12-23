@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Lists words (Copy), types, theme values and pictures the app no longer uses. A name is only searched for, so
+look before removing one: entry points (the app, widgets, extensions, shortcuts) are always listed.
+
+    python3 -I scripts/dead.py
+"""
+import glob
+import os
+import re
+
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
+files=[f for d in ('App','Shared','Extensions','Widgets') for f in glob.glob(R+d+'/**/*.swift',recursive=True)]
+src={f:open(f).read() for f in files}
+allsrc='\n'.join(src.values())
+def strip(t): return re.sub(r'//.*','',t)
+code=strip(allsrc)
+copy=strip(src[R+'App/Copy/Copy.swift'])
+print('== Copy members used nowhere')
+for m in sorted(set(re.findall(r'static (?:let|func|var) (\w+)',copy))):
+    n=len(re.findall(r'\b'+m+r'\b',code))
+    if n<=len(re.findall(r'static (?:let|func|var) '+m+r'\b',code)): print(' ',m)
+print('== types used nowhere')
+for f,t in src.items():
+    for m in re.findall(r'(?:struct|enum|class) (\w+)',strip(t)):
+        if len(re.findall(r'\b'+m+r'\b',code))==1: print(' ',m,os.path.basename(f))
+print('== static members (Palette, Art, Metrics, Typo) used nowhere')
+theme=strip(src[R+'App/Design/Theme.swift'])
+for m in sorted(set(re.findall(r'static (?:let|func|var) (\w+)',theme))):
+    if len(re.findall(r'\b'+m+r'\b',code))==1: print(' ',m)
+print('== assets never named')
+for d in sorted(glob.glob(R+'App/Resources/Assets.xcassets/Illustrations/*.imageset')):
+    n=os.path.basename(d)[:-9]
+    dyn=[r'sky-',r'scene-house-',r'scene-majlis-',r'backdrop-',r'avatar-',r'vents-dark-']
+    if any(n.startswith(x) for x in dyn): continue
+    if f'"{n}"' not in allsrc: print(' ',n, sum(os.path.getsize(os.path.join(d,x)) for x in os.listdir(d))//1024,'KB')
