@@ -695,6 +695,8 @@ enum Copy {
         static let runEndsBody = "صفحات اليوم تُبقيها مضيئة."
         /// After the last planned prayer reminder (iOS holds only so many): one tap carries them on.
         static let reopenBody = "يكفي فتح التطبيق ليستمرّ التذكير بالصلوات."
+        /// The same after a week of reading reminders, with the prayers' off.
+        static let reopenReadingBody = "يكفي فتح التطبيق ليستمرّ التذكير بالقراءة."
     }
 
     enum Paywall {
