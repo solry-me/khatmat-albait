@@ -33,7 +33,7 @@ struct HomeView: View {
                             // and the date. It blends through the five prayer frames as the day goes on.
                             ZStack(alignment: .top) {
                                 let band = heroHeight(geo)
-                                HouseScene(moment: Self.sky(moment, band: band, width: geo.size.width),
+                                HouseScene(moment: Self.sky(moment, band: typeSize.isAccessibilitySize ? 0 : band, width: geo.size.width),
                                            doorOpen: model.isWirdDone, lights: model.litVents)
                                     .frame(height: geo.safeAreaInsets.top + band)
                                 header(dark: moment.dominant.isDark)
@@ -212,7 +212,7 @@ struct HomeView: View {
     }
 
     /// The moon rides high in the painting. On a short band (an SE, or a catch-up day) it landed
-    /// on the date (r60), so there it is left out, as the paywall's short crop does at night.
+    /// on the date (r60), so there it is left out, as it is at the largest text, whose date is two lines.
     private static func sky(_ moment: SkyMoment, band: CGFloat, width: CGFloat) -> SkyMoment {
         guard band < width * 0.8 else { return moment }
         var shorter = moment

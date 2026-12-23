@@ -537,6 +537,7 @@ private struct NameStep: View {
                 // Privacy is the raised hand, as on the reminders step: in this app a padlock is the lock.
                 Label(Copy.Onboarding.namePrivacy, systemImage: "hand.raised.fill")
                     .font(Typo.small).foregroundStyle(Palette.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .onAppear {
