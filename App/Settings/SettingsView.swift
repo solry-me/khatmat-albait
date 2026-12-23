@@ -13,6 +13,7 @@ struct SettingsView: View {
     @State private var goalSheet = false
     @State private var record = false
     @State private var widgets = false
+    @State private var faceSheet = false
     @State private var confirmDelete = false
     @State private var deleteResult: String?
     @State private var restoreMessage: String?
@@ -110,8 +111,15 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                 }
 
-                // How the app looks: Home's sky, and its faces outside the app.
+                // How the app looks: your face in it, Home's sky, and its faces outside the app.
                 GroupCard(title: Copy.Settings.appearance) {
+                    Button { faceSheet = true } label: {
+                        ListRow(title: Copy.Settings.face, subtitle: Copy.Settings.faceHint) {
+                            Avatar(name: model.settings.displayName, kind: model.myFace, size: 40, ring: nil)
+                        } trailing: { Chevron() }
+                    }
+                    .buttonStyle(.plain)
+                    DashedDivider()
                     ListRow(symbol: "sun.horizon.fill", title: Copy.Settings.followSky,
                                 subtitle: Copy.Settings.followSkyHint) {
                         Toggle(Copy.Settings.followSky, isOn: Binding(get: { model.settings.skyFollowsTime },
@@ -217,6 +225,7 @@ struct SettingsView: View {
         .plainPage()
         .sheet(isPresented: $record) { RecordView(height: RecordView.fitting(model)).paperSheet() }
         .sheet(isPresented: $widgets) { WidgetsSheet().paperSheet() }
+        .sheet(isPresented: $faceSheet) { FaceSheet().paperSheet() }
         .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
         .sheet(isPresented: $timesSheet) { CalculationSheet().paperSheet() }
         .sheet(isPresented: $cityPicker) {
@@ -235,6 +244,7 @@ struct SettingsView: View {
             if ScreenshotMode.screen?.hasSuffix("-city") == true { cityPicker = true }
             if ["settings-eid", "settings-times"].contains(ScreenshotMode.screen) { timesSheet = true }
             if ScreenshotMode.screen?.hasPrefix("settings-widgets") == true { widgets = true }
+            if ScreenshotMode.screen == "settings-face" { faceSheet = true }
         }
     }
 

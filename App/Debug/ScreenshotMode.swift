@@ -226,6 +226,12 @@ struct DemoScenario {
 
         settings.onboardingDone = !screen.hasPrefix("onboarding")
         settings.displayName = screen == "onboarding-join" ? "" : "عبدالله"
+        // The face picked in setup. "onboarding-who-girl", "-grandpa", "-none" (passed over) and
+        // "onboarding-you-none" (not picked yet) show the others; the family forms ask when there's none.
+        let faces = ["onboarding-who": "mama", "onboarding-you": "mama", "onboarding-who-girl": "daughter", "onboarding-who-grandpa": "jadd"]
+        settings.avatar = "son"
+        if let face = faces[screen] { settings.avatar = face }
+        if screen.hasSuffix("-none") || screen.hasPrefix("circle-") || screen == "onboarding-join" { settings.avatar = nil }
         settings.lockEnabled = screen != "lock-off"
         if screen.hasPrefix("reader-pages") { settings.readerLayoutChoice = .pages }
         if screen == "reader-dark" { settings.readerTheme = .night }      // the mushaf's own night page

@@ -993,6 +993,72 @@ struct InviteCard: View {
 /// does, its name in full ink and bold. It used to wear a saffron ring, the yellow outline the owner
 /// rejected on every card and tile (18 Dec 2026). The others' names are softened ink, which holds
 /// 4.5:1 on the sheet's wash (grey ink 2 measured 3.9:1).
+/// The six painted faces as tiles, large: setup's «أيّ صورة تشبهك؟» and settings' «صورتك». The men over
+/// the women, from the youngest to the eldest. The chosen tile fills, as a chosen option does.
+struct FaceGrid: View {
+    @Binding var selection: AvatarKind?
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.shortStep) private var short
+
+    var body: some View {
+        let rows: [[AvatarKind]] = typeSize.isAccessibilitySize
+            ? [[.son, .daughter], [.baba, .mama], [.jadd, .jaddah]]
+            : [[.son, .baba, .jadd], [.daughter, .mama, .jaddah]]
+        VStack(spacing: 12) {
+            ForEach(rows, id: \.self) { row in
+                HStack(spacing: 12) {
+                    ForEach(row) { tile($0) }
+                }
+            }
+        }
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+
+    private func tile(_ kind: AvatarKind) -> some View {
+        let chosen = selection == kind
+        return Button { selection = kind } label: {
+            VStack(spacing: 10) {
+                Avatar(name: kind.label, kind: kind, size: short ? 70 : 84, ring: nil)
+                Text(kind.label).font(Typo.display(18)).foregroundStyle(Palette.ink)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .padding(.top, short ? 10 : 14).padding(.bottom, short ? 4 : 8)
+            .frame(maxWidth: .infinity)
+            .frosted(radius: 26, tint: chosen ? Palette.saffronSoft.opacity(0.85) : nil)
+            .animation(.easeOut(duration: 0.15), value: chosen)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(FlatPressStyle())
+        .accessibilityLabel(kind.label)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+}
+
+/// «صورتك», from settings: a tap changes it here and in every house.
+struct FaceSheet: View {
+    @Environment(AppModel.self) private var model
+    @State private var height: CGFloat = 470
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                ScreenHeader(title: Copy.Settings.face, subtitle: Copy.Settings.faceHint)
+                    .padding(.top, 22)
+                FaceGrid(selection: Binding(get: { model.myFace }, set: { model.chooseFace($0) }))
+            }
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.bottom, 16)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+        .plainPage()
+        .presentationDetents([.height(height)])
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+}
+
+/// The same faces in one small row, inside a form that has more to ask.
 struct AvatarPicker: View {
     /// Nil until one is picked; pressing the chosen one again takes it back.
     @Binding var selection: AvatarKind?
@@ -1043,7 +1109,10 @@ struct CreateCircleSheet: View {
                 FormField(label: Copy.Circle.nameLabel) { FieldBox(placeholder: Copy.Circle.namePlaceholder, text: $name, label: Copy.Circle.nameLabel) }
                 FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName, label: Copy.Circle.yourNameLabel) }
                 if trimmedName.isEmpty { NameHint() }
-                FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
+                // Already picked in setup, it isn't asked again (settings change it).
+                if model.myFace == nil {
+                    FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
+                }
                 FormField(label: Copy.Circle.dedicationLabel) { FieldBox(placeholder: Copy.Circle.dedicationPlaceholder, text: $dedication, label: Copy.Circle.dedicationLabel) }
                 Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
                 Button(Copy.Circle.createButton) {
@@ -1051,12 +1120,12 @@ struct CreateCircleSheet: View {
                     // so a blank name can't be sent as one (the button waits for a name).
                     let display = trimmedName
                     model.settings.displayName = display
-                    model.settings.avatar = avatar?.rawValue
                     model.circles.create(name: name.isEmpty ? Copy.Circle.defaultName : name,
                                          myName: display,
                                          avatar: avatar?.rawValue,
                                          dedication: dedication.isEmpty ? nil : dedication,
                                          premium: model.isPremium)
+                    model.chooseFace(avatar)
                     model.circles.reportProgress(day: model.today, pages: model.pagesReadToday, target: model.state.pausedDays.contains(model.today) ? 0 : model.targetToday, streak: 0)
                     dismiss()
                 }
@@ -1071,7 +1140,7 @@ struct CreateCircleSheet: View {
         .presentationDetents([.large])
         .onAppear {
             myName = model.settings.displayName
-            avatar = model.settings.avatar.flatMap(AvatarKind.init(rawValue:))
+            avatar = model.myFace
         }
     }
 
@@ -1153,7 +1222,10 @@ struct JoinCircleSheet: View {
                 if unreadablePaste { Text(Copy.Circle.codeUnreadable).font(Typo.captionBold).foregroundStyle(Palette.ink) }
                 FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName, label: Copy.Circle.yourNameLabel) }
                 if trimmedName.isEmpty { NameHint() }
-                FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
+                // Already picked in setup, it isn't asked again (settings change it).
+                if model.myFace == nil {
+                    FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
+                }
                 Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
                 // A sentence is ink (GLASS.md): red measured 2.1–2.8:1 on the sheet's wash.
                 if let message { Text(message).font(Typo.captionBold).foregroundStyle(Palette.ink) }
@@ -1171,7 +1243,7 @@ struct JoinCircleSheet: View {
                         joining = false
                         if ok {
                             model.settings.displayName = name
-                            model.settings.avatar = avatar?.rawValue
+                            model.chooseFace(avatar)
                             model.circles.reportProgress(day: model.today, pages: model.pagesReadToday,
                                                          target: model.state.pausedDays.contains(model.today) ? 0 : model.targetToday, streak: 0)
                             onJoined()
@@ -1203,7 +1275,7 @@ struct JoinCircleSheet: View {
         }
         .onAppear {
             myName = model.settings.displayName
-            avatar = model.settings.avatar.flatMap(AvatarKind.init(rawValue:))
+            avatar = model.myFace
         }
     }
 

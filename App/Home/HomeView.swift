@@ -14,6 +14,8 @@ struct HomeView: View {
     @State private var dayCardHeight: CGFloat?
     @State private var catchUpHeight: CGFloat?
     @State private var actionHeight: CGFloat = 56
+    @State private var headerHeight: CGFloat = 46
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// Sheets grow out of the control that opens them (GLASS.md).
     @Namespace private var zoom
 
@@ -35,6 +37,7 @@ struct HomeView: View {
                                            doorOpen: model.isWirdDone, lights: model.litVents)
                                     .frame(height: geo.safeAreaInsets.top + band)
                                 header(dark: moment.dominant.isDark)
+                                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
                                     .padding(.top, geo.safeAreaInsets.top + 6)
                                     .padding(.horizontal, Metrics.gutter)
                             }
@@ -248,7 +251,11 @@ struct HomeView: View {
         // `minimum`, so the whole day card stays above the action even with no title peeking.
         let fitsCard = geo.size.height - bar - card + HouseScene.overlap
         let floor = behind ? minimum : max(minimum, min(base - growth, fitsCard))
-        return max(floor, min(fill, cap))
+        // At the largest text the date takes two lines, and over the short band it lay on the towers.
+        // Their tops are 52% of the painting above its foot: the sky grows until the date clears them
+        // (the page scrolls at these sizes anyway).
+        let clear = typeSize.isAccessibilitySize ? headerHeight + 6 + 12 + geo.size.width * 0.52 : 0
+        return max(floor, clear, min(fill, cap))
     }
 
     /// The date over the sky, with the streak and settings. Its ink follows the sky behind it.

@@ -268,12 +268,13 @@ enum AvatarKind: String, CaseIterable, Identifiable {
     case baba, mama, son, daughter, jadd, jaddah
     var id: String { rawValue }
     var asset: String { "avatar-\(rawValue)" }
+    /// Who the picture shows, not a place in a family: a man living alone isn't «أب».
     var label: String {
         switch self {
-        case .baba: return "أب"
-        case .mama: return "أم"
-        case .son: return "ابن"
-        case .daughter: return "ابنة"
+        case .baba: return "رجل"
+        case .mama: return "امرأة"
+        case .son: return "ولد"
+        case .daughter: return "بنت"
         case .jadd: return "جَدّ"
         case .jaddah: return "جَدّة"
         }

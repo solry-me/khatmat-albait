@@ -329,7 +329,11 @@ final class CircleService {
                         // A leave may have arrived while the provisional id was being replaced.
                         if !isLeaving(id) {
                             sharing[id] = myID
-                            if let avatar = action.avatar { try? await remote.updateMe(circleID: id, avatar: avatar) }
+                            // Queued like any change, so a dropped connection here can't lose the face
+                            // (it was sent once, its failure ignored). A newer choice already waits.
+                            if let avatar = action.avatar, !pending.contains(where: { $0.kind == "avatar" && $0.circleID == id }) {
+                                pending.append(Action(kind: "avatar", circleID: id, avatar: avatar))
+                            }
                         }
                     case "set":
                         if memberships?.contains(action.circleID) == true, sharesProgress(action.circleID) {
@@ -349,6 +353,12 @@ final class CircleService {
                         guard let juz = action.juz else { break }
                         let applied = try await remote.releaseJuz(circleID: action.circleID, juz: juz, khatmah: action.round)
                         if !applied { contested.append(action); revert(action) }
+                    case "avatar":
+                        // Through `sendProgress`, so leaving the house can stop it on its way out.
+                        guard !isLeaving(action.circleID) else { break }
+                        try await sendProgress(to: action.circleID) {
+                            try await remote.updateMe(circleID: action.circleID, avatar: action.avatar)
+                        }
                     case "leave":
                         try await remote.leave(circleID: action.circleID)
                         forgetLedger(action.circleID)
@@ -466,8 +476,12 @@ final class CircleService {
             circles.removeAll { $0.id == action.circleID }
             return
         }
-        guard let c = circles.firstIndex(where: { $0.id == action.circleID }),
-              let juz = action.juz, let j = circles[c].khatmah.firstIndex(where: { $0.juz == juz }) else { return }
+        guard let c = circles.firstIndex(where: { $0.id == action.circleID }) else { return }
+        if action.kind == "avatar" {
+            if let m = circles[c].members.firstIndex(where: { $0.id == myID }) { circles[c].members[m].avatar = action.avatar }
+            return
+        }
+        guard let juz = action.juz, let j = circles[c].khatmah.firstIndex(where: { $0.juz == juz }) else { return }
         // A part moves only in the round it was confirmed for, as on the server (r37 #2).
         guard circles[c].khatmahsCompleted == action.round else { return }
         switch action.kind {
@@ -578,8 +592,12 @@ final class CircleService {
             sharing[id] = myID
             lastReported[id] = nil
             selectedID = id
+            // Queued with the membership, so the face reaches the house even if the connection drops now.
+            if let avatar {
+                pending.removeAll { $0.kind == "avatar" && $0.circleID == id }
+                pending.append(Action(kind: "avatar", circleID: id, avatar: avatar))
+            }
             guard save() else { return false }
-            if let avatar { try? await remote.updateMe(circleID: id, avatar: avatar) }
             await refresh()
             Analytics.track(.circleJoined)
             return true
@@ -591,6 +609,15 @@ final class CircleService {
             await remote.startOver()
         } catch { lastError = Copy.Circle.connectionFailed }
         return false
+    }
+
+    /// Your face in every house you're in. The latest choice replaces one still waiting to be sent.
+    func setAvatar(_ avatar: String?) {
+        for circle in circles where !isLeaving(circle.id) {
+            guard let me = circle.members.first(where: { $0.id == myID }), me.avatar != avatar else { continue }
+            pending.removeAll { $0.kind == "avatar" && $0.circleID == circle.id }
+            enqueue(Action(kind: "avatar", circleID: circle.id, avatar: avatar))
+        }
     }
 
     func setJuzDone(_ juz: Int, in circleID: String, done: Bool) {

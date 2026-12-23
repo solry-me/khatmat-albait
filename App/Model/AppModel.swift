@@ -149,6 +149,13 @@ final class AppModel {
 
     var timeZone: TimeZone { settings.effectiveLocation.timeZone }
     var hijri: HijriCalendar { settings.hijri }
+    /// The painted face the user picked for themselves; nil until they do.
+    var myFace: AvatarKind? { settings.avatar.flatMap(AvatarKind.init(rawValue:)) }
+    /// One face everywhere: here, and in each of the user's houses.
+    func chooseFace(_ face: AvatarKind?) {
+        settings.avatar = face?.rawValue
+        circles.setAvatar(face?.rawValue)
+    }
     var civilToday: DayKey { DayKey(now, timeZone: timeZone) }
     var hijriToday: HijriDate { hijri.date(for: civilToday) }
 

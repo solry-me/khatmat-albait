@@ -271,8 +271,7 @@ struct LockView: View {
 
 /// A chosen app: its icon with a small lock on the corner, and its name under it.
 private struct LockedApp<Icon: View, Name: View>: View {
-    /// The small padlock shows only while the shield holds (not when the lock is off or today's
-    /// reading has opened the apps).
+    /// Only while the shield holds (not when the lock is off or today's reading has opened the apps).
     var locked = true
     @ViewBuilder var icon: Icon
     @ViewBuilder var name: Name
@@ -286,19 +285,11 @@ private struct LockedApp<Icon: View, Name: View>: View {
                 // The name under it says which app; the demo's icons would be read as asset names.
                 .accessibilityHidden(true)
                 .overlay(face.strokeBorder(Color.black.opacity(0.08), lineWidth: 1))
-                .overlay(alignment: .topLeading) {
-                    if locked {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(Palette.ink)
-                            .frame(width: 22, height: 22)
-                            .background(Palette.card, in: Circle())
-                            .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
-                            .offset(x: -7, y: -7)
-                    }
-                }
-                // Keep the padlock at the icon's upper left regardless of the name's script.
-                .environment(\.layoutDirection, .leftToRight)
+                // Locked, the icon steps back, as iOS dims an app whose time is up. It wore a small
+                // padlock on its corner; no tile or picture here carries a corner badge (owner, 18
+                // Dec 2026), and the card above already says «مقفلة الآن».
+                .opacity(locked ? 0.4 : 1)
+                .animation(.easeInOut(duration: 0.3), value: locked)
             name
                 .font(Typo.small).foregroundStyle(Palette.ink2)
                 .multilineTextAlignment(.center)

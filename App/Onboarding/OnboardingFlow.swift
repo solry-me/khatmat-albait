@@ -9,11 +9,14 @@ import WirdCore
 /// Invited relatives go straight to joining the house, then their own goal.
 struct OnboardingFlow: View {
     enum Step: Int, CaseIterable {
-        case welcome, who, name, goal, location, plan, tryIt, notify, lock, plus
+        case welcome, you, who, name, goal, location, plan, tryIt, notify, lock, plus
 
         init?(screen: String) {
+            if screen.hasPrefix("onboarding-who") { self = .who; return }      // "-girl", "-grandpa", "-none"
+            if screen.hasPrefix("onboarding-you") { self = .you; return }
+            if screen.hasPrefix("onboarding-name") { self = .name; return }
             let map: [String: Step] = [
-                "onboarding-welcome": .welcome, "onboarding-who": .who, "onboarding-name": .name,
+                "onboarding-welcome": .welcome,
                 "onboarding-goal": .goal, "onboarding-location": .location, "onboarding-plan": .plan,
                 "onboarding-try": .tryIt, "onboarding-notify": .notify, "onboarding-lock": .lock,
                 "onboarding-plus": .plus,
@@ -39,8 +42,8 @@ struct OnboardingFlow: View {
     private var path: [Step] {
         let steps: [Step]
         switch intent {
-        case .me: steps = [.welcome, .who, .goal, .location, .plan, .tryIt, .notify, .lock, .plus]
-        case .family: steps = [.welcome, .who, .name, .goal, .location, .plan, .tryIt, .notify, .lock, .plus]
+        case .me: steps = [.welcome, .you, .who, .goal, .location, .plan, .tryIt, .notify, .lock, .plus]
+        case .family: steps = [.welcome, .you, .who, .name, .goal, .location, .plan, .tryIt, .notify, .lock, .plus]
         case .join: steps = [.welcome, .goal, .location, .plan, .notify, .lock, .plus]
         }
         // The lock step appears once the lock exists (FeatureFlags.lock).
@@ -54,7 +57,8 @@ struct OnboardingFlow: View {
         ZStack {
             switch step {
             case .welcome:
-                WelcomeStep(next: { intent = .me; go(.who) }, join: { joining = true })
+                WelcomeStep(next: { intent = .me; go(.you) }, join: { joining = true })
+            case .you: YouStep(next: advance)
             case .who:
                 WhoStep { family in
                     intent = family ? .family : .me
@@ -190,9 +194,9 @@ private struct OnboardingHeader: View {
     }
 }
 
-private struct ShortStepKey: EnvironmentKey { static let defaultValue = false }
-private extension EnvironmentValues {
-    /// Whether the step's room is a short phone's (`StepScaffold.fills`).
+struct ShortStepKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// Whether a setup step's room is a short phone's (`StepScaffold`).
     var shortStep: Bool {
         get { self[ShortStepKey.self] }
         set { self[ShortStepKey.self] = newValue }
@@ -219,8 +223,8 @@ private struct StepScaffold<Content: View>: View {
     var fills = false
     @ViewBuilder var content: Content
     @State private var room: CGFloat = 0
-    /// An SE: a step that fills its room is drawn tighter there, so all of it shows.
-    private var short: Bool { fills && room > 0 && room < 480 }
+    /// An SE: steps are drawn tighter there, so all of them show.
+    private var short: Bool { room > 0 && room < 480 }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -249,6 +253,7 @@ private struct StepScaffold<Content: View>: View {
                     } else {
                         Spacer(minLength: 26).frame(maxHeight: 120)
                         content
+                            .environment(\.shortStep, short)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Spacer(minLength: 22)
                     }
@@ -397,96 +402,129 @@ private struct WelcomeStep: View {
     }
 }
 
-/// Who the plan is for: two cards, each with its name and its picture on one line and what it is under
-/// them. «لي» is the plain figure iOS shows for someone with no photo, and «لي ولأهلي» is that same
-/// figure with a family beside it. The figure is whoever holds the phone, so it is never somebody in
-/// particular (owner, 23 Dec 2026, of a mushaf there: "Why are you using a book for "me""; then of a
-/// man's face: "what about girls, what if it was a kid?").
+/// Which of the painted faces is you: one tap says a man or a woman, and a child, a grown-up or an
+/// elder, with no form to fill in (owner, 23 Dec 2026: "They select there age, sex, and thats enough").
+/// It is the face the app shows for you from the next step on. It stays on the phone unless you join a
+/// house, whose members see it. Passing it over leaves the plain figure.
+private struct YouStep: View {
+    @Environment(AppModel.self) private var model
+    var next: () -> Void
+    @State private var face: AvatarKind?
+
+    var body: some View {
+        StepScaffold(title: Copy.Onboarding.youTitle, subtitle: Copy.Onboarding.youSubtitle,
+                     primary: Copy.Common.next, primaryDisabled: face == nil, secondary: Copy.Common.skip,
+                     onPrimary: { model.chooseFace(face); next() },
+                     onSecondary: { model.chooseFace(nil); next() }) {
+            FaceGrid(selection: $face)
+        }
+        .onAppear { face = model.myFace }
+    }
+}
+
+/// Who the plan is for: two tiles side by side, your face against yours with a family's. Yours is the
+/// one just chosen, never one the app picked (owner, 23 Dec 2026, of a man's face there for everyone:
+/// "what about girls, what if it was a kid?"). The words sit under their picture, so neither hangs on a
+/// line of its own.
 private struct WhoStep: View {
+    @Environment(AppModel.self) private var model
     var pick: (Bool) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         StepScaffold(title: Copy.Onboarding.whoTitle, subtitle: Copy.Onboarding.whoSubtitle) {
-            VStack(spacing: 16) {
-                card(title: Copy.Onboarding.whoMe, line: Copy.Onboarding.whoMeLine, family: []) { pick(false) }
-                card(title: Copy.Onboarding.whoFamily, line: Copy.Onboarding.whoFamilyLine,
-                     family: [.mama, .baba, .daughter, .son]) { pick(true) }
+            // One above the other at large text, where half the page is too narrow for the words.
+            let tiles = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 14))
+                                                     : AnyLayout(HStackLayout(spacing: 14))
+            tiles {
+                tile(title: Copy.Onboarding.whoMe, line: Copy.Onboarding.whoMeLine) { pick(false) } art: {
+                    face(model.myFace, 122)
+                }
+                tile(title: Copy.Onboarding.whoFamily, line: Copy.Onboarding.whoFamilyLine) { pick(true) } art: { family }
             }
+            .fixedSize(horizontal: false, vertical: true)       // both as tall as the taller
         }
     }
 
-    private func card(title: String, line: String, family: [AvatarKind], action: @escaping () -> Void) -> some View {
+    /// You in front, two of yours behind.
+    private var family: some View {
+        let others = Self.house(of: model.myFace)
+        return ZStack {
+            face(others.0, 80).offset(x: 32, y: -28)
+            face(others.1, 80).offset(x: -32, y: -28)
+            face(model.myFace, 80).offset(y: 28)
+        }
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    /// Two who would be reading with you: a child's parents, a parent's other half and a child, a
+    /// grandparent's other half and a grandchild.
+    private static func house(of face: AvatarKind?) -> (AvatarKind, AvatarKind) {
+        switch face {
+        case .baba: return (.mama, .daughter)
+        case .mama: return (.baba, .son)
+        case .jadd: return (.jaddah, .son)
+        case .jaddah: return (.jadd, .daughter)
+        case .son, .daughter, nil: return (.baba, .mama)
+        }
+    }
+
+    private func face(_ kind: AvatarKind?, _ size: CGFloat) -> some View {
+        Avatar(name: "", kind: kind, size: size, ring: Palette.card)
+    }
+
+    private func tile<Art: View>(title: String, line: String, action: @escaping () -> Void,
+                                 @ViewBuilder art: () -> Art) -> some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 10) {
-                let name = Text(title).font(Typo.display(25)).foregroundStyle(Palette.ink)
-                // Fewer of the family on a narrow phone; at large text the picture goes under the name.
-                ViewThatFits(in: .horizontal) {
-                    ForEach([family.count, min(family.count, 3)], id: \.self) { n in
-                        HStack(spacing: 12) {
-                            name.fixedSize()
-                            Spacer(minLength: 0)
-                            faces(family.prefix(n))
-                        }
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        name
-                        faces(family.prefix(3))
-                    }
-                }
-                HStack(alignment: .bottom, spacing: 12) {
-                    Text(line).font(Typo.ui(15)).foregroundStyle(Palette.ink2)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    Chevron().padding(.bottom, 4)
-                }
+            VStack(spacing: 0) {
+                art().frame(height: 142).accessibilityHidden(true)
+                Text(title).font(Typo.display(24)).foregroundStyle(Palette.ink)
+                    .padding(.top, 16)
+                Text(line).font(Typo.ui(14)).foregroundStyle(Palette.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 2)
+                Spacer(minLength: 0)
             }
-            .padding(.vertical, 2)
-            .panel(padding: 20)       // a route to choose: flat (only the main button is raised)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 22).padding(.bottom, 20)
+            .panel(padding: 14)       // a route to choose: flat (only the main button is raised)
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatPressStyle())
     }
-
-    /// You in front, the others behind, one after the other.
-    private func faces(_ family: ArraySlice<AvatarKind>) -> some View {
-        HStack(spacing: -20) {
-            Avatar(name: "", size: 60, ring: Palette.card).zIndex(1)
-            ForEach(Array(family.enumerated()), id: \.element) { i, kind in
-                Avatar(name: kind.label, kind: kind, size: 60, ring: Palette.card).zIndex(-Double(i))
-            }
-        }
-        .accessibilityHidden(true)
-    }
 }
 
+/// The name the family will see, under the face it goes with (chosen two steps back; without one, the
+/// first letter of the name as it is typed).
 private struct NameStep: View {
     @Environment(AppModel.self) private var model
     var next: () -> Void
     @State private var name = ""
-    /// None until one is picked: the app never guesses who someone is.
-    @State private var avatar: AvatarKind?
     @FocusState private var focused: Bool
+
+    private var trimmed: String { name.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
         StepScaffold(title: Copy.Onboarding.nameTitle, subtitle: Copy.Onboarding.nameSubtitle,
-                     primary: Copy.Common.next, primaryDisabled: name.trimmingCharacters(in: .whitespaces).isEmpty,
+                     primary: Copy.Common.next, primaryDisabled: trimmed.isEmpty,
                      secondary: Copy.Common.skip,
                      onPrimary: save, onSecondary: next) {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(spacing: 18) {
+                Avatar(name: trimmed, kind: model.myFace, size: 112, ring: Palette.card)
+                    .modifier(CardShadow())
                 // One box, as in the family forms (it used to sit inside a second outlined card).
                 TextField(text: $name, prompt: Text(Copy.Onboarding.namePlaceholder).foregroundStyle(Palette.placeholder)) {
                     Text(Copy.Onboarding.nameTitle)
                 }
                     .font(Typo.display(22, bold: false))
+                    .multilineTextAlignment(.center)
                     .focused($focused)
                     .submitLabel(.next)
-                    .onSubmit { if !name.isEmpty { save() } }
+                    .onSubmit { if !trimmed.isEmpty { save() } }
                     .padding(.horizontal, 18)
                     .frame(minHeight: 60)
                     .frosted(radius: 18)
-                Text(Copy.Onboarding.avatarLabel).font(Typo.captionBold).foregroundStyle(Palette.inkSoft)
-                AvatarPicker(selection: $avatar)
                 // Privacy is the raised hand, as on the reminders step: in this app a padlock is the lock.
                 Label(Copy.Onboarding.namePrivacy, systemImage: "hand.raised.fill")
                     .font(Typo.small).foregroundStyle(Palette.inkSoft)
@@ -494,14 +532,12 @@ private struct NameStep: View {
         }
         .onAppear {
             name = model.settings.displayName
-            avatar = model.settings.avatar.flatMap(AvatarKind.init(rawValue:))
             if ScreenshotMode.screen == nil { focused = name.isEmpty }
         }
     }
 
     private func save() {
-        model.settings.displayName = name.trimmingCharacters(in: .whitespaces)
-        model.settings.avatar = avatar?.rawValue
+        model.settings.displayName = trimmed
         next()
     }
 }

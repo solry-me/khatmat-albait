@@ -737,6 +737,8 @@ enum Copy {
         static let remindersTitle = "التذكير"
         static let calculation = "حساب المواقيت"
         static let appearance = "المظهر"
+        static let face = "صورتك"
+        static let faceHint = "تظهر لك ولأهل بيتك."
         static let noAdjustment = "بلا تعديل"
         static let manageSubscription = "إدارة الاشتراك"
         static func khatmahCount(_ n: Int) -> String {
@@ -896,6 +898,8 @@ extension Copy.Common {
 extension Copy.Onboarding {
     static let haveCode = "عندي رمز دعوة من أهلي"
 
+    static let youTitle = "أيّ صورة تشبهك؟"
+    static let youSubtitle = "تظهر لك ولأهل بيتك، ويمكن تغييرها من الإعدادات."
     static let whoTitle = "لمن هذه الخطة؟"
     static let whoSubtitle = "نُعِدّ لك خطة مناسبة، ويمكنك تغييرها لاحقًا."
     static let whoMe = "لي"
@@ -907,7 +911,6 @@ extension Copy.Onboarding {
     static let nameTitle = "بماذا نناديك؟"
     static let nameSubtitle = "الاسم الأول يكفي."
     static let namePlaceholder = "اسمك"
-    static let avatarLabel = "صورتك في البيت"
     static let namePrivacy = "يبقى اسمك على جوالك، ولا يراه إلا أهل البيت عند الانضمام إليه."
 
     /// "in N days" with the genitive dual: في يوم واحد / في يومين / في ٥ أيام.
