@@ -73,9 +73,9 @@ struct LockView: View {
                 Text(error).font(Typo.caption).foregroundStyle(Palette.red)
             }
             Button(Copy.Lock.allow) { setOn(true) }
-                .buttonStyle(PrimaryButtonStyle(height: 50, radius: 18))
+                .buttonStyle(PrimaryButtonStyle(height: 50))
         }
-        .sticker(padding: 16, radius: Metrics.cardRadius, lift: 4)
+        .sticker()
     }
 
     /// What the lock is doing now: locked with pages left, open (done), briefly open, or off.
@@ -120,7 +120,7 @@ struct LockView: View {
             // العيد» as "Eid opening: on" (r41 #2). Off, the way back on is this card's one action.
             if !on && lock.access == .approved && !pause {
                 Button(Copy.Lock.turnOn) { setOn(true) }
-                    .buttonStyle(PrimaryButtonStyle(height: 50, radius: 18))
+                    .buttonStyle(PrimaryButtonStyle(height: 50))
             }
             if on && lock.progress.isPausedToday && !pause {
                 Button(Copy.Lock.resumeToday) { model.pauseToday() }
@@ -129,7 +129,7 @@ struct LockView: View {
             if locked && !pause {
                 SlimProgress(value: model.todayRecord.progress)
                 Button(Copy.Reader.keepReading, action: openReader)
-                    .buttonStyle(PrimaryButtonStyle(height: 50, radius: 18))
+                    .buttonStyle(PrimaryButtonStyle(height: 50))
             }
         }
         .padding(16)
@@ -212,7 +212,7 @@ struct LockView: View {
                     .font(Typo.small).foregroundStyle(Palette.ink2)
             }
         }
-        .sticker(padding: 16, radius: Metrics.cardRadius, lift: 4)
+        .sticker()
     }
 
     /// The two quiet things, one row each: five minutes when they're needed (twice a day, three times

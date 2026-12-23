@@ -718,11 +718,6 @@ final class CircleService {
         pending.removeAll { $0.kind == "set" && $0.circleID == circleID && $0.juz == juz && $0.round == round && $0.id != sendingID }
     }
 
-    func toggleJuz(_ juz: Int, in circleID: String) {
-        guard let slot = circles.first(where: { $0.id == circleID })?.khatmah.first(where: { $0.juz == juz }) else { return }
-        setJuzDone(juz, in: circleID, done: !slot.done)
-    }
-
     func assignment(_ part: FamilyPart) -> JuzSlot? {
         guard let house = self.house(for: part),
               house.khatmahsCompleted == part.round, house.code.isEmpty || sharesProgress(house.id) else { return nil }

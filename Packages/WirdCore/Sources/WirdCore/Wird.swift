@@ -152,7 +152,6 @@ public struct CatchUp: Equatable, Sendable {
 public enum PrayerSlot: String, Codable, CaseIterable, Sendable, Hashable {
     case fajr, dhuhr, asr, maghrib, isha, taraweeh, qiyam
     public static let obligatory: [PrayerSlot] = [.fajr, .dhuhr, .asr, .maghrib, .isha]
-    public static let ramadanExtras: [PrayerSlot] = [.taraweeh, .qiyam]
 }
 
 /// Simple checklist for each of the last ten nights.
@@ -543,13 +542,5 @@ public struct WirdState: Codable, Equatable, Sendable {
             day = day.next
         }
         return best
-    }
-
-    /// Completion of the last `count` days ending today, oldest first (for the week strip).
-    public func recentDays(_ count: Int, endingOn today: DayKey) -> [(day: DayKey, record: DayRecord?)] {
-        (0..<count).reversed().map { offset in
-            let d = today.adding(days: -offset)
-            return (d, days[d])
-        }
     }
 }

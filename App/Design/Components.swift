@@ -6,49 +6,20 @@ import WirdCore
 
 /// A card: frosted glass over the sky backdrop (GLASS.md), rounded concentric with the screen, a
 /// bright rim along its top. No ink outline and no step: those said "sticker" and "press me".
-/// A `fill` other than the card face tints the frost; a `stroke` other than the default is a
-/// meaningful ring (a chosen option's saffron), drawn 2 pt.
 struct StickerCard: ViewModifier {
     var padding: CGFloat = 16
-    var fill: Color = Palette.card
     var radius: CGFloat = Metrics.cardRadius
-    var lift: CGFloat = 4
-    var stroke: Color = Palette.edge
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        content
-            .padding(padding)
-            .frosted(radius: radius, tint: fill == Palette.card ? nil : fill.opacity(0.55))
-            .overlay {
-                if stroke != Palette.edge { shape.strokeBorder(stroke, lineWidth: 2) }
-            }
-    }
-}
-
-/// A card for things still to do: dashed outline, no fill.
-struct DashedCard: ViewModifier {
-    var padding: CGFloat = 16
-    var radius: CGFloat = Metrics.cardRadius
-    var color: Color = Palette.ink3
 
     func body(content: Content) -> some View {
         content
             .padding(padding)
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Palette.card.opacity(0.4)))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(color, style: StrokeStyle(lineWidth: 2, dash: [7, 5])))
+            .frosted(radius: radius)
     }
 }
 
 extension View {
-    func card(padding: CGFloat = 16) -> some View { modifier(StickerCard(padding: padding)) }
-    func sticker(padding: CGFloat = 16, fill: Color = Palette.card, radius: CGFloat = Metrics.cardRadius, lift: CGFloat = 4,
-                 stroke: Color = Palette.edge) -> some View {
-        modifier(StickerCard(padding: padding, fill: fill, radius: radius, lift: lift, stroke: stroke))
-    }
-    func dashed(padding: CGFloat = 16, radius: CGFloat = Metrics.cardRadius, color: Color = Palette.ink3) -> some View {
-        modifier(DashedCard(padding: padding, radius: radius, color: color))
+    func sticker(padding: CGFloat = 16, radius: CGFloat = Metrics.cardRadius) -> some View {
+        modifier(StickerCard(padding: padding, radius: radius))
     }
 }
 
@@ -74,8 +45,6 @@ struct PrimaryButtonStyle: ButtonStyle {
     var fill: Color = Palette.saffron
     var text: Color = Palette.onAccent
     var height: CGFloat = 56
-    /// Kept for call sites; every main action is a capsule now (concentric with the screen).
-    var radius: CGFloat = 28
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -118,7 +87,6 @@ struct PressGive: ViewModifier {
 /// Clear glass couldn't be seen on a white card or on the page.
 struct SecondaryButtonStyle: ButtonStyle {
     var height: CGFloat = 54
-    var radius: CGFloat = 27
     /// False for a small pill that hugs its words (Home's way into the last ten nights).
     var fullWidth = true
 
@@ -206,9 +174,6 @@ struct QuietButtonStyle: ButtonStyle {
 /// A tile you tap in the content (a prayer, a juz): it gives a little under the finger. (It used to
 /// stand on a hard step; the step is gone with the sticker look.)
 struct StepButtonStyle: ButtonStyle {
-    var radius: CGFloat = 16
-    var lift: CGFloat = 3
-    var edge: Color = Palette.lift
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.94 : 1)
@@ -460,7 +425,7 @@ struct GroupCard<Content: View>: View {
                 .padding(.top, title == nil ? 0 : 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .sticker(padding: title == nil ? 12 : 18, radius: Metrics.heroRadius, lift: 4)
+        .sticker(padding: title == nil ? 12 : 18, radius: Metrics.heroRadius)
     }
 }
 
@@ -569,19 +534,10 @@ func plusNamed(_ string: String, plus colour: Color = Palette.lilacInk) -> Text 
 
 /// The line between rows: a hairline, as in Apple's lists (dashes are kept for notes still to do).
 struct DashedDivider: View {
-    var color: Color = Palette.line
-    var lineWidth: CGFloat = 1.5
-
     var body: some View {
         Rectangle()
             .fill(Palette.well)
             .frame(height: 1)
-    }
-
-    private struct Line: Shape {
-        func path(in rect: CGRect) -> Path {
-            var p = Path(); p.move(to: CGPoint(x: rect.minX, y: rect.midY)); p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY)); return p
-        }
     }
 }
 
@@ -634,18 +590,15 @@ struct NajdiStar: View {
 
 /// A choice on a page (onboarding's options, the goal): a frosted card; once chosen its frost turns
 /// soft saffron with a saffron ring and the check at the end.
-struct OptionCard<Icon: View>: View {
+struct OptionCard: View {
     let title: String
     var detail: String? = nil
     let selected: Bool
-    var multi = false
-    @ViewBuilder var icon: () -> Icon
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                icon()
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(Typo.ui(17, .bold)).foregroundStyle(Palette.ink)
                         .multilineTextAlignment(.leading)
@@ -660,12 +613,6 @@ struct OptionCard<Icon: View>: View {
         .buttonStyle(.plain)
         .sensoryFeedback(.selection, trigger: selected)
         .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-extension OptionCard where Icon == EmptyView {
-    init(title: String, detail: String? = nil, selected: Bool, multi: Bool = false, action: @escaping () -> Void) {
-        self.init(title: title, detail: detail, selected: selected, multi: multi, icon: { EmptyView() }, action: action)
     }
 }
 
@@ -853,9 +800,8 @@ struct Avatar: View {
 }
 
 /// A control in a screen's top corner: clear Liquid Glass floating over the picture, its glyph or
-/// count in ink. `color` is the glyph's colour when it means something (the streak's light).
+/// count in ink.
 struct HeaderTile<Content: View>: View {
-    var color: Color
     var action: () -> Void
     @ViewBuilder var label: () -> Content
 
@@ -881,7 +827,7 @@ struct StreakTile: View {
     var action: () -> Void
 
     var body: some View {
-        HeaderTile(color: Palette.saffron, action: action) {
+        HeaderTile(action: action) {
             HStack(spacing: 7) {
                 if days == 0 {
                     StarShape().stroke(Palette.ink3, lineWidth: 2).frame(width: 19, height: 19)

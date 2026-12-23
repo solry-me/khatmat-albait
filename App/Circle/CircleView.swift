@@ -369,7 +369,7 @@ private struct HelpRow: View {
             }
             if !large { Spacer(minLength: 0) }
             Button(Copy.Circle.helpButton, action: help)
-                .buttonStyle(SecondaryButtonStyle(height: 44, radius: 14, fullWidth: !large))
+                .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: !large))
                 .frame(width: large ? nil : 96)
         }
         .panel(padding: 16)
@@ -396,7 +396,7 @@ struct KhatmahCard: View {
             if let d = circle.dedication, !d.isEmpty {
                 Text(d).font(Typo.caption).foregroundStyle(Palette.inkSoft).padding(.top, 2)
             }
-            JuzBar(circle: circle, myID: myID, showsFinished: finished).padding(.top, 14)
+            JuzBar(circle: circle, showsFinished: finished).padding(.top, 14)
             let summary = Text(finished ? Copy.Circle.completed : Copy.Circle.juzReadSummary(circle.juzDoneCount))
                 .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
             let mine = circle.khatmah.filter { $0.memberID == myID }.map(\.juz).sorted()
@@ -696,7 +696,6 @@ struct FamilyDetailsSheet: View {
 /// The family's khatmah as the shared bar. Silent: the words under it say the count (it was read twice).
 struct JuzBar: View {
     let circle: ReadingCircle
-    let myID: String
     /// The family tab keeps a just-finished khatmah full until the next round has a part read.
     var showsFinished = false
 
@@ -842,7 +841,7 @@ struct HouseView: View {
                 .frame(width: width, height: width * 0.62)
                 .clipShape(shape)
                 .modifier(CardShadow())
-            JuzBar(circle: circle, myID: "")
+            JuzBar(circle: circle)
                 .frame(width: width)
         }
     }

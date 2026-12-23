@@ -35,7 +35,7 @@ struct SeasonLineButton: View {
             }
             .padding(.horizontal, 14)
         }
-        .buttonStyle(SecondaryButtonStyle(height: 44, radius: 18, fullWidth: false))
+        .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityHint(hint)
     }
@@ -512,7 +512,7 @@ struct ShawwalCard: View {
             .opacity(eidDay ? 0.45 : 1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .sticker(padding: 16)
+        .sticker()
         .sensoryFeedback(.selection, trigger: kept)
         .speaks(kept > 0 ? Copy.Shawwal.kept(kept) : nil)
     }

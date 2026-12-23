@@ -44,13 +44,6 @@ enum ArabicDate {
         let h = minutes / 60, m = minutes % 60
         return Copy.Common.countdown(hours: h, minutes: m)
     }
-
-    /// Greeting by time of day.
-    static func greeting(_ date: Date, tz: TimeZone) -> String {
-        var cal = Calendar(identifier: .gregorian); cal.timeZone = tz
-        let h = cal.component(.hour, from: date)
-        return h < 12 ? "صباح الخير" : "مساء الخير"
-    }
 }
 
 extension String {

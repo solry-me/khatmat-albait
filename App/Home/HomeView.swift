@@ -311,9 +311,9 @@ struct HomeView: View {
 struct DayCard: View {
     @Environment(AppModel.self) private var model
     var openReader: () -> Void
-    var openLastTen: () -> Void = {}
+    var openLastTen: () -> Void
     /// Where the Last Ten sheet grows from (the line at the top of the card).
-    var zoom: Namespace.ID? = nil
+    let zoom: Namespace.ID
     /// «إكمال ختمة رمضان», from the leftover row on Eid and Shawwal days.
     @State private var showFinish = false
 
@@ -385,7 +385,7 @@ struct DayCard: View {
                 .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
             }
         }
-        .sticker(padding: 16, radius: Metrics.heroRadius, lift: 4)
+        .sticker(radius: Metrics.heroRadius)
         .sheet(isPresented: $showFinish) {
             FinishRamadanSheet().presentationDetents([.medium, .large]).paperSheet()
         }
@@ -414,7 +414,7 @@ struct DayCard: View {
                           ? "\(Copy.Season.night(tonight))، \(Copy.Season.maybeQadr)"
                           : Copy.Season.lastTenNight(tonight),
                           action: openLastTen)
-            .modifier(OptionalZoomSource(id: "lastten", namespace: zoom))
+            .zoomSource("lastten", in: zoom)
         }
 
         if let length = model.eidMoonLength {
@@ -467,15 +467,6 @@ struct DayCard: View {
             SeasonLineButton(text: Copy.Home.ramadanLeftover(left, rounds: model.khatmahRounds),
                              hint: Copy.Shawwal.finishRamadanTitle) { showFinish = true }
         }
-    }
-}
-
-/// `zoomSource` when there is a namespace to zoom in.
-private struct OptionalZoomSource: ViewModifier {
-    let id: String
-    let namespace: Namespace.ID?
-    func body(content: Content) -> some View {
-        if let namespace { content.zoomSource(id, in: namespace) } else { content }
     }
 }
 
@@ -760,15 +751,6 @@ struct PrayerStrip: View {
         } message: { _ in
             Text(Copy.Home.earlyPrayerBody)
         }
-    }
-}
-
-private struct Line: Shape {
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: rect.minX, y: rect.midY))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        return p
     }
 }
 
