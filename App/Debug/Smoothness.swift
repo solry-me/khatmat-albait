@@ -12,7 +12,7 @@ import WirdCore
 /// or swipe test could have shown it.
 @MainActor
 final class Smoothness: NSObject {
-    static var isOn: Bool { ScreenshotMode.screen?.hasPrefix("smooth") == true }
+    nonisolated static var isOn: Bool { ScreenshotMode.screen?.hasPrefix("smooth") == true }
 
     private let model: AppModel
     private let go: (AppTab) -> Void
