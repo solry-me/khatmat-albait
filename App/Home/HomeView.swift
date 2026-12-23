@@ -13,6 +13,8 @@ struct HomeView: View {
     @State private var showPause = false
     @State private var unseenReading = false
     @Environment(\.requestReview) private var requestReview
+    @AppStorage("askedForRating") private var askedForRating = false
+    @State private var mayAskForRating = false
     @State private var dayCardHeight: CGFloat?
     @State private var catchUpHeight: CGFloat?
     @State private var lostHeight: CGFloat?
@@ -124,9 +126,17 @@ struct HomeView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { GroundGlow.shared.swell() }
                 // A rating is asked for once the habit is real (the third day read in full), back here with the
                 // door open; never on install, nor over the mushaf.
-                if model.isWirdDone, ScreenshotMode.screen == nil, model.state.days.values.filter(\.isComplete).count == 3 {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { requestReview() }
-                }
+                if model.isWirdDone, !askedForRating, ScreenshotMode.screen == nil,
+                   model.state.days.values.filter(\.isComplete).count >= 3 { mayAskForRating = true }
+            }
+            .onDisappear { mayAskForRating = false }
+            .task(id: mayAskForRating) {
+                guard mayAskForRating else { return }
+                try? await Task.sleep(for: .seconds(2))
+                // Gone elsewhere meanwhile, or something is open over Home: another day.
+                guard !Task.isCancelled, !showPause, !showRecord, !showLastTen else { return }
+                askedForRating = true
+                requestReview()
             }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showLastTen) { LastTenView().paperSheet(Palette.night).zooms(from: "lastten", in: zoom) }

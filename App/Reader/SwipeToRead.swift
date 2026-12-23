@@ -112,7 +112,7 @@ struct SwipeToRead: ViewModifier {
     }
 
     private func teach() async {
-        if ScreenshotMode.screen == "reader-teach" { x = 64; return }
+        if ScreenshotMode.screen == "reader-teach" { if teaches { x = 64 }; return }
         guard teaches, !touched, commit != nil, !reduceMotion, ScreenshotMode.screen == nil else { return }
         try? await Task.sleep(for: .seconds(1.2))
         while !Task.isCancelled && !touched {

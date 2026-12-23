@@ -1,0 +1,885 @@
+import XCTest
+
+/// Every button pressed the way a person would, and its answer looked for on the screen. The prayer pause's back
+/// button was dead and no screenshot could show it: an unseen part of a painting lay over it (24 Dec 2026).
+///
+/// Nothing here leaves the app, buys, shares, deletes or asks iOS for a permission. Screens open with "+ship": as in
+/// the first release, without the lock. CI runs them on their own switch, `-f buttons=true`.
+final class ButtonTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    /// As in GestureTests: a build machine's first launch is slow, and swallows the first touch.
+    override class func setUp() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-screenshot", "home+ship"]
+        app.launch()
+        _ = app.tabBars.firstMatch.waitForExistence(timeout: 60)
+        sleep(4)
+        app.terminate()
+    }
+
+    override func setUp() {
+        // After a dead button there is nothing left to press.
+        continueAfterFailure = false
+        app = XCUIApplication()
+    }
+
+    // MARK: Finding
+
+    private func open(_ screen: String) {
+        app.launchArguments = ["-screenshot", screen + "+ship"]
+        app.launch()
+    }
+
+    private func button(_ label: String) -> XCUIElement { app.buttons[label].firstMatch }
+
+    private func button(starting words: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
+    }
+
+    private func button(saying words: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+    }
+
+    private func text(_ label: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    /// Of any kind: slower to find, for what is neither a button nor plain text.
+    private func anything(_ label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    private func anything(saying words: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+    }
+
+    /// A menu that shows its choice: iOS says it in the button's name or as its value.
+    private func menu(showing choice: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value == %@", choice, choice)).firstMatch
+    }
+
+    /// What lies under a sheet is still there to be found, sometimes by the same words: the one in front.
+    private func inFront(_ kind: XCUIElementQuery, _ label: String) -> XCUIElement? {
+        var found: XCUIElement?
+        _ = soon {
+            found = kind.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.first { $0.isHittable }
+            return found != nil
+        }
+        return found
+    }
+
+    private func verse(_ n: String) -> XCUIElement { button(starting: "الآية \(n)،") }
+
+    // MARK: Pressing and looking
+
+    /// Asked again and again: one look takes a second or more on a slow build machine.
+    private func soon(within s: TimeInterval = 20, _ answer: () -> Bool) -> Bool {
+        let until = Date().addingTimeInterval(s)
+        while !answer() {
+            if Date() > until { return false }
+            usleep(200_000)
+        }
+        return true
+    }
+
+    /// `tap()` doesn't complain when something lies over a control, it presses nowhere at all, so that is asked
+    /// first. It isn't proof that the press arrives: every press here is followed by a look at what it did.
+    private func press(_ control: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(soon { control.exists }, "\(name) is not on the screen", file: file, line: line)
+        XCTAssertTrue(soon(within: 10) { control.exists && control.isHittable },
+                      "\(name) can't be pressed: something lies over it, or it is out of sight", file: file, line: line)
+        XCTAssertTrue(soon(within: 5) { control.exists && control.isEnabled }, "\(name) is switched off", file: file, line: line)
+        control.tap()
+    }
+
+    /// For an undo that stays only ten seconds: a slow machine could spend them on the questions `press` asks.
+    private func hurry(_ undo: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(soon { undo.exists }, "\(name) is not on the screen", file: file, line: line)
+        undo.tap()
+    }
+
+    private func appears(_ thing: XCUIElement, _ said: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(soon { thing.exists }, said, file: file, line: line)
+    }
+
+    private func goes(_ thing: XCUIElement, _ said: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(soon { !thing.exists }, said, file: file, line: line)
+    }
+
+    private func becomes(_ thing: XCUIElement, _ value: String, _ said: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(soon { thing.exists && thing.value as? String == value }, said, file: file, line: line)
+    }
+
+    private func isChosen(_ thing: XCUIElement, _ said: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(soon { thing.exists && thing.isSelected }, said, file: file, line: line)
+    }
+
+    /// Sheets have no ✕: this one is pulled down by its title. `inside` is something only the sheet has.
+    private func pullDown(_ title: String, _ inside: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        guard let title = inFront(app.staticTexts, title) else {
+            return XCTFail("\(name) has no title in sight to pull it down by", file: file, line: line)
+        }
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92)),
+                   withVelocity: .fast, thenHoldForDuration: 0)
+        goes(inside, "\(name) closes when it is pulled down", file: file, line: line)
+    }
+
+    /// Scrolls down to it, until all of it stands above `foot` (Home's floating button, or the end of the screen).
+    private func bring(_ thing: XCUIElement, above foot: CGFloat? = nil, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        _ = soon(within: 3) { thing.exists }       // the page it is on may still be opening
+        let foot = foot ?? app.frame.height * 0.92
+        for _ in 0..<10 {
+            if thing.exists, thing.frame.maxY <= foot, thing.isHittable { return }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.36)),
+                       withVelocity: .default, thenHoldForDuration: 0.2)
+        }
+        XCTFail("\(name) can't be scrolled into sight", file: file, line: line)
+    }
+
+    /// A switch pressed twice: over, and back as it was.
+    private func flip(_ label: String, over: () -> Void = {}, file: StaticString = #filePath, line: UInt = #line) {
+        let toggle = app.switches[label].firstMatch, name = "the switch «\(label)»"
+        bring(toggle, name, file: file, line: line)
+        let before = toggle.value as? String
+        for _ in 1...2 {
+            let was = toggle.value as? String
+            // Should its words be part of it, only the knob answers, at the left end of the row.
+            let wide = toggle.frame.width
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: wide > 90 ? 32 / wide : 0.5, dy: 0.5)).tap()
+            XCTAssertTrue(soon { toggle.exists && toggle.value as? String != was }, "\(name) doesn't turn", file: file, line: line)
+            if was == before { over() }
+        }
+        XCTAssertEqual(toggle.value as? String, before, "\(name) is back as it was", file: file, line: line)
+    }
+
+    /// The tabs' names are drawn in their pictures; should iOS not say them, their order will do.
+    private func goTo(_ tab: String, place: Int, file: StaticString = #filePath, line: UInt = #line) {
+        appears(app.tabBars.firstMatch, "the tab bar is not on the screen", file: file, line: line)
+        let named = app.tabBars.buttons[tab].firstMatch
+        press(named.exists ? named : app.tabBars.buttons.element(boundBy: place), "the tab «\(tab)»", file: file, line: line)
+    }
+
+    private func goHome(file: StaticString = #filePath, line: UInt = #line) { goTo("الرئيسية", place: 0, file: file, line: line) }
+
+    /// A prayer's «+» and then its «−», at the left end of its row. VoiceOver has the row as one thing to turn up and
+    /// down, so the two can only be found by their place: 44 points each, with 56 for the number between them.
+    private func stepPages(after prayer: String, more: () -> Void = {}, file: StaticString = #filePath, line: UInt = #line) {
+        let row = anything("بعد \(prayer)")
+        appears(row, "the pages after \(prayer) are not on the screen", file: file, line: line)
+        let before = row.value as? String
+        let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+        start.withOffset(CGVector(dx: 22, dy: 0)).tap()
+        XCTAssertTrue(soon { row.exists && row.value as? String != before }, "the + after \(prayer) adds a page", file: file, line: line)
+        more()
+        start.withOffset(CGVector(dx: 122, dy: 0)).tap()
+        becomes(row, before ?? "", "the − after \(prayer) takes it back", file: file, line: line)
+    }
+
+    /// The first page about Plus, by its button.
+    private var plusPage: XCUIElement { button(saying: "أيام مجانًا") }
+    private let plusTitle = "لتكتمل ختمتك"
+
+    // MARK: Home
+
+    func testPressingEveryTab() {
+        open("home")
+        goTo("العائلة", place: 1)
+        appears(button("إعدادات البيت"), "the family tab opens")
+        goTo("المصحف", place: 2)
+        appears(button("الفهرس"), "the mushaf's tab opens")
+        goHome()
+        appears(button(starting: "قراءة اليوم"), "the Home tab comes back")
+        goes(button("الفهرس"), "the mushaf makes way for Home")
+    }
+
+    func testPressingTheGear() {
+        open("home")
+        let inside = button(starting: "الهدف")
+        for _ in 1...2 {
+            press(button("الإعدادات"), "the gear on Home")
+            appears(inside, "the gear on Home opens settings")
+            pullDown("الإعدادات", inside, "settings")
+        }
+    }
+
+    func testPressingTheStreak() {
+        open("home")
+        let streak = button(saying: "متتال"), year = button(starting: "سنتك شهرًا بشهر"), all = button("عرض السنة كاملة")
+        press(streak, "the streak on Home")
+        press(year, "the year's row in the record")
+        press(all, "«عرض السنة كاملة» in the year")
+        appears(plusPage, "the year's button opens the page about Plus")
+        pullDown(plusTitle, plusPage, "the page about Plus")
+        pullDown("سنتك شهرًا بشهر", all, "the year")
+        pullDown("سجلّك", year, "the record")
+        // It grew out of the streak and went back into it, so the streak has to answer again.
+        press(streak, "the streak on Home, a second time")
+        appears(year, "the streak opens the record a second time")
+    }
+
+    func testPressingTodaysReading() {
+        open("home")
+        let index = button("الفهرس")
+        press(button(starting: "قراءة اليوم"), "today's reading on Home")
+        appears(index, "today's reading opens the mushaf")
+        goHome()
+        goes(index, "Home comes back")
+        press(button("متابعة القراءة"), "Home's big button")
+        appears(index, "Home's big button opens the mushaf")
+    }
+
+    func testPressingTheNextPrayer() {
+        open("home-t2130")
+        press(button(starting: "الفجر بعد"), "the next prayer, over the five on Home")
+        let title = text("مواقيت اليوم")
+        appears(title, "the prayer times open")
+        pullDown("مواقيت اليوم", title, "the prayer times")
+    }
+
+    func testPressingAPrayer() {
+        open("home-t2130")       // Isha has come and isn't ticked
+        let isha = button(starting: "العشاء "), reading = button("متابعة القراءة"), pause = button(starting: "وقفة")
+        appears(pause, "Home's big button offers the pause before Isha is ticked")
+        press(isha, "Isha's picture on Home")
+        becomes(isha, "سُجّلت الصلاة", "a press on Isha's picture ticks it")
+        appears(reading, "with Isha ticked, Home's big button goes on to the reading")
+        // Its name under the picture answers a press too.
+        isha.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92)).tap()
+        becomes(isha, "وقتها الآن", "a press on Isha's name unticks it")
+        appears(pause, "with Isha unticked, Home's big button offers the pause again")
+    }
+
+    func testPressingAPrayerBeforeItsTime() {
+        open("home")       // 17:05: Isha is still to come
+        let isha = button(starting: "العشاء "), log = button("تسجيلها الآن"), prayed = "سُجّلت الصلاة"
+        press(isha, "Isha on Home, before its time")
+        appears(log, "a prayer before its time asks first")
+        // Where iOS shows the question as a bubble it leaves «إلغاء» out: a press beside it is the way back.
+        let cancel = button("إلغاء")
+        if cancel.exists { cancel.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap() }
+        goes(log, "the question about an early prayer can be left")
+        XCTAssertNotEqual(isha.value as? String, prayed, "leaving the question ticks nothing")
+        press(isha, "Isha on Home, a second time")
+        press(log, "«تسجيلها الآن»")
+        becomes(isha, prayed, "«تسجيلها الآن» ticks the prayer")
+        press(isha, "Isha, ticked")
+        XCTAssertTrue(soon { isha.exists && isha.value as? String != prayed }, "a ticked prayer unticks without a question")
+    }
+
+    func testPressingHomesLowerCards() {
+        open("home")
+        let main = button("متابعة القراءة")
+        appears(main, "Home's big button is not on the screen")
+        let floats = main.frame.minY
+        let ask = button(starting: "متى الختمة بهذه الوتيرة")
+        bring(ask, above: floats, "the khatmah card's question")
+        press(ask, "«متى الختمة بهذه الوتيرة؟» on Home")
+        appears(plusPage, "the khatmah card's question opens the page about Plus")
+        pullDown(plusTitle, plusPage, "the page about Plus")
+        let house = button(saying: "عائلة أبي خالد")
+        bring(house, above: floats, "the family's card")
+        press(house, "the family's card on Home")
+        appears(button("إعدادات البيت"), "the family's card opens the family tab")
+    }
+
+    func testPressingTheLaterFinish() {
+        open("home-behind")
+        let later = button(starting: "إتمام الختمة في"), undo = button("تراجُع")
+        let main = button("متابعة القراءة")
+        appears(main, "Home's big button is not on the screen")
+        bring(later, above: main.frame.minY, "the offer of a later finish")
+        let offer = later.label
+        press(later, "the offer of a later finish on Home")
+        hurry(undo, "«تراجُع» after moving the finish")
+        XCTAssertTrue(soon { later.exists && later.label == offer }, "«تراجُع» brings the finish back to its day")
+    }
+
+    /// It lies over the whole app, and what is under it answers no touch until it has gone.
+    func testPressingTheWaysOnFromAFinishedKhatmah() {
+        for way in ["العودة إلى الرئيسية", "متابعة القراءة"] {
+            open("completion-khatmah")
+            let title = text("تمّت الختمة — تقبّل الله")
+            appears(title, "the finished khatmah's page is not on the screen")
+            press(button(way), "«\(way)» on the finished khatmah's page")
+            goes(title, "«\(way)» leaves the finished khatmah's page")
+            press(button("الإعدادات"), "the gear on Home, after «\(way)»")
+            appears(button(starting: "الهدف"), "Home answers again after «\(way)»")
+        }
+    }
+
+    /// A widget or a reminder pressed while a sheet is open: the sheet goes, and still opens afterwards.
+    func testPressingAWidgetWithTheRecordOpen() {
+        open("home")
+        let streak = button(saying: "متتال"), year = button(starting: "سنتك شهرًا بشهر")
+        press(streak, "the streak on Home")
+        appears(year, "the streak opens the record")
+        app.open(URL(string: "khatmatalbait://read")!)
+        goes(year, "the record makes way for what the widget opens")
+        press(button("الفهرس"), "the index in the mushaf, after the widget")
+        appears(text("الفهرس"), "the mushaf answers after the widget")
+        app.open(URL(string: "khatmatalbait://today")!)
+        press(streak, "the streak on Home, after the widgets")
+        appears(year, "the record opens again after the widgets")
+    }
+
+    // MARK: Settings
+
+    /// The demo opens them by itself, a moment after Home.
+    private func openSettings(file: StaticString = #filePath, line: UInt = #line) {
+        open("settings")
+        appears(button(starting: "الهدف"), "settings open", file: file, line: line)
+    }
+
+    func testPressingTheGoal() {
+        openSettings()
+        let goal = button(starting: "الهدف"), daily = button(starting: "قراءة يومية ثابتة")
+        press(goal, "the goal in settings")
+        press(button("ختمتان"), "two khatmahs, in the goals")
+        goes(daily, "choosing a goal closes the goals")
+        XCTAssertTrue(soon { goal.exists && goal.label.contains("ختمتان") }, "settings show the goal chosen")
+        press(goal, "the goal in settings, a second time")
+        bring(daily, "the daily goal")
+        press(daily, "the daily goal, in the goals")
+        stepPages(after: "الظهر")
+        pullDown("صفحات كل صلاة", anything("بعد الظهر"), "the pages after each prayer")
+        pullDown("الهدف", daily, "the goals")
+        XCTAssertTrue(soon { goal.exists && goal.label.contains("يوميًا") }, "settings show the daily goal")
+    }
+
+    func testPressingTheRowsForPlusAndTheRecord() {
+        openSettings()
+        press(button(saying: "ختمة البيت بلس"), "Plus in settings")
+        appears(plusPage, "Plus's row opens its page")
+        pullDown(plusTitle, plusPage, "the page about Plus")
+        let year = button(starting: "سنتك شهرًا بشهر")
+        press(button(starting: "سجلّك"), "the record in settings")
+        appears(year, "the record's row opens it")
+        pullDown("سجلّك", year, "the record")
+    }
+
+    func testPressingThePagesOfEachPrayer() {
+        openSettings()
+        let pages = button("صفحات كل صلاة")
+        flip("تقسيم الصفحات على الصلوات", over: {
+            self.goes(pages, "with the pages no longer shared out, their row goes")
+        })
+        press(pages, "the pages of each prayer in settings")
+        stepPages(after: "الظهر")
+        pullDown("صفحات كل صلاة", anything("بعد الظهر"), "the pages after each prayer")
+    }
+
+    func testPressingTheDaysStartAndItsRest() {
+        openSettings()
+        let fajr = menu(showing: "بعد الفجر")
+        bring(fajr, "when the new day begins")
+        press(fajr, "when the new day begins, in settings")
+        press(button("منتصف الليل"), "«منتصف الليل» in the menu")
+        goes(fajr, "the menu closes on the new choice")
+        appears(menu(showing: "منتصف الليل"), "settings show when the new day begins")
+        flip("إيقاف اليوم")
+    }
+
+    /// In a demo the reminders' switches never ask iOS for its permission.
+    func testPressingTheReminders() {
+        openSettings()
+        flip("تذكير بالصلوات")
+        flip("تذكير بالقراءة")
+        flip("تذكير بالقيام", over: {
+            self.appears(self.anything(saying: "وقت التذكير"), "the night reminder shows its time")
+        })
+    }
+
+    func testPressingTheCity() {
+        openSettings()
+        let city = button(starting: "المدينة")
+        bring(city, "the city")
+        press(city, "the city in settings")
+        press(button("جدة"), "Jeddah, in the cities")
+        goes(button("مكة المكرمة"), "choosing a city closes the list")
+        XCTAssertTrue(soon { city.exists && city.label.contains("جدة") }, "settings show the city chosen")
+    }
+
+    func testPressingHowTheTimesAreWorkedOut() {
+        openSettings()
+        let row = button(starting: "حساب المواقيت")
+        bring(row, "how the times are worked out")
+        press(row, "how the times are worked out, in settings")
+        flip("العصر حسب المذهب الحنفي")
+        press(menu(showing: "تلقائية"), "the method's menu")
+        press(button("قطر"), "«قطر» in the method's menu")
+        appears(menu(showing: "قطر"), "the method chosen shows")
+        // The Hijri date's − and +, one on each half.
+        let hijri = app.steppers.firstMatch, unchanged = text("بلا تعديل")
+        appears(hijri, "the Hijri date's − and + are not on the screen")
+        hijri.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5)).tap()
+        goes(unchanged, "one half of the Hijri date's − and + moves it")
+        hijri.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5)).tap()
+        appears(unchanged, "the other half moves it back")
+        pullDown("حساب المواقيت", hijri, "how the times are worked out")
+    }
+
+    func testPressingTheFaceTheSkyAndTheWidgets() {
+        openSettings()
+        let face = button(starting: "صورتك"), girl = button("بنت")
+        bring(face, "your picture")
+        press(face, "your picture in settings")
+        press(girl, "the girl's picture")
+        isChosen(girl, "the picture pressed is the one chosen")
+        pullDown("صورتك", girl, "the pictures")
+        flip("مشهد الرئيسية مع أوقات الصلاة")
+        let widgets = button(starting: "أدوات الشاشة"), inside = text("على الشاشة الرئيسية")
+        bring(widgets, "the widgets")
+        press(widgets, "the widgets in settings")
+        appears(inside, "the widgets' row opens their page")
+        pullDown("أدوات الشاشة", inside, "the widgets' page")
+    }
+
+    // MARK: The mushaf
+
+    /// The card at the top, which names the page.
+    private func isOnPage(_ n: String, _ said: String, file: StaticString = #filePath, line: UInt = #line) {
+        appears(anything(saying: "، صفحة \(n)"), said, file: file, line: line)
+    }
+
+    private func today(_ n: String) -> XCUIElement { anything(saying: "اليوم \(n) من") }
+
+    func testPressingASuraInTheIndex() {
+        open("reader")
+        let title = text("الفهرس")
+        press(button("الفهرس"), "the index in the mushaf")
+        press(button(saying: "سورة الرعد"), "Ar-Ra'd in the index")
+        goes(title, "choosing a sura closes the index")
+        isOnPage("٢٤٩", "the mushaf opens at the sura chosen")
+        press(button(starting: "بِسْمِ"), "the basmala's card")
+        becomes(verse("١"), "الآية الحالية", "the basmala's card moves on to the first verse")
+    }
+
+    func testPressingAPartInTheIndex() {
+        open("reader")
+        let title = text("الفهرس")
+        press(button("الفهرس"), "the index in the mushaf")
+        press(app.segmentedControls.buttons["الأجزاء"].firstMatch, "«الأجزاء» in the index")
+        press(button(saying: "الجزء ١٥"), "the fifteenth part in the index")
+        goes(title, "choosing a part closes the index")
+        isOnPage("٢٨٢", "the mushaf opens at the part chosen")
+    }
+
+    func testPressingAPageFoundInTheIndex() {
+        open("reader")
+        let title = text("الفهرس"), field = app.textFields.firstMatch, none = anything(saying: "لا نتائج")
+        press(button("الفهرس"), "the index in the mushaf")
+        press(field, "the index's search")
+        field.typeText("9999")
+        appears(none, "a page that isn't there says so")
+        press(button("مسح"), "the search's ✕")
+        goes(none, "the search's ✕ clears it")
+        appears(button(saying: "سورة يوسف"), "the suras come back")
+        press(field, "the index's search, a second time")
+        field.typeText("293")
+        press(button(saying: "صفحة ٢٩٣"), "page 293 in the index")
+        goes(title, "choosing a page closes the index")
+        isOnPage("٢٩٣", "the mushaf opens at the page chosen")
+    }
+
+    func testPressingTheIndexPageByPage() {
+        open("reader-pages")
+        let title = text("الفهرس")
+        press(button("الفهرس"), "the index over the mushaf's pages")
+        press(button(saying: "سورة الرعد"), "Ar-Ra'd in the index")
+        goes(title, "choosing a sura closes the index")
+        isOnPage("٢٤٩", "the pages turn to the sura chosen")
+    }
+
+    func testPressingTheMushafsThemesAndSize() {
+        open("reader")
+        let slider = app.sliders.firstMatch
+        press(button("إعدادات القراءة"), "the mushaf's settings")
+        for theme in ["ليلي", "ورقي", "تلقائي"] {
+            let choice = app.segmentedControls.buttons[theme].firstMatch
+            press(choice, "the theme «\(theme)»")
+            isChosen(choice, "the theme «\(theme)» is the one chosen")
+        }
+        // The size, 25 between 19 and 36: a little over a third of the way from the right, where Arabic begins.
+        let size = slider.value as? String
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.63, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5)))
+        XCTAssertTrue(soon { slider.exists && slider.value as? String != size }, "the slider changes the size of the text")
+        pullDown("إعدادات القراءة", slider, "the mushaf's settings")
+    }
+
+    func testPressingTheMushafsTwoLayouts() {
+        open("reader")
+        let settings = button("إعدادات القراءة"), slider = app.sliders.firstMatch, verses = button("الآيات المقروءة")
+        let current = app.buttons.matching(NSPredicate(format: "value == %@", "الآية الحالية")).firstMatch
+        appears(current, "the mushaf opens verse by verse")
+        press(settings, "the mushaf's settings")
+        press(app.segmentedControls.buttons["صفحات المصحف"].firstMatch, "«صفحات المصحف»")
+        goes(verses, "page by page there is no list of verses read")
+        pullDown("إعدادات القراءة", slider, "the mushaf's settings")
+        goes(current, "the mushaf changes to whole pages")
+        press(settings, "the mushaf's settings, over its pages")
+        press(app.segmentedControls.buttons["آيةً آيةً"].firstMatch, "«آيةً آيةً»")
+        appears(verses, "verse by verse, the list of verses read is back")
+        pullDown("إعدادات القراءة", slider, "the mushaf's settings, a second time")
+        appears(current, "the mushaf goes back to its verses")
+    }
+
+    func testPressingTheVersesRead() {
+        open("reader")
+        let first = button("تراجُع عن الآية ١"), second = button("تراجُع عن الآية ٢")
+        press(button("إعدادات القراءة"), "the mushaf's settings")
+        press(button("الآيات المقروءة"), "the verses read, in the mushaf's settings")
+        press(first, "the arrow beside the first verse read")
+        goes(first, "its arrow takes the first verse off the list")
+        pullDown("الآيات المقروءة", second, "the verses read")
+    }
+
+    func testPressingAndHoldingAVerse() {
+        open("reader")
+        let card = verse("٧٣"), copy = button("نسخ الآية"), mark = button("تمّت قراءتها")
+        appears(card, "the verse being read is not on the screen")
+        card.press(forDuration: 1.3)
+        press(copy, "«نسخ الآية» in the verse's menu")
+        goes(copy, "copying closes the verse's menu")
+        XCTAssertTrue(card.exists, "copying a verse doesn't mark it")
+        card.press(forDuration: 1.3)
+        press(mark, "«تمّت قراءتها» in the verse's menu")
+        goes(card, "«تمّت قراءتها» marks the verse read")
+        press(button("تراجُع"), "«تراجُع» under the mushaf's bar")
+        appears(card, "«تراجُع» brings the verse back")
+    }
+
+    func testPressingALaterVerse() {
+        open("reader")
+        let later = verse("٧٤")
+        becomes(verse("٧٣"), "الآية الحالية", "the reading starts at verse 73")
+        press(later, "a verse still waiting")
+        becomes(later, "الآية الحالية", "a press on a waiting verse moves the reading there")
+        XCTAssertTrue(verse("٧٣").exists, "and marks nothing")
+    }
+
+    func testPressingTheEndOfAPage() {
+        open("reader-pageend")
+        press(button("قرأتُ صفحة ٢٤٤"), "the button at the page's end")
+        appears(today("١٣"), "the page counts")
+        press(button("تراجُع"), "«تراجُع» under the mushaf's bar")
+        appears(today("١٢"), "«تراجُع» gives the page back")
+    }
+
+    func testPressingTheNextSuraAndReadingItAgain() {
+        open("reader-suradone")
+        press(button(saying: "السورة التالية"), "the next sura, after al-Fatiha")
+        let place = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "سورة البقرة", "، صفحة")).firstMatch
+        appears(place, "the next sura opens")
+        press(button("قراءة السورة من جديد"), "«قراءة السورة من جديد»")
+        appears(verse("١"), "the sura's verses come back to be read again")
+    }
+
+    func testPressingTheWayBackFromAMovedPart() {
+        open("reader-family-moved")
+        press(button("العودة إلى العائلة"), "«العودة إلى العائلة» in the mushaf")
+        appears(button("التفاصيل"), "the family tab opens")
+    }
+
+    // MARK: The family
+
+    func testPressingTheEmptyFamilysTwoButtons() {
+        open("circle-empty")
+        let form = text("اسم البيت"), join = button("الانضمام")
+        press(button("إنشاء البيت"), "«إنشاء البيت» on the empty family tab")
+        appears(form, "the form for a new house opens")
+        pullDown("بيت جديد", form, "the form for a new house")
+        press(button("عندي رمز"), "«عندي رمز» on the empty family tab")
+        appears(join, "the page for a code opens")
+        XCTAssertFalse(join.isEnabled, "«الانضمام» waits for a code")
+        pullDown("عندي رمز", join, "the page for a code")
+    }
+
+    /// In a demo a house is made on the phone alone.
+    func testPressingUntilAHouseIsMade() {
+        open("circle-empty")
+        press(button("إنشاء البيت"), "«إنشاء البيت» on the empty family tab")
+        appears(text("اسم البيت"), "the form for a new house opens")
+        let boy = button("ولد")
+        press(boy, "the boy's picture in the form")
+        isChosen(boy, "the picture pressed is the one chosen")
+        // The page under the form has a button of the same name.
+        guard let create = inFront(app.buttons, "إنشاء البيت") else { return XCTFail("«إنشاء البيت» in the form is out of sight") }
+        press(create, "«إنشاء البيت» in the form")
+        appears(text("البيت جاهز، وينتظر أهله"), "the new house opens")
+    }
+
+    func testPressingAHousesDetails() {
+        open("circle")
+        let main = button("قراءة الجزء ٤"), title = text("أهل البيت"), read = button("قراءة الجزء")
+        appears(main, "the family's big button is not on the screen")
+        let floats = main.frame.minY
+        let details = button("التفاصيل"), me = button("أنت")
+        bring(details, above: floats, "«التفاصيل»")
+        press(details, "«التفاصيل» on the family tab")
+        press(anything("أجزاؤك"), "«أجزاؤك» in the details")
+        press(button("الجزء ١"), "your first part, in the details")
+        press(button("تراجُع"), "«تراجُع» on a part already read")
+        appears(read, "the part is open to be read again")
+        pullDown("الجزء ١", read, "the part's sheet")
+        bring(me, above: floats, "your own face")
+        press(me, "your own face on the family tab")
+        appears(title, "a face opens the details")
+        pullDown("أهل البيت", title, "the details")
+    }
+
+    func testPressingAPartsButtons() {
+        open("circle")
+        let fifth = button("قراءة الجزء ٥")
+        press(button("قراءة الجزء ٤"), "the family's big button")
+        press(button("قرأته من المصحف الورقي"), "«قرأته من المصحف الورقي» on the part's sheet")
+        appears(fifth, "the part counts as read, and the next one is offered")
+        press(fifth, "the family's big button, for the next part")
+        press(button("أتركه لغيري"), "«أتركه لغيري» on the part's sheet")
+        press(button("أتولّى هذا الجزء"), "«أتولّى هذا الجزء», once the part is free")
+        press(button("قراءة الجزء"), "«قراءة الجزء», once the part is yours again")
+        appears(anything(saying: "الجزء ٥ من الختمة المشتركة"), "the mushaf opens at the part")
+    }
+
+    func testPressingTheOfferToHelp() {
+        open("juz-help")
+        let take = button("أتولّى هذا الجزء"), help = button("أساعد")
+        // The demo opens the part by itself.
+        if soon(within: 8, { take.exists }) { pullDown("الجزء ٢٢", take, "the part's sheet") }
+        appears(help, "the offer to help is not on the family tab")
+        bring(help, "«أساعد»")
+        press(help, "«أساعد» on the family tab")
+        press(take, "«أتولّى هذا الجزء» on the part's sheet")
+        appears(button("قراءة الجزء"), "the part is yours")
+    }
+
+    func testPressingToTakeARelativesPart() {
+        open("juz-transfer")       // the question opens by itself
+        press(button("نقل الجزء إليّ"), "«نقل الجزء إليّ» in the question")
+        appears(button("قراءة الجزء"), "the relative's part is yours")
+    }
+
+    func testPressingAHousesSettings() {
+        open("circle")
+        let leave = button(starting: "مغادرة البيت"), join = button("الانضمام")
+        press(button("إعدادات البيت"), "the gear on the family tab")
+        appears(leave, "the house's settings open")
+        press(button("إنشاء بيت جديد"), "«إنشاء بيت جديد» in the house's settings")
+        appears(plusPage, "a second house opens the page about Plus")
+        pullDown(plusTitle, plusPage, "the page about Plus")
+        press(button("عندي رمز"), "«عندي رمز» in the house's settings")
+        appears(join, "the page for a code opens")
+        goes(leave, "in place of the house's settings")
+        pullDown("عندي رمز", join, "the page for a code")
+    }
+
+    func testPressingAnotherHouse() {
+        open("circle-houses-plus")
+        let other = button("بيت أهل أمي")
+        press(other, "the other house, in the houses")
+        // The demo opens the houses again whenever a house comes up: then the other one is marked in them.
+        XCTAssertTrue(soon { other.exists ? other.value as? String == "البيت المعروض" : text("بيت أهل أمي").exists },
+                      "the other house is the one shown")
+    }
+
+    // MARK: Plus
+
+    func testPressingThePlans() {
+        open("paywall")
+        let free = text("لا يُخصم شيء اليوم")
+        press(plusPage, "the button on Plus's first page")
+        appears(free, "the second page opens, with the trial")
+        press(button(starting: "شهري"), "the monthly plan")
+        appears(text("بلس كاملًا من اليوم"), "the page is about the monthly plan")
+        appears(button("الاشتراك الآن"), "its button too")
+        press(button(starting: "سنوي"), "the yearly plan")
+        appears(free, "the page is about the yearly plan's trial again")
+        press(button("رجوع"), "the back button on Plus's second page")
+        appears(plusPage, "the back button goes back to the first page")
+        pullDown(plusTitle, plusPage, "Plus")
+    }
+
+    func testPressingPlusForFree() {
+        open("paywall-price")
+        let trial = button("بدء التجربة المجانية")
+        press(button("لا أستطيع الدفع الآن"), "«لا أستطيع الدفع الآن»")
+        press(button("تفعيل بلس مجانًا"), "«تفعيل بلس مجانًا»")
+        press(button("تمّ"), "«تمّ», once Plus is on")
+        goes(trial, "«تمّ» closes both pages")
+        press(button("الإعدادات"), "the gear on Home, after Plus")
+        appears(button(starting: "الهدف"), "Home answers again after Plus")
+    }
+
+    // MARK: The prayer pause (its back button: GestureTests)
+
+    func testPressingThroughThePause() {
+        open("home-t2130")
+        press(button(starting: "وقفة"), "Home's big button")
+        for (length, prayer) in [("١٥", "١٠"), ("٢٠", "١٥"), ("٣٠", "٢٥"), ("٤٥", "٤٠")] {
+            press(button(starting: length), "a pause of \(length) minutes")
+            appears(anything(saying: "صلاة، \(prayer)"), "a pause of \(length) minutes leaves \(prayer) for the prayer")
+        }
+        press(button("بدء الوقفة"), "«بدء الوقفة»")
+        press(button("أنهيتُ صلاتي"), "«أنهيتُ صلاتي»")
+        let back = button("العودة")
+        press(back, "«العودة», once the prayer is ticked")
+        goes(back, "«العودة» goes back to Home")
+        becomes(button(starting: "العشاء "), "سُجّلت الصلاة", "the prayer is ticked on Home")
+    }
+
+    // MARK: Setup
+
+    private enum Step {
+        static let face = "أيّ صورة تشبهك؟", who = "لمن هذه الخطة؟", name = "بماذا نناديك؟", city = "ما مدينتك؟"
+        static let plan = "كم صفحة بعد كل صلاة؟", reminders = "تذكير لطيف", plus = "لتكتمل ختمتك"
+        /// The step says «سحبة جانبية بعد كل آية»; this is what VoiceOver hears, and what a test can find.
+        static let trial = "تسجيل كل آية بعد قراءتها"
+    }
+
+    private func reaches(_ step: String, file: StaticString = #filePath, line: UInt = #line) {
+        appears(text(step), "setup comes to «\(step)»", file: file, line: line)
+    }
+
+    private func chooseJeddah(file: StaticString = #filePath, line: UInt = #line) {
+        press(button(starting: "اختيار المدينة"), "«اختيار المدينة» in setup", file: file, line: line)
+        press(button("جدة"), "Jeddah, in the cities", file: file, line: line)
+    }
+
+    /// Alone, passing over whatever can be passed over.
+    func testPressingThroughSetupAlone() {
+        open("onboarding-welcome")
+        press(button("لنبدأ"), "«لنبدأ»")
+        reaches(Step.face)
+        press(button("تجاوُز"), "«تجاوُز» under the pictures")
+        reaches(Step.who)
+        press(button(saying: "قراءة يومية تناسب وقتك"), "«لي»")
+        reaches(Step.city)
+        chooseJeddah()
+        reaches(Step.plan)
+        press(button("التالي"), "«التالي» under the plan")
+        reaches(Step.trial)
+        press(button("تجاوُز"), "«تجاوُز» under the trial")
+        reaches(Step.reminders)
+        press(button("لاحقًا"), "«لاحقًا» under the reminders")
+        reaches(Step.plus)
+        press(button("متابعة مجانًا"), "«متابعة مجانًا»")
+        appears(button("الإعدادات"), "setup ends on Home")
+    }
+
+    /// With the family, answering every step. In a demo «تفعيل التذكير» never asks iOS for its permission.
+    func testPressingThroughSetupWithTheFamily() {
+        open("onboarding-welcome")
+        press(button("لنبدأ"), "«لنبدأ»")
+        reaches(Step.face)
+        let girl = button("بنت")
+        press(girl, "the girl's picture")
+        isChosen(girl, "the picture pressed is the one chosen")
+        press(button("التالي"), "«التالي» under the pictures")
+        reaches(Step.who)
+        press(button(starting: "لي ولأهلي"), "«لي ولأهلي»")
+        reaches(Step.name)
+        press(button("التالي"), "«التالي» under the name")
+        reaches(Step.city)
+        chooseJeddah()
+        reaches(Step.plan)
+        press(button("التالي"), "«التالي» under the plan")
+        reaches(Step.trial)
+        press(button("تجاوُز"), "«تجاوُز» under the trial")
+        reaches(Step.reminders)
+        press(button("تفعيل التذكير"), "«تفعيل التذكير»")
+        reaches(Step.plus)
+        press(button("متابعة مجانًا"), "«متابعة مجانًا»")
+        appears(button("إعدادات البيت"), "setup with the family ends on the family tab")
+    }
+
+    /// From the last step to the first.
+    func testPressingSetupsBackButtons() {
+        open("onboarding-plus")
+        reaches(Step.plus)
+        var here = Step.plus
+        for before in [Step.reminders, Step.trial, Step.plan, Step.city, Step.name, Step.who, Step.face] {
+            press(button("رجوع"), "the back button on «\(here)»")
+            appears(text(before), "the back button on «\(here)» goes back to «\(before)»")
+            // The two fade into each other: the next press must find only this one's button.
+            goes(text(here), "«\(here)» makes way for the step before it")
+            here = before
+        }
+        press(button("رجوع"), "the back button on «\(here)»")
+        appears(button("لنبدأ"), "the back button on «\(here)» goes back to the welcome")
+    }
+
+    func testPressingSetupsPages() {
+        open("onboarding-plan")
+        let khatmah = anything(saying: "ختمة كاملة في رمضان")
+        appears(khatmah, "the plan starts at one khatmah")
+        stepPages(after: "الظهر", more: { self.goes(khatmah, "with a page more, the day is no longer one khatmah's") })
+        appears(khatmah, "with the page taken back, it is one khatmah again")
+    }
+
+    func testPressingTheCodeInSetup() {
+        open("onboarding-welcome")
+        let join = button("الانضمام")
+        press(button("عندي رمز دعوة من أهلي"), "«عندي رمز دعوة من أهلي»")
+        appears(join, "the page for a code opens")
+        pullDown("عندي رمز", join, "the page for a code")
+        press(button("لنبدأ"), "«لنبدأ», after the page for a code")
+        reaches(Step.face)
+    }
+
+    func testPressingPlusInSetup() {
+        open("onboarding-plus")
+        let trial = button("بدء التجربة المجانية")
+        press(plusPage, "the button about Plus in setup")
+        appears(trial, "the trial and the price open")
+        pullDown("لا يُخصم شيء اليوم", trial, "the page with the price")
+        press(button("متابعة مجانًا"), "«متابعة مجانًا», after the page with the price")
+        appears(button("إعدادات البيت"), "setup ends")
+    }
+
+    // MARK: The last ten nights, and after Ramadan
+
+    func testPressingTheNightsDeeds() {
+        open("home-lastten")
+        let title = text("أعمال الليلة")
+        press(button(starting: "ليلة ٢٣"), "tonight's line on Home")
+        appears(title, "the last ten nights open")
+        for deed in ["قيام الليل", "قراءة القرآن", "الدعاء", "الصدقة"] {
+            let tile = button(deed)
+            press(tile, "«\(deed)»")
+            isChosen(tile, "a press on «\(deed)» marks it done")
+            press(tile, "«\(deed)», done")
+            XCTAssertTrue(soon { tile.exists && !tile.isSelected }, "a second press on «\(deed)» takes it back")
+        }
+        pullDown("ليلة ٢٣", title, "the last ten nights")
+    }
+
+    func testPressingTheEidMoon() {
+        open("ramadan-last-evening")
+        let unseen = button("لم تثبت الرؤية: رمضان ٣٠ يومًا")
+        press(unseen, "«لم تثبت الرؤية» on Home")
+        hurry(button("تراجُع"), "«تراجُع» after the moon's answer")
+        appears(unseen, "«تراجُع» asks about the moon again")
+    }
+
+    func testPressingShawwalsFasts() {
+        open("shawwal-more")
+        let two = anything(saying: "يومان من ٦")
+        appears(two, "two fasts are kept")
+        press(button("تسجيل يوم صيام"), "«تسجيل يوم صيام»")
+        goes(two, "a fast more is kept")
+        press(button("إلغاء آخر يوم صيام"), "the undo beside «تسجيل يوم صيام»")
+        appears(two, "the undo takes the fast back")
+    }
+
+    func testPressingWhatIsLeftOfRamadan() {
+        open("shawwal-behind")
+        let left = button(starting: "بقيت")
+        press(left, "what is left of Ramadan's khatmah, on Home")
+        press(button(starting: "الإكمال حتى"), "the finish at the same pace")
+        goes(left, "with a finish chosen, the line leaves Home")
+    }
+}

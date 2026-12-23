@@ -80,7 +80,7 @@ struct PrayersMediumFace: View {
                                 .font(.system(size: 15, weight: .bold)).frame(height: 28)
                         } else {
                             // Lit once prayed, as on Home.
-                            PrayerSky(slot: prayer.slot, side: 46, fixed: true)
+                            PrayerSky(slot: prayer.slot, side: 46)
                                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 .saturation(prayed ? 1 : (now ? 0.6 : 0.25))
                                 .opacity(prayed ? 1 : (now ? 0.85 : 0.5))

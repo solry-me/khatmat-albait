@@ -1,0 +1,27 @@
+#!/bin/bash
+# The robot finger on simulator $UDID, filmed frame by frame. Runs part $PART of $PARTS of the tests in $TESTS
+# (a file of Tests/Gestures), each $TIMES times; or, with $PICK, every test anywhere whose name matches it.
+# Leaves gestures/ with the log, the frames and what the app itself saw of each swipe.
+mkdir -p products gestures/frames
+tar -xzf app.tgz -C products
+names() { grep -hoE 'class [A-Za-z0-9]+: XCTestCase|func test[A-Za-z0-9_]+' "$@"; }
+# Every PARTSth test, read from the file itself, so a new one is always in one part or another.
+ONLY=$(names "Tests/Gestures/$TESTS" | awk -v h="$PART" -v p="$PARTS" \
+  '$1 == "class" {c = $2; sub(":", "", c); next} n++ % p == h {print "-only-testing:GestureTests/" c "/" $2}')
+[ -z "$PICK" ] || ONLY=$(names Tests/Gestures/*.swift | awk -v p="$PICK" \
+  '$1 == "class" {c = $2; sub(":", "", c); next} $2 ~ p {print "-only-testing:GestureTests/" c "/" $2}')
+[ -n "$ONLY" ] || { echo "no tests found"; exit 1; }
+echo "$ONLY"
+# xcodebuild refuses "once" as a number of repetitions.
+AGAIN=""; [ "${TIMES:-1}" -gt 1 ] && AGAIN="-test-iterations $TIMES"
+# A frame a second: filmed without a pause, the camera slowed the finger it was filming.
+( while :; do xcrun simctl io "$UDID" screenshot --type=jpeg "gestures/frames/$(date +%s)-$RANDOM.jpg" > /dev/null 2>&1; sleep 1; done ) &
+FILM=$!
+xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$UDID" $ONLY $AGAIN > gestures/test.log 2>&1
+CODE=$?
+kill $FILM
+xcrun simctl spawn "$UDID" log show --last 2h --style compact --predicate 'category == "swipe"' > gestures/app.log 2>&1 || true
+RAN=$(grep -cE "Test Case .*started" gestures/test.log); WANT=$(echo "$ONLY" | wc -l)
+[ "$RAN" -ge "$WANT" ] || { echo "::error::only $RAN of $WANT tests ran"; CODE=1; }
+grep -E "Test Case .*(started|passed|failed)|error:|Executed" gestures/test.log | tail -90
+exit $CODE

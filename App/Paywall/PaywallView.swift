@@ -226,6 +226,8 @@ struct PaywallView: View {
     /// fills, in Plus's colour. The saving is plain text, never a pill (owner, 18 Dec 2026).
     private func planCard(_ p: Plan, title: String, note: String?, price: String, equivalent: String?) -> some View {
         let selected = plan == p, large = typeSize.isAccessibilitySize
+        // Ink: on the chosen plan's own lilac the saving, in lilac, was 2 to 3:1 at night.
+        let small = Palette.ink
         let name = HStack(spacing: 4) {
             if selected && withoutColour { ListCheck(kind: .chosen, size: 13) }
             Text(title).font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
@@ -234,16 +236,16 @@ struct PaywallView: View {
             VStack(alignment: .leading, spacing: 2) {
                 if large {
                     name
-                    if let note { Text(note).font(Typo.captionBold).foregroundStyle(Palette.lilacInk) }
+                    if let note { Text(note).font(Typo.captionBold).foregroundStyle(small) }
                 } else {
                     HStack(spacing: 6) {
                         name
                         Spacer(minLength: 4)
-                        if let note { Text(note).font(Typo.captionBold).foregroundStyle(Palette.lilacInk) }
+                        if let note { Text(note).font(Typo.captionBold).foregroundStyle(small) }
                     }
                 }
                 Text(price).font(Typo.display(27)).foregroundStyle(Palette.ink)
-                if let equivalent { Text(equivalent).font(Typo.caption).foregroundStyle(Palette.ink2) }
+                if let equivalent { Text(equivalent).font(Typo.caption).foregroundStyle(small) }
                 Spacer(minLength: 0)
             }
             .lineLimit(large ? nil : 1).minimumScaleFactor(large ? 1 : 0.65)

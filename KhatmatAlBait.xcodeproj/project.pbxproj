@@ -45,6 +45,7 @@
 		5A70CD5FF61715DDDC914AAC /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 509CCA283B8DCC00461FB62C /* InfoPlist.strings */; };
 		675F956FF778C03E8439A1F8 /* SharedProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 967205B6B36A65B93686186E /* SharedProgress.swift */; };
 		6A141FCFDDD6B089D7220DE3 /* GroundFall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93B3E6A3A83A16432CB391D9 /* GroundFall.swift */; };
+		6A7266EBEE40D0CD0A40A383 /* ButtonTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFE251AFF81CDB5476BBB06D /* ButtonTests.swift */; };
 		73B50BCA1CD467A9C466C7D3 /* BalooBhaijaan2-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E91A41B6208E18F2BA482188 /* BalooBhaijaan2-SemiBold.ttf */; };
 		76850E9C56AADCE14E6C2C62 /* ArabicDate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47AC105333B55036C56D8E24 /* ArabicDate.swift */; };
 		7A852605F0255F266DA45928 /* IBMPlexSansArabic-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 30E0152415B5A7F4D97B031F /* IBMPlexSansArabic-Medium.ttf */; };
@@ -206,6 +207,7 @@
 		F55970AC16DA2DBE6FC29DF2 /* KhatmahShareCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KhatmahShareCard.swift; sourceTree = "<group>"; };
 		F73A5E019D415C3908F57AF8 /* WirdCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = WirdCore; path = Packages/WirdCore; sourceTree = SOURCE_ROOT; };
 		FDBFD8956E1DF46292856B4D /* VerseReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerseReader.swift; sourceTree = "<group>"; };
+		FFE251AFF81CDB5476BBB06D /* ButtonTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ButtonTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -248,6 +250,7 @@
 		3B1D6A8C87A830393D0BC4D6 /* Gestures */ = {
 			isa = PBXGroup;
 			children = (
+				FFE251AFF81CDB5476BBB06D /* ButtonTests.swift */,
 				CDA36AADEA6B186374B70655 /* GestureTests.swift */,
 			);
 			path = Gestures;
@@ -644,6 +647,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6A7266EBEE40D0CD0A40A383 /* ButtonTests.swift in Sources */,
 				3168635951C20BEBF3DB95A3 /* GestureTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

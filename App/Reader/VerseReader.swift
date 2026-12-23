@@ -1,13 +1,12 @@
 import SwiftUI
 import WirdCore
 
-/// The mushaf one verse per card, read in order. The current verse has its number filled saffron
-/// and its words in full ink; the ones after it wait, a little dimmed. Swiping the current verse
-/// sends it off the screen (it's read) and the next one comes forward; pressing its number does the
-/// same. The first few times the card shows the gesture itself (`VerseCard.teaches`): there is no
+/// The mushaf one verse per card, read in order. The current verse is in full ink; the ones after it
+/// wait, a little dimmed. Swiping a verse sends it off the screen (it's read) and the next one comes
+/// forward. The first few times the card shows the gesture itself (`VerseCard.teaches`): there is no
 /// button under it (owner, 23 Dec 2026: "i though we had a swipe gesture"). Read verses leave the list;
-/// the history capsule (the sura title at accessibility sizes) opens them to undo one. A page
-/// counts toward today once all its verses are read. The bar shows progress through the sura.
+/// «تراجُع» on the header takes back the latest, and the reader's settings list them all. A page
+/// counts toward today once all its verses are read.
 struct VerseReader: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

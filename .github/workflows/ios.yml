@@ -23,11 +23,15 @@ on:
         type: string
         default: "1"
       only:
-        description: "Only the swipe tests whose name matches this (a regular expression); both machines then run them"
+        description: "Only the robot-finger tests whose name matches this (a regular expression), swipes or buttons; both `gestures` machines then run them"
         type: string
         default: ""
       phone:
         description: "Also build an unsigned copy for a real iPhone (scripts/ci-phone.sh), to be signed and installed from a Mac"
+        type: boolean
+        default: false
+      buttons:
+        description: "Also press every button in the app (Tests/Gestures/ButtonTests.swift), on four machines"
         type: boolean
         default: false
       smooth:
@@ -243,39 +247,67 @@ jobs:
       - name: Swipe, flick, scroll
         env:
           UDID: ${{ steps.sim.outputs.udid }}
-          HALF: ${{ matrix.half }}
+          TESTS: GestureTests.swift
+          PART: ${{ matrix.half }}
+          PARTS: 2
           TIMES: ${{ inputs.repeat || '1' }}
           PICK: ${{ inputs.only }}
-        run: |
-          mkdir -p products gestures/frames
-          tar -xzf app.tgz -C products
-          # Every other test, read from the files themselves, so a new one is always in one half or the other.
-          ONLY=$(cat Tests/Gestures/*.swift | grep -oE 'class [A-Za-z0-9]+: XCTestCase|func test[A-Za-z0-9_]+' | awk -v h="$HALF" \
-            '$1 == "class" {c = $2; sub(":", "", c); next} n++ % 2 == h {print "-only-testing:GestureTests/" c "/" $2}')
-          [ -z "$PICK" ] || ONLY=$(cat Tests/Gestures/*.swift | grep -oE 'class [A-Za-z0-9]+: XCTestCase|func test[A-Za-z0-9_]+' | awk -v p="$PICK" \
-            '$1 == "class" {c = $2; sub(":", "", c); next} $2 ~ p {print "-only-testing:GestureTests/" c "/" $2}')
-          [ -n "$ONLY" ] || { echo "no tests found"; exit 1; }
-          echo "$ONLY"
-          # xcodebuild refuses "once" as a number of repetitions.
-          AGAIN=""; [ "$TIMES" -gt 1 ] && AGAIN="-test-iterations $TIMES"
-          # A frame a second: filmed without a pause, the camera slowed the finger it was filming.
-          ( while :; do xcrun simctl io "$UDID" screenshot --type=jpeg "gestures/frames/$(date +%s)-$RANDOM.jpg" > /dev/null 2>&1; sleep 1; done ) &
-          FILM=$!
-          set +e
-          xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$UDID" $ONLY $AGAIN > gestures/test.log 2>&1
-          CODE=$?
-          kill $FILM
-          # What the app itself saw of each swipe.
-          xcrun simctl spawn "$UDID" log show --last 2h --style compact --predicate 'category == "swipe"' > gestures/app.log 2>&1 || true
-          RAN=$(grep -cE "Test Case .*started" gestures/test.log); WANT=$(echo "$ONLY" | wc -l)
-          [ "$RAN" -ge "$WANT" ] || { echo "::error::only $RAN of $WANT tests ran"; CODE=1; }
-          grep -E "Test Case .*(started|passed|failed)|error:|Executed" gestures/test.log | tail -60
-          exit $CODE
+        run: bash scripts/ci-finger.sh
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: gestures-${{ matrix.half }}
+          path: gestures/
+          retention-days: 7
+
+  # Every button pressed, and its answer looked for. About fifty presses-and-looks: too long to run beside every
+  # small change, so they have a switch of their own.
+  buttons:
+    if: ${{ inputs.buttons }}
+    needs: build
+    name: buttons ${{ matrix.part }}
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            Tests
+
+      - name: Select Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
+          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+
+      - name: Pick a simulator
+        id: sim
+        env:
+          DEVICE: pro
+          TEXT_SIZE: default
+        run: bash scripts/ci-pick-sim.sh
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+
+      - name: Press every button
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+          TESTS: ButtonTests.swift
+          PART: ${{ matrix.part }}
+          PARTS: 4
+        run: bash scripts/ci-finger.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: buttons-${{ matrix.part }}
           path: gestures/
           retention-days: 7
 

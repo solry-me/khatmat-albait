@@ -119,7 +119,8 @@ private struct PlusSheet: ViewModifier {
 extension View {
     /// A pane of glass on Plus's sky, as Home's cards are on its; the plan chosen is stained with Plus's lilac.
     func plusCard(radius: CGFloat = Metrics.heroRadius, chosen: Bool = false) -> some View {
-        frosted(radius: radius, tint: chosen ? Color(light: 0xDCD0F1, 0.9, dark: 0xBBA9E0, 0.42) : nil)
+        frosted(radius: radius, tint: chosen ? Color(light: 0xDCD0F1, 0.9, dark: 0xBBA9E0, 0.36) : Color(light: 0xFFFFFF, 0.44, dark: 0xFFFFFF, 0.1),
+                smoke: false)
     }
     func plusSheet() -> some View { modifier(PlusSheet()) }
 }

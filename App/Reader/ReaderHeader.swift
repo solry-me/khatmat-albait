@@ -82,8 +82,9 @@ struct ReaderHeader: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: undo == nil)
         .onChange(of: turned) { _, _ in VoiceOver.later { atPlace = true } }
         // Today's reading done is felt and said here, and nothing stands in the way of reading on.
-        .sensoryFeedback(.success, trigger: model.isWirdDone) { _, now in now }
-        .onChange(of: model.isWirdDone) { _, now in if now { VoiceOver.say(Copy.Home.wirdDone) } }
+        // Not on a day of rest, which has no goal to have reached.
+        .sensoryFeedback(.success, trigger: model.isWirdDone && !model.isPausedToday) { _, now in now }
+        .onChange(of: model.isWirdDone && !model.isPausedToday) { _, now in if now { VoiceOver.say(Copy.Home.wirdDone, first: true) } }
     }
 
     private var place: some View {

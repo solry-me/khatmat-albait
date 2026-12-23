@@ -158,21 +158,25 @@ struct GlassPressStyle: ButtonStyle {
 
 /// The app's card. On the plain page (most screens): opaque, white by day and the night's ink after
 /// Maghrib, with a soft shadow by day and no rim. On a painted screen (`paintedPage()`, and Plus's sky): glass.
-/// By day a clear pane, a little milk and no blur, so the hour's colours come through it; at night a dark
-/// material. Both catch the light along their edge. Content, so not Liquid Glass itself (glass controls sit on
+/// A clear pane and no blur, so the hour's colours come through it: a little milk by day, and at night a
+/// breath of it over smoke, which keeps the words readable on a sunset. It catches the light along its edge. Content, so not Liquid Glass itself (glass controls sit on
 /// it without glass on glass). `tint` colours the card (the reader's teal card, a chosen option's saffron).
 ///
-/// By day it was a material under half a coat of white: "way too solid, even on the home screen, give a lil
-/// glassy effect" (owner, 24 Dec 2026). Home's night cards were the ones he pointed to as glassy.
+/// It was a material, by day under half a coat of white: "way too solid, even on the home screen, give a lil
+/// glassy effect" (owner, 24 Dec 2026); at night a material turns any sky behind it the same grey.
+/// With Reduce Transparency on, every card is opaque.
 struct FrostedCard: ViewModifier {
     var radius: CGFloat = Metrics.cardRadius
     var tint: Color? = nil
-    @Environment(\.skySurface) private var sky
+    /// On a sky that is dark all over (Plus's) the pane needs no smoke.
+    var smoke = true
+    @Environment(\.skySurface) private var painted
+    @Environment(\.accessibilityReduceTransparency) private var opaque
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous), dark = scheme == .dark
-        if !sky {
+        if !painted || opaque {
             content
                 .background {
                     ZStack {
@@ -185,7 +189,7 @@ struct FrostedCard: ViewModifier {
             content
                 .background {
                     ZStack {
-                        if dark { shape.fill(.ultraThinMaterial) } else { shade(shape) }
+                        if !dark { shade(shape) } else if smoke { shape.fill(Palette.smoke) }
                         shape.fill(tint ?? Palette.frost)
                     }
                 }
@@ -227,8 +231,8 @@ struct GlassEdge: View {
 }
 
 extension View {
-    func frosted(radius: CGFloat = Metrics.cardRadius, tint: Color? = nil) -> some View {
-        modifier(FrostedCard(radius: radius, tint: tint))
+    func frosted(radius: CGFloat = Metrics.cardRadius, tint: Color? = nil, smoke: Bool = true) -> some View {
+        modifier(FrostedCard(radius: radius, tint: tint, smoke: smoke))
     }
 }
 

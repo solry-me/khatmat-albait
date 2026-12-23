@@ -191,7 +191,10 @@ struct RootView: View {
         guard let place = model.requestedPlace, !model.storageLocked else { return }
         model.requestedPlace = nil
         guard model.settings.onboardingDone else { return }
-        // Settings or the paywall left open would stay over it.
+        // Whatever is open would stay over it: the record, the pause, the mushaf's index, any sheet on any tab.
+        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+            scene.keyWindow?.rootViewController?.dismiss(animated: false)
+        }
         showSettings = false
         paywall = false
         if place == .reader { model.openReaderAtBookmark() }

@@ -56,7 +56,8 @@ struct CircleView: View {
             .task {
                 while !Task.isCancelled {
                     await model.circles.refresh()
-                    model.circles.noticeSeen()
+                    // Gone to another tab while it was asking: what it learned hasn't been seen.
+                    if shown { model.circles.noticeSeen() }
                     // Longer while the server keeps failing, and back to normal as soon as any sync works.
                     var waited: TimeInterval = 0
                     repeat {
@@ -363,7 +364,7 @@ private struct HelpRow: View {
         row {
             VStack(alignment: .leading, spacing: 3) {
                 Text(Copy.Circle.allMineDone).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                Text(Copy.Circle.helpBody).font(Typo.caption).foregroundStyle(Palette.ink2)
+                Text(Copy.Circle.helpBody).font(Typo.caption).foregroundStyle(Palette.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !large { Spacer(minLength: 0) }
@@ -393,13 +394,13 @@ struct KhatmahCard: View {
             Text(Copy.Circle.khatmahTitle).font(Typo.display(19)).foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
             if let d = circle.dedication, !d.isEmpty {
-                Text(d).font(Typo.caption).foregroundStyle(Palette.ink2).padding(.top, 2)
+                Text(d).font(Typo.caption).foregroundStyle(Palette.inkSoft).padding(.top, 2)
             }
             JuzBar(circle: circle, myID: myID, showsFinished: finished).padding(.top, 14)
             let summary = Text(finished ? Copy.Circle.completed : Copy.Circle.juzReadSummary(circle.juzDoneCount))
                 .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
             let mine = circle.khatmah.filter { $0.memberID == myID }.map(\.juz).sorted()
-            let parts = Text(Copy.Circle.myParts(mine)).font(Typo.small).foregroundStyle(Palette.ink2)
+            let parts = Text(Copy.Circle.myParts(mine)).font(Typo.small).foregroundStyle(Palette.inkSoft)
             // Just finished, the line's other end sends the news instead of naming your next parts
             // (a button of its own pushed the card under the floating one).
             let share = KhatmahShareButton(title: circle.name, line: Copy.Circle.cardFamilyLine, short: true)
@@ -443,14 +444,14 @@ struct FamilyToday: View {
                         Text(Copy.Circle.details).font(Typo.captionBold)
                         Chevron()
                     }
-                    .foregroundStyle(Palette.ink2)
+                    .foregroundStyle(Palette.inkSoft)
                     .frame(minHeight: 44)       // Apple's minimum touch target
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
             if let summary = Copy.Circle.todaySummary(circle) {
-                Text(summary).font(Typo.small).foregroundStyle(Palette.ink2)
+                Text(summary).font(Typo.small).foregroundStyle(Palette.inkSoft)
             }
             FacesRow(circle: circle, myID: myID, seats: 5, tap: openDetails) { invite }
                 .padding(.top, 12)

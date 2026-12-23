@@ -6,10 +6,11 @@ import WirdCore
 struct PrayerSky: View {
     let slot: PrayerSlot
     let side: CGFloat
-    var fixed = false
 
     var body: some View {
-        SkyPainting(moment: .still(SkyFrame(rawValue: slot.rawValue) ?? .dhuhr), size: CGSize(width: side, height: side), fixed: fixed)
+        // Only the layer that shows: nothing here ever fades, and with both doors and both hours each small
+        // tile held four paintings, so Home's five held twenty (24 Dec 2026).
+        SkyPainting(moment: .still(SkyFrame(rawValue: slot.rawValue) ?? .dhuhr), size: CGSize(width: side, height: side), fixed: true)
             // One flat picture, so fading it (a prayer not prayed, a prayer not chosen) can't show
             // the sun's and moon's screen-blended sprites as dark boxes.
             .compositingGroup()
@@ -126,16 +127,21 @@ struct SkyAbove: View {
     }
 
     private func sky(_ name: String) -> some View {
-        let side = max(size.width, size.height)
-        // Turned over at the row that shows at the top: a short band cuts a little of the sky off. The towers
-        // begin at 47% of the painting, and what is left above them reaches all the way up.
-        let hidden = side - size.height
-        let taller = Self.height / max(40, side * 0.45 - hidden)
-        return Image(name).resizable()
-            .frame(width: side, height: side * taller)
-            .scaleEffect(y: -1)
-            .offset(y: hidden * taller)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        let side = max(size.width, size.height), cut = side - size.height
+        return VStack(spacing: 0) {
+            // Turned over at the painting's top edge. The towers begin at 47% of the way down.
+            Image(name).resizable()
+                .frame(width: side, height: Self.height / 0.45)
+                .scaleEffect(y: -1)
+            // A short band shows less than the whole painting: what it left out comes first.
+            if cut > 0 {
+                Image(name).resizable().frame(width: side, height: side)
+                    .frame(height: cut, alignment: .top).clipped()
+            }
+        }
+        // Exactly this tall: a frame that may stretch takes its content's height when that is more, and the
+        // middle of the picture showed instead of its foot (seen on CI, 24 Dec 2026).
+        .frame(width: size.width, height: Self.height, alignment: .bottom)
     }
 }
 

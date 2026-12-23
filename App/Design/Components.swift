@@ -914,9 +914,13 @@ struct StreakTile: View {
 enum VoiceOver {
     /// A line that has just appeared, said aloud. A moment late: said at once, the pressed button's own answer
     /// talks over it.
-    static func say(_ words: String?) {
+    /// `first`: said to its end before anything the focus moves to (today's reading done, as the next verse
+    /// comes forward).
+    static func say(_ words: String?, first: Bool = false) {
         guard let words, !words.isEmpty else { return }
-        later(0.3) { UIAccessibility.post(notification: .announcement, argument: words) }
+        let line = first ? NSAttributedString(string: words, attributes: [
+            .accessibilitySpeechAnnouncementPriority: UIAccessibilityPriority.high.rawValue]) : NSAttributedString(string: words)
+        later(0.3) { UIAccessibility.post(notification: .announcement, argument: line) }
     }
 
     /// Another page has taken this one's place without a sheet: VoiceOver starts again at its top.

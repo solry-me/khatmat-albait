@@ -124,10 +124,11 @@ enum Palette {
     /// Plus's own button: its lilac, light enough for dark words (6:1).
     static let lilacButton = Color(light: 0xA893D6, dark: 0xBBA9E0)
     static let sky = Color(light: 0x9CC3D2, dark: 0x93B5C3)
-    /// The milk in a card on a painted screen (`FrostedCard`). By day it is all there is between the words and the
-    /// hour's colours, so it is as little as keeps the small grey text readable at every hour (4.5:1 or more over
-    /// the ground, 4.3 where the majlis's brightest pool can pass at Asr); at night it lies on a dark material.
-    static let frost = Color(light: 0xFFFFFF, 0.44, dark: 0x2A2624, 0.36)
+    /// The milk in a card on a painted screen (`FrostedCard`): all there is between the words and the hour's
+    /// colours, so as little as keeps the small grey text readable. By day that is 4.5:1 or more over the ground;
+    /// at night it lies on `smoke`, for a sunset's orange is brighter than cream words can stand on.
+    static let frost = Color(light: 0xFFFFFF, 0.44, dark: 0xFFFFFF, 0.075)
+    static let smoke = Color(hex: 0x14110F, alpha: 0.58)
     /// The bright rim along a pane's top edge, fading down its sides, and the glow just inside it.
     static let rimTop = Color(light: 0xFFFFFF, 0.95, dark: 0xFFFFFF, 0.24)
     static let rimBottom = Color(light: 0xFFFFFF, 0.6, dark: 0xFFFFFF, 0.08)
