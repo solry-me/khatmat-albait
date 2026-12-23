@@ -168,8 +168,9 @@ final class AppModel {
             }
             self.settingsValue = saved
             self.lookValue = saved.readerLook
-            self.stateValue = storage.load(WirdState.self, from: "wird") ?? AppModel.defaultState()
-            self.readVersesValue = storage.load(Set<VerseRef>.self, from: "verses") ?? []
+            let record = storage.load(WirdState.self, from: "wird") ?? AppModel.defaultState()
+            self.stateValue = record
+            self.readVersesValue = record.borneOut(storage.load(Set<VerseRef>.self, from: "verses") ?? [])
             self.storageLocked = storage.hasBlocked
             self.frozenNow = nil
         }
@@ -879,7 +880,7 @@ final class AppModel {
         settingsValue = settings ?? AppSettings()
         lookValue = settingsValue.readerLook
         stateValue = state ?? AppModel.defaultState()
-        readVersesValue = verses ?? []
+        readVersesValue = stateValue.borneOut(verses ?? [])
         readerPage = stateValue.nextPage
         storageLocked = false
         // The clock had stood still since the launch, perhaps the evening before: a Fajr ticked on the lock

@@ -451,6 +451,19 @@ public struct WirdState: Codable, Equatable, Sendable {
         if nextPage == receipt.bookmark.after { nextPage = receipt.bookmark.before }
     }
 
+    /// The verses marked read, as far as this record bears them out. They are two files, and the record can be the
+    /// older one: the app closed between the two saves, or the record was damaged and its copy from the morning
+    /// stood in. A page with every verse marked had nothing left to swipe, so it could never count again, and at
+    /// the mushaf's end it was a gap with nothing in it to read. It comes back unread.
+    public func borneOut(_ marks: Set<VerseRef>, quran: Quran = .shared) -> Set<VerseRef> {
+        var marks = marks
+        for page in 1...Quran.pageCount where !khatmahPages.contains(page) {
+            let verses = quran.verses(onPage: page)
+            if verses.allSatisfy(marks.contains) { marks.subtract(verses) }
+        }
+        return marks
+    }
+
     /// The Ramadan khatmah starts from Al-Fatiha on its first day: the warm-up's pages were
     /// preparation, not the first part of it (onboarding: «تبدأ الختمة تلقائيًا»). Lifetime
     /// khatmahs and the day records stay.
