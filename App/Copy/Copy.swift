@@ -64,7 +64,7 @@ enum Copy {
         static let goalTitle = "كم صفحة في اليوم؟"
         static let goalRamadanTitle = "كم ختمة في رمضان؟"
         static func khatmahNoun(_ n: Int) -> String { n == 1 ? "ختمة" : n == 2 ? "ختمتان" : "ختمات" }
-        static let everyDay = "كل يوم، بلا ختمة"
+        static let everyDay = "كل يوم، بلا موعد"
         /// Where a daily amount leads: 604 pages at that pace, in months.
         static func khatmahEvery(_ pages: Int) -> String {
             let months = max(1, Int((Double(Quran.pageCount) / Double(max(1, pages)) / 29.5).rounded()))
@@ -77,9 +77,9 @@ enum Copy {
         }
         static let planTitle = "كم صفحة بعد كل صلاة؟"
         static let inADay = "في اليوم"
-        static let inADayOfRamadan = "في اليوم، في رمضان"
+        static let inADayOfRamadan = "كل يوم في رمضان"
         static let noPages = "بلا قراءة"
-        static let goalSubtitleFamily = "هذه قراءتك الشخصية، ولكلٍّ منكم نصيبه من الختمة المشتركة."
+        static let goalSubtitleFamily = "لقراءتك أنت، غير الختمة المشتركة."
         static let goalOneKhatmah = "ختمة واحدة في رمضان"
         static let goalTwoKhatmahs = "ختمتان"
         static let goalThreeKhatmahs = "ثلاث ختمات"
@@ -306,7 +306,7 @@ enum Copy {
         static func pullUpTo(_ next: Int) -> String { "السحب للأعلى ينقل إلى \(page(next))" }
         /// Under the bar while reading for the house: the part's own pages.
         static func partPages(_ read: Int, _ total: Int) -> String {
-            read == 0 ? Common.pages(total) : "\(read.ar) من \(Common.pages(total, afterPreposition: true))"
+            read == 0 ? "\(Common.pages(total)) في هذا الجزء" : "\(read.ar) من \(Common.pages(total, afterPreposition: true))"
         }
         static let markToSuraEnd = "قرأتُ إلى آخر السورة"
         static let markToHere = "قرأتُ إلى هنا"
@@ -601,9 +601,10 @@ enum Copy {
         static func litDays(_ n: Int) -> String { n == 1 ? "يوم مضيء واحد" : n == 2 ? "يومان مضيئان" : "\(n.ar) \(litNoun(n))" }
         /// Under the year on Home, after the day's reading.
         static let afterDay = "أضاء يوم جديد. بلس يحفظ السنة كلها."
-        static let inRecord = "هذا الشهر معك دائمًا، والسنة كلها مع بلس."
+        static let allDays = "كل أيامك المضيئة"
         static let notNow = "ليس الآن"
         static let forecast = "الختمة بهذه الوتيرة"
+        static let forecastAsk = "متى الختمة بهذه الوتيرة؟"
         static let forecastSoon = "يظهر موعد الختمة المتوقع بعد ثلاثة أيام من القراءة."
         static let weekdays = "أثبت أيام الأسبوع"
     }
@@ -952,7 +953,7 @@ extension Copy.Onboarding {
         }
     }
 
-    static let planRamadanNote = "حتى رمضان: ٥ صفحات يوميًا للتهيئة، ثم تبدأ الختمة من الفاتحة في أول يوم من رمضان."
+    static let planRamadanNote = "وقبل رمضان: ٥ صفحات في اليوم للتهيئة."
 
     static let tryTitle = "سحبة جانبية بعد كل آية"
     static let tryDone = "تمّت سورة العصر"

@@ -48,7 +48,7 @@ private struct RecordPage: View {
             progress
             months
             // The year this month belongs to: its real lamps, and the rest of it waiting.
-            YearCard(line: model.isPremium ? nil : Copy.Year.inRecord, surface: Metrics.heroRadius)
+            YearCard(line: Copy.Year.allDays, surface: Metrics.heroRadius, small: true)
         }
         .padding(.horizontal, Metrics.gutter)
         .padding(.bottom, 12)       // the sheet adds the home indicator's room

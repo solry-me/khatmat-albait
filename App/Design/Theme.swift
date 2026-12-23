@@ -91,7 +91,8 @@ enum Palette {
 
     static let saffron = Color(light: 0xEDAA33, dark: 0xE6AE52)
     /// Soft fills carry `ink` (dark by day, cream at night), never `onAccent`.
-    static let saffronSoft = Color(light: 0xF6E0B0, dark: 0x3B301D)
+    /// At night chosen is brighter, not coloured: a dark amber is brown (as the tab you're on, 23 Dec 2026).
+    static let saffronSoft = Color(light: 0xF6E0B0, dark: 0x4A443D)
     /// Error lines, the only text in red. By day they sit on the sky wash or a frosted card, where
     /// CC6047 measured 1.9–3:1; 743020 is the same brick hue, deep enough for 4.5:1 on the wash's
     /// middle (where the forms' errors fall) and 7:1 on a card.
@@ -127,7 +128,7 @@ enum Palette {
     /// A second action's glass on the plain page and its cards: warm sand by day, a lifted ink at
     /// night. Clear glass vanished on a white card (owner, 21 Dec 2026: "buttons are a bit hard to
     /// see"); over a painted screen's sky they stay clear.
-    static let control = Color(light: 0xD2C5AD, dark: 0x37322E)
+    static let control = Color(light: 0xDAC9A6, dark: 0x37322E)
     /// A small well inside a frosted card (a neutral icon tile, an empty tick, a quiet day).
     static let well = Color(light: 0x5A4220, 0.08, dark: 0xFFFFFF, 0.10)
     /// Opaque marks against frost and the calm page, or the reader and lock's teal cards.

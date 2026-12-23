@@ -80,8 +80,8 @@ struct PlusPitch: View {
 
     var body: some View {
         let own = Insights.year(of: model.state, today: model.today, hijri: model.hijri)
-        // Your own year once there is something in it to see; until then an example, and it says so.
-        let real = own.reduce(0) { $0 + $1.lit } >= 5
+        // Your own year once it has something to show; until then what a year becomes, and it says so.
+        let real = own.reduce(0) { $0 + $1.lit } >= 60
         VStack(alignment: .leading, spacing: short ? 14 : 22) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {
@@ -140,29 +140,13 @@ struct YearCard: View {
     /// «ليس الآن», where the card came uninvited.
     var dismiss: (() -> Void)?
     var surface: CGFloat = 26
+    /// A row, the year in small at its end: a way in, where the page is about something else.
+    var small = false
     @State private var open = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Button { open = true } label: {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 8) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            (model.isPremium ? Text(Copy.Year.title) : plusNamed(Copy.Year.titlePlus))
-                                .font(Typo.display(18)).foregroundStyle(Palette.ink)
-                            if let line {
-                                Text(line).font(Typo.caption).foregroundStyle(Palette.ink2)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        Spacer(minLength: 8)
-                        Chevron()
-                    }
-                    YearOfLight(months: Insights.year(of: model.state, today: model.today, hijri: model.hijri))
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(FlatPressStyle())
+            if small { row } else { full }
             if let dismiss {
                 Button(Copy.Year.notNow, action: dismiss).buttonStyle(QuietButtonStyle()).frame(maxWidth: .infinity)
                     .padding(.vertical, -8)
@@ -173,6 +157,50 @@ struct YearCard: View {
         .sheet(isPresented: $open) {
             if model.isPremium { YearSheet().paperSheet() } else { PaywallView().paperSheet() }
         }
+    }
+
+    private var lamps: YearOfLight { YearOfLight(months: Insights.year(of: model.state, today: model.today, hijri: model.hijri)) }
+
+    private var name: some View {
+        (model.isPremium ? Text(Copy.Year.title) : plusNamed(Copy.Year.titlePlus))
+            .font(Typo.display(18)).foregroundStyle(Palette.ink)
+    }
+
+    private var row: some View {
+        Button { open = true } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    name.lineLimit(1).minimumScaleFactor(0.75)
+                    if let line { Text(line).font(Typo.caption).foregroundStyle(Palette.ink2) }
+                }
+                Spacer(minLength: 4)
+                lamps.frame(width: 112).accessibilityHidden(true)
+                Chevron()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(FlatPressStyle())
+    }
+
+    private var full: some View {
+        Button { open = true } label: {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        name
+                        if let line {
+                            Text(line).font(Typo.caption).foregroundStyle(Palette.ink2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    Chevron()
+                }
+                lamps
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(FlatPressStyle())
     }
 }
 
@@ -277,22 +305,20 @@ struct YearSheet: View {
     }
 }
 
-/// «بهذه الوتيرة، الختمة في ١٤ شوّال»: where the reading of the last two weeks leads. Without Plus the day is
-/// there but veiled; it is the real one, never a made-up date.
+/// «بهذه الوتيرة، الختمة في ١٤ شوّال»: where the reading of the last two weeks leads. Without Plus it is
+/// the question alone, and only once there is an answer to it. (The date stood there blurred: a smudge.)
 struct ForecastRow: View {
     @Environment(AppModel.self) private var model
     @State private var paywall = false
 
     var body: some View {
         if let day = Insights.finish(of: model.state, today: model.today) {
-            let date = model.hijriDayMonth(day)
             if model.isPremium {
-                line(Text(date).font(Typo.display(17)).foregroundStyle(Palette.ink))
+                let date = model.hijriDayMonth(day)
+                line(Copy.Year.forecast, Text(date).font(Typo.display(17)).foregroundStyle(Palette.ink))
             } else {
                 Button { paywall = true } label: {
-                    line(HStack(spacing: 6) {
-                        Text(date).font(Typo.display(17)).foregroundStyle(Palette.ink).blur(radius: 6.5)
-                            .accessibilityHidden(true)
+                    line(Copy.Year.forecastAsk, HStack(spacing: 6) {
                         Text(Copy.Paywall.plusShort).font(Typo.bodyBold).foregroundStyle(Palette.lilacInk)
                         Chevron()
                     })
@@ -307,9 +333,9 @@ struct ForecastRow: View {
         }
     }
 
-    private func line(_ value: some View) -> some View {
+    private func line(_ words: String, _ value: some View) -> some View {
         HStack(spacing: 8) {
-            Text(Copy.Year.forecast).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
+            Text(words).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
             Spacer(minLength: 8)
             value
         }

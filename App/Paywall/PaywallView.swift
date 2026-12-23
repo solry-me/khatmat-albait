@@ -53,7 +53,6 @@ struct PaywallView: View {
                 }
                 .padding(.top, 30)
                 PlusPitch()
-                plans
                 if typeSize.isAccessibilitySize { purchaseSection.padding(.horizontal, -Metrics.gutter) }
             }
             .padding(.horizontal, Metrics.gutter)
@@ -130,9 +129,11 @@ struct PaywallView: View {
         }
     }
 
-    /// Keep the selected charge and cancellation terms with the purchase button in both layouts.
+    /// The plans, the button and what it costs stay together and in sight: scrolled with the page, the
+    /// prices lay behind the button.
     private var purchaseSection: some View {
         VStack(spacing: 0) {
+            VStack(spacing: 10) { plans }.padding(.bottom, 12)
             Button {
                 Task { await buy() }
             } label: {
@@ -213,7 +214,7 @@ struct PaywallView: View {
                 Spacer(minLength: 0)
             }
             .lineLimit(1).minimumScaleFactor(0.65)
-            .padding(16)
+            .padding(.horizontal, 16).padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .frosted(radius: 24, tint: selected ? Palette.lilac.opacity(0.3) : nil)
             .animation(.easeOut(duration: 0.15), value: selected)

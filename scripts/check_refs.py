@@ -65,6 +65,11 @@ def main():
             for words in re.findall(r'"((?:\\.|[^"\\])*)"', re.sub(r"\s//.*", "", line)):
                 if DROPPED.search(VOWELS.sub("", words)):
                     bad.append(f"{os.path.relpath(f, ROOT)}:{n}: dropped wording: {words}")
+        # Text("\\(a) \\(b)") is a format string: iOS isolates each piece and lays the line out left to right,
+        # so «صفحة في اليوم» came out as «في اليوم صفحة». Text(verbatim:) keeps the sentence whole.
+        for n, line in enumerate(clean(text).split("\n"), 1):
+            if re.search(r'Text\("[^"]*\\\([^"]*[ ،][^"]*\\\(', line):
+                bad.append(f"{os.path.relpath(f, ROOT)}:{n}: use Text(verbatim:) for a sentence made of pieces")
     print("\n".join(bad) if bad else f"all references exist ({len(known)} names)")
     sys.exit(bool(bad))
 

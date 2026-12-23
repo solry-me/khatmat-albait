@@ -83,7 +83,8 @@ struct DayTotal: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(pages.ar).font(Typo.display(54)).contentTransition(.numericText())
                 .padding(.vertical, -12)        // Baloo's tall line box
-            Text("\(Copy.Common.pageNoun(pages)) \(caption)").font(Typo.display(19))
+            // Verbatim: as a localized format each piece is isolated, and the sentence ran left to right.
+            Text(verbatim: "\(Copy.Common.pageNoun(pages)) \(caption)").font(Typo.display(19))
         }
         .foregroundStyle(Palette.ink)
         .lineLimit(1).minimumScaleFactor(0.6)

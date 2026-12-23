@@ -135,7 +135,8 @@ struct VerseReader: View {
                     DispatchQueue.main.async {
                         var transaction = Transaction(animation: reduceMotion ? nil : .easeInOut(duration: 0.3))
                         transaction.disablesAnimations = reduceMotion
-                        withTransaction(transaction) { proxy.scrollTo(id, anchor: id.hasPrefix("e") ? .center : .top) }
+                        withTransaction(transaction) { // A little below the top, clear of the fade under the header.
+                            proxy.scrollTo(id, anchor: id.hasPrefix("e") ? .center : UnitPoint(x: 0.5, y: 0.035)) }
                         scrollTarget = nil
                     }
                 }
@@ -548,7 +549,7 @@ struct NextSuraRow: View {
                     .accessibilityHidden(true)
             }
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(night ? Color(hex: 0x3B301D) : Palette.saffronSoft))
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(night ? Color(hex: 0x37322E) : Color(hex: 0xF6E0B0)))
         }
         .buttonStyle(.borderless)
         .padding(.vertical, 10)

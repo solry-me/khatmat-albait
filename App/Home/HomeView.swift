@@ -13,6 +13,7 @@ struct HomeView: View {
     @State private var unseenReading = false
     @State private var dayCardHeight: CGFloat?
     @State private var catchUpHeight: CGFloat?
+    @State private var lostHeight: CGFloat?
     @State private var actionHeight: CGFloat = 56
     @State private var headerHeight: CGFloat = 46
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -48,6 +49,7 @@ struct HomeView: View {
                                 // day, the year it belongs to. Never both.
                                 if let lost = model.runLost {
                                     LostRunCard(days: lost, read: openReader)
+                                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { lostHeight = $0 }
                                 } else if model.plusCardDue {
                                     YearCard(line: Copy.Year.afterDay, dismiss: {
                                         withAnimation(.easeOut(duration: 0.25)) { model.settings.plusCardHidden = model.today }
@@ -235,7 +237,9 @@ struct HomeView: View {
         let bar = actionHeight + 28
         // Keep the shorter band on catch-up days.
         // The few seconds of «أُجّلت الختمة أسبوعًا» count too: its undo sat under the action.
-        let behind = !model.isWirdDone && (model.catchUp != nil || model.finishMovedAt != nil)
+        // A run that went out as well: the news stands whole above the button, not half behind it.
+        let lost = model.runLost != nil
+        let behind = lost || !model.isWirdDone && (model.catchUp != nil || model.finishMovedAt != nil)
         // Eid and Shawwal keep the usual band. Their fasts card now comes after the khatmah and
         // family cards, so it can't start in view, and shrinking the house for it (190 pt, down to
         // the floor) only lifted the family card, a button, under the floating action. In r51,
@@ -243,7 +247,7 @@ struct HomeView: View {
         // height the khatmah card's title peeks above the main button, and the rest of that card,
         // which isn't a button, lies under it (iPhone 16 Pro: the card at 639 to 755 pt, the button
         // at 721 to 777).
-        let extra: CGFloat = behind ? (catchUpHeight ?? 102) + 16 : 0
+        let extra: CGFloat = lost ? (lostHeight ?? 78) + 16 : behind ? (catchUpHeight ?? 102) + 16 : 0
         // Leave the next title in sight so it's clear there's more to scroll to. Keep the
         // house's usual minimum height even when the title won't fit on a short phone. 44, not
         // 56: at 56 the khatmah card's green bar sat level with the button's top, and its end

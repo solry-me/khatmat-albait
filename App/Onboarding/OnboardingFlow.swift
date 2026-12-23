@@ -703,6 +703,10 @@ private struct TryItStep: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, -8).padding(.bottom, 14)
                 .accessibilityHidden(true)
+                if !done, let basmala = quran.displayParts(VerseRef(sura, 1)).basmala {
+                    Text(basmala).font(Typo.quran(24)).foregroundStyle(Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if done {
                     VStack(spacing: 18) {
                         Image(systemName: "checkmark").font(.system(size: 50, weight: .heavy))

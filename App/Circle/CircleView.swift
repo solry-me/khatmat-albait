@@ -763,7 +763,7 @@ struct MemberRow: View {
             let assignment = VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     Text(member.name).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                    if isMe { Text("(\(Copy.Circle.you))").font(Typo.caption).foregroundStyle(Palette.ink2) }
+                    if isMe { Text(verbatim: "(\(Copy.Circle.you))").font(Typo.caption).foregroundStyle(Palette.ink2) }
                 }
                 Text(Copy.Circle.memberParts(parts.map(\.juz))).font(Typo.caption).foregroundStyle(Palette.ink2)
                 if !parts.isEmpty {
