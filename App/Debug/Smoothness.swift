@@ -92,8 +92,8 @@ final class Smoothness: NSObject {
         await scroll("Home: scroll down", 500)
         await scroll("Home: scroll up", -500)
         await step("Home: left alone") {}
-        await step("Home: sky by the phone") { model.settings.skyFollowsTime = false }
-        await step("Home: sky by the hour") { model.settings.skyFollowsTime = true }
+        await step("Home: sky by the phone") { model.settings.followSky = false }
+        await step("Home: sky by the hour") { model.settings.followSky = true }
         await step("to the family") { go(.circle) }
         await scroll("family: scroll down", 700)
         await scroll("family: scroll up", -700)
