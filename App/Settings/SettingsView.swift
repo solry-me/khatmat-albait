@@ -401,7 +401,6 @@ struct GoalEditor: View {
 
     /// The goal in force (or waiting for Ramadan) matches this one: the same kind and amount.
     private func isCurrent(_ goal: WirdGoal) -> Bool {
-        let current = model.settings.scheduledGoal ?? model.state.goal
-        return current.matchesGoalChoice(goal, hijri: model.hijri)
+        model.state.follows(goal, waiting: model.settings.scheduledGoal, hijri: model.hijri)
     }
 }

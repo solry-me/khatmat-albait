@@ -31,6 +31,21 @@ final class RamadanGoalTests: XCTestCase {
         XCTAssertEqual(state.goal, .khatmah(count: 1, start: start, end: end))
     }
 
+    func testAKhatmahReadToItsEndCanBePlannedAgain() throws {
+        var state = WirdState(goal: original.ramadanGoal(count: 1, window: (start, end)))
+        XCTAssertTrue(state.follows(state.goal, waiting: nil, hijri: original))
+        for page in 1...Quran.pageCount { state.markRead(page: page, day: start.adding(days: page / 32)) }
+        let today = start.adding(days: 19)
+        let window = try XCTUnwrap(original.ramadanWindow(civil: today, reading: today))
+        let again = original.ramadanGoal(count: 1, window: window)
+        XCTAssertFalse(state.follows(again, waiting: nil, hijri: original), "ticked, it did nothing when pressed")
+        state.setGoal(again, today: today)
+        XCTAssertTrue(state.follows(again, waiting: nil, hijri: original))
+        XCTAssertEqual(state.days[today]?.target, 60, "604 pages over the ten days left")
+        // Finished, with next Ramadan's already waiting: that one is the goal.
+        XCTAssertTrue(state.follows(again, waiting: again, hijri: original))
+    }
+
     func testOldOverlappingFinishDoesNotCheckNextRamadansChoice() throws {
         let json = #"{"khatmah":{"count":3,"start":"2027-02-08","end":"2028-02-14","deadline":{"fixed":{}}}}"#
         let prior = try JSONDecoder().decode(WirdGoal.self, from: Data(json.utf8))
