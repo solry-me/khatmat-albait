@@ -289,7 +289,7 @@ struct RootView: View {
         case let s where s.hasPrefix("completion-khatmah"): model.khatmahJustDone = true
         default: tab = .today
         }
-        if screen.hasSuffix("-pulled") || screen.hasSuffix("-foot") || screen.contains("-mid") || screen.contains("-focus") {
+        if screen.hasSuffix("-pulled") || screen.contains("-foot") || screen.contains("-mid") || screen.contains("-focus") {
             Task {
                 try? await Task.sleep(for: .milliseconds(2300))
                 Smoothness.place(screen)

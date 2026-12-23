@@ -312,6 +312,22 @@ final class GestureTests: XCTestCase {
         XCTAssertTrue(today("١٣").exists, "the page counts")
     }
 
+    /// With the card and the bar away, the foot is the same place and the same pull.
+    func testPullingWithTheWordsAlone() {
+        open("reader-pages")
+        XCTAssertTrue(onPage("٢٤٤", within: 10))
+        _ = toFoot(of: "٢٤٤")
+        if index.exists { tapThePage() }
+        bars(false, "the words alone at the foot")
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+        low.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)),
+                  withVelocity: 500, thenHoldForDuration: 0.8)
+        sleep(2)
+        bars(false, "a page turned, they stay away")
+        XCTAssertTrue(onPage("٢٤٥"), "on the next page, and only the next")
+        XCTAssertTrue(today("١٣").exists, "the page counts")
+    }
+
     /// «تراجُع» after a page marked by mistake: back on that page, and it isn't counted.
     func testTakingBackAPage() {
         open("reader-pages")

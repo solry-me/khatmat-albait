@@ -11,6 +11,8 @@ final class ReadingFocus {
     private(set) var on = false
     /// How tall the card is.
     fileprivate(set) var card: CGFloat = 150
+    /// How much of the page's foot the tab bar covers.
+    fileprivate(set) var bar: CGFloat = 83
     @ObservationIgnored private var motion = ReadingMotion()
 
     func toggle() { set(!on) }
@@ -74,8 +76,14 @@ private struct ReadsUnder: ViewModifier {
         content
             .contentMargins(.top, 14, for: .scrollContent)
             // The card's room stays when it goes: a change here moves the words by as much, wherever they were
-            // (measured, 24 Dec 2026), and iOS's movement would then be taken for the reader's.
+            // (measured, 24 Dec 2026), and iOS's movement would then be taken for the reader's. The tab bar's too:
+            // called back at a page's foot, it hid the way to the next one, and the pull there only scrolled.
             .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: max(1, focus.card)) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: focus.bar) }
+            .ignoresSafeArea(.container, edges: .bottom)
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { now in
+                if now > focus.bar || !focus.on && now > 40 { focus.bar = now }
+            }
             .overlay(alignment: .top) {
                 SoftEdge(edge: .top, dark: night, solid: max(1, focus.card - 6))
                     // With the card away, just under the clock.
