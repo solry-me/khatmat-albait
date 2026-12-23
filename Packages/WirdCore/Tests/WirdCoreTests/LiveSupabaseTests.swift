@@ -49,4 +49,53 @@ final class LiveSupabaseTests: XCTestCase {
         try await a.deleteAccount()
         try await b.deleteAccount()
     }
+
+    /// A relative whose date is already another, and a round finished after someone left. Before the migration of
+    /// 24 Dec 2026 (SUPABASE_DAY_ENDS not set) the same calls must go through without an error, only without those.
+    func testRelativesAbroadAndTheNextRoundsParts() async throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let urlString = env["SUPABASE_URL"], let url = URL(string: urlString), let key = env["SUPABASE_ANON_KEY"] else {
+            throw XCTSkip("no live Supabase configured")
+        }
+        let migrated = env["SUPABASE_DAY_ENDS"] != nil
+        let people = (0..<3).map { _ in SupabaseCircles(baseURL: url, anonKey: key, session: nil) { _ in } }
+        let (a, b, c) = (people[0], people[1], people[2])
+        let id = try await a.create(name: "اختبار", memberName: "أ", dedication: nil, maxMembers: 5, requestID: UUID().uuidString)
+        let mine = try await a.myCircles(), code = try XCTUnwrap(mine.first?.code)
+        _ = try await b.join(code: code, memberName: "ب")
+        _ = try await c.join(code: code, memberName: "ج")
+
+        let today = DayKey(Date())
+        try await b.reportProgress(circleID: id, day: today.description, pages: 20, target: 20, streak: 0,
+                                   dayEnds: Date().addingTimeInterval(5 * 3600))
+        let here = try await a.myCircles(today: today.description)
+        XCTAssertEqual(here.first?.members.map(\.todayPages).max(), 20, "the same date: always shown")
+        let abroad = try await a.myCircles(today: today.next.description)
+        XCTAssertEqual(abroad.first?.members.map(\.todayPages).max(), migrated ? 20 : 0, "their day still runs")
+        try await b.reportProgress(circleID: id, day: today.description, pages: 20, target: 20, streak: 0,
+                                   dayEnds: Date().addingTimeInterval(-3600))
+        let over = try await a.myCircles(today: today.next.description)
+        XCTAssertEqual(over.first?.members.map(\.todayPages).max(), 0, "and is over an hour later")
+
+        func finish(_ who: SupabaseCircles) async throws {
+            let me = try await who.userID()
+            let houses = try await who.myCircles()
+            for slot in houses.first?.khatmah ?? [] where slot.memberID == me && !slot.done {
+                _ = try await who.setJuzDone(circleID: id, juz: slot.juz, done: true, khatmah: 0)
+            }
+        }
+        try await finish(b)
+        try await b.leave(circleID: id)
+        try await finish(a)
+        try await finish(c)
+        let next = try await a.myCircles(), house = try XCTUnwrap(next.first)
+        XCTAssertEqual(house.khatmahsCompleted, 1)
+        XCTAssertFalse(house.khatmah.contains { $0.done })
+        if migrated {
+            let shares = Dictionary(grouping: house.khatmah) { $0.memberID ?? "nobody" }.mapValues(\.count)
+            XCTAssertEqual(shares.values.sorted(), [15, 15], "thirty parts between the two who are left")
+        }
+        for who in [c, a] { try await who.leave(circleID: id) }
+        for who in people { _ = try await who.deleteAccount() }
+    }
 }
