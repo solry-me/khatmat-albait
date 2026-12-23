@@ -140,7 +140,8 @@ struct HomeKhatmahCard: View {
                 let count = Text(progress.isComplete ? Copy.Circle.completed : Copy.Home.juzRead(progress.juzRead, of: totalJuz))
                     .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
                 Group {
-                    if !progress.isComplete && gap == nil {
+                    // Not beside the way back to the khatmah's place: two suras to go on from said two things.
+                    if !progress.isComplete && gap == nil && model.leftPlace == nil {
                         let sura = model.quran.headerSura(ofPage: state.nextPage)
                         let place = Text(Copy.Home.continueFrom(sura.name)).font(Typo.small).foregroundStyle(Palette.ink2)
                         ViewThatFits(in: .horizontal) {
