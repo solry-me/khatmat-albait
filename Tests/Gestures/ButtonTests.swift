@@ -85,11 +85,16 @@ final class ButtonTests: XCTestCase {
 
     /// `tap()` doesn't complain when something lies over a control, it presses nowhere at all, so that is asked
     /// first. It isn't proof that the press arrives: every press here is followed by a look at what it did.
+    ///
+    /// Each question to the app takes about half a second, on an old build machine two, so it is asked once and not
+    /// five times over: a control that is switched off shows in what its press didn't do.
     private func press(_ control: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(soon { control.exists }, "\(name) is not on the screen", file: file, line: line)
-        XCTAssertTrue(soon(within: 10) { control.exists && control.isHittable },
-                      "\(name) can't be pressed: something lies over it, or it is out of sight", file: file, line: line)
-        XCTAssertTrue(soon(within: 5) { control.exists && control.isEnabled }, "\(name) is switched off", file: file, line: line)
+        var seen = false
+        // Longer than the slowest first launch: a page still on its way in can't be pressed yet, and isn't dead.
+        guard soon(within: 40, { seen = control.exists; return seen && control.isHittable }) else {
+            return XCTFail(seen ? "\(name) can't be pressed: something lies over it, or it is out of sight" : "\(name) is not on the screen",
+                           file: file, line: line)
+        }
         control.tap()
     }
 
