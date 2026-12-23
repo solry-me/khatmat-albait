@@ -233,10 +233,17 @@ public struct WirdState: Codable, Equatable, Sendable {
     public var goalRoundsCompleted: Int { goalRoundsStore ?? 0 }
     public var goalPagesCovered: Int { goalRoundsCompleted * Quran.pageCount + khatmahPages.count }
 
+    /// A page still to read that the bookmark left for somewhere else, and the day it did (optional: later than 1.0).
+    private struct LeftPlace: Codable, Equatable, Sendable {
+        let page: Int
+        let day: DayKey
+    }
+    private var leftPlaceStore: LeftPlace?
+
     /// Pinned: these names, the private ones too, are the keys in every user's wird.json (r43 #6).
     enum CodingKeys: String, CodingKey {
         case goal, nextPage, khatmahsCompleted, goalPagesRead, days, pausedDays, shawwalFasts
-        case khatmahPagesStore, goalRoundsStore, goalFinishedOnStore
+        case khatmahPagesStore, goalRoundsStore, goalFinishedOnStore, leftPlaceStore
     }
 
     /// Field by field, and the days one by one (Lenient.swift): one day this version can't read is
@@ -259,6 +266,31 @@ public struct WirdState: Codable, Equatable, Sendable {
         khatmahPagesStore = c.optional(.khatmahPagesStore)
         goalRoundsStore = c.optional(.goalRoundsStore)
         goalFinishedOnStore = c.optional(.goalFinishedOnStore)
+        leftPlaceStore = c.optional(.leftPlaceStore)
+    }
+
+    /// Where the khatmah was before the reading went elsewhere, to be offered as a way back: al-Kahf read on a Friday,
+    /// or al-Mulk at night, took the bookmark along, and the place in the khatmah was gone. The bookmark still follows
+    /// the reading (someone going on from a paper mushaf means it to), so nothing moves by itself. Offered that day and
+    /// the two after, until the page is read.
+    public func leftPlace(on today: DayKey) -> Int? {
+        guard let left = leftPlaceStore, left.page != nextPage, !khatmahPages.contains(left.page),
+              (0...2).contains(today.days(since: left.day)) else { return nil }
+        return left.page
+    }
+
+    public mutating func returnToLeftPlace(on today: DayKey) {
+        guard let page = leftPlace(on: today) else { return }
+        nextPage = page
+        leftPlaceStore = nil
+    }
+
+    /// The bookmark is about to go from an unread page to one it doesn't lead to.
+    private mutating func noteLeaving(for page: Int, on day: DayKey) {
+        // The first place left is the khatmah's: after al-Kahf, al-Mulk is one more visit. Before anything is read
+        // there is no place to lose.
+        guard page != nextPage, !khatmahPages.isEmpty, !khatmahPages.contains(nextPage), leftPlace(on: day) == nil else { return }
+        leftPlaceStore = LeftPlace(page: nextPage, day: day)
     }
 
     /// Only offer gap recovery once the reader has reached the end of the mushaf.
@@ -390,6 +422,7 @@ public struct WirdState: Codable, Equatable, Sendable {
             guard coversNewRound, read.insert(page).inserted else { return .alreadyCounted }
             r.newlyCoveredPages = (r.newlyCoveredPages ?? khatmahPages.intersection(r.pages).count) + 1
             days[day] = r
+            if place != nextPage { noteLeaving(for: page, on: day) }
             nextPage = place
             if read.count == Quran.pageCount { return finishKhatmah(on: day, wirdAlsoCompleted: false) }
             khatmahPagesStore = read
@@ -399,6 +432,7 @@ public struct WirdState: Codable, Equatable, Sendable {
         let added = r.newlyCoveredPages ?? khatmahPages.intersection(r.pages).count
         r.pages.append(page)
         goalPagesRead += 1
+        if place != nextPage { noteLeaving(for: page, on: day) }
         nextPage = place
 
         var read = khatmahPages
@@ -479,6 +513,7 @@ public struct WirdState: Codable, Equatable, Sendable {
         goalRoundsStore = 0
         goalFinishedOnStore = nil
         nextPage = 1
+        leftPlaceStore = nil
     }
 
     /// The dated khatmah `plan` is the one being read, even if its finish has moved since. Settings that
@@ -503,6 +538,7 @@ public struct WirdState: Codable, Equatable, Sendable {
         // The next round begins at al-Fatiha. Closed by a stretch skipped earlier, by paper or by a part read
         // for the house, it opened wherever that was, with everything before it unread.
         nextPage = 1
+        leftPlaceStore = nil
         if goalFinishedOnStore == nil, case let .khatmah(count, _, _, _) = goal, goalRoundsCompleted >= count {
             goalFinishedOnStore = day
         }

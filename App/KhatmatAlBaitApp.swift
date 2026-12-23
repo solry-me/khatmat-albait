@@ -306,6 +306,7 @@ struct RootView: View {
         case let s where s.hasPrefix("reader") && (s.contains("-mid") || s.contains("-focus")):
             // "reader-mid": the words halfway under the card; "-focus": without it.
             model.openReaderAtBookmark(); tab = .mushaf
+        case "reader-friday": model.openReader(at: 296); tab = .mushaf      // al-Kahf, read to its end
         case "reader-sura": model.openReader(at: 562); tab = .mushaf      // start of Al-Mulk, nothing read yet
         case "reader-long":      // 2:282, the longest verse of all; the demo has read it, so it is read again
             model.readAgain(sura: 2)

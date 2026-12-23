@@ -252,8 +252,15 @@ struct VerseReader: View {
             let name = model.quran.sura(s).name, go = { goToSura(s); land() }
             if reading == nil, !basmalaCurrent {
                 VStack(spacing: 12) {
-                    Button(Copy.Reader.onTo(name), action: go).buttonStyle(PrimaryButtonStyle())
-                    readAgain(sura)
+                    if let left = model.leftPlace {
+                        // Al-Kahf read on a Friday: the way on is back to the khatmah, not to Maryam.
+                        Button(Copy.Reader.backTo(model.quran.headerSura(ofPage: left).name)) { model.returnToLeftPlace() }
+                            .buttonStyle(PrimaryButtonStyle())
+                        Button(Copy.Reader.onTo(name), action: go).buttonStyle(SecondaryButtonStyle())
+                    } else {
+                        Button(Copy.Reader.onTo(name), action: go).buttonStyle(PrimaryButtonStyle())
+                        readAgain(sura)
+                    }
                 }
             } else {
                 NextSuraRow(name: name, night: night, go: go)

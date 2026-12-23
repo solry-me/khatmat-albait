@@ -65,6 +65,7 @@ struct DemoScenario {
         case "home-done", "reader-done", "completion-khatmah":
             readToday = 21
         // The Today screen through the day (Riyadh, 12 Ramadan).
+        case let s where s.hasSuffix("-friday"): readToday = 0       // al-Kahf read, the khatmah waiting at page 232
         case "reader-pages-last": readToday = 20                   // the day's last page
         case "home-dawn": hour = 5; minute = 40; readToday = 3
         case "home-day": hour = 10; minute = 0; readToday = 6
@@ -198,6 +199,7 @@ struct DemoScenario {
         }
         if readInRamadan == nil && !screen.hasPrefix("preramadan") && !isEid && !screen.hasPrefix("shawwal") && !screen.hasPrefix("onboarding") {
             for _ in 0..<(behind ? 4 : readToday) { state.markRead(page: page, day: day); page += 1 }
+            if screen.hasSuffix("-friday") { for p in 293...304 { state.markRead(page: p, day: day) } }
             // Only prayers whose time has come are logged (Riyadh, 19 Feb 2027: 5:06, 12:07, 3:24 pm, 5:50 pm).
             let mins = hour * 60 + minute
             for (slot, at) in [(PrayerSlot.fajr, 5 * 60 + 6), (.dhuhr, 12 * 60 + 7), (.asr, 15 * 60 + 24), (.maghrib, 17 * 60 + 50)]

@@ -643,6 +643,14 @@ final class AppModel {
         return pages.first { !isReaderPageRead($0) } ?? pages.lowerBound
     }
 
+    /// The khatmah's place, when the reading went elsewhere (al-Kahf on a Friday).
+    var leftPlace: Int? { readerPart == nil ? state.leftPlace(on: today) : nil }
+
+    func returnToLeftPlace() {
+        state.returnToLeftPlace(on: today)
+        openReaderAtBookmark()
+    }
+
     func openReaderAtBookmark() {
         openPersonalReader(at: state.nextPage)
     }

@@ -166,7 +166,24 @@ struct HomeKhatmahCard: View {
                 DashedDivider().padding(.vertical, 12)
                 ForecastRow()
             }
-            if let gap { gapActions(gap) }
+            if let gap {
+                gapActions(gap)
+            } else if !progress.isComplete, let left = model.leftPlace {
+                let sura = model.quran.headerSura(ofPage: left).name
+                DashedDivider().padding(.vertical, 12)
+                LineWithButton {
+                    Text(Copy.Home.khatmahLeftAt(sura, left)).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                } button: {
+                    Button(Copy.Home.goBack) {
+                        model.returnToLeftPlace()
+                        showReader()
+                    }
+                    .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
+                    .accessibilityLabel(Copy.Reader.backTo(sura))
+                }
+            }
         }
         .panel(padding: 16)
     }

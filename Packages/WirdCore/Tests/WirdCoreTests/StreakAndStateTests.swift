@@ -178,6 +178,50 @@ final class WirdStateTests: XCTestCase {
         XCTAssertEqual(s.nextPage, 13)
     }
 
+    /// Friday: from page 244 to al-Kahf (293 to 304) and back.
+    func testAKhatmahLeftForAnotherSuraOffersItsPlaceBack() {
+        var s = WirdState(goal: .daily(pages: 5))
+        for p in 1...243 { s.markRead(page: p, day: d0.adding(days: -1)) }
+        XCTAssertNil(s.leftPlace(on: d0), "reading on, page after page, leaves nothing behind")
+        for p in 293...304 { s.markRead(page: p, day: d0) }
+        XCTAssertEqual(s.nextPage, 305)
+        XCTAssertEqual(s.leftPlace(on: d0), 244)
+        s.markRead(page: 562, day: d0)                  // al-Mulk that night: still the khatmah's place, not al-Kahf's
+        XCTAssertEqual(s.leftPlace(on: d0.next), 244)
+        XCTAssertEqual(s.leftPlace(on: d0.adding(days: 2)), 244)
+        XCTAssertNil(s.leftPlace(on: d0.adding(days: 3)), "by then the reading has its new place")
+        s.returnToLeftPlace(on: d0.next)
+        XCTAssertEqual(s.nextPage, 244)
+        XCTAssertNil(s.leftPlace(on: d0.next))
+        for p in 244...292 { s.markRead(page: p, day: d0.next) }
+        XCTAssertNil(s.leftPlace(on: d0.next))
+    }
+
+    func testNoPlaceIsOfferedWhereNoneIsLost() throws {
+        var fresh = WirdState(goal: .daily(pages: 5))
+        fresh.markRead(page: 300, day: d0)              // the khatmah begins here, from a paper mushaf
+        XCTAssertNil(fresh.leftPlace(on: d0))
+
+        var s = WirdState(goal: .daily(pages: 5))
+        for p in 1...20 { s.markRead(page: p, day: d0) }
+        s.markRead(page: 300, day: d0, keepsBookmark: true)
+        XCTAssertNil(s.leftPlace(on: d0), "read for the house, one's own place stays")
+        let before = s
+        s.markRead(page: 400, day: d0)
+        XCTAssertEqual(s.leftPlace(on: d0), 21)
+        XCTAssertEqual(try JSONDecoder().decode(WirdState.self, from: JSONEncoder().encode(s)), s, "kept with the record")
+        var undone = s
+        undone.takeBack(try XCTUnwrap(s.receipt(for: 400, on: d0, since: before)))
+        XCTAssertEqual(undone.nextPage, 21)
+        XCTAssertNil(undone.leftPlace(on: d0), "marked by mistake and taken back")
+        var read = s
+        read.markRead(page: 21, day: d0)
+        XCTAssertNil(read.leftPlace(on: d0), "read after all")
+        _ = s.confirmPaperReading(on: d0)
+        s.startFreshRound()
+        XCTAssertNil(s.leftPlace(on: d0))
+    }
+
     func testTheLastPageIsAKhatmahEvenBeforeTheWirdIsDone() {
         var s = WirdState(goal: .daily(pages: 5))
         // The mushaf read over earlier days, the last page today.

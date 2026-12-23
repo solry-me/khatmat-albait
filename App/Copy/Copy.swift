@@ -179,6 +179,8 @@ enum Copy {
         static let confirmPaperTitle = "هل قُرئت كل الصفحات المتبقّية من المصحف الورقي؟"
         static let confirmPaperBody = "تُحسب هذه الصفحات للختمة فقط، ولا تُضاف إلى قراءة اليوم."
         static let confirmPaper = "تأكيد إتمام الختمة"
+        static let goBack = "العودة إليه"
+        static func khatmahLeftAt(_ name: String, _ page: Int) -> String { "موضع ختمتك: \(Reader.sura(name))، \(Reader.page(page))" }
         static func continueFrom(_ name: String) -> String { "المتابعة من \(Reader.sura(name))" }
         static func afterPrayer(_ name: String) -> String { "بعد \(name)" }
         static let prayersTitle = "صلوات اليوم"
@@ -337,6 +339,8 @@ enum Copy {
         /// VoiceOver: the same arrow stands beside every verse read.
         static func unmarkAya(_ n: Int) -> String { "تراجُع عن الآية \(n.ar)" }
         static let nextSura = "السورة التالية"
+        /// To the khatmah's place, after reading somewhere else.
+        static func backTo(_ name: String) -> String { "العودة إلى \(sura(name))" }
         /// The button once a sura is done.
         static func onTo(_ name: String) -> String { "\(nextSura): \(name)" }
         /// The verse's menu (held down). The words between the brackets are the mushaf's own.

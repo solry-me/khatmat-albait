@@ -632,6 +632,14 @@ final class ButtonTests: XCTestCase {
         appears(verse("١"), "the sura's verses come back to be read again")
     }
 
+    /// Al-Kahf on a Friday takes the bookmark along; its last page offers the khatmah's place back.
+    func testPressingTheWayBackToTheKhatmah() {
+        open("reader-friday")
+        press(button("العودة إلى سورة هود"), "the way back, after al-Kahf")
+        appears(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "، صفحة ٢٣٢")).firstMatch,
+                "the mushaf opens where the khatmah was")
+    }
+
     func testPressingTheWayBackFromAMovedPart() {
         open("reader-family-moved")
         press(button("العودة إلى العائلة"), "«العودة إلى العائلة» in the mushaf")
