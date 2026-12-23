@@ -38,9 +38,15 @@ final class GestureTests: XCTestCase {
                    thenHoldForDuration: hold)
     }
 
+    /// Asked again and again for a quarter of a minute: on a slow build machine one look takes a second or more,
+    /// and four seconds ran out on a verse the film shows already marked (24 Dec 2026).
     private func gone(_ card: XCUIElement) -> Bool {
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: card)
-        return XCTWaiter().wait(for: [gone], timeout: 4) == .completed
+        let until = Date().addingTimeInterval(15)
+        while card.exists {
+            if Date() > until { return false }
+            usleep(300_000)
+        }
+        return true
     }
 
     // MARK: The mushaf, verse by verse
