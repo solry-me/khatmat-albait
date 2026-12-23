@@ -72,3 +72,19 @@ struct Fading: ViewModifier {
             .task(id: moves) { low = moves }
     }
 }
+
+/// Runs once most of the view is on screen, not when a page merely lays it out further down. (Before iOS 18
+/// there is no telling the two apart.)
+struct WhenSeen: ViewModifier {
+    let action: () -> Void
+
+    init(_ action: @escaping () -> Void) { self.action = action }
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.onScrollVisibilityChange(threshold: 0.5) { seen in if seen { action() } }
+        } else {
+            content.onAppear(perform: action)
+        }
+    }
+}

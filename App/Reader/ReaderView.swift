@@ -49,6 +49,9 @@ struct PageReader: View {
     /// The page on its way out (up) and the next on its way in, when turned from the foot.
     @State private var lift: CGFloat = 0
     @State private var shown = 1.0
+    @State private var turning: Task<Void, Never>?
+    /// Pages marked here since the mushaf opened, latest last.
+    @State private var marks: [AppModel.ReadingMark] = []
     @Environment(\.scenePhase) private var scenePhase
 
     static let autoReadSeconds: TimeInterval = 20
@@ -57,7 +60,8 @@ struct PageReader: View {
         let page = visiblePage ?? model.readerPage
         VStack(spacing: 0) {
             ReaderHeader(at: model.readerVerses(onPage: page).first ?? model.quran.firstVerse(onPage: page), night: night,
-                         openFamily: openFamily, openIndex: { showIndex = true }, openSettings: openSettings)
+                         openFamily: openFamily, openIndex: { showIndex = true }, openSettings: openSettings,
+                         undo: marks.isEmpty || model.readerPartChange != nil ? nil : undoLast)
                 .scrollIfTooTall()
                 .layoutPriority(1)
             ScrollView(.horizontal) {
@@ -98,6 +102,7 @@ struct PageReader: View {
             visiblePage = model.readerPage
             arrivedAt = .now
         }
+        .onDisappear { turning?.cancel() }
         .onChange(of: model.readerPage) { _, newValue in
             visiblePage = newValue
         }
@@ -109,7 +114,7 @@ struct PageReader: View {
             guard let new, new != model.readerPage else { return }
             if let old, old == model.readerPage, scenePhase == .active {
                 if Date().timeIntervalSince(arrivedAt) >= Self.autoReadSeconds {
-                    model.markRead(page: old)
+                    markRead(old)
                 }
             }
             model.readerPage = new
@@ -119,21 +124,43 @@ struct PageReader: View {
     /// The foot of a page: it is read, and the next one rises into its place from below, the way the
     /// finger was going.
     private func finish(_ page: Int) {
-        if model.readerPartChange == nil, !model.isReaderPageRead(page) { model.markRead(page: page) }
+        // One turn at a time, and only from the page in view.
+        guard turning == nil, page == model.readerPage else { return }
+        if model.readerPartChange == nil, !model.isReaderPageRead(page) { markRead(page) }
         guard page < model.readerPages.upperBound else { return }
         guard !reduceMotion else { model.readerPage = page + 1; return }
         withAnimation(.easeIn(duration: 0.17)) { lift = -80; shown = 0 }
-        Task {
+        turning = Task {
+            defer { turning = nil }
             try? await Task.sleep(for: .milliseconds(180))
-            var still = Transaction()
-            still.disablesAnimations = true
-            withTransaction(still) {
-                model.readerPage = page + 1
-                lift = 90
+            // Somewhere else was opened meanwhile (the index, a reminder): that wins.
+            if !Task.isCancelled, model.readerPage == page {
+                var still = Transaction()
+                still.disablesAnimations = true
+                withTransaction(still) {
+                    model.readerPage = page + 1
+                    visiblePage = page + 1
+                    lift = 90
+                }
+                try? await Task.sleep(for: .milliseconds(40))
             }
-            try? await Task.sleep(for: .milliseconds(40))
             withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { lift = 0; shown = 1 }
         }
+    }
+
+    private func markRead(_ page: Int) {
+        if let mark = model.marking(model.readerVerses(onPage: page), on: page, { model.markRead(page: page) }) {
+            marks.append(mark)
+        } else {
+            marks = []
+        }
+    }
+
+    /// The last page marked isn't read after all: back to it.
+    private func undoLast() {
+        guard let last = marks.popLast() else { return }
+        model.undo(last)
+        model.readerPage = last.page
     }
 }
 
@@ -190,8 +217,6 @@ struct MushafPage: View {
     /// The page after this one, if any.
     let next: Int?
     let finish: () -> Void
-    /// How far the foot has been pulled up, 0 to 1 (1 turns the page when let go).
-    @State private var pull: CGFloat = 0
 
     var body: some View {
         let model = QuranPageModel(page: page)
@@ -199,49 +224,42 @@ struct MushafPage: View {
         let style = QuranTextStyle(fontSize: CGFloat(fontSize) * bodyScale,
                                    ink: night ? Palette.pageNightInk : Palette.pageInk,
                                    marker: night ? Palette.markerNight : Palette.markerPaper)
-        ScrollView(.vertical) {
-            VStack(spacing: 18) {
-                VStack(spacing: 6) {
-                    ForEach(model.blocks) { block in
-                        switch block {
-                        case let .suraHeader(sura, _):
-                            SuraHeader(name: sura.name)
-                        case let .basmala(text, _):
-                            Text(text)
-                                .font(Typo.quran(fontSize * 0.92))
-                                .foregroundStyle(Color(style.ink))
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity)
-                                .padding(.bottom, 2)
-                        case let .verses(refs):
-                            QuranVersesText(refs: refs, style: style)
-                                .accessibilityRepresentation {
-                                    VStack {
-                                        ForEach(refs, id: \.self) { ref in
-                                            Text(verbatim: Copy.Reader.spokenVerse(ref.aya, Quran.shared.displayParts(ref).body))
-                                        }
+        PullToTurn(enabled: next != nil, turn: finish) {
+            VStack(spacing: 6) {
+                ForEach(model.blocks) { block in
+                    switch block {
+                    case let .suraHeader(sura, _):
+                        SuraHeader(name: sura.name)
+                    case let .basmala(text, _):
+                        Text(text)
+                            .font(Typo.quran(fontSize * 0.92))
+                            .foregroundStyle(Color(style.ink))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity)
+                            .padding(.bottom, 2)
+                    case let .verses(refs):
+                        QuranVersesText(refs: refs, style: style)
+                            .accessibilityRepresentation {
+                                VStack {
+                                    ForEach(refs, id: \.self) { ref in
+                                        Text(verbatim: Copy.Reader.spokenVerse(ref.aya, Quran.shared.displayParts(ref).body))
                                     }
                                 }
-                        }
+                            }
                     }
-                    Text(page.ar).font(Typo.display(15)).foregroundStyle(Color(style.ink).opacity(0.7))
-                        .padding(.top, 6)
-                        .accessibilityLabel(Copy.Reader.page(page))
                 }
-                .padding(.horizontal, 18)
-                .padding(.top, 18)
-                .padding(.bottom, 12)
-                .frosted(radius: 26, tint: night ? Palette.plainCardNight : Color(hex: 0xFFFCF5))
-
-                PageFoot(page: page, next: next, isRead: isRead, canMark: canMark, pull: pull,
-                         ink: Color(style.ink), finish: finish)
+                Text(page.ar).font(Typo.display(15)).foregroundStyle(Color(style.ink).opacity(0.7))
+                    .padding(.top, 6)
+                    .accessibilityLabel(Copy.Reader.page(page))
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 54)       // clear of the fade over the tab bar
+            .padding(.horizontal, 18)
+            .padding(.top, 18)
+            .padding(.bottom, 12)
+            .frosted(radius: 26, tint: night ? Palette.plainCardNight : Color(hex: 0xFFFCF5))
+        } foot: { pull in
+            PageFoot(page: page, next: next, isRead: isRead, canMark: canMark, pull: pull,
+                     ink: Color(style.ink), finish: finish)
         }
-        .scrollIndicators(.hidden)
-        .meltsUnderHeader()
-        .modifier(PullUp(enabled: next != nil, pull: $pull, turn: finish))
     }
 }
 
@@ -294,16 +312,37 @@ private struct PageFoot: View {
     }
 }
 
-/// Follows a scroll pulled past its end and, let go beyond the mark, turns the page. Before iOS 18 there
-/// is no scroll geometry to follow: the control at the foot is pressed instead.
-private struct PullUp: ViewModifier {
-    let enabled: Bool
-    @Binding var pull: CGFloat
-    let turn: () -> Void
+/// A page and its foot in one scroll. Pulled past its end and let go beyond the mark, it turns. How far it
+/// has been pulled lives here, so the page above, held as it was made, isn't laid out again for every step of
+/// the ring. Before iOS 18 there is no scroll geometry to follow: the foot is pressed instead.
+private struct PullToTurn<Page: View, Foot: View>: View {
+    private let enabled: Bool
+    private let turn: () -> Void
+    private let page: Page
+    private let foot: (CGFloat) -> Foot
+    /// 0 to 1; 1 turns the page when let go.
+    @State private var pull: CGFloat = 0
 
-    func body(content: Content) -> some View {
+    init(enabled: Bool, turn: @escaping () -> Void, @ViewBuilder page: () -> Page, @ViewBuilder foot: @escaping (CGFloat) -> Foot) {
+        self.enabled = enabled
+        self.turn = turn
+        self.page = page()
+        self.foot = foot
+    }
+
+    var body: some View {
+        let scroll = ScrollView(.vertical) {
+            VStack(spacing: 18) {
+                page
+                foot(pull)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 54)       // clear of the fade over the tab bar
+        }
+        .scrollIndicators(.hidden)
+        .meltsUnderHeader()
         if #available(iOS 18.0, *) {
-            content
+            scroll
                 .scrollBounceBehavior(.always, axes: .vertical)
                 // 58 pt past the end counts, after the scroll view's own resistance.
                 .onScrollGeometryChange(for: CGFloat.self) { g in
@@ -318,7 +357,7 @@ private struct PullUp: ViewModifier {
                     if old == .interacting, new != .interacting, enabled, pull >= 1 { turn() }
                 }
         } else {
-            content
+            scroll
         }
     }
 }

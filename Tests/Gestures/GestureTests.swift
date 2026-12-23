@@ -130,4 +130,17 @@ final class GestureTests: XCTestCase {
         XCTAssertTrue(header.waitForExistence(timeout: 5), "on the next page")
         XCTAssertTrue(app.tabBars.firstMatch.isHittable)
     }
+
+    /// «تراجُع» after a page pulled by mistake: back on that page, and it isn't counted.
+    func testTakingBackAPage() {
+        open("reader-pages")
+        let count = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "اليوم ١٢ من")).firstMatch
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        for _ in 0..<5 { app.scrollViews.firstMatch.swipeUp(velocity: .fast) }
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "قرأتُ صفحة")).firstMatch.tap()
+        let more = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "اليوم ١٣ من")).firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "the page counts")
+        app.buttons["تراجُع"].firstMatch.tap()
+        XCTAssertTrue(count.waitForExistence(timeout: 5), "and is given back")
+    }
 }

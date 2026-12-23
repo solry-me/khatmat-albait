@@ -162,6 +162,7 @@ final class JuzAssignmentTests: XCTestCase {
         XCTAssertEqual(WirdPlanner.split([1, 1, 1, 1, 1], changing: 0, by: 9, keepsTotal: false), [10, 1, 1, 1, 1])
         XCTAssertEqual(WirdPlanner.split([1, 1, 1, 1, 1], changing: 2, by: -1, keepsTotal: false), [1, 1, 0, 1, 1])
         XCTAssertEqual(WirdPlanner.split([1, 0, 0, 0, 0], changing: 0, by: -1, keepsTotal: false), [1, 0, 0, 0, 0], "never an empty day")
+        XCTAssertEqual(WirdPlanner.split([600, 1, 1, 1, 0], changing: 4, by: 9, keepsTotal: false), [600, 1, 1, 1, 1], "one mushaf a day")
         XCTAssertEqual(WirdPlanner.split([0, 1, 0, 0, 0], changing: 0, by: -3, keepsTotal: false), [0, 1, 0, 0, 0])
         // A khatmah's day keeps its total: the page comes from the fullest prayer, or goes to the lightest.
         XCTAssertEqual(WirdPlanner.split([5, 4, 4, 4, 4], changing: 0, by: 1, keepsTotal: true), [6, 4, 4, 4, 3])

@@ -178,10 +178,13 @@ private struct DragFallback: ViewModifier {
     let moved: (CGFloat) -> Void
     let ended: (CGFloat, CGFloat) -> Void
     @State private var across: Bool?
+    /// False again when the drag ends, and when the system takes it away (which `onEnded` never hears of).
+    @GestureState private var live = false
 
     func body(content: Content) -> some View {
         content.simultaneousGesture(
             DragGesture(minimumDistance: 12, coordinateSpace: .global)
+                .updating($live) { _, live, _ in live = true }
                 .onChanged { drag in
                     let sideways = across ?? (abs(drag.translation.width) > abs(drag.translation.height) * 1.15)
                     if across == nil { across = sideways }
@@ -192,5 +195,12 @@ private struct DragFallback: ViewModifier {
                     across = nil
                 },
             including: enabled ? .all : .subviews)
+        .onChange(of: live) { _, now in
+            guard !now else { return }
+            DispatchQueue.main.async {
+                if across == true { ended(0, 0) }
+                across = nil
+            }
+        }
     }
 }

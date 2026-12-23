@@ -577,7 +577,11 @@ private struct GoalStep: View {
             } + [Tile(choice: daily ?? .daily(5), number: dailyPages ?? 5, noun: Copy.Common.pageNoun(dailyPages ?? 5),
                       line: Copy.Onboarding.everyDay)]
         }
-        return [2, 5, 10, 20].map {
+        // A number set by hand in the plan takes the place of the nearest, so what is chosen is always here.
+        var amounts = [2, 5, 10, 20]
+        if let own = dailyPages, !amounts.contains(own),
+           let near = amounts.indices.min(by: { abs(amounts[$0] - own) < abs(amounts[$1] - own) }) { amounts[near] = own }
+        return amounts.map {
             Tile(choice: .daily($0), number: $0, noun: Copy.Common.pageNoun($0), line: Copy.Onboarding.khatmahEvery($0))
         }
     }

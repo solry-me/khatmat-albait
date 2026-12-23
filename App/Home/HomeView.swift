@@ -52,7 +52,7 @@ struct HomeView: View {
                                     YearCard(line: Copy.Year.afterDay, dismiss: {
                                         withAnimation(.easeOut(duration: 0.25)) { model.settings.plusCardHidden = model.today }
                                     })
-                                    .onAppear { if ScreenshotMode.screen == nil { model.settings.plusCardShown = model.today } }
+                                    .modifier(WhenSeen { if ScreenshotMode.screen == nil { model.settings.plusCardShown = model.today } })
                                 }
                                 if model.settings.effectiveLocation.needsRefresh(in: deviceZone) {
                                     Button(Copy.Settings.locationChanged, action: openSettings)

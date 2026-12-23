@@ -27,7 +27,7 @@ struct VerseReader: View {
     /// Verses marked with a swipe or a press so far, on this phone: after three the gesture is known.
     @AppStorage(VerseCard.learnedKey) private var marked = 0
     /// What was marked here since the mushaf opened, latest last: «تراجُع» takes back one at a time.
-    @State private var marks: [[VerseRef]] = []
+    @State private var marks: [AppModel.ReadingMark] = []
     /// Bumped when a whole page is marked, for its tap of success.
     @State private var pagesMarked = 0
 
@@ -189,12 +189,13 @@ struct VerseReader: View {
         case .page(let p):
             PageDivider(page: p, night: night)
         case .verse(let ref):
+            let part = model.readerPart
             readingRow(number: ref.aya, text: model.quran.displayParts(ref).body,
                        current: ref == focus, start: ref) {
-                guard !model.readerMarks.contains(ref) else { return }
-                model.toggleVerse(ref)
-                marks.append([ref])
-                anchor = ref
+                // The card leaves before its verse is marked: by then the reader may be somewhere else.
+                guard model.readerPart == part, !model.readerMarks.contains(ref) else { return }
+                keep(model.marking([ref], on: model.quran.page(of: ref)) { model.toggleVerse(ref) })
+                if sura == ref.sura { anchor = ref }
             }
         case .pageEnd(let end):
             Button { markPageEnd(end) } label: {
@@ -262,11 +263,15 @@ struct VerseReader: View {
         }
     }
 
+    private func keep(_ mark: AppModel.ReadingMark?) {
+        if let mark { marks.append(mark) } else { marks = [] }
+    }
+
     /// Takes back the last verse marked here (or the whole page marked at once) and returns to it.
     private func undoLast() {
-        guard model.readerPartChange == nil, let last = marks.popLast(), let first = last.first else { return }
+        guard model.readerPartChange == nil, let last = marks.popLast(), let first = last.verses.first else { return }
         withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85)) {
-            for ref in last where model.readerMarks.contains(ref) { model.toggleVerse(ref) }
+            model.undo(last)
             if first.sura != sura { sura = first.sura }
             anchor = first
         }
@@ -280,8 +285,7 @@ struct VerseReader: View {
         transaction.disablesAnimations = reduceMotion
         withTransaction(transaction) {
             basmalaRead.insert(last.sura)
-            model.markVerses(end.refs, on: end.page)
-            marks.append(end.refs)
+            keep(model.marking(end.refs, on: end.page) { model.markVerses(end.refs, on: end.page) })
             anchor = last
         }
         pagesMarked += 1

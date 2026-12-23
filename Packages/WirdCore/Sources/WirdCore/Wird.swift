@@ -122,8 +122,8 @@ public enum WirdPlanner {
                                  : (others.filter { out[$0] > 0 }.min { (out[$0], $0) < (out[$1], $1) } ?? others.first)
                 guard let partner else { break }
                 out[partner] += up ? -1 : 1
-            } else if !up, out.reduce(0, +) <= 1 {
-                break
+            } else if up ? out.reduce(0, +) >= Quran.pageCount : out.reduce(0, +) <= 1 {
+                break       // a page counts once a day, so a day holds one mushaf at most
             }
             out[i] += up ? 1 : -1
         }

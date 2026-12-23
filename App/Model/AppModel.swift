@@ -773,6 +773,44 @@ final class AppModel {
         readVerses.subtract(readerVerses(inSura: sura))
     }
 
+    /// What one mark changed, so «تراجُع» can give back exactly that.
+    struct ReadingMark {
+        let page: Int
+        let verses: [VerseRef]
+        fileprivate let known: Set<VerseRef>
+        fileprivate let part: FamilyPart?
+        fileprivate let before: WirdState, after: WirdState
+    }
+
+    /// Marks something read and hands back its undo. Nil when nothing changed, and when it finished the
+    /// khatmah: that clears the marks and begins a new round, which isn't a slip to take back.
+    func marking(_ refs: [VerseRef], on page: Int, _ mark: () -> Void) -> ReadingMark? {
+        syncClock()
+        let before = state, personal = readVerses, shown = readerMarks
+        mark()
+        let fresh = refs.filter { !shown.contains($0) }
+        guard state.khatmahsCompleted == before.khatmahsCompleted, state != before || !fresh.isEmpty else { return nil }
+        return ReadingMark(page: page, verses: fresh, known: Set(refs.filter(personal.contains)), part: readerPart,
+                           before: before, after: state)
+    }
+
+    /// The verses come back, and with them the page, the day and the khatmah as they stood, unless something
+    /// else has been logged since (a prayer, a new day): then only the verses do, as from the reading history.
+    func undo(_ mark: ReadingMark) {
+        guard mark.part == readerPart, readerPartChange == nil else { return }
+        syncClock()
+        for ref in mark.verses {
+            if let part = mark.part { circles.uncreditRead(ref, for: part) } else { circles.uncreditRead(ref) }
+        }
+        readVerses.subtract(mark.verses.filter { !mark.known.contains($0) })
+        guard state == mark.after, mark.before != mark.after else { return }
+        state = mark.before
+        circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
+        syncLock()
+        syncWidgets()
+        Task { await rescheduleNotifications() }
+    }
+
     func isPageFullyRead(_ page: Int) -> Bool {
         quran.verses(onPage: page).allSatisfy(readVerses.contains)
     }
