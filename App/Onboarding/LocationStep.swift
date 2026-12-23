@@ -9,15 +9,18 @@ struct LocationStep: View {
     var next: () -> Void
     @State private var picking = false
     @State private var locator = LocationService()
+    /// The phone couldn't say where it is: the cities that open instead say why they came.
+    @State private var unknown = false
 
     var body: some View {
-        let chosen = model.settings.location?.cityName
+        let chosen = model.settings.location?.cityName, failed = unknown
         StepScaffold(title: Copy.Onboarding.locationTitle, subtitle: Copy.Onboarding.locationBody) {
             VStack(spacing: 14) {
                 way(symbol: "location.fill", title: Copy.Onboarding.useMyLocation, line: Copy.Onboarding.useMyLocationLine,
                     leads: true, busy: locator.locating) {
+                    unknown = false
                     locator.locate { fix in
-                        guard let fix else { picking = true; return }
+                        guard let fix else { unknown = true; picking = true; return }
                         model.settings.location = fix
                         next()
                     }
@@ -26,13 +29,15 @@ struct LocationStep: View {
                 way(symbol: "magnifyingglass", title: Copy.Onboarding.pickCity, line: chosen ?? Copy.Onboarding.pickCityLine,
                     leads: false, busy: false) {
                     locator.cancel()
+                    unknown = false
                     picking = true
                 }
             }
         }
         .onDisappear { locator.cancel() }
+        .speaks(locator.locating ? Copy.Settings.locating : nil)
         .sheet(isPresented: $picking) {
-            CityPicker(current: chosen) { city in
+            CityPicker(current: chosen, insteadOfHere: failed) { city in
                 locator.cancel()
                 model.settings.location = city.location
                 picking = false

@@ -445,7 +445,7 @@ final class AppModel {
         settings.setRamadanLength(length == 29 ? 30 : 29, for: year)
         let stamp = Date.now
         moonChangedAt = stamp
-        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + VoiceOver.undoStays) { [weak self] in
             if self?.moonChangedAt == stamp { self?.moonChangedAt = nil; self?.moonUndo = nil }
         }
     }
@@ -462,7 +462,7 @@ final class AppModel {
         let stamp = Date.now
         finishMovedAt = stamp
         postponedGoal = state.goal
-        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + VoiceOver.undoStays) { [weak self] in
             if self?.finishMovedAt == stamp { self?.finishMovedAt = nil }
         }
     }

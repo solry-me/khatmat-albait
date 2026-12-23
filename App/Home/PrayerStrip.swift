@@ -28,8 +28,7 @@ struct PrayerStrip: View {
         VStack(alignment: .leading, spacing: 16) {
             SectionHeader(title: title,
                           trailing: next.map { "\(Copy.Prayer.name($0.slot)) بعد \(ArabicDate.countdown(from: model.now, to: $0.time))" },
-                          action: { showTimes = true })
-                .accessibilityHint(Copy.Prayer.timesTitle)
+                          hint: Copy.Prayer.timesTitle, action: { showTimes = true })
             PrayerChoices { i, slot, asRow in
                 // Only a prayer whose time has come today: before Fajr, last night's Isha
                 // isn't in today's row.
@@ -60,8 +59,8 @@ struct PrayerStrip: View {
                             titleVisibility: .visible, presenting: early) { slot in
             Button(Copy.Home.earlyPrayerLog) { model.togglePrayer(slot) }
             Button(Copy.Common.cancel, role: .cancel) {}
-        } message: { _ in
-            Text(Copy.Home.earlyPrayerBody)
+        } message: { slot in
+            if let body = Copy.Home.earlyPrayerBody(slot) { Text(body) }
         }
     }
 }

@@ -18,7 +18,7 @@ Your chosen apps stay locked each day until today's reading is done. The code is
 - A short unlock: 5 minutes, twice a day (three times with Plus).
 - Before access is granted, a card explains that Apple asks twice.
 
-**In Settings**: when the lock starts each day (after Fajr or at midnight), and «إيقاف اليوم».
+**In Settings**: when the lock starts each day (after Fajr or at midnight), and «استراحة اليوم».
 
 **Onboarding step** (`LockStep` in `App/Onboarding/LockStep.swift`): explains the lock before asking, then requests access and opens the picker.
 
@@ -58,7 +58,7 @@ Your chosen apps stay locked each day until today's reading is done. The code is
 - Short unlock: the app opens, then relocks after 5 minutes. The third try in a day is refused, or the fourth with Plus.
 - Finish today's reading: the apps unlock immediately.
 - Next day after Fajr: the apps are locked again and the short unlocks are back.
-- «إيقاف اليوم» unlocks for today. The phone app is never locked.
+- «استراحة اليوم» unlocks for today. The phone app is never locked.
 
 **15 January decision (from SPEC.md):** if the distribution approval hasn't arrived, ship with `lockEntitled = false`. Everything else works without the lock, and the lock can switch on in an update.
 

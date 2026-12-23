@@ -48,6 +48,8 @@ struct KhatmahDoneView: View {
         .paintedPage()
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
+        // VoiceOver's own way back, a Z drawn with two fingers.
+        .accessibilityAction(.escape, dismiss)
         .environment(\.colorScheme, dark ? .dark : .light)
         .sensoryFeedback(.success, trigger: opened)
         .onAppear {

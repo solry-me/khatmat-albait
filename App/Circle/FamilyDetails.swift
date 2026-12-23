@@ -45,18 +45,29 @@ struct FamilyDetailsSheet: View {
             }
             .buttonStyle(SecondaryButtonStyle())
             .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared) })
-            HStack(spacing: 14) {
-                codeChip(circle)
-                if let card = inviteCard {
-                    ShareLink(item: card, preview: SharePreview(circle.name, image: card)) {
-                        Label(Copy.Circle.shareCard, systemImage: "photo")
-                            .frame(minHeight: 44)       // as tall as the code beside it
-                            .contentShape(Rectangle())
-                    }
-                    .font(Typo.captionBold).foregroundStyle(Palette.ink)
-                    .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared, ["kind": "card"]) })
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) {
+                    codeChip(circle).fixedSize()
+                    cardLink(circle).fixedSize()
+                }
+                VStack(spacing: 4) {
+                    codeChip(circle)
+                    cardLink(circle)
                 }
             }
+        }
+        .speaks(copied ? Copy.Circle.codeCopied : nil)
+    }
+
+    @ViewBuilder private func cardLink(_ circle: ReadingCircle) -> some View {
+        if let card = inviteCard {
+            ShareLink(item: card, preview: SharePreview(circle.name, image: card)) {
+                Label(Copy.Circle.shareCard, systemImage: "photo")
+                    .frame(minHeight: 44)       // as tall as the code beside it
+                    .contentShape(Rectangle())
+            }
+            .font(Typo.captionBold).foregroundStyle(Palette.ink)
+            .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared, ["kind": "card"]) })
         }
     }
 
@@ -83,7 +94,6 @@ struct FamilyDetailsSheet: View {
         .buttonStyle(.plain)
         .environment(\.layoutDirection, .leftToRight)
         .sensoryFeedback(.success, trigger: copied) { _, new in new }
-        .speaks(copied ? Copy.Circle.codeCopied : nil)
         .accessibilityLabel(Copy.Circle.codeLabel)
         // Letter by letter: read as a word it can't be passed on.
         .accessibilityValue(Text(verbatim: circle.code).speechSpellsOutCharacters())
@@ -180,6 +190,7 @@ struct MemberRow: View {
                     if isMe { Text(verbatim: "(\(Copy.Circle.you))").font(Typo.caption).foregroundStyle(Palette.ink2) }
                 }
                 Text(Copy.Circle.memberParts(parts.map(\.juz))).font(Typo.caption).foregroundStyle(Palette.ink2)
+                    .accessibilityLabel(Copy.Circle.memberPartsSpoken(parts.map(\.juz)))
                 if !parts.isEmpty {
                     HStack(spacing: 2) {
                         // Each part's own state: the first N lit whenever N were done (r31).

@@ -40,8 +40,8 @@ public enum QuranSearch {
     }
 
     /// Letters as people type them: no diacritics or tatweel, one alef, one yāʾ, hāʾ for tāʾ
-    /// marbūṭa, no hamza seats, Western digits, single spaces.
-    static func plain(_ s: String) -> String {
+    /// marbūṭa, no hamza seats, Western digits, single spaces. (The list of cities is searched by it too.)
+    public static func plain(_ s: String) -> String {
         var out = ""
         for u in s.unicodeScalars {
             switch u.value {

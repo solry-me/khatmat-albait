@@ -22,16 +22,12 @@ struct JuzSheet: View {
         let me = model.circles.myID
         let owner = live.members.firstIndex { $0.id == slot.memberID }
         let pages = model.quran.pages(inJuz: juz)
+        let whose = owner.map { live.members[$0].id == me ? Copy.Circle.yours : Copy.Circle.with(live.members[$0].name) } ?? Copy.Circle.legendFree
         VStack(alignment: .leading, spacing: 14) {
             ScreenHeader(title: Copy.Reader.juz(juz), subtitle: Copy.Circle.pageRange(pages.lowerBound, pages.upperBound))
             HStack(spacing: 8) {
-                if let owner {
-                    let m = live.members[owner]
-                    Avatar(m, size: 26)
-                    Text(m.id == me ? Copy.Circle.yours : Copy.Circle.with(m.name)).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                } else {
-                    Text(Copy.Circle.legendFree).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                }
+                if let owner { Avatar(live.members[owner], size: 26) }
+                Text(whose).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                 Spacer()
                 // Done is a fact, said in words with iOS's bare check at the row's end: no palm pill
                 // (CONSISTENCY.md: done and chosen wear no badge).
@@ -42,6 +38,9 @@ struct JuzSheet: View {
                     }
                 }
             }
+            .accessibilityElement(children: .combine)
+            // Taking a part, giving it back or undoing it changes the buttons under the press: whose it is now is said.
+            .speaks(slot.done ? "\(whose)، \(Copy.Circle.legendRead)" : whose)
             if !model.circles.countsReading(in: live) {
                 Text(Copy.Circle.sharingPaused).font(Typo.small).foregroundStyle(Palette.inkSoft)
             } else if live.khatmahsCompleted != shownRound {

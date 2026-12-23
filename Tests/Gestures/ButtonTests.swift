@@ -309,7 +309,7 @@ final class ButtonTests: XCTestCase {
     func testPressingTheWaysOnFromAFinishedKhatmah() {
         for way in ["العودة إلى الرئيسية", "متابعة القراءة"] {
             open("completion-khatmah")
-            let title = text("تمّت الختمة — تقبّل الله")
+            let title = text("تمّت الختمة، تقبّل الله")
             appears(title, "the finished khatmah's page is not on the screen")
             press(button(way), "«\(way)» on the finished khatmah's page")
             goes(title, "«\(way)» leaves the finished khatmah's page")
@@ -387,7 +387,7 @@ final class ButtonTests: XCTestCase {
         press(button("منتصف الليل"), "«منتصف الليل» in the menu")
         goes(fajr, "the menu closes on the new choice")
         appears(menu(showing: "منتصف الليل"), "settings show when the new day begins")
-        flip("إيقاف اليوم")
+        flip("استراحة اليوم")
     }
 
     /// In a demo the reminders' switches never ask iOS for its permission.
@@ -437,7 +437,7 @@ final class ButtonTests: XCTestCase {
         press(girl, "the girl's picture")
         isChosen(girl, "the picture pressed is the one chosen")
         pullDown("صورتك", girl, "the pictures")
-        flip("مشهد الرئيسية مع أوقات الصلاة")
+        flip("مشهد الرئيسية حسب مواقيت الصلاة")
         let widgets = button(starting: "أدوات الشاشة"), inside = text("على الشاشة الرئيسية")
         bring(widgets, "the widgets")
         press(widgets, "the widgets in settings")
@@ -599,7 +599,7 @@ final class ButtonTests: XCTestCase {
 
     func testPressingTheEmptyFamilysTwoButtons() {
         open("circle-empty")
-        let form = text("اسم البيت"), join = button("الانضمام")
+        let form = anything("اسم البيت"), join = button("الانضمام")
         press(button("إنشاء البيت"), "«إنشاء البيت» on the empty family tab")
         appears(form, "the form for a new house opens")
         pullDown("بيت جديد", form, "the form for a new house")
@@ -613,7 +613,7 @@ final class ButtonTests: XCTestCase {
     func testPressingUntilAHouseIsMade() {
         open("circle-empty")
         press(button("إنشاء البيت"), "«إنشاء البيت» on the empty family tab")
-        appears(text("اسم البيت"), "the form for a new house opens")
+        appears(anything("اسم البيت"), "the form for a new house opens")
         let boy = button("ولد")
         press(boy, "the boy's picture in the form")
         isChosen(boy, "the picture pressed is the one chosen")
@@ -646,7 +646,7 @@ final class ButtonTests: XCTestCase {
         open("circle")
         let fifth = button("قراءة الجزء ٥")
         press(button("قراءة الجزء ٤"), "the family's big button")
-        press(button("قرأته من المصحف الورقي"), "«قرأته من المصحف الورقي» on the part's sheet")
+        press(button("قرأتُه من المصحف الورقي"), "«قرأتُه من المصحف الورقي» on the part's sheet")
         appears(fifth, "the part counts as read, and the next one is offered")
         press(fifth, "the family's big button, for the next part")
         press(button("أتركه لغيري"), "«أتركه لغيري» on the part's sheet")

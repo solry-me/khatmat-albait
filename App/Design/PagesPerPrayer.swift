@@ -94,11 +94,20 @@ struct DayTotal: View {
     }
 
     private var total: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(pages.ar).font(Typo.display(54)).contentTransition(.numericText())
+        ZStack {
+            let number = Text(pages.ar).font(Typo.display(54)).contentTransition(.numericText())
                 .padding(.vertical, -12)        // Baloo's tall line box
             // Verbatim: as a localized format each piece is isolated, and the sentence ran left to right.
-            Text(verbatim: "\(Copy.Common.pageNoun(pages)) \(Copy.Onboarding.inADay)").font(Typo.display(19))
+            if pages > 2 {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    number
+                    Text(verbatim: "\(Copy.Common.pageNoun(pages)) \(Copy.Onboarding.inADay)").font(Typo.display(19))
+                }
+            } else {
+                // One page and two are words alone («٢ صفحتان» said it twice), in the number's height.
+                number.hidden()
+                Text(verbatim: "\(Copy.Common.pages(pages)) \(Copy.Onboarding.inADay)").font(Typo.display(28))
+            }
         }
         .foregroundStyle(Palette.ink)
         .lineLimit(1).minimumScaleFactor(0.6)

@@ -48,13 +48,14 @@ private enum TabPicture {
     private static var made: [String: UIImage] = [:]
 
     static func image(_ tab: AppTab, selected: Bool, dark: Bool) -> UIImage {
-        let key = "\(tab) \(selected) \(dark)"
+        let bold = UIAccessibility.isBoldTextEnabled
+        let key = "\(tab) \(selected) \(dark) \(bold)"
         if let image = made[key] { return image }
         let color = color(selected: selected, dark: dark)
         let icon = UIImage(systemName: tab.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .medium))?
             .withTintColor(color, renderingMode: .alwaysOriginal)
         // The bar's own size for names, in the app's face.
-        let font = UIFont(name: "IBMPlexSansArabic-Medium", size: 10.5) ?? .systemFont(ofSize: 10.5, weight: .medium)
+        let font = UIFont(name: bold ? "IBMPlexSansArabic-Bold" : "IBMPlexSansArabic-Medium", size: 10.5) ?? .systemFont(ofSize: 10.5, weight: .medium)
         let name = NSAttributedString(string: tab.title, attributes: [.font: font, .foregroundColor: color])
         let words = name.size(), box: CGFloat = 25
         let size = CGSize(width: ceil(max(words.width, 34)), height: box + ceil(words.height))

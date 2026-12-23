@@ -62,7 +62,8 @@ struct NightReminderControl: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ListRow(symbol: "moon.stars.fill", title: Copy.LastTen.reminder, subtitle: Copy.LastTen.reminderHint) {
+            ListRow(symbol: "moon.stars.fill", title: Copy.LastTen.reminder, subtitle: Copy.LastTen.reminderHint,
+                    controlSpeaks: true) {
                 Toggle(Copy.LastTen.reminder, isOn: model.reminderBinding(\.nightEnabled)).labelsHidden()
             }
             if model.remindersAllowed && model.settings.nightEnabled {
@@ -287,10 +288,11 @@ struct DeedTile: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatPressStyle())
-        .accessibilityElement(children: .ignore)
+        // The button itself, not an element standing for it: by day, while the tiles wait for Maghrib, VoiceOver says
+        // they are dimmed.
         .accessibilityLabel(Copy.LastTen.deedLong(deed))
-        .accessibilityAddTraits(done ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { action() }
+        .accessibilityValue(done ? Copy.Common.done : "")
+        .accessibilityAddTraits(done ? .isSelected : [])
     }
 }
 
@@ -480,6 +482,7 @@ struct LastTenPainting: View {
 /// sixth lit the first (r36).
 struct ShawwalCard: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let done = model.state.shawwalFasts[model.hijriToday.year] ?? []
@@ -496,7 +499,9 @@ struct ShawwalCard: View {
                     Text(Copy.Shawwal.kept(kept)).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
                 }
             }
-            HStack(spacing: 12) {
+            let side = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                                                    : AnyLayout(HStackLayout(spacing: 12))
+            side {
                 if kept < 6 {
                     Button(Copy.Shawwal.logFast) { log(done) }
                         .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
@@ -506,8 +511,8 @@ struct ShawwalCard: View {
                         .buttonStyle(QuietButtonStyle())
                         .accessibilityLabel(Copy.Shawwal.undoFast)
                 }
-                Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .disabled(eidDay)
             .opacity(eidDay ? 0.45 : 1)
         }

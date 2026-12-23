@@ -139,6 +139,7 @@ struct HomeView: View {
                 requestReview()
             }
             .toolbar(.hidden, for: .navigationBar)
+            .speaks(model.saveFailed ? Copy.Home.notSaved : nil)
             .sheet(isPresented: $showLastTen) { LastTenView().paperSheet(Palette.night).zooms(from: "lastten", in: zoom) }
             .sheet(isPresented: $showRecord) { RecordView(height: RecordView.fitting(model)).paperSheet().zooms(from: "record", in: zoom) }
             .fullScreenCover(isPresented: $showPause) { PrayerPauseFlow().zooms(from: "pause", in: zoom) }

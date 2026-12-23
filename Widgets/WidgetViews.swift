@@ -59,6 +59,8 @@ struct PrayersMediumFace: View {
     let date: String
     let city: String
     var bare = false
+    /// iOS's Differentiate Without Colour: a check by the name of a prayer that is ticked, as on Home.
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColour
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -86,8 +88,13 @@ struct PrayersMediumFace: View {
                                 .opacity(prayed ? 1 : (now ? 0.85 : 0.5))
                                 .padding(.bottom, 2)
                         }
-                        Text(Copy.Prayer.name(prayer.slot))
-                            .font(Typo.ui(12, now ? .bold : .medium)).foregroundStyle(now ? Palette.ink : Palette.ink2)
+                        HStack(spacing: 2) {
+                            if prayed && withoutColour && !bare {
+                                Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(Palette.palmDeep)
+                            }
+                            Text(Copy.Prayer.name(prayer.slot))
+                                .font(Typo.ui(12, now ? .bold : .medium)).foregroundStyle(now ? Palette.ink : Palette.ink2)
+                        }
                         Text(prayer.time.clock(moment.timeZone).arabicDigits)
                             .font(Typo.ui(12, .bold)).foregroundStyle(now ? Palette.ink : Palette.ink2)
                     }

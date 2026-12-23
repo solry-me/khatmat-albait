@@ -35,6 +35,7 @@ private struct LockScreenPreview: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.shortStep) private var short
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// How many have arrived.
     @State private var arrived = ScreenshotMode.screen == nil ? 0 : 2
 
@@ -71,7 +72,9 @@ private struct LockScreenPreview: View {
         .padding(.horizontal, 12)
         .padding(.top, short ? 16 : 30)
         .padding(.bottom, 12)
-        .frame(maxWidth: .infinity, minHeight: short ? 270 : 320, maxHeight: 500)
+        // The largest text needs more than a screen's height for its two reminders, and was cut at 500: it grows, and
+        // the step scrolls.
+        .frame(maxWidth: .infinity, minHeight: short ? 270 : 320, maxHeight: typeSize.isAccessibilitySize ? nil : 500)
         .background {
             GeometryReader { g in
                 SkyPainting(moment: .still(.isha), size: g.size)
@@ -79,6 +82,8 @@ private struct LockScreenPreview: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 40, style: .continuous))
         .modifier(CardShadow())
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Copy.Onboarding.notifyPreview)
         .task {
             guard arrived == 0 else { return }
             if reduceMotion { arrived = 2; return }
