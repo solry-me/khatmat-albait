@@ -378,6 +378,14 @@ enum Copy {
         static let nameTooLong = "الاسم طويل جدًا. يُرجى اختصاره."
         static let offline = "تعذّر الاتصال الآن. حُفظت تغييرات الأجزاء للمحاولة التالية."
         static let rejected = "تعذّر حفظ أحد التغييرات، فأُلغي. يُرجى المحاولة مرة أخرى."
+        /// The server answered, but not with yes or no: nothing is lost, and it goes on trying.
+        static let notAccepted = "تغييرك محفوظ على جوالك، ولم يقبله الخادم بعد. سنعيد المحاولة تلقائيًا."
+        /// The owner removed this member (which also changes the house's code).
+        static func membershipEnded(_ house: String) -> String {
+            "انتهت عضويتك في «\(house)». قراءتك محفوظة على جوالك، وللعودة يلزم رمز جديد من أهل البيت."
+        }
+        /// Changing the code or removing someone, after the house passed to another of its people.
+        static let ownerChanged = "انتقلت إدارة هذا البيت إلى فرد آخر من أهله."
         static func members(_ n: Int, _ limit: Int) -> String { "\(n.ar) من \(limit.ar)" }
         static let nextJuz = "جزؤك التالي"
         static let readJuz = "قراءة الجزء"

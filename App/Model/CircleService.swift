@@ -32,6 +32,8 @@ final class CircleService {
     @ObservationIgnored private var syncing: Task<Void, Never>?
     /// Set when something changed while a sync was running, so it runs once more.
     @ObservationIgnored private var syncAgain = false
+    @ObservationIgnored private var pace = SyncPace()
+    @ObservationIgnored private var notice = SyncNotice()
     private var pending: [Action] = []
     private(set) var leaveRejected = false
     var leaving: Bool { pending.contains { $0.kind == "leave" } }
@@ -251,6 +253,14 @@ final class CircleService {
         syncing = task
         await task.value
         syncing = nil
+        // Changed after the last pass had read the outbox, with no pass left to send it: it waited for
+        // the next poll or tap, and there may be none.
+        if syncAgain && !unavailable && !writeFailed {
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                if syncAgain { await refresh() }
+            }
+        }
         if await remote.sessionLost {
             forgetLostAccount()
             await remote.startOver()
@@ -273,16 +283,29 @@ final class CircleService {
         lastReported = [:]
         sharing = [:]
         today = nil
+        notice.clear()
         lastError = Copy.Circle.connectionLost
         save()
+    }
+
+    /// How long the family screen waits before it looks again.
+    var pollPause: TimeInterval { pace.pause }
+
+    /// Says what happened, long enough to be read whatever the next syncs find.
+    private func announce(_ text: String) {
+        notice.raise(text, at: .now)
+        lastError = text
     }
 
     private func synchronize(_ remote: SupabaseCircles) async {
         var failed = false
         var rejected = false
         var houseLimit = false
+        var removedFrom: String?
         var contested: [Action] = []
         var refusedLeaves: Set<String> = []
+        // Houses with a change the server turned away for now: their later changes wait behind it.
+        var waiting: Set<String> = []
         do {
             let account = try await remote.userID()
             guard myID.isEmpty || myID == account else {
@@ -295,7 +318,7 @@ final class CircleService {
                 guard save() else { return }
             }
             var memberships: Set<String>?
-            while let action = pending.first(where: { !refusedLeaves.contains($0.id) }) {
+            while let action = pending.first(where: { !refusedLeaves.contains($0.id) && !waiting.contains($0.circleID) }) {
                 // Queued part completions also disclose reading. A failed lookup must
                 // leave the action queued, even when the lookup returned a 4xx.
                 if action.kind == "set", memberships == nil {
@@ -338,8 +361,16 @@ final class CircleService {
                     case "set":
                         if memberships?.contains(action.circleID) == true, sharesProgress(action.circleID) {
                             guard let juz = action.juz, let done = action.done, let round = action.round else { break }
-                            let accepted = try await sendProgress(to: action.circleID) {
+                            var accepted = try await sendProgress(to: action.circleID) {
                                 try await remote.setJuzDone(circleID: action.circleID, juz: juz, done: done, khatmah: round)
+                            }
+                            // Read, but no longer this reader's: the parts were shared out again while
+                            // the tick waited. Not when the reader has since taken it back or let it go.
+                            if !accepted, done, sharesProgress(action.circleID),
+                               pending.last(where: { $0.circleID == action.circleID && $0.juz == juz })?.id == action.id {
+                                accepted = try await sendProgress(to: action.circleID) {
+                                    try await remote.reclaimJuz(circleID: action.circleID, juz: juz, khatmah: round)
+                                }
                             }
                             // A refused tick (the part moved, the round moved on) never stands here,
                             // even if the fetch below fails: nothing may announce it (r37 #3).
@@ -365,11 +396,16 @@ final class CircleService {
                     case "upgrade": try await remote.upgradeOwnedCircles()
                     default: break
                     }
-                } catch let failure as SupabaseCircles.Failure where failure.isPermanent {
+                } catch let failure as SupabaseCircles.Failure where failure.isPermanent || failure.isTurnedAway {
                     // A leave is also the durable exclusion. Keep retrying it without
                     // blocking unrelated houses or spinning on this rejection.
                     if action.kind == "leave" {
                         refusedLeaves.insert(action.id)
+                        continue
+                    }
+                    // Not the database's word on this change: it stays, in its place, and the screen says so.
+                    guard failure.isPermanent else {
+                        waiting.insert(action.circleID)
                         continue
                     }
                     // Drop it so it can't hold back every later change; a refused creation takes
@@ -387,19 +423,28 @@ final class CircleService {
             }
         } catch {
             failed = true
-            if myID.isEmpty { lastError = writeFailed ? writeError : Copy.Circle.offline; return }
+            if myID.isEmpty {
+                pace.looked(failing: SupabaseCircles.serverIsFailing(error))
+                lastError = writeFailed ? writeError : Copy.Circle.offline
+                return
+            }
         }
         leaveRejected = !refusedLeaves.isEmpty
         do {
             let previous = Set(sharing.keys)
+            let shown = circles.filter { !$0.code.isEmpty }
             let requestedDay = today
             let fetched = try await remote.myCircles(today: requestedDay)
+            pace.looked(failing: false)
             guard requestedDay == today else { syncAgain = true; return }
             // Forget removed memberships, preserving joins that finished during the fetch.
             for id in previous.subtracting(fetched.map(\.id)) {
                 sharing[id] = nil
                 lastReported[id] = nil
             }
+            // A house gone from the server's list without being left: its owner removed this member. It
+            // used to vanish without a word.
+            removedFrom = shown.first { house in !isLeaving(house.id) && !fetched.contains { $0.id == house.id } }?.name
             let provisional = circles.filter { circle in pending.contains { $0.kind == "create" && $0.circleID == circle.id } }
             let retained = Set((fetched + provisional).map(\.id))
             juzLedger = juzLedger.filter { retained.contains(String($0.key.prefix { $0 != "|" })) }
@@ -421,16 +466,23 @@ final class CircleService {
                     if sharesProgress(circle.id) { lastReported[circle.id] = report }
                 } catch { failed = true }
             }
-        } catch { failed = true }
+        } catch {
+            failed = true
+            pace.looked(failing: SupabaseCircles.serverIsFailing(error))
+        }
         let changedOwner = contested.contains { action in
             guard let slot = circles.first(where: { $0.id == action.circleID })?.khatmah.first(where: { $0.juz == action.juz }) else { return false }
             return slot.memberID != myID
         }
+        // What happened to a change is known only to this sync; being offline, the next one says too.
+        let event: String? = removedFrom.map(Copy.Circle.membershipEnded)
+            ?? (houseLimit ? Copy.Circle.houseLimit
+                : rejected ? Copy.Circle.rejected
+                : changedOwner ? Copy.Circle.takenElsewhere : nil)
+        if let event { notice.raise(event, at: .now) }
         lastError = writeFailed ? writeError
-            : failed ? Copy.Circle.offline
-            : houseLimit ? Copy.Circle.houseLimit
-            : rejected ? Copy.Circle.rejected
-            : (changedOwner ? Copy.Circle.takenElsewhere : nil)
+            : notice.standing(at: .now)
+            ?? (failed ? Copy.Circle.offline : waiting.isEmpty ? nil : Copy.Circle.notAccepted)
     }
 
     private func sendProgress<T: Sendable>(to id: String, _ work: @escaping @MainActor () async throws -> T) async throws -> T {
@@ -458,6 +510,8 @@ final class CircleService {
 
     private func enqueue(_ action: Action) {
         guard !unavailable, !deleting else { return }
+        // Trying again answers the last notice; it mustn't stand over a change that worked.
+        notice.clear()
         if remote != nil { pending.append(action) }
         apply(action)
         save()
@@ -592,6 +646,7 @@ final class CircleService {
             sharing[id] = myID
             lastReported[id] = nil
             selectedID = id
+            notice.clear()
             // Queued with the membership, so the face reaches the house even if the connection drops now.
             if let avatar {
                 pending.removeAll { $0.kind == "avatar" && $0.circleID == id }
@@ -719,7 +774,7 @@ final class CircleService {
     func takeJuz(_ juz: Int, in circleID: String, from holder: String?, round: Int) {
         guard let house = circles.first(where: { $0.id == circleID }),
               let slot = house.khatmah.first(where: { $0.juz == juz }), !slot.done else { return }
-        guard house.khatmahsCompleted == round, slot.memberID == holder else { lastError = Copy.Circle.takenElsewhere; return }
+        guard house.khatmahsCompleted == round, slot.memberID == holder else { announce(Copy.Circle.takenElsewhere); return }
         enqueue(Action(kind: "take", circleID: circleID, juz: juz, round: round, expected: holder))
     }
 
@@ -833,6 +888,7 @@ final class CircleService {
         sharing = [:]
         leaveRejected = false
         today = nil
+        notice.clear()
         lastError = unavailable ? Copy.Circle.storageFailed : nil
         save()
         return !unavailable && !writeFailed
@@ -851,8 +907,7 @@ final class CircleService {
             }
             return
         }
-        do { try await remote.removeMember(circleID: circleID, memberID: memberID); await refresh() }
-        catch { lastError = Copy.Circle.connectionFailed }
+        await asOwner { try await remote.removeMember(circleID: circleID, memberID: memberID) }
     }
 
     func rotateCode(_ circleID: String) async {
@@ -861,8 +916,23 @@ final class CircleService {
             if let c = circles.firstIndex(where: { $0.id == circleID }) { circles[c].code = KhatmahSplit.makeCode(); save() }
             return
         }
-        do { try await remote.rotateCode(circleID: circleID); await refresh() }
-        catch { lastError = Copy.Circle.connectionFailed }
+        await asOwner { try await remote.rotateCode(circleID: circleID) }
+    }
+
+    /// Something only the house's owner may do. The house can pass to someone else unseen (its owner
+    /// 30 days away): that was called a connection fault, and trying again could never work. The new
+    /// roster takes the owner's buttons away.
+    private func asOwner(_ work: @MainActor () async throws -> Void) async {
+        do {
+            try await work()
+            notice.clear()
+            await refresh()
+        } catch let failure as SupabaseCircles.Failure where failure.isOwnerOnly {
+            announce(Copy.Circle.ownerChanged)
+            await refresh()
+        } catch {
+            announce(Copy.Circle.connectionFailed)
+        }
     }
 
     func inviteURL(for circle: ReadingCircle) -> URL { URL(string: "\(Config.inviteScheme)://join/\(circle.code)")! }

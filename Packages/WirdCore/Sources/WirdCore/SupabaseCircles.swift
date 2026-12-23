@@ -23,13 +23,39 @@ public actor SupabaseCircles {
     public enum Failure: Error, Equatable {
         case http(Int, String), notConfigured, decoding, codeNotFound, authLost
 
-        /// The server refused this for good (bad input, gone, not allowed): retrying can't help.
-        /// Expired sessions, timeouts and rate limits are retried. The database raises its hourly
-        /// limit on new houses as a plain 400; taken for a refusal, it deleted the house just made.
+        /// The database refused this for good (a raised refusal, a bad value, a broken rule): retrying
+        /// can't help. Only its own word counts, told by its error code. A 4xx can also come from in
+        /// front of it (402 when the project is over its quota, a proxy's 403, 404 while the server
+        /// rereads its functions), and taken for refusals those threw away read parts and new houses.
+        /// The hourly limit on new houses is "not yet"; taken for a refusal, it deleted the house just made.
         public var isPermanent: Bool {
-            guard case .http(let status, let body) = self else { return false }
-            return (400..<500).contains(status) && ![401, 408, 429].contains(status)
-                && !body.contains("creation rate limit")
+            guard let body = refusal, let state = Self.sqlState(body) else { return false }
+            return ["P0", "22", "23"].contains { state.hasPrefix($0) } && !body.contains("creation rate limit")
+        }
+
+        /// Answered with a no that isn't the database's last word on this change: keep it, let other
+        /// houses' changes pass, and try again.
+        public var isTurnedAway: Bool { refusal != nil && !isPermanent }
+
+        /// The body of a 4xx about this request. Expired sessions, timeouts and rate limits are not
+        /// about any one change, so they stop the whole sync instead.
+        private var refusal: String? {
+            guard case .http(let status, let body) = self,
+                  (400..<500).contains(status), ![401, 408, 429].contains(status) else { return nil }
+            return body
+        }
+
+        /// The house has another owner now, so this phone may not change its code or members.
+        public var isOwnerOnly: Bool {
+            isPermanent && refusal?.contains("owner only") == true
+        }
+
+        /// The five-character code of a database error (`{"code":"P0001",…}`); nil when something else
+        /// answered (the API's own codes are longer, the sign-in server's are numbers).
+        private static func sqlState(_ body: String) -> String? {
+            struct Reply: Decodable { let code: String }
+            guard let code = (try? JSONDecoder().decode(Reply.self, from: Data(body.utf8)))?.code, code.count == 5 else { return nil }
+            return code
         }
 
         /// The account already has as many houses of its own as the server allows.
@@ -37,6 +63,17 @@ public actor SupabaseCircles {
             guard case .http(400, let body) = self else { return false }
             return body.contains("house limit")
         }
+    }
+
+    /// The server was reached and is failing, or is too slow to answer; not a phone without a connection.
+    public static func serverIsFailing(_ error: Error) -> Bool {
+        if let failure = error as? Failure {
+            switch failure {
+            case .http, .decoding: return true
+            case .notConfigured, .codeNotFound, .authLost: return false
+            }
+        }
+        return (error as? URLError)?.code == .timedOut
     }
 
     private let baseURL: URL
@@ -204,6 +241,20 @@ public actor SupabaseCircles {
     public func setJuzDone(circleID: String, juz: Int, done: Bool, khatmah: Int) async throws -> Bool {
         let data = try await rpc("set_juz_done", ["c": circleID, "j": juz, "d": done, "expected_khatmah": khatmah])
         return try Self.decodeBool(data)
+    }
+
+    /// A part read to its end whose tick was refused, because the house shared its parts out again
+    /// while the tick waited (someone joined or left). It was read, so it's taken from whoever holds
+    /// it now and ticked; the reading used to be thrown away. Returns false when the round moved on or
+    /// a relative has read it too.
+    public func reclaimJuz(circleID: String, juz: Int, khatmah: Int) async throws -> Bool {
+        let me = try await userID()
+        guard let house = try await myCircles().first(where: { $0.id == circleID }), house.khatmahsCompleted == khatmah,
+              let slot = house.khatmah.first(where: { $0.juz == juz }), !slot.done else { return false }
+        if slot.memberID != me {
+            guard try await takeJuz(circleID: circleID, juz: juz, expected: slot.memberID, khatmah: khatmah) else { return false }
+        }
+        return try await setJuzDone(circleID: circleID, juz: juz, done: true, khatmah: khatmah)
     }
 
     /// Takes a part from the holder the reader saw (nil: a free part), only in the round the
