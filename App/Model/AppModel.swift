@@ -248,6 +248,10 @@ final class AppModel {
             let day = today.adding(days: offset)
             upcoming[day] = state.plannedTarget(on: day, scheduled: settings.scheduledGoal)
         }
+        var waiting: WidgetSnapshot.Waiting?
+        if let scheduled = settings.scheduledGoal, case let .khatmah(_, start, _, _) = scheduled {
+            waiting = WidgetSnapshot.Waiting(start: start, place: quran.headerSura(ofPage: 1).name)
+        }
         return WidgetSnapshot(day: today, target: targetToday,
                               // A day finished keeps its finish, however the target moved since.
                               pagesRead: isWirdDone ? max(pagesReadToday, targetToday) : pagesReadToday,
@@ -256,7 +260,7 @@ final class AppModel {
                               hanafiAsr: settings.hanafiAsr, resetsAtFajr: settings.resetRule == .afterFajr,
                               hijriAdjustment: settings.hijriAdjustment, ramadanLength: settings.ramadanLength ?? [:],
                               prayerDay: prayerDay, prayed: prayersPrayed,
-                              place: quran.headerSura(ofPage: state.nextPage).name)
+                              place: quran.headerSura(ofPage: state.nextPage).name, waiting: waiting)
     }
 
     // MARK: Lock

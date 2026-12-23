@@ -21,19 +21,52 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public var prayed: Set<PrayerSlot>
     /// The sura the reading carries on from.
     public var place: String
+    /// A khatmah waiting for its day (1 Ramadan). It starts from the first page, so from then on the
+    /// widget can't go on naming the warm-up's sura while the app stays closed.
+    public var waiting: Waiting?
+
+    public struct Waiting: Codable, Equatable, Sendable {
+        public var start: DayKey
+        public var place: String
+        public init(start: DayKey, place: String) { self.start = start; self.place = place }
+    }
 
     public init(day: DayKey, target: Int, pagesRead: Int, paused: Bool, upcoming: [DayKey: Int],
                 location: PrayerLocation, method: PrayerMethod, hanafiAsr: Bool, resetsAtFajr: Bool,
-                hijriAdjustment: Int, ramadanLength: [Int: Int], prayerDay: DayKey, prayed: Set<PrayerSlot>, place: String) {
+                hijriAdjustment: Int, ramadanLength: [Int: Int], prayerDay: DayKey, prayed: Set<PrayerSlot>, place: String,
+                waiting: Waiting? = nil) {
         self.day = day; self.target = target; self.pagesRead = pagesRead; self.paused = paused
         self.upcoming = upcoming; self.location = location; self.method = method; self.hanafiAsr = hanafiAsr
         self.resetsAtFajr = resetsAtFajr; self.hijriAdjustment = hijriAdjustment; self.ramadanLength = ramadanLength
-        self.prayerDay = prayerDay; self.prayed = prayed; self.place = place
+        self.prayerDay = prayerDay; self.prayed = prayed; self.place = place; self.waiting = waiting
     }
 
     enum CodingKeys: String, CodingKey {
         case day, target, pagesRead, paused, upcoming, location, method, hanafiAsr, resetsAtFajr
-        case hijriAdjustment, ramadanLength, prayerDay, prayed, place
+        case hijriAdjustment, ramadanLength, prayerDay, prayed, place, waiting
+    }
+
+    /// Field by field (Lenient.swift): after an update the widget may draw before the app has written
+    /// its own snapshot, and must still read the older version's. Without a day and a place there is
+    /// nothing to draw.
+    public init(from decoder: Decoder) throws {
+        let needed = try decoder.container(keyedBy: CodingKeys.self)
+        day = try needed.decode(DayKey.self, forKey: .day)
+        location = try needed.decode(PrayerLocation.self, forKey: .location)
+        let c = try LenientReader(decoder, keyedBy: CodingKeys.self)
+        target = c.value(.target, or: 0)
+        pagesRead = c.value(.pagesRead, or: 0)
+        paused = c.value(.paused, or: false)
+        upcoming = c.value(.upcoming, or: [:])
+        method = c.value(.method, or: location.automaticMethod)
+        hanafiAsr = c.value(.hanafiAsr, or: false)
+        resetsAtFajr = c.value(.resetsAtFajr, or: true)
+        hijriAdjustment = c.value(.hijriAdjustment, or: 0)
+        ramadanLength = c.value(.ramadanLength, or: [:])
+        prayerDay = c.value(.prayerDay, or: day)
+        prayed = c.lenientSet(.prayed) ?? []
+        place = c.value(.place, or: "")
+        waiting = c.optional(.waiting)
     }
 
     static let key = "widget"
@@ -93,7 +126,9 @@ public enum WidgetTimeline {
         let tz = s.location.timeZone
         let today = DayKey(now, timeZone: tz)
         var dates: Set<Date> = []
-        for offset in 0...2 {
+        // From yesterday: its Isha can still be ahead just after midnight in a high summer, and stayed
+        // «the next prayer» up to an hour after it had come.
+        for offset in -1...2 {
             let day = today.adding(days: offset)
             if !s.resetsAtFajr { dates.insert(day.startDate(in: tz)) }
             guard let t = times(day, s) else {
@@ -126,7 +161,7 @@ public enum WidgetTimeline {
             ?? times(civil.next, s).map { (slot: PrayerSlot.fajr, time: $0.fajr) }
         return WidgetMoment(
             date: date, target: target, pagesRead: sameDay ? s.pagesRead : 0,
-            paused: sameDay && s.paused, place: s.place, timeZone: tz,
+            paused: sameDay && s.paused, place: s.waiting.flatMap { day >= $0.start ? $0.place : nil } ?? s.place, timeZone: tz,
             sky: today.map { SkyMoment.at(date, times: $0) } ?? .still(.dhuhr),
             prayers: PrayerSlot.obligatory.compactMap { slot in shown?.time(slot).map { .init(slot: slot, time: $0) } },
             prayed: prayerDay == s.prayerDay ? s.prayed : [],
