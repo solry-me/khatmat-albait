@@ -21,6 +21,8 @@ grep SMOOTH smooth/numbers.txt || { echo "::error::the app said nothing"; exit 1
 drive smooth-theme+ship smooth/theme-numbers.txt 120 &
 sleep 6
 PID=$(pgrep -f 'KhatmatAlBait.app/KhatmatAlBait' | head -1)
-sample "$PID" 40 1 -mayDie -file smooth/theme.txt > /dev/null 2>&1 || echo "::warning::no profile"
+# Without sudo the machine lets it see the process but none of its stacks.
+sudo sample "$PID" 40 1 -mayDie -file smooth/theme.txt > /dev/null 2>&1 || echo "::warning::no profile"
+sudo chmod a+r smooth/theme.txt; grep -c "Thread_" smooth/theme.txt || echo "::warning::the profile is empty"
 wait
 grep -c SMOOTH smooth/theme-numbers.txt
