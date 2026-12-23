@@ -50,6 +50,12 @@ final class InsightsTests: XCTestCase {
         XCTAssertEqual(Insights.pace(of: state([2: 5, 1: 5, 0: 5]), today: today)!, 5, accuracy: 0.001)
     }
 
+    func testAReadingDatedAheadIsNoPaceYet() {
+        // The phone's date ran two days fast when the page was read, and has been put right since.
+        XCTAssertNil(Insights.pace(of: state([-2: 5]), today: today))
+        XCTAssertNil(Insights.finish(of: state([-3: 5, -2: 5]), today: today))
+    }
+
     func testTheFinishFollowsThePace() {
         let s = state([2: 10, 1: 10, 0: 10], goal: 10)
         XCTAssertEqual(Insights.finish(of: s, today: today), today.adding(days: 58))       // 574 pages at ten a day

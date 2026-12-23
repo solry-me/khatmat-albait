@@ -303,6 +303,8 @@ enum Copy {
         /// At a mushaf page's foot: what pulling up past it does.
         static let pullUp = "السحب للأعلى ينقل إليها"
         static func pullUpTo(_ next: Int) -> String { "السحب للأعلى ينقل إلى \(page(next))" }
+        static let press = "الضغط هنا ينقل إليها"
+        static func pressTo(_ next: Int) -> String { "الضغط هنا ينقل إلى \(page(next))" }
         /// Under the bar while reading for the house: the part's own pages.
         static func partPages(_ read: Int, _ total: Int) -> String {
             read == 0 ? "\(Common.pages(total)) في هذا الجزء" : "\(read.ar) من \(Common.pages(total, afterPreposition: true))"

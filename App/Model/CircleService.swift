@@ -12,6 +12,14 @@ struct FamilyPart: Hashable {
     fileprivate var key: String { "\(circleID)|\(round)|\(juz)" }
 }
 
+/// What one mark added to one part of one house.
+struct FamilyCredit {
+    let part: FamilyPart
+    let verses: Set<VerseRef>
+    /// It was the mark that finished the part.
+    let finished: Bool
+}
+
 /// The family's house, cached locally with a durable outbox for unfinished sync.
 @MainActor
 @Observable
@@ -652,8 +660,12 @@ final class CircleService {
     /// Verses just marked read: each counts toward the juz it belongs to, in every house where
     /// that juz is yours and not yet done this round. When all of a juz's own verses are in,
     /// its window is done. Only reading done while the juz was yours counts.
-    func creditRead(_ verses: [VerseRef], quran: Quran) {
+    ///
+    /// Returns what it added, part by part, for `takeBack`.
+    @discardableResult
+    func creditRead(_ verses: [VerseRef], quran: Quran) -> [FamilyCredit] {
         var changed = false
+        var credits: [FamilyCredit] = []
         for circle in circles where circle.code.isEmpty || sharesProgress(circle.id) {
             let round = circle.khatmahsCompleted
             // Forget earlier rounds of this house.
@@ -663,13 +675,29 @@ final class CircleService {
             for slot in circle.khatmah where slot.memberID == myID && !slot.done {
                 let mine = verses.filter { quran.juz(of: $0) == slot.juz }
                 guard !mine.isEmpty else { continue }
-                let key = FamilyPart(circleID: circle.id, round: round, juz: slot.juz).key
+                let part = FamilyPart(circleID: circle.id, round: round, juz: slot.juz), key = part.key
+                let added = Set(mine).subtracting(juzLedger[key] ?? [])
                 juzLedger[key, default: []].formUnion(mine)
                 changed = true
-                if juzLedger[key]!.count >= Self.verseCount(inJuz: slot.juz, quran: quran) {
-                    setJuzDone(slot.juz, in: circle.id, done: true)
-                }
+                let finished = juzLedger[key]!.count >= Self.verseCount(inJuz: slot.juz, quran: quran)
+                if finished { setJuzDone(slot.juz, in: circle.id, done: true) }
+                credits.append(FamilyCredit(part: part, verses: added, finished: finished))
             }
+        }
+        if changed { save() }
+        return credits
+    }
+
+    /// «تراجُع»: exactly the verses one mark added, a part it finished reopened with them. Verses credited
+    /// before it stay, and so does a part that has moved on or been ticked by other means since.
+    func takeBack(_ credits: [FamilyCredit]) {
+        var changed = false
+        for credit in credits {
+            let part = resolved(credit.part)
+            guard let slot = assignment(part), !slot.done || credit.finished, juzLedger[part.key] != nil else { continue }
+            juzLedger[part.key]?.subtract(credit.verses)
+            changed = true
+            if slot.done { setJuzDone(part.juz, in: part.circleID, done: false) }
         }
         if changed { save() }
     }

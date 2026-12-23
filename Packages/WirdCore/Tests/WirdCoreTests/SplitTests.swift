@@ -186,4 +186,37 @@ final class JuzAssignmentTests: XCTestCase {
         s.setPages([0, 0, 0, 0, 0])
         XCTAssertEqual(s, before, "a day with nothing after any prayer isn't a split")
     }
+
+    /// Ramadan's plan set by hand, then a page added to the warm-up's Fajr: Isha had only rounded to none there.
+    func testAPrayerRoundedToNoneKeepsItsPlaceInTheReading() {
+        var s = AppSettings()
+        s.setPages([9, 3, 3, 3, 3])
+        func split(_ pages: Int) -> [Int] { WirdPlanner.prayerSplit(pages, over: s.readingSlots, shares: s.shares) }
+        XCTAssertEqual(split(5), [2, 1, 1, 1, 0])
+        s.setPages([3, 1, 1, 1, 0], from: split(5))
+        XCTAssertEqual(split(6), [3, 1, 1, 1, 0], "exactly what was set")
+        XCTAssertGreaterThan(split(21)[4], 0, "and Isha is still in Ramadan's days")
+        XCTAssertEqual(split(21).reduce(0, +), 21)
+        // Taken to none by hand, it does leave.
+        s.setPages([9, 3, 3, 3, 1])
+        s.setPages([9, 3, 3, 3, 0], from: split(19))
+        XCTAssertFalse(s.readingSlots.contains(.isha))
+        XCTAssertEqual(split(21)[4], 0)
+    }
+
+    func testEverySmallDayKeepsWhatWasSet() {
+        for base in [[9, 3, 3, 3, 3], [1, 1, 1, 1, 17], [2, 5, 5, 5, 4], [20, 1, 0, 0, 0]] {
+            for pages in 1...12 {
+                var s = AppSettings()
+                s.setPages(base)
+                let shown = WirdPlanner.prayerSplit(pages, over: s.readingSlots, shares: s.shares)
+                for i in 0..<5 {
+                    var t = s
+                    let set = WirdPlanner.split(shown, changing: i, by: 1, keepsTotal: false)
+                    t.setPages(set, from: shown)
+                    XCTAssertEqual(WirdPlanner.prayerSplit(pages + 1, over: t.readingSlots, shares: t.shares), set, "\(base) \(pages) \(i)")
+                }
+            }
+        }
+    }
 }

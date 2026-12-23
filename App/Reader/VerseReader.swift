@@ -13,7 +13,8 @@ struct VerseReader: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let night: Bool
     var openFamily: () -> Void = {}
-    var openSettings: () -> Void
+    /// Given the suras open here, for the list of their read verses.
+    var openSettings: ([Int]) -> Void
 
     @State private var sura = 1
     /// Reading starts here (the page you opened); the first unread verse from here is current.
@@ -112,7 +113,7 @@ struct VerseReader: View {
         let focus = basmalaCurrent ? nil : section.current(from: anchor)
         VStack(spacing: 0) {
             ReaderHeader(at: focus ?? anchor, night: night, openFamily: openFamily,
-                         openIndex: { showIndex = true }, openSettings: openSettings,
+                         openIndex: { showIndex = true }, openSettings: { openSettings([sura]) },
                          undo: marks.isEmpty || model.readerPartChange != nil ? nil : undoLast)
                 .scrollIfTooTall()
                 .layoutPriority(1)
@@ -266,19 +267,27 @@ struct VerseReader: View {
         }
     }
 
-    private func keep(_ mark: AppModel.ReadingMark?) {
-        if let mark { marks.append(mark) } else { marks = [] }
+    private func keep(_ marked: AppModel.Marked) {
+        switch marked {
+        case .mark(let mark): marks.append(mark)
+        case .nothing: break
+        case .khatmah: marks = []
+        }
     }
 
     /// Takes back the last verse marked here (or the whole page marked at once) and returns to it.
     private func undoLast() {
         guard model.readerPartChange == nil, let last = marks.popLast(), let first = last.verses.first else { return }
+        var stays = false
         withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85)) {
             model.undo(last)
+            // A verse swiped ahead of the place goes back ahead of it: the place itself stays (it jumped to
+            // that verse and left the ones before it unread).
+            stays = first.sura == sura && anchor < first
             if first.sura != sura { sura = first.sura }
-            anchor = first
+            if !stays { anchor = first }
         }
-        scrollTarget = "v\(first.sura):\(first.aya)"
+        if !stays { scrollTarget = "v\(first.sura):\(first.aya)" }
     }
 
     /// The whole page at once: its cards go and the next page's first verse comes to the top.
@@ -568,17 +577,18 @@ struct NextSuraRow: View {
     }
 }
 
-/// The verses of this sura already read; swipe one to put it back.
+/// The verses already read of the sura open in the reader (a mushaf page can hold several); swipe one to put
+/// it back.
 struct ReadVersesSheet: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    let sura: Int
+    let suras: [Int]
 
     var body: some View {
         let quran = model.quran
-        let section = ReaderSection(sura, model: model)
-        let refs = section.read
+        let sections = suras.map { ReaderSection($0, model: model) }
+        let any = sections.contains { !$0.read.isEmpty }
         VStack(alignment: .leading, spacing: 0) {
             ScreenHeader(title: Copy.Reader.readTitle, subtitle: typeSize.isAccessibilitySize ? nil : Copy.Reader.readHint)
                 .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 8)
@@ -586,31 +596,40 @@ struct ReadVersesSheet: View {
                 if typeSize.isAccessibilitySize {
                     // Scroll the summary with the verses so it can't crowd out the undo actions.
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(section.summary)
-                            .font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                        if !refs.isEmpty {
+                        ForEach(sections, id: \.sura) { section in
+                            Text(section.summary).font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                        }
+                        if any {
                             Text(Copy.Reader.readHint).font(Typo.caption).foregroundStyle(Palette.inkSoft)
                         }
                     }
                     .listRowBackground(Color.clear)
                 }
-                ForEach(refs, id: \.self) { ref in
-                    HStack(spacing: 12) {
-                        Text(quran.displayParts(ref).body)
-                            .font(Typo.quran(20))
-                            .foregroundStyle(Palette.ink)
-                            .lineLimit(2)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(ref.aya.ar)
-                            .font(Typo.display(12))
-                            .lineLimit(1).minimumScaleFactor(0.5)      // a fixed 30 pt disc
-                            .foregroundStyle(Palette.ink)       // soft fills carry ink (cream at night)
-                            .frame(width: 30, height: 30)
-                            .background(Circle().fill(Palette.palmSoft))
+                ForEach(sections, id: \.sura) { section in
+                    // One sura needs no name over it: it is the one being read.
+                    if sections.count > 1, !section.read.isEmpty {
+                        Text(Copy.Reader.sura(quran.sura(section.sura).name)).font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                            .listRowBackground(Color.clear)
+                            .accessibilityAddTraits(.isHeader)
                     }
-                    .listRowBackground(Color.clear)
-                    .swipeActions(edge: .leading, allowsFullSwipe: true) { undo(ref) }
-                    .swipeActions(edge: .trailing, allowsFullSwipe: true) { undo(ref) }
+                    ForEach(section.read, id: \.self) { ref in
+                        HStack(spacing: 12) {
+                            Text(quran.displayParts(ref).body)
+                                .font(Typo.quran(20))
+                                .foregroundStyle(Palette.ink)
+                                .lineLimit(2)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text(ref.aya.ar)
+                                .font(Typo.display(12))
+                                .lineLimit(1).minimumScaleFactor(0.5)      // a fixed 30 pt disc
+                                .foregroundStyle(Palette.ink)       // soft fills carry ink (cream at night)
+                                .frame(width: 30, height: 30)
+                                .background(Circle().fill(Palette.palmSoft))
+                        }
+                        .listRowBackground(Color.clear)
+                        .swipeActions(edge: .leading, allowsFullSwipe: true) { undo(ref) }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) { undo(ref) }
+                    }
                 }
             }
             .listStyle(.plain)

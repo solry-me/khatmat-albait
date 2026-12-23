@@ -33,8 +33,9 @@ struct SettingsView: View {
                 // listed what the rows below it say. How the times are worked out, set once if ever,
                 // is a page of its own.
                 GroupCard(title: Copy.Settings.wird) {
-                    // The goal is its pages, prayer by prayer; only around Ramadan is there a khatmah to choose.
-                    Button { if model.ramadanWindow == nil { pagesSheet = true } else { goalSheet = true } } label: {
+                    // The goal is its pages, prayer by prayer, unless there is a khatmah to choose (around
+                    // Ramadan) or one to leave: its day is fixed, so the pages alone couldn't change it.
+                    Button { if model.ramadanWindow == nil && !model.dayTotalIsFixed { pagesSheet = true } else { goalSheet = true } } label: {
                         ListRow(symbol: "target", title: Copy.Settings.goal,
                                     subtitle: goalDescription) { Chevron() }
                     }
@@ -240,7 +241,7 @@ struct SettingsView: View {
             }
             .paperSheet()
         }
-        .sheet(isPresented: $goalSheet) { GoalEditor().paperSheet() }
+        .sheet(isPresented: $goalSheet) { GoalEditor(current: goalDescription).paperSheet() }
         .task {
             if ScreenshotMode.screen?.hasSuffix("-goal") == true { goalSheet = true }
             if ScreenshotMode.screen?.hasSuffix("-city") == true { cityPicker = true }
@@ -348,6 +349,8 @@ struct CalculationSheet: View {
 /// Change the goal later: the same header as every sheet and the same option cards as onboarding.
 struct GoalEditor: View {
     @Environment(AppModel.self) private var model
+    /// The goal in force, in words.
+    let current: String
     @Environment(\.dismiss) private var dismiss
     @State private var pages = false
 
@@ -372,6 +375,9 @@ struct GoalEditor: View {
                             dismiss()
                         }
                     }
+                }
+                if model.ramadanWindow == nil, model.dayTotalIsFixed {
+                    OptionCard(title: current, selected: true) { dismiss() }
                 }
                 let daily: Int? = { if case .daily(let p) = model.settings.scheduledGoal ?? model.state.goal { return p } else { return nil } }()
                 OptionCard(title: Copy.Onboarding.goalDaily, detail: daily.map(Copy.Onboarding.planLine), selected: daily != nil) {

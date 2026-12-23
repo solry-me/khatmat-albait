@@ -511,7 +511,7 @@ final class AppModel {
 
     /// The pages after each prayer, set by hand. A daily goal follows their sum.
     func setPrayerPages(_ split: [Int]) {
-        settings.setPages(split)
+        settings.setPages(split, from: prayerSplit)
         let total = split.reduce(0, +)
         if case let .daily(pages) = state.goal, total > 0, total != pages { setGoal(.daily(pages: total)) }
     }
@@ -568,7 +568,7 @@ final class AppModel {
         syncClock()
         let verses = quran.verses(onPage: page)
         readVerses.formUnion(verses)
-        circles.creditRead(verses, quran: quran)
+        credits += circles.creditRead(verses, quran: quran)
         countPage(page)
     }
 
@@ -676,7 +676,7 @@ final class AppModel {
     private func markFamilyRead(_ verses: [VerseRef], on page: Int, for part: FamilyPart) {
         guard circles.assignment(part)?.done == false, !verses.allSatisfy(readerMarks.contains) else { return }
         syncClock()
-        circles.creditRead(verses, quran: quran)
+        credits += circles.creditRead(verses, quran: quran)
         guard !verses.allSatisfy(readVerses.contains) else { return }
         readVerses.formUnion(verses)
         // An earlier day's page can still have a verse missing after an undo. Never count it twice.
@@ -741,7 +741,7 @@ final class AppModel {
             return
         }
         readVerses.insert(ref)
-        circles.creditRead([ref], quran: quran)
+        credits += circles.creditRead([ref], quran: quran)
         let page = quran.page(of: ref)
         // Count the page without crediting it again: the family has this verse already, and a
         // whole-page replay could land in the round this very verse just opened (r28 #1).
@@ -760,7 +760,7 @@ final class AppModel {
         let fresh = refs.filter { !readVerses.contains($0) }
         guard !fresh.isEmpty else { return }
         readVerses.formUnion(fresh)
-        circles.creditRead(fresh, quran: quran)
+        credits += circles.creditRead(fresh, quran: quran)
         if isPageFullyRead(page) { countPage(page, swipedAgain: true) }
     }
 
@@ -776,35 +776,55 @@ final class AppModel {
     /// What one mark changed, so «تراجُع» can give back exactly that.
     struct ReadingMark {
         let page: Int
+        /// The verses it marked where it was made (the mushaf, or a house's part), and those new to the mushaf.
         let verses: [VerseRef]
-        fileprivate let known: Set<VerseRef>
+        fileprivate let personal: Set<VerseRef>
         fileprivate let part: FamilyPart?
-        fileprivate let before: WirdState, after: WirdState
+        fileprivate let credits: [FamilyCredit]
+        fileprivate let receipt: WirdState.PageReceipt?
+        /// The night of the last ten it lit for «قراءة القرآن».
+        fileprivate let night: DayKey?
     }
 
-    /// Marks something read and hands back its undo. Nil when nothing changed, and when it finished the
-    /// khatmah: that clears the marks and begins a new round, which isn't a slip to take back.
-    func marking(_ refs: [VerseRef], on page: Int, _ mark: () -> Void) -> ReadingMark? {
+    enum Marked {
+        case mark(ReadingMark)
+        /// Read already: what was marked before can still be taken back.
+        case nothing
+        /// It finished the khatmah: that clears the marks and begins a new round, which isn't a slip to take back.
+        case khatmah
+    }
+
+    /// Collected while `marking` runs: each house's credit for what is being marked.
+    @ObservationIgnored private var credits: [FamilyCredit] = []
+
+    /// Marks something read and hands back its undo.
+    func marking(_ refs: [VerseRef], on page: Int, _ mark: () -> Void) -> Marked {
         syncClock()
         let before = state, personal = readVerses, shown = readerMarks
+        credits = []
         mark()
+        defer { credits = [] }
+        guard state.khatmahsCompleted == before.khatmahsCompleted else { return .khatmah }
         let fresh = refs.filter { !shown.contains($0) }
-        guard state.khatmahsCompleted == before.khatmahsCompleted, state != before || !fresh.isEmpty else { return nil }
-        return ReadingMark(page: page, verses: fresh, known: Set(refs.filter(personal.contains)), part: readerPart,
-                           before: before, after: state)
+        guard state != before || !fresh.isEmpty else { return .nothing }
+        let lit = state.days[nightDay]?.night.contains(.quran) == true && before.days[nightDay]?.night.contains(.quran) != true
+        return .mark(ReadingMark(page: page, verses: fresh, personal: readVerses.subtracting(personal), part: readerPart,
+                                 credits: credits, receipt: state.receipt(for: page, on: today, since: before),
+                                 night: lit ? nightDay : nil))
     }
 
-    /// The verses come back, and with them the page, the day and the khatmah as they stood, unless something
-    /// else has been logged since (a prayer, a new day): then only the verses do, as from the reading history.
+    /// The verses come back, and with them what they had counted: the page on its own day, its place in the
+    /// khatmah, the bookmark, the houses' credit. Whatever else has been logged since stays.
     func undo(_ mark: ReadingMark) {
         guard mark.part == readerPart, readerPartChange == nil else { return }
         syncClock()
-        for ref in mark.verses {
-            if let part = mark.part { circles.uncreditRead(ref, for: part) } else { circles.uncreditRead(ref) }
-        }
-        readVerses.subtract(mark.verses.filter { !mark.known.contains($0) })
-        guard state == mark.after, mark.before != mark.after else { return }
-        state = mark.before
+        circles.takeBack(mark.credits)
+        readVerses.subtract(mark.personal)
+        guard let receipt = mark.receipt else { return }
+        var updated = state
+        updated.takeBack(receipt)
+        if let night = mark.night, updated.days[night]?.night.contains(.quran) == true { updated.toggleNightDeed(.quran, day: night) }
+        state = updated
         circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
         syncLock()
         syncWidgets()

@@ -96,9 +96,27 @@ public struct AppSettings: Codable, Equatable {
 
     /// The day's pages over the five prayers as set by hand, in `PrayerSlot.obligatory` order. A prayer
     /// with none leaves the reading; an even split isn't kept as a choice, so it stays even later on.
-    public mutating func setPages(_ split: [Int]) {
+    /// `shown`: the split it was changed from. In a small day a prayer can round to none without having been
+    /// set to none (9, 3, 3, 3, 3 makes 2, 1, 1, 1, 0 of a five-page warm-up); left alone, it keeps its place
+    /// in the reading, or Ramadan's plan would drop it (review, 24 Dec 2026).
+    public mutating func setPages(_ split: [Int], from shown: [Int]? = nil) {
         let slots = PrayerSlot.obligatory
         guard split.count == slots.count, split.contains(where: { $0 > 0 }) else { return }
+        if let shown, shown.count == split.count {
+            let rounded = slots.indices.filter { split[$0] == 0 && shown[$0] == 0 && readingSlots.contains(slots[$0]) }
+            let pages = split.reduce(0, +)
+            // A weight under half a page: it rounds to none here and grows with the day.
+            for weight in rounded.isEmpty ? [] : [4, 3, 2, 1] {
+                let shares = Dictionary(uniqueKeysWithValues: slots.indices.compactMap { i -> (PrayerSlot, Int)? in
+                    split[i] > 0 ? (slots[i], split[i] * 10) : rounded.contains(i) ? (slots[i], weight) : nil
+                })
+                let on = Set(shares.keys)
+                guard WirdPlanner.prayerSplit(pages, over: on, shares: shares) == split else { continue }
+                readingPrayers = on.count == slots.count ? nil : on
+                prayerShares = Dictionary(uniqueKeysWithValues: shares.map { ($0.key.rawValue, $0.value) })
+                return
+            }
+        }
         let on = Set(zip(slots, split).filter { $1 > 0 }.map(\.0))
         readingPrayers = on.count == slots.count ? nil : on
         prayerShares = split == WirdPlanner.prayerSplit(split.reduce(0, +), over: on) ? nil

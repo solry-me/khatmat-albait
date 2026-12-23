@@ -388,6 +388,49 @@ public struct WirdState: Codable, Equatable, Sendable {
         return wirdDone ? .completedWird : .counted
     }
 
+    /// What counting one page changed, so that alone can be taken back later, whatever else was logged since.
+    public struct PageReceipt: Equatable, Sendable {
+        public let page: Int
+        public let day: DayKey
+        /// It joined that day's pages; it was new to the khatmah.
+        let counted: Bool, covered: Bool
+        let bookmark: (before: Int, after: Int)
+        let khatmahs: Int
+        public static func == (a: Self, b: Self) -> Bool {
+            a.page == b.page && a.day == b.day && a.counted == b.counted && a.covered == b.covered
+                && a.bookmark == b.bookmark && a.khatmahs == b.khatmahs
+        }
+    }
+
+    /// The receipt for `page`, marked on `day` between `before` and now. Nil when it changed nothing.
+    public func receipt(for page: Int, on day: DayKey, since before: WirdState) -> PageReceipt? {
+        let counted = days[day]?.pages.contains(page) == true && before.days[day]?.pages.contains(page) != true
+        let covered = khatmahPages.contains(page) && !before.khatmahPages.contains(page)
+        guard counted || covered || nextPage != before.nextPage else { return nil }
+        return PageReceipt(page: page, day: day, counted: counted, covered: covered,
+                           bookmark: (before.nextPage, nextPage), khatmahs: khatmahsCompleted)
+    }
+
+    /// Takes one counted page back: off its own day, out of the khatmah if it was new there, and the bookmark
+    /// back where it stood unless it has moved on. Prayers, other pages and later days stay. (It put back a
+    /// whole saved copy, and so did nothing once a prayer had been ticked or Fajr had passed; the verse could
+    /// then be swiped again and the page counted on both days: review, 24 Dec 2026.)
+    public mutating func takeBack(_ receipt: PageReceipt) {
+        let uncovered = receipt.covered && receipt.khatmahs == khatmahsCompleted && khatmahPages.contains(receipt.page)
+        if uncovered { khatmahPagesStore = khatmahPages.subtracting([receipt.page]) }
+        if var r = days[receipt.day] {
+            if receipt.counted, let i = r.pages.firstIndex(of: receipt.page) {
+                r.pages.remove(at: i)
+                goalPagesRead = max(0, goalPagesRead - 1)
+                // It was this page that finished the day.
+                if r.pages.count < r.target, r.pages.count + 1 >= r.target { r.completedAt = nil }
+            }
+            if uncovered, let new = r.newlyCoveredPages { r.newlyCoveredPages = max(0, new - 1) }
+            days[receipt.day] = r
+        }
+        if nextPage == receipt.bookmark.after { nextPage = receipt.bookmark.before }
+    }
+
     /// The Ramadan khatmah starts from Al-Fatiha on its first day: the warm-up's pages were
     /// preparation, not the first part of it (onboarding: «تبدأ الختمة تلقائيًا»). Lifetime
     /// khatmahs and the day records stay.

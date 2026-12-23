@@ -71,6 +71,8 @@ public enum Insights {
     public static func pace(of state: WirdState, today: DayKey) -> Double? {
         guard let first = state.days.filter({ !$0.value.pages.isEmpty }).keys.min() else { return nil }
         let span = min(14, today.days(since: first) + 1)
+        // Read while the phone's date ran ahead, and since corrected: nothing to go by yet.
+        guard span > 0 else { return nil }
         let recent = (0..<span).map { state.days[today.adding(days: -$0)]?.pages.count ?? 0 }
         guard recent.filter({ $0 > 0 }).count >= 3 else { return nil }
         // Today still under way doesn't drag the pace down.
