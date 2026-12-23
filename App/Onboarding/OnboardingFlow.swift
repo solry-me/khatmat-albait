@@ -153,6 +153,7 @@ struct OnboardingFlow: View {
         case .join: break // Already joined. Open the house once without another form.
         case .me: model.settings.pendingIntent = nil
         }
+        model.state.startRecord(on: model.today)
         model.settings.onboardingDone = true
         Analytics.track(.onboardingDone, ["path": intent == .join ? "join" : (intent == .family ? "family" : "me")])
     }

@@ -291,6 +291,13 @@ public struct WirdState: Codable, Equatable, Sendable {
         return r
     }
 
+    /// Setup is done, and the record starts today. Setup opened once and finished a week later left that first day in
+    /// the record, and it and every day since counted as missed. Only while nothing has been read, prayed or kept.
+    public mutating func startRecord(on today: DayKey) {
+        guard days.values.allSatisfy({ $0.pages.isEmpty && $0.prayers.isEmpty && $0.night.isEmpty }) else { return }
+        days = days.filter { $0.key >= today }
+    }
+
     /// Read-only peek; nil if the day was never opened.
     public func existingRecord(for day: DayKey) -> DayRecord? { days[day] }
 
