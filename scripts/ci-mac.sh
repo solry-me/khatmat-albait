@@ -7,6 +7,9 @@ set -o pipefail
 ROOT=$PWD; mkdir -p out
 [ -f ask.env ] && . ./ask.env
 stage() { echo "== $(date +%T) $*" | tee -a out/times.txt; }
+# A word a minute: a job that says nothing for long is stopped. How many tests have finished, and how many screens.
+( while sleep 60; do echo "$(date +%T) tests $(cat rooms/finger*/gestures/test.log 2>/dev/null | grep -cE 'Test Case .*(passed|failed)'), screens $(ls rooms/camera/shots/*.png 2>/dev/null | wc -l)"; done ) &
+trap "kill $!" EXIT
 xcodebuild -version | tee out/xcode.txt; sysctl -n machdep.cpu.brand_string hw.ncpu | tee -a out/xcode.txt
 
 stage simulators
