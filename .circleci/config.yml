@@ -1,0 +1,27 @@
+# The full check on a fast Mac (M4 Pro), for the round before a copy goes on a phone. The free plan has about 150
+# minutes of it a month, so it runs only when the branch `mac` is pushed (scripts/ask-mac.sh does it); every other
+# branch is ignored, and everyday runs stay on GitHub (.github/workflows/ios.yml).
+version: 2.1
+
+jobs:
+  check:
+    macos:
+      xcode: "26.6"
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - run:
+          name: Build, press, swipe, shoot
+          command: bash scripts/ci-mac.sh
+          no_output_timeout: 12m
+      - store_artifacts:
+          path: out
+          destination: out
+
+workflows:
+  check:
+    jobs:
+      - check:
+          filters:
+            branches:
+              only: mac
