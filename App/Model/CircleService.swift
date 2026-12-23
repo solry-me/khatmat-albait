@@ -28,6 +28,8 @@ final class CircleService {
     var lastError: String?
     /// The last «حذف بياناتي» could only clear this phone: the server had ended its session (r44 #2).
     private(set) var deletedOnPhoneOnly = false
+    /// The file that remembers an account whose session the server ended.
+    private static let lostAccount = "circle-lost-account"
     private let files: CircleFiles
     private let project: String
     private var unavailable = false
@@ -305,6 +307,8 @@ final class CircleService {
     /// this account any more, and every sync said "offline" forever. The house data is set aside
     /// and the credentials dropped, so the next join starts a new account, and it says why.
     private func forgetLostAccount() {
+        // «حذف بياناتي» can't reach that account from here any more, and must not say it did.
+        try? files.write(true, Self.lostAccount)
         try? files.quarantineState()
         try? CircleSessionKeychain.delete()
         myID = ""
@@ -907,7 +911,8 @@ final class CircleService {
     /// account, and after local cleanup. Failed server requests leave the account intact.
     func deleteMyData() async -> Bool {
         guard !unavailable, !deleting else { return false }
-        deletedOnPhoneOnly = false
+        // An account the server had already ended stays in its houses there, whatever is deleted now.
+        deletedOnPhoneOnly = ((try? files.read(Bool.self, Self.lostAccount)) ?? nil) == true
         // Set before the first wait, so no sync or join can start while this runs.
         deleting = true
         defer { deleting = false }
@@ -934,6 +939,7 @@ final class CircleService {
                 try files.removeSetAside()
                 try CircleSessionKeychain.delete()
                 try files.remove("circle-deleted-account")
+                try files.remove(Self.lostAccount)
             } catch {
                 unavailable = true
             }

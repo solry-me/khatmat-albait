@@ -906,7 +906,11 @@ final class AppModel {
     /// Reads the files again once the phone is unlocked, and only then lets the day, the reminders
     /// and the saves go on (they were blocked so nothing overwrote the real data).
     func reloadAfterUnlock() {
-        guard frozenNow == nil, storage.hasBlocked else { return }
+        guard frozenNow == nil else { return }
+        // First, and whether or not these were blocked: the houses' files are read a moment before them at
+        // launch, and an unlock between the two would leave the houses shut until the app was force-quit.
+        circles.restoreAfterUnlock()
+        guard storage.hasBlocked else { return }
         storage.retryBlocked()
         let settings = storage.load(AppSettings.self, from: "settings")
         let state = storage.load(WirdState.self, from: "wird")
@@ -916,7 +920,6 @@ final class AppModel {
         stateValue = state ?? AppModel.defaultState()
         readVersesValue = verses ?? []
         storageLocked = false
-        circles.restoreAfterUnlock()
         refreshDay()
         tickHeldPrayers()
         Task { await rescheduleNotifications() }

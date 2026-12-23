@@ -1,4 +1,4 @@
--- PREPARED, NOT APPLIED: needs the owner's yes before it touches the live project.
+-- Applied to the live project on 24 Dec 2026 (the owner: "yes for the database changes").
 --
 -- Three changes. No row is changed or deleted, and every app already installed keeps working: the
 -- calls keep their names, arguments and kinds of answer.
