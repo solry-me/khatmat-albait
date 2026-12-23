@@ -109,6 +109,33 @@ public struct PrayerTimesDay: Equatable, Sendable {
         if date >= fajr && date < sunrise { return .fajr }
         return nil
     }
+
+    /// Between Maghrib and Fajr, by the civil day's own times. Without any (far north in winter), a plain
+    /// evening window, 18:00 to 05:00 (r37 #11).
+    public static func isNight(at date: Date, times: PrayerTimesDay?, timeZone: TimeZone) -> Bool {
+        guard let times else {
+            var cal = Calendar(identifier: .gregorian); cal.timeZone = timeZone
+            let hour = cal.component(.hour, from: date)
+            return hour >= 18 || hour < 5
+        }
+        let current = times.current(at: date)
+        return current == .maghrib || current == .isha || date < times.fajr
+    }
+}
+
+extension WirdClock {
+    /// The clock in force at `now`: the reading day turns at that calendar day's Fajr, or at midnight.
+    public init(at now: Date, location: PrayerLocation, method: PrayerMethod, resetsAtFajr: Bool) {
+        let zone = location.timeZone
+        guard resetsAtFajr else { self.init(timeZone: zone, resetMinute: 0); return }
+        guard let fajr = PrayerCalculator.times(on: DayKey(now, timeZone: zone), at: location, method: method)?.fajr else {
+            self.init(timeZone: zone, resetMinute: Self.resetMinuteWithoutFajr)
+            return
+        }
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = zone
+        let c = cal.dateComponents([.hour, .minute], from: fajr)
+        self.init(timeZone: zone, resetMinute: c.hour! * 60 + c.minute!)
+    }
 }
 
 public struct PrayerLocation: Codable, Equatable, Sendable {

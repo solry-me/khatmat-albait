@@ -38,10 +38,10 @@ struct SharedProgress: Codable, Equatable {
     var emergencyLeft: Int { max(0, emergencyPerDay - emergencyUsed) }
     var inEmergency: Bool { (emergencyUntil ?? .distantPast) > Date() }
     var inPrayerPause: Bool { (prayerPauseUntil ?? .distantPast) > Date() }
-    /// Whether the chosen apps should be shielded right now: during a prayer pause, or until today's
-    /// reading is done (a short unlock lifts only the reading lock, never a prayer pause).
     var isPausedToday: Bool { pausedDay != nil && pausedDay == day }
     var inQuiet: Bool { quiet?.contains { $0.contains(Date()) } ?? false }
+    /// Whether the chosen apps should be shielded right now: during a prayer pause, or until today's
+    /// reading is done (a short unlock lifts only the reading lock, never a prayer pause).
     var shouldShield: Bool { inPrayerPause || (lockOn && target > 0 && !isPausedToday && !isDone && !inEmergency && !inQuiet) }
 
     static var defaults: UserDefaults? { UserDefaults(suiteName: groupID) }

@@ -2,8 +2,8 @@ import SwiftUI
 import WirdCore
 
 /// Home's way into the last ten nights' page, at the top of the day card on each of the ten
-/// nights. It opens a page, so it is a secondary action (PRESSABLE): flat, outlined, ending in ‹;
-/// the saffron moon says the night is special.
+/// nights. It opens a page, so it is a secondary action, a glass pill ending in ‹; the saffron moon says
+/// the night is special.
 struct LastTenButton: View {
     let text: String
     var action: () -> Void
@@ -35,7 +35,7 @@ struct SeasonLineButton: View {
             }
             .padding(.horizontal, 14)
         }
-        .buttonStyle(SecondaryButtonStyle(height: 44, radius: 18, fullWidth: false))
+        .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityHint(hint)
     }
@@ -417,7 +417,7 @@ LinearGradient(from: Self.duneTone, dark: true)
     }
 }
 
-/// One night on the trail: lit (its deeds done, a warm glow), tonight (ringed in saffron), or
+/// One night on the trail: lit (its deeds done, a warm glow), tonight (ringed in cream), or
 /// still ahead (quiet). Always numbered.
 struct NightMarker: View {
     enum Mark { case lit, tonight, ahead }
@@ -512,7 +512,7 @@ struct ShawwalCard: View {
             .opacity(eidDay ? 0.45 : 1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .sticker(padding: 16)
+        .sticker()
         .sensoryFeedback(.selection, trigger: kept)
         .speaks(kept > 0 ? Copy.Shawwal.kept(kept) : nil)
     }

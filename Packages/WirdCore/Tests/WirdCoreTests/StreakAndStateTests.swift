@@ -123,13 +123,6 @@ final class StreakTests: XCTestCase {
         }
         XCTAssertEqual(s.streak(asOf: day(11)), 7)    // 3,4,5,6,(7),(8),9,10,11
     }
-
-    func testRecentDaysOldestFirst() {
-        let s = state(readOn: [0, 2])
-        let week = s.recentDays(3, endingOn: day(2))
-        XCTAssertEqual(week.map { $0.day }, [day(0), day(1), day(2)])
-        XCTAssertEqual(week.map { $0.record?.isComplete ?? false }, [true, false, true])
-    }
 }
 
 final class WirdStateTests: XCTestCase {

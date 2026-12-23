@@ -152,7 +152,6 @@ public struct CatchUp: Equatable, Sendable {
 public enum PrayerSlot: String, Codable, CaseIterable, Sendable, Hashable {
     case fajr, dhuhr, asr, maghrib, isha, taraweeh, qiyam
     public static let obligatory: [PrayerSlot] = [.fajr, .dhuhr, .asr, .maghrib, .isha]
-    public static let ramadanExtras: [PrayerSlot] = [.taraweeh, .qiyam]
 }
 
 /// Simple checklist for each of the last ten nights.
@@ -189,6 +188,15 @@ public struct DayRecord: Codable, Equatable, Sendable {
     /// The wird for this day was finished (a day with a target of 0 is neither complete nor missed).
     public var isComplete: Bool { target > 0 && (completedAt != nil || pages.count >= target) }
     public var progress: Double { target == 0 ? 1 : min(1, Double(pages.count) / Double(target)) }
+    public var litVents: Int? { Self.litVents(read: pages.count, of: target, done: isComplete) }
+
+    /// How many of the painted house's five vent clusters are lit at night, on Home and in the widgets: the
+    /// day's reading in fifths, all five once it's done. None on a day with nothing set (nil: the house stays
+    /// as painted).
+    static func litVents(read: Int, of target: Int, done: Bool) -> Int? {
+        guard target > 0 else { return nil }
+        return done ? 5 : min(5, read * 5 / target)
+    }
 }
 
 public enum MarkResult: Equatable, Sendable {
@@ -348,10 +356,11 @@ public struct WirdState: Codable, Equatable, Sendable {
     }
 
     /// Marks a page as read today. Re-reading the same page on the same day doesn't count twice.
-    @discardableResult
+    ///
     /// `coversNewRound`: the page was deliberately read again (every verse swiped anew), so a page
     /// counted earlier today still covers a round that has closed since. A repeated tap or page
     /// turn leaves it alone.
+    @discardableResult
     public mutating func markRead(page: Int, day: DayKey, at date: Date = Date(), coversNewRound: Bool = false) -> MarkResult {
         precondition((1...Quran.pageCount).contains(page))
         var r = record(for: day)
@@ -534,13 +543,5 @@ public struct WirdState: Codable, Equatable, Sendable {
             day = day.next
         }
         return best
-    }
-
-    /// Completion of the last `count` days ending today, oldest first (for the week strip).
-    public func recentDays(_ count: Int, endingOn today: DayKey) -> [(day: DayKey, record: DayRecord?)] {
-        (0..<count).reversed().map { offset in
-            let d = today.adding(days: -offset)
-            return (d, days[d])
-        }
     }
 }

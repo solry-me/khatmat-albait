@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import Security
 import WirdCore
 
 /// A reader session belongs to one house's assignment, even if a sync starts a new round.
@@ -88,6 +87,17 @@ final class CircleService {
         var avatar: String? = nil
         var dedication: String? = nil
         var limit: Int? = nil
+
+        /// What it does to one part of the khatmah; nil for what concerns the whole house.
+        var part: PartChange? {
+            guard let juz, let round else { return nil }
+            switch kind {
+            case "set": return PartChange(juz: juz, round: round, kind: .set(done: done ?? false))
+            case "take": return PartChange(juz: juz, round: round, kind: .take(from: expected))
+            case "release": return PartChange(juz: juz, round: round, kind: .release)
+            default: return nil
+            }
+        }
     }
 
     var isRemote: Bool { remote != nil }
@@ -255,11 +265,10 @@ final class CircleService {
     /// The id a house goes by now, for an id taken before the server gave it its real one.
     func resolvedID(_ id: String) -> String { realIDs[id] ?? id }
 
+    func house(_ id: String) -> ReadingCircle? { circles.first { $0.id == id } }
+
     /// The house a reader part belongs to, even if it was opened under a provisional id.
-    func house(for part: FamilyPart) -> ReadingCircle? {
-        let id = resolvedID(part.circleID)
-        return circles.first { $0.id == id }
-    }
+    func house(for part: FamilyPart) -> ReadingCircle? { house(resolvedID(part.circleID)) }
 
     private func resolved(_ part: FamilyPart) -> FamilyPart {
         FamilyPart(circleID: resolvedID(part.circleID), round: part.round, juz: part.juz)
@@ -315,6 +324,13 @@ final class CircleService {
         try? CircleSessionKeychain.delete()
         myID = ""
         draftID = nil
+        forgetHouses()
+        lastError = Copy.Circle.connectionLost
+        save()
+    }
+
+    /// Empties everything kept about the houses, here in memory; the caller saves.
+    private func forgetHouses() {
         circles = []
         pending = []
         realIDs = [:]
@@ -324,8 +340,6 @@ final class CircleService {
         sharing = [:]
         today = nil
         notice.clear()
-        lastError = Copy.Circle.connectionLost
-        save()
     }
 
     /// How long the family screen waits before it looks again.
@@ -518,7 +532,7 @@ final class CircleService {
             pace.looked(failing: SupabaseCircles.serverIsFailing(error))
         }
         let changedOwner = contested.contains { action in
-            guard let slot = circles.first(where: { $0.id == action.circleID })?.khatmah.first(where: { $0.juz == action.juz }) else { return false }
+            guard let slot = house(action.circleID)?.khatmah.first(where: { $0.juz == action.juz }) else { return false }
             return slot.memberID != myID
         }
         // What happened to a change is known only to this sync; being offline, the next one says too.
@@ -546,6 +560,10 @@ final class CircleService {
     func sharesProgress(_ id: String) -> Bool {
         remote == nil || (!myID.isEmpty && sharing[id] == myID && !isLeaving(id))
     }
+
+    /// Whether what is read on this phone counts in a house: one still only on this phone, or one it agreed to
+    /// share with.
+    func countsReading(in house: ReadingCircle) -> Bool { house.code.isEmpty || sharesProgress(house.id) }
 
     /// A restored membership or a lost join reply needs explicit consent on this phone.
     func enableSharing(_ id: String) {
@@ -583,46 +601,16 @@ final class CircleService {
             if let m = circles[c].members.firstIndex(where: { $0.id == myID }) { circles[c].members[m].avatar = action.avatar }
             return
         }
-        guard let juz = action.juz, let j = circles[c].khatmah.firstIndex(where: { $0.juz == juz }) else { return }
-        // A part moves only in the round it was confirmed for, as on the server (r37 #2).
-        guard circles[c].khatmahsCompleted == action.round else { return }
-        switch action.kind {
-        case "set":
-            guard circles[c].khatmah[j].memberID == myID else { return }
-            circles[c].khatmah[j].done = action.done ?? false
-            // With a server, the round finishes only when the server accepts the last tick and
-            // the next roster says so (r37 #3). Until then all thirty stay read here, and nothing
-            // announces a family finish the server might still refuse. On the phone alone it
-            // finishes at once.
-            if !isRemote && circles[c].khatmah.count == 30 && circles[c].khatmah.allSatisfy(\.done) {
-                circles[c].khatmahsCompleted += 1
-                for i in circles[c].khatmah.indices { circles[c].khatmah[i].done = false }
-            }
-        case "take":
-            if !circles[c].khatmah[j].done && (circles[c].khatmah[j].memberID == action.expected || circles[c].khatmah[j].memberID == myID) {
-                circles[c].khatmah[j].memberID = myID
-            }
-        case "release":
-            if circles[c].khatmah[j].memberID == myID && !circles[c].khatmah[j].done { circles[c].khatmah[j].memberID = nil }
-        default: break
-        }
+        // On a copy, so a change that no longer fits redraws nothing.
+        var house = circles[c]
+        if let change = action.part, house.apply(change, by: myID, finishesRound: !isRemote) { circles[c] = house }
     }
 
-    /// Undoes what `apply` showed for an action the server refused, so the refusal stands even
-    /// when the fetch that follows fails. Only where the action took effect.
+    /// Takes back what `apply` showed for an action the server refused.
     private func revert(_ action: Action) {
-        guard let c = circles.firstIndex(where: { $0.id == action.circleID }), circles[c].khatmahsCompleted == action.round,
-              let j = circles[c].khatmah.firstIndex(where: { $0.juz == action.juz }) else { return }
-        let slot = circles[c].khatmah[j]
-        switch action.kind {
-        case "set":
-            if slot.memberID == myID, slot.done == action.done { circles[c].khatmah[j].done = !(action.done ?? false) }
-        case "take":
-            if slot.memberID == myID, action.expected != myID, !slot.done { circles[c].khatmah[j].memberID = action.expected }
-        case "release":
-            if slot.memberID == nil, !slot.done { circles[c].khatmah[j].memberID = myID }
-        default: break
-        }
+        guard let change = action.part, let c = circles.firstIndex(where: { $0.id == action.circleID }) else { return }
+        var house = circles[c]
+        if house.revert(change, by: myID) { circles[c] = house }
     }
 
     /// The first sign-in. Houses drafted before it named this phone with an empty id; they name
@@ -724,7 +712,7 @@ final class CircleService {
     }
 
     func setJuzDone(_ juz: Int, in circleID: String, done: Bool) {
-        guard let circle = circles.first(where: { $0.id == circleID }),
+        guard let circle = house(circleID),
               let slot = circle.khatmah.first(where: { $0.juz == juz }), slot.memberID == myID, slot.done != done else { return }
         withdraw(juz, in: circleID, round: circle.khatmahsCompleted)
         enqueue(Action(kind: "set", circleID: circleID, juz: juz, done: done, round: circle.khatmahsCompleted))
@@ -737,14 +725,9 @@ final class CircleService {
         pending.removeAll { $0.kind == "set" && $0.circleID == circleID && $0.juz == juz && $0.round == round && $0.id != sendingID }
     }
 
-    func toggleJuz(_ juz: Int, in circleID: String) {
-        guard let slot = circles.first(where: { $0.id == circleID })?.khatmah.first(where: { $0.juz == juz }) else { return }
-        setJuzDone(juz, in: circleID, done: !slot.done)
-    }
-
     func assignment(_ part: FamilyPart) -> JuzSlot? {
         guard let house = self.house(for: part),
-              house.khatmahsCompleted == part.round, house.code.isEmpty || sharesProgress(house.id) else { return nil }
+              house.khatmahsCompleted == part.round, countsReading(in: house) else { return nil }
         return house.khatmah.first { $0.juz == part.juz && $0.memberID == myID }
     }
 
@@ -769,7 +752,7 @@ final class CircleService {
     func creditRead(_ verses: [VerseRef], quran: Quran) -> [FamilyCredit] {
         var changed = false
         var credits: [FamilyCredit] = []
-        for circle in circles where circle.code.isEmpty || sharesProgress(circle.id) {
+        for circle in circles where countsReading(in: circle) {
             let round = circle.khatmahsCompleted
             // Forget earlier rounds of this house.
             for key in juzLedger.keys where key.hasPrefix(circle.id + "|") && !key.hasPrefix("\(circle.id)|\(round)|") {
@@ -782,7 +765,7 @@ final class CircleService {
                 let added = Set(mine).subtracting(juzLedger[key] ?? [])
                 juzLedger[key, default: []].formUnion(mine)
                 changed = true
-                let finished = juzLedger[key]!.count >= Self.verseCount(inJuz: slot.juz, quran: quran)
+                let finished = juzLedger[key]!.count >= quran.verseCount(inJuz: slot.juz)
                 if finished { setJuzDone(slot.juz, in: circle.id, done: true) }
                 credits.append(FamilyCredit(part: part, verses: added, finished: finished))
             }
@@ -813,7 +796,7 @@ final class CircleService {
     /// r28 #6); «تراجُع» on the part itself is the way to reopen it.
     func uncreditRead(_ verse: VerseRef) {
         var changed = false
-        for circle in circles where circle.code.isEmpty || sharesProgress(circle.id) {
+        for circle in circles where countsReading(in: circle) {
             for slot in circle.khatmah where slot.memberID == myID && !slot.done {
                 let key = FamilyPart(circleID: circle.id, round: circle.khatmahsCompleted, juz: slot.juz).key
                 if juzLedger[key]?.remove(verse) != nil { changed = true }
@@ -826,24 +809,14 @@ final class CircleService {
     /// reopened with nothing to read and no way to finish it again (r28 #4): its last verse is
     /// given back. A paper tick keeps whatever was really read.
     func undoJuz(_ juz: Int, in circleID: String, quran: Quran) {
-        guard let circle = circles.first(where: { $0.id == circleID }),
+        guard let circle = house(circleID),
               let slot = circle.khatmah.first(where: { $0.juz == juz }), slot.memberID == myID, slot.done else { return }
         let key = FamilyPart(circleID: circleID, round: circle.khatmahsCompleted, juz: juz).key
-        if let read = juzLedger[key], read.count >= Self.verseCount(inJuz: juz, quran: quran), let last = read.max() {
+        if let read = juzLedger[key], read.count >= quran.verseCount(inJuz: juz), let last = read.max() {
             juzLedger[key]?.remove(last)
             save()
         }
         setJuzDone(juz, in: circleID, done: false)
-    }
-
-    private static var juzSizes: [Int: Int] = [:]
-    private static func verseCount(inJuz juz: Int, quran: Quran) -> Int {
-        if let n = juzSizes[juz] { return n }
-        let n = quran.pages(inJuz: juz).reduce(0) { total, page in
-            total + quran.verses(onPage: page).filter { quran.juz(of: $0) == juz }.count
-        }
-        juzSizes[juz] = n
-        return n
     }
 
     /// Takes a part from `holder` (nil: a free part). The holder is the one named when it was
@@ -851,14 +824,14 @@ final class CircleService {
     /// `round` is the one on screen when it was offered: a transfer confirmed in one round never
     /// takes a part in the next, even when it waited offline (r37 #2).
     func takeJuz(_ juz: Int, in circleID: String, from holder: String?, round: Int) {
-        guard let house = circles.first(where: { $0.id == circleID }),
+        guard let house = self.house(circleID),
               let slot = house.khatmah.first(where: { $0.juz == juz }), !slot.done else { return }
         guard house.khatmahsCompleted == round, slot.memberID == holder else { announce(Copy.Circle.takenElsewhere); return }
         enqueue(Action(kind: "take", circleID: circleID, juz: juz, round: round, expected: holder))
     }
 
     func releaseJuz(_ juz: Int, in circleID: String, round: Int) {
-        guard let house = circles.first(where: { $0.id == circleID }), house.khatmahsCompleted == round,
+        guard let house = self.house(circleID), house.khatmahsCompleted == round,
               let slot = house.khatmah.first(where: { $0.juz == juz }), slot.memberID == myID, !slot.done else { return }
         enqueue(Action(kind: "release", circleID: circleID, juz: juz, round: round))
     }
@@ -871,7 +844,7 @@ final class CircleService {
         save()
     }
 
-    func reportProgress(day: DayKey, pages: Int, target: Int, streak: Int) {
+    func reportProgress(day: DayKey, pages: Int, target: Int) {
         show(Report(day: day.description, pages: pages, target: target))
         guard remote != nil, !circles.isEmpty || !pending.isEmpty else { return }
         Task { await refresh() }
@@ -896,7 +869,7 @@ final class CircleService {
 
     private func applyReport() {
         guard let report = desiredReport else { return }
-        for c in circles.indices where circles[c].code.isEmpty || sharesProgress(circles[c].id) {
+        for c in circles.indices where countsReading(in: circles[c]) {
             if let m = circles[c].members.firstIndex(where: { $0.id == myID }) {
                 circles[c].members[m].todayPages = report.pages
                 circles[c].members[m].todayTarget = report.target
@@ -966,20 +939,13 @@ final class CircleService {
             draftID = nil
             writeFailed = false
         }
-        circles = []
-        pending = []
-        realIDs = [:]
-        juzLedger = [:]
-        desiredReport = nil
-        lastReported = [:]
-        sharing = [:]
+        forgetHouses()
         leaveRejected = false
-        today = nil
-        notice.clear()
         lastError = unavailable ? Copy.Circle.storageFailed : nil
         save()
         return !unavailable && !writeFailed
     }
+
     func upgradeOwnedCircles() {
         guard remote != nil, !myID.isEmpty || !pending.isEmpty else { return }
         if !pending.contains(where: { $0.kind == "upgrade" }) { enqueue(Action(kind: "upgrade", circleID: "")) }
@@ -1040,96 +1006,6 @@ final class CircleService {
             writeFailed = true
             lastError = writeError
             return false
-        }
-    }
-}
-
-/// AfterFirstUnlockThisDeviceOnly keeps anonymous membership across reinstall on this device.
-private enum CircleSessionKeychain {
-    private static var query: [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "app.khatmatalbait.circles",
-         kSecAttrAccount as String: "anonymous-session"]
-    }
-    struct Credential: Codable {
-        let project: String
-        let session: SupabaseCircles.Session?
-        let draftID: String?
-    }
-
-    // An offline first create may trigger signup only on the device that drafted it.
-    // Add, never replace: a concurrent sign-in might already have saved a session.
-    static func beginDraft(project: String) throws -> String {
-        let id = "draft-" + UUID().uuidString
-        try store(Credential(project: project, session: nil, draftID: id), addOnly: true)
-        return id
-    }
-
-    static func restore(files: CircleFiles, project: String) throws -> Credential? {
-        let current = try load()
-        if let current, !current.project.isEmpty && current.project != project {
-            try files.quarantineState()
-            throw SupabaseCircles.Failure.decoding
-        }
-        let legacy = try files.read(SupabaseCircles.Session.self, "supabase-session")
-        if let legacy, let current, legacy.userID != current.session?.userID {
-            // A stale file must never supersede the device's Keychain.
-            try files.remove("supabase-session")
-        }
-        let saved = current ?? legacy.map { Credential(project: project, session: $0, draftID: nil) }
-        if let deleted = try files.read(String.self, "circle-deleted-account") {
-            try files.removeSetAside()
-            if saved?.session?.userID == deleted {
-                try files.remove("supabase-session")
-                try files.remove("state")
-                try delete()
-                try files.remove("circle-deleted-account")
-                return nil
-            }
-            try files.remove("circle-deleted-account")
-        }
-        if let session = saved?.session {
-            guard !session.userID.isEmpty else { throw SupabaseCircles.Failure.decoding }
-            if current?.project != project {
-                try save(session, project: project)
-                guard let verified = try load(), verified.project == project,
-                      verified.session?.userID == session.userID else { throw SupabaseCircles.Failure.decoding }
-            }
-        }
-        return saved
-    }
-
-    private static func load() throws -> Credential? {
-        var request = query
-        request[kSecReturnData as String] = true
-        request[kSecMatchLimit as String] = kSecMatchLimitOne
-        var result: CFTypeRef?
-        let status = SecItemCopyMatching(request as CFDictionary, &result)
-        if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = result as? Data else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
-        if let stored = try? JSONDecoder().decode(Credential.self, from: data) {
-            guard (stored.session != nil) != (stored.draftID != nil) else { throw SupabaseCircles.Failure.decoding }
-            return stored
-        }
-        let legacy = try JSONDecoder().decode(SupabaseCircles.Session.self, from: data)
-        return Credential(project: "", session: legacy, draftID: nil)
-    }
-    static func save(_ session: SupabaseCircles.Session, project: String) throws {
-        try store(Credential(project: project, session: session, draftID: nil))
-    }
-    private static func store(_ stored: Credential, addOnly: Bool = false) throws {
-        let attributes: [String: Any] = [kSecValueData as String: try JSONEncoder().encode(stored),
-                                        kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
-        var status = addOnly ? errSecItemNotFound : SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
-        if status == errSecItemNotFound {
-            status = SecItemAdd(query.merging(attributes) { _, new in new } as CFDictionary, nil)
-        }
-        guard status == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
-    }
-    /// Throws unless the item is gone, so a failure is never mistaken for a forgotten account.
-    static func delete() throws {
-        let status = SecItemDelete(query as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
         }
     }
 }

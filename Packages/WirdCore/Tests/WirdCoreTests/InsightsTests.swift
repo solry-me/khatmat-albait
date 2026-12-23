@@ -62,13 +62,12 @@ final class InsightsTests: XCTestCase {
         XCTAssertNil(Insights.finish(of: state([1: 5]), today: today))
     }
 
-    func testWeekdaysAndWeeks() {
+    func testWeekdays() {
         let s = state([14: 5, 7: 2, 1: 5, 0: 5])
         let days = Insights.weekdays(of: s, today: today)
         XCTAssertEqual(days[today.weekday].done, 2)
         XCTAssertEqual(days[today.weekday].of, 3)
         XCTAssertEqual(days[today.previous.weekday].done, 1)
-        XCTAssertEqual(Insights.weeks(3, of: s, today: today), [5, 2, 10])
     }
 
     func testTheRunThatWasLost() {

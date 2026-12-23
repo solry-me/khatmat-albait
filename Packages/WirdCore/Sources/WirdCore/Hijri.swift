@@ -144,6 +144,22 @@ public struct HijriCalendar: Sendable {
                        : ramadan.start.adding(days: 29)...ramadan.start.adding(days: 32)
     }
 
+    /// When the lock stays off for Eid, whatever the plan: leftover Ramadan pages, or a finish date chosen on
+    /// Eid morning, don't shut a family's apps on Eid (r33, the lead's call). From reset to reset.
+    ///
+    /// The days are the sighting's three once it is chosen, or once the 29th's evening has passed and the app is
+    /// open on the day after: then the app's own calendar decides (a choice equal to the computed length isn't
+    /// stored, so most years were still "unsighted" and left Ramadan 30 or 4 Shawwal open; r42).
+    /// - Parameters:
+    ///   - civil: the calendar day; `reading`: the reading day, which may still be the evening's.
+    public func eidQuiet(civil: DayKey, reading: DayKey, clock: WirdClock) -> [DateInterval] {
+        let year = eidYear(on: civil)
+        let start = ramadan(ofHijriYear: year)?.start
+        let known = ramadanLength[year] != nil || start.map { reading >= $0.adding(days: 29) } == true
+        guard let days = eidDays(year: year, sighted: known) else { return [] }
+        return [DateInterval(start: clock.start(of: days.lowerBound), end: clock.start(of: days.upperBound.adding(days: 1)))]
+    }
+
     /// The current Ramadan if we're in it, otherwise the next one.
     public func currentOrNextRamadan(from today: DayKey) -> (start: DayKey, end: DayKey)? {
         let h = date(for: today)

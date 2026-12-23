@@ -233,10 +233,6 @@ public actor SupabaseCircles {
         return try Self.circleID(data)
     }
 
-    public func toggleJuz(circleID: String, juz: Int) async throws {
-        _ = try await rpc("toggle_juz", ["c": circleID, "j": juz])
-    }
-
     /// - Returns: false when the server refused the tick: the round moved on, or the part is no
     ///   longer this member's. The caller must not treat a refused final tick as a finish.
     @discardableResult

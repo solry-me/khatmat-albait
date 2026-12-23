@@ -105,13 +105,6 @@ public enum Insights {
         return out
     }
 
-    /// Pages read in each of the last `count` weeks, oldest first; the last one ends today.
-    public static func weeks(_ count: Int, of state: WirdState, today: DayKey) -> [Int] {
-        (0..<count).reversed().map { week in
-            (0..<7).reduce(0) { $0 + (state.days[today.adding(days: -(week * 7 + $1))]?.pages.count ?? 0) }
-        }
-    }
-
     /// The run that ended in the last few days, when nothing has been completed since: how long it was.
     /// Nil while a run is going, for a single day, or once a week has gone by.
     public static func lostRun(of state: WirdState, today: DayKey) -> Int? {

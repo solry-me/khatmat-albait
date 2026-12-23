@@ -20,7 +20,7 @@ Your chosen apps stay locked each day until today's reading is done. The code is
 
 **In Settings**: when the lock starts each day (after Fajr or at midnight), and «إيقاف اليوم».
 
-**Onboarding step** (`LockStep` in `App/Onboarding/OnboardingFlow.swift`): explains the lock before asking, then requests access and opens the picker.
+**Onboarding step** (`LockStep` in `App/Onboarding/LockStep.swift`): explains the lock before asking, then requests access and opens the picker.
 
 **The app's side** (`App/Lock/LockController.swift`): handles authorization and the chosen apps, and writes today's progress for the extensions. `AppModel.syncLock()` runs on every page read, at each day change, and on every setting change.
 

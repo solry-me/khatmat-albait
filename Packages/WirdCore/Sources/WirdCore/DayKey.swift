@@ -92,6 +92,9 @@ extension DayKey: Codable, CodingKeyRepresentable {
 /// on the local clock (0 = midnight; the app sets it to today's Fajr by default),
 /// so reading at 1am still counts for the night before.
 public struct WirdClock: Sendable, Equatable {
+    /// When the day turns where the sun gives no Fajr (polar summer or winter): 04:00.
+    public static let resetMinuteWithoutFajr = 4 * 60
+
     public var timeZone: TimeZone
     public var resetMinute: Int
 

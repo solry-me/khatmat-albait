@@ -2,12 +2,6 @@ import Foundation
 import UserNotifications
 import WirdCore
 
-/// Local notifications: the five prayers (with the pages to read after each one) and a gentle
-/// evening wird reminder. What goes out when is worked out by `ReminderPlanner` in WirdCore (so it
-/// is tested on Linux); this only turns the plan into iOS requests. iOS allows 64 pending
-/// notifications, so the nudges cover a week, the last ten nights all that are left, the prayers as
-/// long as the room allows (then one notice asks for the app to be opened), and the plan is rebuilt
-/// whenever the app opens.
 /// The button on a prayer reminder: «سجّلتُ الصلاة» ticks that prayer without opening the app.
 enum ReminderAction {
     static let prayerCategory = "prayer"
@@ -22,6 +16,8 @@ enum ReminderAction {
     }
 }
 
+/// Local notifications. What goes out when is worked out by `ReminderPlanner` in WirdCore, where it is tested;
+/// this only turns the plan into iOS requests, again whenever the app opens or something changes.
 @MainActor
 final class NotificationScheduler {
     private let center = UNUserNotificationCenter.current()
