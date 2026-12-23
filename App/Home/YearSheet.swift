@@ -66,7 +66,7 @@ struct YearSheet: View {
     var body: some View {
         let months = Insights.year(of: model.state, today: model.today, hijri: model.hijri).filter(\.begun)
         let shown = model.isPremium ? months : Array(months.suffix(1))
-        ScrollView {
+        FittedSheet(about: model.isPremium ? 760 : 420) {
             VStack(alignment: .leading, spacing: 16) {
                 ScreenHeader(title: Copy.Year.title, subtitle: Copy.Year.summary(shown.reduce(0) { $0 + $1.lit }))
                     .padding(.top, 22).padding(.bottom, 6)
@@ -91,9 +91,6 @@ struct YearSheet: View {
             .padding(.horizontal, Metrics.gutter)
             .padding(.bottom, 24)
         }
-        .scrollIndicators(.hidden)
-        .plainPage()
-        .environment(\.layoutDirection, .rightToLeft)
         .sheet(isPresented: $paywall) { PaywallView().plusSheet() }
     }
 

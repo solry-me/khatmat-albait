@@ -101,3 +101,22 @@ extension View {
         }
     }
 }
+
+/// A sheet as tall as what it says, no taller: an empty half read as unfinished. What doesn't fit the screen scrolls.
+struct FittedSheet<Content: View>: View {
+    /// How tall it opens, before it has been laid out; near enough that nobody sees it settle.
+    let about: CGFloat
+    @ViewBuilder let content: Content
+    @State private var height: CGFloat?
+
+    var body: some View {
+        ScrollView {
+            content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+        .plainPage()
+        .environment(\.layoutDirection, .rightToLeft)
+        .presentationDetents([.height(height ?? about)])
+    }
+}

@@ -284,11 +284,10 @@ struct SettingsView: View {
 /// own instead of four rows among the day's settings.
 struct CalculationSheet: View {
     @Environment(AppModel.self) private var model
-    @State private var height: CGFloat = 520
 
     var body: some View {
         @Bindable var model = model
-        ScrollView {
+        FittedSheet(about: 520) {
             VStack(alignment: .leading, spacing: 20) {
                 ScreenHeader(title: Copy.Settings.calculation).padding(.top, 22)
                 GroupCard {
@@ -334,15 +333,9 @@ struct CalculationSheet: View {
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.bottom, 12)       // the sheet adds the home indicator's room
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
         .tint(Palette.ink)
         .toggleStyle(SwitchStyle())
-        .plainPage()
-        .environment(\.layoutDirection, .rightToLeft)
-        .presentationDetents([.height(height)])
     }
 }
 
@@ -355,7 +348,7 @@ struct GoalEditor: View {
     @State private var pages = false
 
     var body: some View {
-        ScrollView {
+        FittedSheet(about: 480) {
             VStack(alignment: .leading, spacing: 12) {
                 ScreenHeader(title: Copy.Settings.goal)
                     .padding(.top, 22)
@@ -390,12 +383,8 @@ struct GoalEditor: View {
                 .padding(.top, 8)
             }
             .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 32)
+            .padding(.bottom, 16)
         }
-        .scrollIndicators(.hidden)
-        .plainPage()
-        .environment(\.layoutDirection, .rightToLeft)
-        .presentationDetents([.medium, .large])
         .sheet(isPresented: $pages) { PagesSheet().paperSheet() }
     }
 

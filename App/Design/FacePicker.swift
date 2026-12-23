@@ -53,10 +53,9 @@ struct FaceGrid: View {
 /// «صورتك», from settings: a tap changes it here and in every house.
 struct FaceSheet: View {
     @Environment(AppModel.self) private var model
-    @State private var height: CGFloat = 470
 
     var body: some View {
-        ScrollView {
+        FittedSheet(about: 470) {
             VStack(alignment: .leading, spacing: 18) {
                 ScreenHeader(title: Copy.Settings.face, subtitle: Copy.Settings.faceHint)
                     .padding(.top, 22)
@@ -64,13 +63,7 @@ struct FaceSheet: View {
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.bottom, 16)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
-        .plainPage()
-        .presentationDetents([.height(height)])
-        .environment(\.layoutDirection, .rightToLeft)
     }
 }
 

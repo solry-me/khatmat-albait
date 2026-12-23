@@ -112,11 +112,10 @@ struct DayTotal: View {
 /// Settings' «صفحات كل صلاة».
 struct PagesSheet: View {
     @Environment(AppModel.self) private var model
-    @State private var height: CGFloat = 560
 
     var body: some View {
         let split = model.prayerSplit
-        ScrollView {
+        FittedSheet(about: 560) {
             VStack(alignment: .leading, spacing: 18) {
                 ScreenHeader(title: Copy.Settings.pagesPerPrayer).padding(.top, 22)
                 DayTotal(pages: split.reduce(0, +), line: model.dayTotalIsFixed ? nil : Copy.Onboarding.khatmahEvery(split.reduce(0, +)))
@@ -124,12 +123,6 @@ struct PagesSheet: View {
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.bottom, 16)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
-        .plainPage()
-        .presentationDetents([.height(height)])
-        .environment(\.layoutDirection, .rightToLeft)
     }
 }
