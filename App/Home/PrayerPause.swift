@@ -194,6 +194,8 @@ private struct PauseRunning: View {
                 }
             }
             .foregroundStyle(done ? Palette.inkSoft : Palette.ink)
+            // Already the largest thing here: grown with the text it squeezed the cards under it.
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
             // Baloo's line box stands taller than its numerals.
             .padding(.vertical, -14)
             .contentTransition(.numericText(countsDown: true))

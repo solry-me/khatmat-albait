@@ -96,8 +96,9 @@ struct PausePanes: View {
         .environment(\.layoutDirection, .leftToRight)
         .modifier(CardShadow())
         // As tall as the page allows; on a short phone or beside large text it gives way first, down
-        // to the towers' tops (`scrollIfTooTall` asks for ideal heights).
-        .frame(minHeight: 250, idealHeight: 270, maxHeight: 384)
+        // to the towers' tops with a little sky (`scrollIfTooTall` asks for ideal heights).
+        .frame(minHeight: 196 + min(footHeight, 104), idealHeight: 222 + min(footHeight, 104),
+               maxHeight: 324 + min(footHeight, 104))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(whole ? "" : zip(Copy.Pause.steps, minutes)
             .map { "\($0)، \(Copy.Pause.minutes($1))" }.joined(separator: "، "))

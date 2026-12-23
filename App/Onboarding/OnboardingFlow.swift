@@ -190,6 +190,15 @@ private struct OnboardingHeader: View {
     }
 }
 
+private struct ShortStepKey: EnvironmentKey { static let defaultValue = false }
+private extension EnvironmentValues {
+    /// Whether the step's room is a short phone's (`StepScaffold.fills`).
+    var shortStep: Bool {
+        get { self[ShortStepKey.self] }
+        set { self[ShortStepKey.self] = newValue }
+    }
+}
+
 /// Shared layout: header, a centred title and subtitle, content, and the buttons pinned at the
 /// bottom. No picture for its own sake: each step's content is its picture.
 private struct StepScaffold<Content: View>: View {
@@ -210,6 +219,8 @@ private struct StepScaffold<Content: View>: View {
     var fills = false
     @ViewBuilder var content: Content
     @State private var room: CGFloat = 0
+    /// An SE: a step that fills its room is drawn tighter there, so all of it shows.
+    private var short: Bool { fills && room > 0 && room < 480 }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -221,7 +232,7 @@ private struct StepScaffold<Content: View>: View {
                     Text(title).font(Typo.display(30)).foregroundStyle(Palette.ink)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 40)
+                        .padding(.top, short ? 20 : 40)
                     if let subtitle {
                         Text(subtitle).font(Typo.ui(16, .medium)).foregroundStyle(Palette.inkSoft)
                             .multilineTextAlignment(.center)
@@ -231,9 +242,10 @@ private struct StepScaffold<Content: View>: View {
                     }
                     if fills {
                         content
+                            .environment(\.shortStep, short)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                            .padding(.top, 24)
-                            .padding(.bottom, 26)
+                            .padding(.top, short ? 14 : 24)
+                            .padding(.bottom, short ? 20 : 26)
                     } else {
                         Spacer(minLength: 26).frame(maxHeight: 120)
                         content
@@ -999,6 +1011,7 @@ private struct NotifyStep: View {
 private struct LockScreenPreview: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.shortStep) private var short
     /// How many have arrived.
     @State private var arrived = ScreenshotMode.screen == nil ? 0 : 2
 
@@ -1012,13 +1025,13 @@ private struct LockScreenPreview: View {
                 Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.civilToday.startDate(in: model.timeZone), tz: model.timeZone))
                     .font(Typo.ui(16, .medium))
                 Text(verbatim: evening.map { Self.dial($0, model.timeZone) } ?? "٩:٣٠")
-                    .font(Typo.display(76)).monospacedDigit()
+                    .font(Typo.display(short ? 54 : 76)).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.5)
                     .padding(.vertical, -8)
             }
             .foregroundStyle(.white)
             .accessibilityElement(children: .combine)
-            Spacer(minLength: 22)
+            Spacer(minLength: short ? 8 : 22)
             VStack(spacing: 8) {
                 if arrived > 1 {
                     banner(title: Copy.Notify.wirdTitle, body: Copy.Notify.wirdBody, time: Copy.Onboarding.notifyPreviewNow)
@@ -1033,9 +1046,9 @@ private struct LockScreenPreview: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.top, 30)
+        .padding(.top, short ? 16 : 30)
         .padding(.bottom, 12)
-        .frame(maxWidth: .infinity, minHeight: 320, maxHeight: 500)
+        .frame(maxWidth: .infinity, minHeight: short ? 270 : 320, maxHeight: 500)
         .background {
             GeometryReader { g in
                 SkyPainting(moment: .still(.isha), size: g.size)
@@ -1072,8 +1085,9 @@ private struct LockScreenPreview: View {
                 .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .accessibilityHidden(true)      // VoiceOver read the asset's name
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(title).font(Typo.ui(15, .bold))
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     Text(time).font(Typo.small).opacity(0.72)
                 }
