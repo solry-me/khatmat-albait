@@ -11,7 +11,7 @@ struct FamilyDetailsSheet: View {
     @State private var copied = false
 
     var body: some View {
-        let live = model.circles.circles.first { $0.id == circle.id } ?? circle
+        let live = model.circles.house(circle.id) ?? circle
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 ScreenHeader(title: Copy.Circle.familyTitle,
@@ -173,7 +173,7 @@ struct MemberRow: View {
     var body: some View {
         let read = parts.filter(\.done).map(\.juz)
         HStack(spacing: 12) {
-            Avatar(name: member.name, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 42, ring: nil)
+            Avatar(member, size: 42)
             let assignment = VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     Text(member.name).font(Typo.bodyBold).foregroundStyle(Palette.ink)

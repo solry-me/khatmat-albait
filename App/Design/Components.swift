@@ -799,6 +799,13 @@ struct Avatar: View {
     }
 }
 
+extension Avatar {
+    /// A relative's face, as they chose it.
+    init(_ member: CircleMember, size: CGFloat) {
+        self.init(name: member.name, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: size, ring: nil)
+    }
+}
+
 /// A control in a screen's top corner: clear Liquid Glass floating over the picture, its glyph or
 /// count in ink.
 struct HeaderTile<Content: View>: View {

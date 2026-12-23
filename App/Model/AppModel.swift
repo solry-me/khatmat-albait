@@ -284,19 +284,12 @@ final class AppModel {
     }
 
     var widgetSnapshot: WidgetSnapshot {
-        var upcoming: [DayKey: Int] = [:]
-        for offset in 1...14 {
-            let day = today.adding(days: offset)
-            upcoming[day] = state.plannedTarget(on: day, scheduled: settings.scheduledGoal)
-        }
         var waiting: WidgetSnapshot.Waiting?
         if let scheduled = settings.scheduledGoal, case let .khatmah(_, start, _, _) = scheduled {
             waiting = WidgetSnapshot.Waiting(start: start, place: quran.headerSura(ofPage: 1).name)
         }
-        return WidgetSnapshot(day: today, target: targetToday,
-                              // A day finished keeps its finish, however the target moved since.
-                              pagesRead: isWirdDone ? max(pagesReadToday, targetToday) : pagesReadToday,
-                              paused: isPausedToday, upcoming: upcoming,
+        return WidgetSnapshot(day: today, target: targetToday, pagesRead: pagesCounted,
+                              paused: isPausedToday, upcoming: plannedTargets(days: 14),
                               location: settings.effectiveLocation, method: settings.effectiveMethod,
                               hanafiAsr: settings.hanafiAsr, resetsAtFajr: settings.resetRule == .afterFajr,
                               hijriAdjustment: settings.hijriAdjustment, ramadanLength: settings.ramadanLength ?? [:],
@@ -304,49 +297,14 @@ final class AppModel {
                               place: quran.headerSura(ofPage: state.nextPage).name, waiting: waiting)
     }
 
-    // MARK: Lock
-
-    /// Shares today's reading with the lock and puts the shields up or down to match.
-    func syncLock() {
-        guard FeatureFlags.lock else { return }
-        // The daily schedule stays on whenever the lock is: switching it off on a day with nothing
-        // to read, or on Eid, left a phone that stayed closed afterwards without its lock (r34 #4).
-        // A day with no target shields nothing anyway, and the days of Eid are passed to the
-        // extension as quiet intervals.
-        lock.sync(day: today, pagesRead: isWirdDone ? max(pagesReadToday, targetToday) : pagesReadToday,
-                  target: targetToday, on: settings.lockEnabled, paused: isPausedToday,
-                  quiet: eidQuiet, upcoming: upcomingTargets, emergencyPerDay: isPremium ? 3 : 2,
-                  resetLocal: resetOnDeviceClock)
-    }
-
-    /// The plan's target for each of the next seven days, as if nothing more were read, for the
-    /// lock's monitor to start those days with when the app isn't opened (r42 #3).
-    private var upcomingTargets: [String: Int] {
-        var targets: [String: Int] = [:]
-        for offset in 1...7 {
+    /// The plan's target for each of the coming days, as if nothing more were read: the widgets and the lock's
+    /// monitor start those days with it when the app isn't opened (r42 #3). The khatmah waiting for 1 Ramadan is
+    /// included: a phone left closed over the month's start locked with the warm-up's five pages.
+    func plannedTargets(days: Int) -> [DayKey: Int] {
+        Dictionary(uniqueKeysWithValues: (1...days).map { offset in
             let day = today.adding(days: offset)
-            // The khatmah waiting for 1 Ramadan included: a phone left closed over the month's
-            // start locked with the warm-up's five pages.
-            targets[day.description] = state.plannedTarget(on: day, scheduled: settings.scheduledGoal)
-        }
-        return targets
-    }
-
-    /// Inside the days of Eid now, on the app's clock (the lock card says so).
-    var inEidQuiet: Bool { eidQuiet.contains { $0.contains(now) } }
-
-    /// The days of Eid, when the reading lock stays off. Reading still counts.
-    private var eidQuiet: [DateInterval] { hijri.eidQuiet(civil: civilToday, reading: today, clock: clock) }
-
-    /// The daily reset (after Fajr, or midnight) as hour and minute on the device's own clock,
-    /// which is what Screen Time schedules use.
-    private var resetOnDeviceClock: (hour: Int, minute: Int) {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = timeZone
-        let reset = cal.date(bySettingHour: clock.resetMinute / 60, minute: clock.resetMinute % 60,
-                             second: 0, of: now)!
-        let c = Calendar.current.dateComponents([.hour, .minute], from: reset)
-        return (c.hour ?? 4, c.minute ?? 0)
+            return (day, state.plannedTarget(on: day, scheduled: settings.scheduledGoal))
+        })
     }
 
     // MARK: Today
@@ -357,6 +315,9 @@ final class AppModel {
 
     var pagesReadToday: Int { todayRecord.pages.count }
     var targetToday: Int { todayRecord.target }
+    /// Today's pages as the widgets and the lock hear of them: a day finished keeps its finish, however the
+    /// target has moved since.
+    var pagesCounted: Int { isWirdDone ? max(pagesReadToday, targetToday) : pagesReadToday }
     /// The goal the reader shows and the family sees: none on a paused day, which Home already calls a rest (r31).
     var shownTargetToday: Int { isPausedToday ? 0 : targetToday }
     var isPausedToday: Bool { state.pausedDays.contains(today) }

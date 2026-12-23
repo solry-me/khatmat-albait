@@ -17,7 +17,7 @@ struct JuzSheet: View {
 
     var body: some View {
         // Re-read the slot from the live circle so the sheet updates after an action.
-        let live = model.circles.circles.first { $0.id == circle.id } ?? circle
+        let live = model.circles.house(circle.id) ?? circle
         let slot = live.khatmah.first { $0.juz == juz } ?? JuzSlot(juz: juz, memberID: nil, done: false)
         let me = model.circles.myID
         let owner = live.members.firstIndex { $0.id == slot.memberID }
@@ -27,7 +27,7 @@ struct JuzSheet: View {
             HStack(spacing: 8) {
                 if let owner {
                     let m = live.members[owner]
-                    Avatar(name: m.name, kind: m.avatar.flatMap(AvatarKind.init(rawValue:)), size: 26, ring: nil)
+                    Avatar(m, size: 26)
                     Text(m.id == me ? Copy.Circle.yours : Copy.Circle.with(m.name)).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                 } else {
                     Text(Copy.Circle.legendFree).font(Typo.bodyBold).foregroundStyle(Palette.ink)
@@ -42,9 +42,9 @@ struct JuzSheet: View {
                     }
                 }
             }
-            if !live.code.isEmpty && !model.circles.sharesProgress(live.id) {
+            if !model.circles.countsReading(in: live) {
                 Text(Copy.Circle.sharingPaused).font(Typo.small).foregroundStyle(Palette.inkSoft)
-            } else if live.khatmahsCompleted != (openedRound ?? circle.khatmahsCompleted) {
+            } else if live.khatmahsCompleted != shownRound {
                 Text(Copy.Circle.completed).font(Typo.bodyBold).foregroundStyle(Palette.ink)
             } else if slot.memberID == me {
                 if slot.done {
@@ -119,9 +119,8 @@ struct JuzSheet: View {
 
     private func markPaper(confirmed: Bool = false) {
         // A refresh while the dialog is open may have changed the owner or started another round.
-        guard let live = model.circles.circles.first(where: { $0.id == circle.id }),
-              live.khatmahsCompleted == (openedRound ?? circle.khatmahsCompleted),
-              live.code.isEmpty || model.circles.sharesProgress(live.id),
+        guard let live = model.circles.house(circle.id), live.khatmahsCompleted == shownRound,
+              model.circles.countsReading(in: live),
               let slot = live.khatmah.first(where: { $0.juz == juz }),
               slot.memberID == model.circles.myID, !slot.done else { return }
         if !confirmed && live.juzDoneCount == Quran.juzCount - 1 {

@@ -205,7 +205,7 @@ struct CircleDetail: View {
                     }
                     VStack(spacing: 12) {
                         PendingLeave()
-                        if !circle.code.isEmpty && !model.circles.sharesProgress(circle.id) {
+                        if !model.circles.countsReading(in: circle) {
                             Text(Copy.Circle.sharingPaused).font(Typo.small).foregroundStyle(Palette.inkSoft)
                             Button(Copy.Circle.enableSharing) { model.circles.enableSharing(circle.id) }
                                 .buttonStyle(SecondaryButtonStyle())

@@ -130,7 +130,7 @@ struct FaceRing: View {
                             .rotationEffect(.degrees(-90))
                     }
                 }
-                Avatar(name: member.name, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 40, ring: nil)
+                Avatar(member, size: 40)
             }
             .frame(width: 49, height: 49)
             .padding(.vertical, 2)

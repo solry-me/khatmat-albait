@@ -18,7 +18,7 @@ struct HouseSettingsSheet: View {
     @State private var busy = false
 
     var body: some View {
-        let circle = model.circles.circles.first { $0.id == circleID }
+        let circle = model.circles.house(circleID)
         let owner = circle?.ownerID == model.circles.myID
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -36,7 +36,7 @@ struct HouseSettingsSheet: View {
                             GroupCard {
                                 ForEach(others) { member in
                                     ListRow(title: member.name) {
-                                        Avatar(name: member.name, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 36, ring: nil)
+                                        Avatar(member, size: 36)
                                     } trailing: {
                                         // Red words: it removes someone (and asks first).
                                         Button(Copy.Circle.remove, role: .destructive) { removing = member }
