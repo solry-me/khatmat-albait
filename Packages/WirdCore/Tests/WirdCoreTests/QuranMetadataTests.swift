@@ -57,6 +57,48 @@ final class QuranMetadataTests: XCTestCase {
         XCTAssertGreaterThan(held, 2000)
     }
 
+    /// The pages, the suras and the parts each hold every verse once, in order; and what is shown is the text as
+    /// it is in the file, the basmala only standing on its own line.
+    func testEveryVerseIsShownOnceInOrderAndUnaltered() {
+        let all = (0..<Quran.verseCount).map(q.ref(at:))
+        XCTAssertEqual((1...Quran.pageCount).flatMap(q.verses(onPage:)), all)
+        XCTAssertEqual((1...114).flatMap { s in (1...q.sura(s).ayas).map { VerseRef(s, $0) } }, all)
+        XCTAssertEqual(all.map(q.index(of:)), Array(0..<Quran.verseCount))
+        for juz in 1...30 {
+            let refs = q.pages(inJuz: juz).flatMap(q.verses(onPage:)).filter { q.juz(of: $0) == juz }
+            XCTAssertEqual(refs.count, q.verseCount(inJuz: juz), "juz \(juz)")
+            XCTAssertEqual(refs, all.filter { q.juz(of: $0) == juz }, "juz \(juz)")
+        }
+        for ref in all {
+            let shown = q.displayParts(ref)
+            // Scalar by scalar: Swift calls two spellings of a letter equal.
+            XCTAssertEqual(Array(((shown.basmala.map { $0 + " " } ?? "") + shown.body).unicodeScalars), Array(q.text(ref).unicodeScalars), "\(ref)")
+            XCTAssertEqual(shown.basmala != nil, ref.aya == 1 && ref.sura != 1 && ref.sura != 9, "\(ref)")
+            XCTAssertFalse(shown.body.isEmpty, "\(ref)")
+        }
+    }
+
+    /// The file is read line after line and its own numbers were never looked at: a line lost and another repeated
+    /// would have moved every verse after it without a word. Its whole content is held too: Tanzil's text is
+    /// never edited, so this changes only with a new release of theirs.
+    func testTheTextFileIsTanzilsLineByLine() throws {
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "quran-uthmani", withExtension: "txt"))
+        let data = try Data(contentsOf: url)
+        let lines = String(decoding: data, as: UTF8.self).split(separator: "\n").filter { !$0.hasPrefix("#") }
+        XCTAssertEqual(lines.count, Quran.verseCount)
+        for (i, line) in lines.enumerated() {
+            let ref = q.ref(at: i)
+            XCTAssertTrue(line.hasPrefix("\(ref.sura)|\(ref.aya)|"), "line \(i + 1) is \(line.prefix(8)), not \(ref)")
+        }
+        // FNV-1a, 64 bits: nothing to import for it.
+        let print = data.withUnsafeBytes { bytes in
+            var sum: UInt64 = 0xcbf29ce484222325
+            for byte in bytes { sum = (sum ^ UInt64(byte)) &* 0x100000001b3 }
+            return sum
+        }
+        XCTAssertEqual(print, 0xbd6a147bf6995ca7)
+    }
+
     // MARK: The spot checks every mushaf reader knows
 
     func testPageOneIsAlFatihaInJuzOne() {
