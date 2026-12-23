@@ -74,6 +74,7 @@
 		CE6C69B0EFF2A8A1E355E466 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ECA279FD660820999C22C2E /* Components.swift */; };
 		D05F6A7B252468DBFC588BE8 /* SwipeToRead.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B84D7320685B0A677B84CD /* SwipeToRead.swift */; };
 		D111E7DBA0DF396CDAFD0DF1 /* WirdWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CD3A780E9B12FAF26686F5B /* WirdWidgets.swift */; };
+		D46FAD06DBACCCDDFEBACC27 /* PagesPerPrayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2EB85EA8DEBAF13CBC722CD /* PagesPerPrayer.swift */; };
 		D5D73DD4E47F3FA70F0DFFF8 /* WirdCore in Frameworks */ = {isa = PBXBuildFile; productRef = 052591E9C7DEE8D2C5A8C7F9 /* WirdCore */; };
 		D8A5C969EF16EC1799CC7FD1 /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E7CC572369C6FF3D7AD379F /* LocationService.swift */; };
 		DB1FE7D3CBEB43E230916B0E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E113363FA738433291BE4467 /* PrivacyInfo.xcprivacy */; };
@@ -178,6 +179,7 @@
 		DEA997947A9E9B28D9FEAAB6 /* StaysAwake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StaysAwake.swift; sourceTree = "<group>"; };
 		E113363FA738433291BE4467 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		E2E9411CC7116396B318EE96 /* LockController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockController.swift; sourceTree = "<group>"; };
+		E2EB85EA8DEBAF13CBC722CD /* PagesPerPrayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PagesPerPrayer.swift; sourceTree = "<group>"; };
 		E91A41B6208E18F2BA482188 /* BalooBhaijaan2-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BalooBhaijaan2-SemiBold.ttf"; sourceTree = "<group>"; };
 		EA47E1909879AB427EE28665 /* CircleService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircleService.swift; sourceTree = "<group>"; };
 		EAB057B5D1D1BE87C700B352 /* StoreService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreService.swift; sourceTree = "<group>"; };
@@ -242,6 +244,7 @@
 				D26D2A60C357F991588763BF /* Glass.swift */,
 				93B3E6A3A83A16432CB391D9 /* GroundFall.swift */,
 				33967F315E5594DE4CCD3F0A /* GroundGlow.swift */,
+				E2EB85EA8DEBAF13CBC722CD /* PagesPerPrayer.swift */,
 				D810A5E2AAA019EE2BEE6A69 /* ReadingProgressBar.swift */,
 				2B782D210A67B92093E33309 /* SkyPainting.swift */,
 				70819B1F07630388C6CB9BA9 /* StarShape.swift */,
@@ -601,6 +604,7 @@
 				BAC71F1213C3C7650D8E4C5E /* LockView.swift in Sources */,
 				9EA7CE8DE4D59FE43879E2F0 /* NotificationScheduler.swift in Sources */,
 				ED5D50D3851CB5D48DCADF29 /* OnboardingFlow.swift in Sources */,
+				D46FAD06DBACCCDDFEBACC27 /* PagesPerPrayer.swift in Sources */,
 				067698CFD044CEF2F441BC21 /* PausePanes.swift in Sources */,
 				BC062ED24C26B4B94CC2FB13 /* PaywallView.swift in Sources */,
 				1CDCB2B0909876D42070AC67 /* PrayerPause.swift in Sources */,

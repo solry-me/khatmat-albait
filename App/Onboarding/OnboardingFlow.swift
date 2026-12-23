@@ -67,7 +67,7 @@ struct OnboardingFlow: View {
             case .name: NameStep(next: advance)
             case .goal: GoalStep(choice: $choice, forFamily: intent != .me, next: advance)
             case .location: LocationStep(next: advance)
-            case .plan: PlanStep(choice: choice, next: advance)
+            case .plan: PlanStep(choice: $choice, next: advance)
             case .tryIt: TryItStep(next: advance)
             case .notify: NotifyStep(next: advance)
             case .lock: LockStep(next: advance)
@@ -114,7 +114,8 @@ struct OnboardingFlow: View {
         // onboarding is open. Confirm a replacement before applying a now-unavailable plan.
         if step.rawValue >= Step.goal.rawValue {
             model.tick()
-            if step == .goal || goalDay != model.today {
+            // The plan step can change a daily goal's pages too.
+            if step == .goal || step == .plan || goalDay != model.today {
                 if case .khatmahs(let n) = choice, !model.ramadanKhatmahChoices.contains(n) {
                     choice = model.ramadanWindow != nil ? .khatmahs(1) : .daily(5)
                     go(.goal)
@@ -221,6 +222,10 @@ private struct StepScaffold<Content: View>: View {
     /// The content takes all the room between the title and the button (a picture), instead of
     /// standing in the middle of it.
     var fills = false
+    /// The content starts right under the title and stays there: for a step whose content shrinks as it
+    /// is used, which centred itself again at every change (owner, 23 Dec 2026: "swping makes the top
+    /// verse go down and the bottom ones go up").
+    var fromTop = false
     @ViewBuilder var content: Content
     @State private var room: CGFloat = 0
     /// An SE: steps are drawn tighter there, so all of them show.
@@ -251,7 +256,7 @@ private struct StepScaffold<Content: View>: View {
                             .padding(.top, short ? 14 : 24)
                             .padding(.bottom, short ? 20 : 26)
                     } else {
-                        Spacer(minLength: 26).frame(maxHeight: 120)
+                        Spacer(minLength: 26).frame(maxHeight: fromTop ? 26 : 120)
                         content
                             .environment(\.shortStep, short)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -542,85 +547,86 @@ private struct NameStep: View {
     }
 }
 
+/// How much: four large numbers, each with where it leads. One tap, nothing to read first. (It was a card
+/// already ticked, with small chips under it and a line explaining both.) Before and in Ramadan the
+/// numbers are khatmahs, and the last tile is the plain daily reading.
 private struct GoalStep: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.shortStep) private var short
     @Binding var choice: GoalChoice
     /// Family or invited: say this is one's own reading, apart from the house's shared khatmah.
     var forFamily = false
     var next: () -> Void
 
+    private struct Tile: Identifiable {
+        let choice: GoalChoice, number: Int, noun: String, line: String
+        var id: GoalChoice { choice }
+    }
+
+    private var tiles: [Tile] {
+        if let window = model.ramadanWindow {
+            let days = window.end.days(since: window.start) + 1
+            return model.ramadanKhatmahChoices.map { n in
+                Tile(choice: .khatmahs(n), number: n, noun: Copy.Onboarding.khatmahNoun(n),
+                     line: Copy.Onboarding.planLine(WirdPlanner.pagesPerDay(khatmahs: n, days: days)))
+            } + [Tile(choice: daily ?? .daily(5), number: dailyPages ?? 5, noun: Copy.Common.pageNoun(dailyPages ?? 5),
+                      line: Copy.Onboarding.everyDay)]
+        }
+        return [2, 5, 10, 20].map {
+            Tile(choice: .daily($0), number: $0, noun: Copy.Common.pageNoun($0), line: Copy.Onboarding.khatmahEvery($0))
+        }
+    }
+
+    private var dailyPages: Int? { if case .daily(let p) = choice { return p } else { return nil } }
+    private var daily: GoalChoice? { dailyPages.map { .daily($0) } }
+
     var body: some View {
-        let showBothGoals = typeSize.isAccessibilitySize && model.ramadanWindow != nil
-        ScrollViewReader { proxy in
-            StepScaffold(title: showBothGoals ? Copy.Onboarding.goalRamadanTitle : Copy.Onboarding.goalTitle,
-                         subtitle: forFamily ? Copy.Onboarding.goalSubtitleFamily : Copy.Onboarding.goalSubtitle,
-                         primary: Copy.Common.next, onPrimary: next) {
-                VStack(spacing: 10) {
-                    if let window = model.ramadanWindow {
-                        let days = window.end.days(since: window.start) + 1
-                        ForEach(model.ramadanKhatmahChoices, id: \.self) { n in
-                            option(title: Copy.Onboarding.khatmahsBy(n),
-                                   detail: Copy.Onboarding.planLine(WirdPlanner.pagesPerDay(khatmahs: n, days: days)),
-                                   selected: choice == .khatmahs(n)) { choice = .khatmahs(n) }
-                        }
-                    }
-                    dailyOption.id("daily")
-                }
-            }
-            .onChange(of: choice, initial: true) { _, selected in
-                switch selected {
-                case .khatmahs(let n): proxy.scrollTo(n)
-                // Include the amounts and keep the bottom row above the footer fade.
-                case .daily: proxy.scrollTo("daily", anchor: .center)
-                }
-            }
-        }
-    }
-
-    private var dailyOption: some View {
-        let selectedPages: Int? = { if case .daily(let p) = choice { return p } else { return nil } }()
-        return VStack(alignment: .leading, spacing: 12) {
-            option(title: Copy.Onboarding.goalDaily, detail: Copy.Onboarding.goalDailyHint, selected: selectedPages != nil) {
-                choice = .daily(selectedPages ?? 5)
-            }
-            if selectedPages != nil {
-                VStack(spacing: 8) {
-                    if typeSize.isAccessibilitySize {
-                        amounts([2, 5])
-                        amounts([10, 20])
-                    } else {
-                        amounts([2, 5, 10, 20])
+        StepScaffold(title: model.ramadanWindow != nil ? Copy.Onboarding.goalRamadanTitle : Copy.Onboarding.goalTitle,
+                     subtitle: forFamily ? Copy.Onboarding.goalSubtitleFamily : nil,
+                     primary: Copy.Common.next, onPrimary: next) {
+            let tiles = tiles
+            VStack(spacing: 12) {
+                ForEach(Array(stride(from: 0, to: tiles.count, by: 2)), id: \.self) { i in
+                    HStack(spacing: 12) {
+                        ForEach(tiles[i..<min(i + 2, tiles.count)]) { tile($0) }
                     }
                 }
-                .transition(.opacity.combined(with: .move(edge: .top)))
             }
-        }
-        .animation(.easeInOut(duration: 0.2), value: selectedPages)
-    }
-
-    private func amounts(_ pages: [Int]) -> some View {
-        HStack(spacing: 8) {
-            ForEach(pages, id: \.self) { p in
-                Button { choice = .daily(p) } label: {
-                    Text(Copy.Common.pages(p)).font(Typo.captionBold)
-                }
-                .buttonStyle(ChoiceChipStyle(on: choice == .daily(p), height: 40))
-            }
+            .fixedSize(horizontal: false, vertical: true)
+            .sensoryFeedback(.selection, trigger: choice)
         }
     }
 
-    private func option(title: String, detail: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        OptionCard(title: title, detail: detail, selected: selected, action: action)
+    private func tile(_ item: Tile) -> some View {
+        let chosen = choice == item.choice
+        return Button { choice = item.choice } label: {
+            VStack(spacing: 0) {
+                Text(item.number.ar).font(Typo.display(64)).padding(.vertical, -10)      // Baloo's tall line box
+                Text(item.noun).font(Typo.display(18))
+                Text(item.line).font(Typo.ui(14)).foregroundStyle(Palette.ink2).padding(.top, 2)
+            }
+            .foregroundStyle(Palette.ink)
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .padding(.vertical, 18).padding(.horizontal, 10)
+            .frame(maxWidth: .infinity)
+            .frosted(radius: 30, tint: chosen ? Palette.saffronSoft.opacity(0.85) : nil)
+            .animation(.easeOut(duration: 0.15), value: chosen)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(FlatPressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(item.number.ar) \(item.noun)، \(item.line)")
+        .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
     }
 }
 
-/// The plan itself: the day's pages over the five prayers with their times where you are. A tap on
-/// a prayer takes it out of the reading or back in, and the pages re-split as you watch.
+/// The day's pages, prayer by prayer, with a total that answers every tap.
 private struct PlanStep: View {
     @Environment(AppModel.self) private var model
-    let choice: GoalChoice
+    @Binding var choice: GoalChoice
     var next: () -> Void
+
+    private var isKhatmah: Bool { if case .khatmahs = choice { return true } else { return false } }
 
     private var pages: Int {
         switch choice {
@@ -632,78 +638,40 @@ private struct PlanStep: View {
         }
     }
 
-    /// A khatmah chosen before Ramadan: these pages start on 1 Ramadan, and until then it's the
-    /// warm-up. No times here: Ramadan's stood minutes away from the ones the step before had just
-    /// shown for today, like a mistake.
-    private var ramadanStart: DayKey? {
-        guard case .khatmahs = choice, let w = model.ramadanWindow, model.today < w.start else { return nil }
-        return w.start
+    /// A khatmah chosen before Ramadan: these pages start on 1 Ramadan, and until then it's the warm-up.
+    private var beforeRamadan: Bool {
+        guard case .khatmahs = choice, let w = model.ramadanWindow else { return false }
+        return model.today < w.start
     }
 
     var body: some View {
-        let slots = model.settings.readingSlots
-        let split = WirdPlanner.prayerSplit(pages, over: slots)
-        StepScaffold(title: Copy.Onboarding.readyTitle(model.settings.displayName), subtitle: Copy.Onboarding.planWhenSubtitle,
-                     primary: Copy.Common.next, onPrimary: next) {
-            VStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 6) {
-                    // Before Ramadan the line says when these pages apply: a bare «٢١ صفحة يوميًا»
-                    // read as starting today, and the warm-up line under it contradicted it.
-                    Text(ramadanStart != nil ? Copy.Onboarding.planLineRamadan(pages) : Copy.Onboarding.planLine(pages))
-                        .font(Typo.display(24)).foregroundStyle(Palette.ink)
-                        .contentTransition(.numericText())
-                        .padding(.bottom, 4)
-                    ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
-                        let on = slots.contains(slot)
-                        if i > 0 { DashedDivider() }
-                        Button { toggle(slot) } label: {
-                            HStack(spacing: 12) {
-                                PrayerAllocationRow(slot: slot, title: Copy.Home.afterPrayer(Copy.Prayer.name(slot)), pages: split[i],
-                                                    lit: on, titleColor: on ? Palette.ink : Palette.ink2)
-                                ListCheck(kind: .chosen).opacity(on ? 1 : 0)
-                            }
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(on ? .isSelected : [])
-                    }
+        let split = WirdPlanner.prayerSplit(pages, over: model.settings.readingSlots, shares: model.settings.shares)
+        StepScaffold(title: Copy.Onboarding.planTitle, primary: Copy.Common.next, onPrimary: next) {
+            VStack(spacing: 20) {
+                DayTotal(pages: pages, caption: beforeRamadan ? Copy.Onboarding.inADayOfRamadan : Copy.Onboarding.inADay)
+                PagesPerPrayer(split: split, keepsTotal: isKhatmah) { new in
+                    model.settings.setPages(new)
+                    if !isKhatmah { choice = .daily(new.reduce(0, +)) }
                 }
-                .panel(padding: 16)
-                .sensoryFeedback(.selection, trigger: slots)
-                .animation(.spring(response: 0.3), value: slots)
-                // Facts are plain lines (NoteLine), in softened ink on the page.
-                if ramadanStart != nil {
+                if beforeRamadan {
                     NoteLine(text: Copy.Onboarding.planRamadanNote, size: 14, color: Palette.inkSoft)
                 }
-                NoteLine(text: Copy.Onboarding.planReassure, size: 14, color: Palette.inkSoft)
             }
-            .frame(maxWidth: .infinity)
         }
-    }
-
-    private func toggle(_ slot: PrayerSlot) {
-        var s = model.settings.readingSlots
-        if s.contains(slot) {
-            guard s.count > 1 else { return }   // at least one prayer
-            s.remove(slot)
-        } else {
-            s.insert(slot)
-        }
-        model.settings.readingPrayers = s.count == PrayerSlot.obligatory.count ? nil : s
     }
 }
 
-/// Surat al-ʿAsr, one ayah per card (Tanzil text, verbatim). As in the reader, tapping moves
-/// focus; swiping the current verse marks it read. When all three are read, the door opens.
+/// Surat al-ʿAsr, one ayah per card (Tanzil text, verbatim): the mushaf's own card and its own swipe. Three
+/// short bars count the verses as they go; at three, that is all there is to it. (The house used to appear
+/// here with its door open: a picture for its own sake; owner, 23 Dec 2026.)
 private struct TryItStep: View {
-    @Environment(AppModel.self) private var model
     var next: () -> Void
+    @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
+    @AppStorage(VerseCard.learnedKey) private var marked = 0
     @State private var read: Set<Int> = []
     @State private var focus = 1
-    @State private var doorOpen = false
-    @Environment(\.colorScheme) private var scheme
 
     private let sura = 103
 
@@ -711,95 +679,60 @@ private struct TryItStep: View {
         let quran = model.quran
         let count = quran.sura(sura).ayas
         let done = read.count == count
-        StepScaffold(title: Copy.Onboarding.tryTitle, subtitle: done ? Copy.Onboarding.tryDone : Copy.Onboarding.trySubtitle,
+        StepScaffold(title: Copy.Onboarding.tryTitle,
                      primary: Copy.Common.next, primaryDisabled: !done,
-                     // Never a compulsory puzzle: the tutorial can be passed over.
+                     // Never a compulsory puzzle: the trial can be passed over.
                      secondary: done ? nil : Copy.Common.skip, onPrimary: next, onSecondary: done ? nil : next,
-                     waiting: Copy.Onboarding.tryWait) {
+                     fromTop: true) {
             VStack(spacing: 12) {
-                if let basmala = quran.displayParts(VerseRef(sura, 1)).basmala {
-                    Text(basmala).font(Typo.quran(24)).foregroundStyle(Palette.ink)
-                        .frame(maxWidth: .infinity)
+                HStack(spacing: 8) {
+                    ForEach(0..<count, id: \.self) { i in
+                        Capsule().fill(i < read.count ? Palette.palmDeep : Palette.ink.opacity(0.16))
+                            .frame(width: 54, height: 7)
+                    }
                 }
-                ForEach(1...count, id: \.self) { aya in
-                    if !read.contains(aya) {
-                        DemoVerseCard(number: aya, text: quran.displayParts(VerseRef(sura, aya)).body,
-                                      current: focus == aya, hint: read.isEmpty, tap: { focus = aya }) {
-                            withAnimation(reduceMotion ? nil : .spring(response: 0.35)) {
-                                _ = read.insert(aya)
-                                focus = (1...count).first { !read.contains($0) } ?? count
+                .frame(maxWidth: .infinity)
+                .padding(.top, -8).padding(.bottom, 14)
+                .accessibilityHidden(true)
+                if done {
+                    VStack(spacing: 18) {
+                        Image(systemName: "checkmark").font(.system(size: 50, weight: .heavy))
+                            .foregroundStyle(Palette.onAccent)
+                            .frame(width: 116, height: 116)
+                            .background(Palette.palm, in: Circle())
+                            .accessibilityHidden(true)
+                        Text(Copy.Onboarding.tryDone).font(Typo.display(27)).foregroundStyle(Palette.ink)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 70)
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.7).combined(with: .opacity))
+                } else {
+                    ForEach(1...count, id: \.self) { aya in
+                        if !read.contains(aya) {
+                            let mark = {
+                                withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.86)) {
+                                    _ = read.insert(aya)
+                                    focus = (1...count).first { !read.contains($0) } ?? count
+                                }
+                                marked += 1
                             }
+                            VerseCard(number: aya, text: quran.displayParts(VerseRef(sura, aya)).body,
+                                      current: focus == aya, night: scheme == .dark, fontSize: 25,
+                                      teaches: focus == aya && read.isEmpty, saysHow: false,
+                                      select: { focus = aya }, markRead: focus == aya ? mark : nil)
+                                .transition(.opacity)
                         }
                     }
                 }
-                if done {
-                    // The reward, after the reading: Home's house (Asr, for Surat al-Asr; Isha at
-                    // night), and its door swings open, as Home's will when a day's reading is done.
-                    // A framed picture on the plain page, as the family's house card shows it.
-                    GeometryReader { g in
-                        SkyPainting(moment: .still(scheme == .dark ? .isha : .asr), size: g.size, doorOpen: doorOpen)
-                            .frame(width: g.size.width, height: g.size.height)
-                    }
-                    .aspectRatio(1 / 0.62, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous))
-                    .modifier(CardShadow())
-                    .padding(.top, 6)
-                    .transition(.opacity)
-                    .accessibilityHidden(true)
-                    .onAppear { withAnimation(.easeInOut(duration: 1.2).delay(0.5)) { doorOpen = true } }
-                    Label(Copy.Reader.suraDone, systemImage: "checkmark.seal.fill")
-                        .font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                }
             }
-            .sensoryFeedback(.success, trigger: done)
+            .sensoryFeedback(.success, trigger: done) { _, now in now }
         }
     }
 }
 
-/// The same verse face, focus and gesture as the reader. Native swipeActions require a List;
-/// onboarding scrolls in StepScaffold, so a horizontal drag supplies the same read action here.
-private struct DemoVerseCard: View {
-    let number: Int
-    let text: String
-    let current: Bool
-    /// Show the gesture (until the first verse is marked read).
-    let hint: Bool
-    let tap: () -> Void
-    let markRead: () -> Void
-    @State private var drag: CGFloat = 0
-    /// Once someone has dragged a card, the cards stop showing the gesture.
-    @State private var touched = false
-    @AppStorage(VerseCard.learnedKey) private var marked = 0
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        VerseCard(number: number, text: text, current: current, night: scheme == .dark, fontSize: 25,
-                  teaches: current && hint && !touched, saysHow: false, pull: drag,
-                  select: tap, markRead: current ? read : nil)
-            // The window's own points: the card's follow the finger whichever way the page reads.
-            .simultaneousGesture(DragGesture(minimumDistance: 20, coordinateSpace: .global)
-                .onChanged { value in
-                    guard current, abs(value.translation.width) > abs(value.translation.height) else { return }
-                    touched = true
-                    drag = value.translation.width
-                }
-                .onEnded { value in
-                    if current, abs(value.translation.width) >= 70,
-                       abs(value.translation.width) > abs(value.translation.height) {
-                        read()
-                    }
-                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { drag = 0 }
-                })
-    }
-
-    private func read() {
-        touched = true
-        marked += 1
-        markRead()
-    }
-}
-
+/// Where you are, for the prayer times: two large ways to say it and nothing else. The strip of prayers it
+/// used to show (Makkah's, before anyone had chosen) looked like the question already answered (owner, 23
+/// Dec 2026: "it wasnt clear what this wanted").
 private struct LocationStep: View {
     @Environment(AppModel.self) private var model
     var next: () -> Void
@@ -807,51 +740,28 @@ private struct LocationStep: View {
     @State private var locator = LocationService()
 
     var body: some View {
-        StepScaffold(title: Copy.Onboarding.locationTitle, subtitle: Copy.Onboarding.locationBody,
-                     primary: Copy.Onboarding.useMyLocation, primaryDisabled: locator.locating,
-                     secondary: Copy.Onboarding.pickCity,
-                     onPrimary: {
-                         locator.locate { fix in
-                             guard let fix else { picking = true; return }
-                             model.settings.location = fix
-                             next()
-                         }
-                     },
-                     onSecondary: { locator.cancel(); picking = true }) {
-            VStack(spacing: 12) {
-                if let times = model.prayerTimes {
-                    PrayerChoices(columnSpacing: 8) { _, slot, asRows in
-                        let name = Text(Copy.Prayer.name(slot)).font(Typo.captionBold).foregroundStyle(Palette.ink)
-                        let time = Text(times.time(slot).map { $0.clock(model.timeZone).arabicDigits } ?? "")
-                            .font(Typo.caption).foregroundStyle(Palette.ink2)
-                        if asRows {
-                            ViewThatFits(in: .horizontal) {
-                                HStack {
-                                    name.fixedSize()
-                                    Spacer(minLength: 8)
-                                    time.fixedSize()
-                                }
-                                VStack(alignment: .leading, spacing: 4) {
-                                    name
-                                    time
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .accessibilityElement(children: .combine)
-                        } else {
-                            PrayerTile(slot: slot, line: times.time(slot).map { $0.clock(model.timeZone).arabicDigits } ?? "")
-                        }
+        let chosen = model.settings.location?.cityName
+        StepScaffold(title: Copy.Onboarding.locationTitle, subtitle: Copy.Onboarding.locationBody) {
+            VStack(spacing: 14) {
+                way(symbol: "location.fill", title: Copy.Onboarding.useMyLocation, line: Copy.Onboarding.useMyLocationLine,
+                    leads: true, busy: locator.locating) {
+                    locator.locate { fix in
+                        guard let fix else { picking = true; return }
+                        model.settings.location = fix
+                        next()
                     }
-                    .panel(padding: 16)
-                    Text(model.settings.effectiveLocation.cityName ?? "")
-                        .font(Typo.bodyBold).foregroundStyle(Palette.ink)
                 }
-                if locator.locating { ProgressView() }
+                .disabled(locator.locating)
+                way(symbol: "magnifyingglass", title: Copy.Onboarding.pickCity, line: chosen ?? Copy.Onboarding.pickCityLine,
+                    leads: false, busy: false) {
+                    locator.cancel()
+                    picking = true
+                }
             }
         }
         .onDisappear { locator.cancel() }
         .sheet(isPresented: $picking) {
-            CityPicker(current: model.settings.location?.cityName) { city in
+            CityPicker(current: chosen) { city in
                 locator.cancel()
                 model.settings.location = city.location
                 picking = false
@@ -859,6 +769,45 @@ private struct LocationStep: View {
             }
             .paperSheet()
         }
+    }
+
+    /// The first in the main button's saffron: it is the quick answer.
+    private func way(symbol: String, title: String, line: String, leads: Bool, busy: Bool,
+                     action: @escaping () -> Void) -> some View {
+        let ink = leads ? Palette.onAccent : Palette.ink
+        return Button(action: action) {
+            HStack(spacing: 16) {
+                Group {
+                    if busy { ProgressView().tint(ink) } else {
+                        Image(systemName: symbol).font(.system(size: 23, weight: .bold)).foregroundStyle(ink)
+                    }
+                }
+                .frame(width: 56, height: 56)
+                .background(leads ? Palette.onAccent.opacity(0.1) : Palette.well, in: Circle())
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).font(Typo.display(22)).foregroundStyle(ink)
+                    Text(line).font(Typo.ui(14)).foregroundStyle(ink.opacity(leads ? 0.85 : 0.8))
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.forward").font(.system(size: 15, weight: .bold)).foregroundStyle(ink.opacity(0.8))
+            }
+            .padding(.horizontal, 18).padding(.vertical, 20)
+            .background {
+                if leads { RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Palette.saffron) }
+            }
+            .modifier(OptionalFrost(on: !leads))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(FlatPressStyle())
+    }
+}
+
+private struct OptionalFrost: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+        if on { content.frosted(radius: 30) } else { content }
     }
 }
 

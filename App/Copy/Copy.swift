@@ -41,6 +41,8 @@ enum Copy {
             counted(n, one: "صفحة واحدة", two: afterPreposition ? "صفحتين" : "صفحتان",
                     plural: "صفحات", singular: "صفحة")
         }
+        /// The word that goes with a number of pages drawn apart from it, large.
+        static func pageNoun(_ n: Int) -> String { n == 2 ? "صفحتان" : (3...10).contains(n % 100) ? "صفحات" : "صفحة" }
         static func days(_ n: Int) -> String {
             counted(n, one: "يوم واحد", two: "يومان", plural: "أيام", singular: "يوم", countedSingular: "يومًا")
         }
@@ -57,15 +59,29 @@ enum Copy {
         static let welcomeBodyWithLock = "تطبيقاتك المُلهية تنتظر حتى تكتمل قراءة اليوم. بعدها يعود جوالك كما كان."
         static let welcomeFree = "المصحف والتذكير وبيت العائلة مجانًا. وبلس اشتراك اختياري لأدوات إضافية."
 
-        static let goalTitle = "ما هدفك؟"
-        static let goalRamadanTitle = "ختمة في رمضان أم قراءة يومية ثابتة؟"
-        static let goalSubtitle = "يمكنك تغييره في أي وقت."
+        static let goalTitle = "كم صفحة في اليوم؟"
+        static let goalRamadanTitle = "كم ختمة في رمضان؟"
+        static func khatmahNoun(_ n: Int) -> String { n == 1 ? "ختمة" : n == 2 ? "ختمتان" : "ختمات" }
+        static let everyDay = "كل يوم، بلا ختمة"
+        /// Where a daily amount leads: 604 pages at that pace, in months.
+        static func khatmahEvery(_ pages: Int) -> String {
+            let months = max(1, Int((Double(Quran.pageCount) / Double(max(1, pages)) / 29.5).rounded()))
+            switch months {
+            case 1: return "ختمة كل شهر"
+            case 2: return "ختمة كل شهرين"
+            case 3...10: return "ختمة كل \(months.ar) أشهر"
+            default: return "ختمة كل \(months.ar) شهرًا"
+            }
+        }
+        static let planTitle = "كم صفحة بعد كل صلاة؟"
+        static let inADay = "في اليوم"
+        static let inADayOfRamadan = "في اليوم، في رمضان"
+        static let noPages = "بلا قراءة"
         static let goalSubtitleFamily = "هذه قراءتك الشخصية، ولكلٍّ منكم نصيبه من الختمة المشتركة."
         static let goalOneKhatmah = "ختمة واحدة في رمضان"
         static let goalTwoKhatmahs = "ختمتان"
         static let goalThreeKhatmahs = "ثلاث ختمات"
         static let goalDaily = "قراءة يومية ثابتة"
-        static let goalDailyHint = "عدد الصفحات يوميًا"
         static func khatmahsBy(_ n: Int) -> String {
             if n == 3 { return goalThreeKhatmahs }
             return Common.counted(n, one: goalOneKhatmah, two: goalTwoKhatmahs,
@@ -73,14 +89,14 @@ enum Copy {
         }
 
         static func planLine(_ pages: Int) -> String { "\(Common.pages(pages)) يوميًا" }
-        static func planLineRamadan(_ pages: Int) -> String { "في رمضان: \(Copy.Common.pages(pages)) يوميًا" }
-        static let planReassure = "إن فاتك يوم، نوزّع الباقي على الأيام القادمة بهدوء."
 
         static let appsTitle = "التطبيقات التي تُشغلك"
 
         static let locationTitle = "ما مدينتك؟"
-        static let locationBody = "لنحسب مواقيت الصلاة ونوزّع صفحاتك على الصلوات."
+        static let locationBody = "لمعرفة مواقيت الصلاة."
         static let useMyLocation = "تحديد موقعي"
+        static let useMyLocationLine = "الأسرع، بضغطة واحدة"
+        static let pickCityLine = "من قائمة المدن"
         /// Under «تحديد موقعي» in the list of cities, when the phone couldn't say where it is.
         static let locationUnknown = "تعذّر تحديد الموقع. يمكن اختيار أقرب مدينة."
         static let pickCity = "اختيار المدينة"
@@ -737,6 +753,7 @@ enum Copy {
         static let remindersTitle = "التذكير"
         static let calculation = "حساب المواقيت"
         static let appearance = "المظهر"
+        static let pagesPerPrayer = "صفحات كل صلاة"
         static let face = "صورتك"
         static let faceHint = "تظهر لك ولأهل بيتك."
         static let noAdjustment = "بلا تعديل"
@@ -923,19 +940,14 @@ extension Copy.Onboarding {
     }
 
     static let planRamadanNote = "حتى رمضان: ٥ صفحات يوميًا للتهيئة، ثم تبدأ الختمة من الفاتحة في أول يوم من رمضان."
-    static let planWhenTitle = "أوقات القراءة"
-    static let planWhenSubtitle = "الضغط على صلاة يضيف القراءة بعدها أو يلغيها، وتتوزّع الصفحات من جديد."
 
-    static let tryTitle = "تجربة سريعة"
-    static let trySubtitle = "بعد قراءة كل آية، يمكن سحبها يمينًا أو يسارًا."
-    static let tryWait = "يُتاح «التالي» بعد قراءة السورة"
-    static let tryDone = "هكذا كل يوم: تتمّ القراءة، فيُفتح الباب."
+    static let tryTitle = "سحبة بعد كل آية"
+    static let tryDone = "تمّت سورة العصر"
 
     static let notifyNoAds = "لا نرسل عروضًا أو إعلانات، ولا نستخدم بياناتك لتتبّعك."
     /// The time on the newest of the two sample notifications, as iOS shows it.
     static let notifyPreviewNow = "الآن"
 
-    static func readyTitle(_ name: String) -> String { name.isEmpty ? "خطتك جاهزة" : "خطة \(name) جاهزة" }
 }
 
 extension Copy.Notify {

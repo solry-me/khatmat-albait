@@ -359,37 +359,6 @@ struct ListCheck: View {
     }
 }
 
-/// A prayer as its own sky with its name under it, wherever prayers stand in a row outside Home (whose
-/// `PrayerStep` also ticks them): the times of a city, the prayers a reading is split over. Faded when
-/// it isn't chosen.
-struct PrayerTile: View {
-    let slot: PrayerSlot
-    var lit = true
-    var line: String? = nil
-    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColour
-
-    var body: some View {
-        VStack(spacing: 6) {
-            PrayerSky(slot: slot, side: 50)
-                .saturation(lit ? 1 : 0.25)
-                .opacity(lit ? 1 : 0.5)
-                .glassRim(radius: 15)
-                .animation(.easeInOut(duration: 0.3), value: lit)
-            HStack(spacing: 3) {
-                if lit && line == nil && withoutColour {
-                    Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(Palette.ink)
-                }
-                Text(Copy.Prayer.name(slot)).font(Typo.captionBold).foregroundStyle(lit ? Palette.ink : Palette.ink2)
-            }
-            if let line { Text(line).font(Typo.caption).foregroundStyle(Palette.ink2) }
-        }
-        .lineLimit(1).minimumScaleFactor(0.5)
-        .frame(maxWidth: .infinity)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-    }
-}
-
 /// A Hijri month as a calendar: seven days a row from Sunday, as calendars in Saudi Arabia run, so
 /// a day is found by its weekday. A day whose reading was completed is lit in pale gold, the light of
 /// Last Ten's kept nights, and days in a row join into one band. Nothing else is filled, so only lit

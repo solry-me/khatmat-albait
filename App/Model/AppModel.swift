@@ -506,6 +506,16 @@ final class AppModel {
         Analytics.track(.goalSet, ["goal": "khatmah", "moved": "0"])
     }
 
+    /// A khatmah's day comes from its finish; a daily goal is whatever its prayers add up to.
+    var dayTotalIsFixed: Bool { state.goal.isKhatmah }
+
+    /// The pages after each prayer, set by hand. A daily goal follows their sum.
+    func setPrayerPages(_ split: [Int]) {
+        settings.setPages(split)
+        let total = split.reduce(0, +)
+        if case let .daily(pages) = state.goal, total > 0, total != pages { setGoal(.daily(pages: total)) }
+    }
+
     /// The original full-day allocation for the onboarding preview.
     var prayerSplit: [Int] { WirdPlanner.prayerSplit(targetToday, over: settings.readingSlots, shares: settings.shares) }
 

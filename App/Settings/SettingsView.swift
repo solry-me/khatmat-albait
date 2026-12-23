@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var record = false
     @State private var widgets = false
     @State private var faceSheet = false
+    @State private var pagesSheet = false
     @State private var confirmDelete = false
     @State private var deleteResult: String?
     @State private var restoreMessage: String?
@@ -53,7 +54,13 @@ struct SettingsView: View {
                     ListRow(symbol: "book.fill", title: Copy.Settings.split) {
                         Toggle(Copy.Settings.split, isOn: $model.settings.splitAfterPrayers).labelsHidden()
                     }
-                    if model.settings.splitAfterPrayers { prayerChoices }
+                    if model.settings.splitAfterPrayers {
+                        DashedDivider()
+                        Button { pagesSheet = true } label: {
+                            ListRow(symbol: "list.number", title: Copy.Settings.pagesPerPrayer) { Chevron() }
+                        }
+                        .buttonStyle(.plain)
+                    }
                     DashedDivider()
                     ListRow(symbol: "clock.arrow.circlepath", title: Copy.Settings.resetTime, stacksAtLargeText: true) {
                         Picker(Copy.Settings.resetTime, selection: $model.settings.resetRule) {
@@ -226,6 +233,7 @@ struct SettingsView: View {
         .sheet(isPresented: $record) { RecordView(height: RecordView.fitting(model)).paperSheet() }
         .sheet(isPresented: $widgets) { WidgetsSheet().paperSheet() }
         .sheet(isPresented: $faceSheet) { FaceSheet().paperSheet() }
+        .sheet(isPresented: $pagesSheet) { PagesSheet().paperSheet() }
         .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
         .sheet(isPresented: $timesSheet) { CalculationSheet().paperSheet() }
         .sheet(isPresented: $cityPicker) {
@@ -245,51 +253,13 @@ struct SettingsView: View {
             if ["settings-eid", "settings-times"].contains(ScreenshotMode.screen) { timesSheet = true }
             if ScreenshotMode.screen?.hasPrefix("settings-widgets") == true { widgets = true }
             if ScreenshotMode.screen == "settings-face" { faceSheet = true }
+            if ScreenshotMode.screen == "settings-pages" { pagesSheet = true }
         }
     }
 
     private var header: some View {
         ScreenHeader(title: Copy.Settings.title)
             .padding(.top, 22)
-    }
-
-    private var prayerChoices: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(Copy.Onboarding.planWhenTitle).font(Typo.caption).foregroundStyle(Palette.ink2)
-            PrayerChoices(columnSpacing: 6) { _, slot, asRow in
-                let on = model.settings.readingSlots.contains(slot)
-                let toggle = {
-                    var slots = model.settings.readingSlots
-                    if on {
-                        guard slots.count > 1 else { return }
-                        slots.remove(slot)
-                    } else {
-                        slots.insert(slot)
-                    }
-                    model.settings.readingPrayers = slots.count == PrayerSlot.obligatory.count ? nil : slots
-                }
-                if asRow {
-                    Button(action: toggle) {
-                        HStack {
-                            PrayerAllocationRow(slot: slot, title: Copy.Prayer.name(slot), pages: 0,
-                                                lit: on, titleColor: on ? Palette.ink : Palette.inkSoft)
-                            ListCheck(kind: .chosen).opacity(on ? 1 : 0)
-                        }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                } else {
-                    // Lit when it's one of the reading's times, as a prayer on Home is once prayed.
-                    // Five saffron chips in a row shouted louder than any main button.
-                    Button(action: toggle) { PrayerTile(slot: slot, lit: on) }
-                        .buttonStyle(FlatPressStyle())
-                        .accessibilityAddTraits(on ? .isSelected : [])
-                }
-            }
-        }
-        .padding(.vertical, 8)
     }
 
     /// What Home and the plan say: before Ramadan the warm-up and then the khatmah; a khatmah
