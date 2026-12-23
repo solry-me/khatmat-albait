@@ -65,16 +65,16 @@ struct PaywallView: View {
     var body: some View {
         let price = fromSetup || onward
         PlusPage(headline: !price ? Copy.Paywall.headline : trial ? Copy.Paywall.nothingToday : Copy.Paywall.allFromToday,
-                 tallFoot: price) {
-            plusNamed(Copy.Paywall.title).font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .overlay(alignment: .leading) {
-                    if onward && !fromSetup { BackTile { withAnimation(.smooth(duration: 0.4)) { onward = false } } }
-                }
-                .padding(.horizontal, Metrics.gutter)
-                .padding(.top, 16)
-        } card: { dense in
-            if price { PlusSteps(steps: steps, dense: dense) } else { PlusBenefits() }
+                 headlineSize: price ? 38 : 46) {
+            HStack {
+                if onward && !fromSetup { BackTile { withAnimation(.smooth(duration: 0.4)) { onward = false } } }
+                Spacer(minLength: 0)
+            }
+            .frame(height: 46)
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.top, 18)
+        } card: { row in
+            if price { PlusSteps(steps: steps, row: row) } else { PlusBenefits(row: row) }
         } foot: {
             if price { purchaseSection } else {
                 Button(trialOffered ? Copy.Paywall.freeFor(model.store.trialLength) : Copy.Paywall.seeOptions) {
@@ -219,7 +219,7 @@ struct PaywallView: View {
             .multilineTextAlignment(.leading)
             .padding(.horizontal, 16).padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .plusGlass(radius: 24, chosen: selected)
+            .plusCard(radius: 24, chosen: selected)
             .animation(.easeOut(duration: 0.15), value: selected)
             .contentShape(Rectangle())
         }

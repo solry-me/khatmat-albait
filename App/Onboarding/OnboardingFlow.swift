@@ -1037,8 +1037,8 @@ private struct PlusStep: View {
     var body: some View {
         PlusPage(headline: Copy.Paywall.headline) {
             OnboardingHeader().padding(.top, 8).padding(.horizontal, 20)
-        } card: { _ in
-            PlusBenefits()
+        } card: { row in
+            PlusBenefits(row: row)
         } foot: {
             VStack(spacing: 0) {
                 Button(model.store.offersTrial ? Copy.Paywall.freeFor(model.store.trialLength) : Copy.Paywall.seeOptions) { paywall = true }

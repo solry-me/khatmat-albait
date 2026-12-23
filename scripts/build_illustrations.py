@@ -407,11 +407,9 @@ def _luminance(rgb):
     return c @ np.array([0.2126, 0.7152, 0.0722])
 
 def plus_skies():
-    """v34 (24 Dec 2026): the pages that offer Plus are only a sky, with the sun by day and the moon at night
-    ("maybe just the sky with a sun or a moon?", owner). Four skies to go with Home's hours, and Home's own
-    sun and crescent (v10) at their full painted size, cut out by their light. The dusk sky burned orange where
-    the cards stand, and small light words on glass over it measured 1.7:1: there it is turned towards rose and
-    brought down to 5:1 (only darkened, it went brown)."""
+    """v34 (24 Dec 2026): the pages that offer Plus are only the sky (owner), four of them to go with Home's
+    hours. The dusk sky burned orange where the card stands, and small light words over it measured 1.7:1:
+    there it is turned towards rose and brought down to 5:1 (only darkened, it went brown)."""
     src = os.path.join(GPT, "v34")
     ink = _luminance(np.array([214.0, 207.0, 197.0]))
     def level(px):
@@ -435,23 +433,6 @@ def plus_skies():
             px = px * (1 - w) + np.array([158.0, 52.0, 92.0]) * w
             img = Image.fromarray(np.clip(px * level(px)[:, None, None], 0, 255).astype("uint8"))
         imageset(f"sky-{name}", img, fmt="jpg", quality=86)
-    sprites = os.path.join(GPT, "v10", "sprites.png")
-    if os.path.exists(sprites):
-        img = Image.open(sprites).convert("RGB")
-        w, h = img.size
-        for name, half in (("sun", img.crop((0, 0, w // 2, h))), ("moon", img.crop((w // 2, 0, w, h)))):
-            bb = half.convert("L").point(lambda v: 255 if v > 24 else 0).getbbox()
-            cx, cy = (bb[0] + bb[2]) // 2, (bb[1] + bb[3]) // 2
-            r = max(bb[2] - bb[0], bb[3] - bb[1]) // 2 + 12
-            sq = half.crop((cx - r, cy - r, cx + r, cy + r)).resize((720, 720), Image.LANCZOS)
-            px = np.asarray(feather_to_black(sq) if name == "sun" else sq, dtype=float)
-            # Black is where there is no light: the brightest channel is how solid the paint is.
-            a = np.clip((px.max(axis=2) - 6) / 249, 0, 1)
-            rgb = np.clip(px / np.maximum(a, 1e-3)[..., None], 0, 255)
-            if name == "sun":
-                # Home lays it on with a screen blend, which lets the sky through and leaves it pale.
-                rgb = rgb * 0.36 + np.array([255.0, 247.0, 214.0]) * 0.64
-            imageset(f"orb-{name}", Image.fromarray(np.dstack([rgb, a * 255]).astype("uint8"), "RGBA"))
 
 def main():
     os.makedirs(ASSETS, exist_ok=True)

@@ -8,6 +8,8 @@ This file replaces the sticker language («نجد» v3: ink outlines, hard steps
 - WWDC26: *Communicate your brand identity on iOS*, *Principles of great design*, *What's new in SwiftUI*.
 - Codex's survey of apps that did this well: `research/glass-research-codex.md`.
 
+**How strictly to take it.** The owner, 24 Dec 2026: *"you took my glass comment too strictly, ye i want it glassy just too mach the vibe of liquid glass but chill with it you took it like a strict absolute rule."* The feel of Liquid Glass is the aim: soft light, depth, glass controls that answer the finger. It is not a material every surface must be made of. Where a plain soft card reads better (Plus's pages, every screen on the plain page), use the plain soft card. The tables below say what a piece usually is, not what it may never be.
+
 ## The sky only under a painting; a plain page everywhere else (owner, 20 Dec 2026)
 
 The sky wash was first behind every screen and sheet (below). Without a painting above it, it read as a bland peach blur ("some of these blur effects look really bad. Especially when there is no illustration"), and a painted band forced onto Settings and the sheets looked "meh". From a side-by-side of the same screens (the wash alone, a painted band, a plain page) the owner chose the plain page: *"yeah looks good with C. Also you dont gotta shove a painting into every screen."*
