@@ -223,6 +223,14 @@ enum Typo {
 
     /// Navigation bars use the same faces.
     static func applyUIKitAppearance() {
+        // Before iOS 26 the tab bar brings a white panel of its own on some screens and not on others. The page
+        // already runs on under the bar, clean (`tabBarScrim`), as it does under iOS 26's floating glass.
+        if #unavailable(iOS 26.0) {
+            let bar = UITabBarAppearance()
+            bar.configureWithTransparentBackground()
+            UITabBar.appearance().standardAppearance = bar
+            UITabBar.appearance().scrollEdgeAppearance = bar
+        }
         let title = UIFont(name: "BalooBhaijaan2-ExtraBold", size: 17) ?? .boldSystemFont(ofSize: 17)
         let large = UIFont(name: "BalooBhaijaan2-ExtraBold", size: 32) ?? .boldSystemFont(ofSize: 32)
         let nav = UINavigationBar.appearance()
