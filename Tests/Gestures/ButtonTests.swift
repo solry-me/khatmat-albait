@@ -311,10 +311,30 @@ final class ButtonTests: XCTestCase {
             open("completion-khatmah")
             let title = text("تمّت الختمة، تقبّل الله")
             appears(title, "the finished khatmah's page is not on the screen")
+            // Where Home's gear is, and the middle of its page.
+            for spot in [CGVector(dx: 0.11, dy: 0.105), CGVector(dx: 0.5, dy: 0.5)] {
+                app.coordinate(withNormalizedOffset: spot).tap()
+            }
+            XCTAssertFalse(button(starting: "الهدف").waitForExistence(timeout: 2), "Home answered from under the page")
+            XCTAssertTrue(title.exists, "a touch on the page doesn't close it")
             press(button(way), "«\(way)» on the finished khatmah's page")
             goes(title, "«\(way)» leaves the finished khatmah's page")
             press(button("الإعدادات"), "the gear on Home, after «\(way)»")
             appears(button(starting: "الهدف"), "Home answers again after «\(way)»")
+        }
+    }
+
+    /// What VoiceOver asks before it lets a finger rest on something. iOS 27 answered no for the whole app, though every
+    /// press got through (24 Dec 2026).
+    func testMainControlsCanBeTouched() {
+        for (screen, names) in [("home", ["الإعدادات", "متابعة القراءة"]), ("reader", ["الفهرس", "إعدادات القراءة"]),
+                                ("circle", ["إعدادات البيت"]), ("onboarding-welcome", ["لنبدأ"])] {
+            open(screen)
+            for name in names {
+                let control = button(name)
+                appears(control, "«\(name)» is not on \(screen)")
+                XCTAssertTrue(soon { control.isHittable }, "«\(name)» on \(screen) can't be touched")
+            }
         }
     }
 

@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// Where words go out of sight under a bar: out of focus first, then into the page, which stands alone under the bar
-/// itself (owner, 24 Dec 2026: "a blur effect instead of the shadow, I think iOS apps do that nowadays"). A fade
-/// alone left the halves of letters floating along the bar. iOS 26's own edge effect can't be asked for this: it
-/// shows only where a bar holds something, moves the words when that bar goes, and leaves the clock on top of them.
-/// Lay it over the scroll view, against `edge`; it runs on past the edge by itself.
+/// Where words go out of sight under a bar: iOS's own soft edge, which puts them out of focus (plainest at night),
+/// and the page's colour, which stands alone under the bar itself (owner, 24 Dec 2026: "a blur effect instead of the
+/// shadow, I think iOS apps do that nowadays"). Lay it over the scroll view, against `edge`; it runs on past the edge
+/// by itself. Before iOS 26 the page's colour does it alone.
 struct SoftEdge: View {
     let edge: VerticalEdge
     /// The night page or the day's.
@@ -12,14 +11,12 @@ struct SoftEdge: View {
     /// How deep the page stands alone, and how far the words take to come clear of it.
     let solid: CGFloat
     var tail: CGFloat = 52
-    @Environment(\.accessibilityReduceTransparency) private var plain
 
     var body: some View {
         let page = dark ? Palette.night : Palette.plainPage
         let away: UnitPoint = edge == .top ? .top : .bottom, near: UnitPoint = edge == .top ? .bottom : .top
         let bar = page.frame(height: solid + Self.beyond).padding(edge == .top ? .top : .bottom, -Self.beyond)
-        // With Reduce Transparency iOS would paint the blur as a grey band: the page's own fade does.
-        let words = Group { if plain { Color.clear } else { Blur(edge: edge, dark: dark) } }
+        let words = Group { if #available(iOS 26.0, *) { SystemEdge(edge: edge) } else { Color.clear } }
             .overlay {
                 LinearGradient(stops: [.init(color: page, location: 0), .init(color: page.opacity(0.84), location: 0.25),
                                        .init(color: page.opacity(0.5), location: 0.5), .init(color: page.opacity(0.16), location: 0.75),
@@ -37,83 +34,66 @@ struct SoftEdge: View {
     private static let beyond: CGFloat = 120
 }
 
-/// Out of focus little by little: a light blur along the whole strip, a deeper one over the half nearer the bar.
-/// (SwiftUI's materials have one strength, far too deep here: they turn a line into a grey band.)
-private struct Blur: UIViewRepresentable {
+/// iOS's soft edge, asked for where this view lies. SwiftUI's `safeAreaBar` asks for it too, but only a bar holding
+/// words or controls gets one, and taking that bar away moves the page under it. A blur of our own can't do it:
+/// since iOS 27 `UIVisualEffectView` knows only full strength, a grey slab over a line of text (both tried on 27.3,
+/// 24 Dec 2026).
+@available(iOS 26.0, *)
+private struct SystemEdge: UIViewRepresentable {
     let edge: VerticalEdge
-    let dark: Bool
 
-    func makeUIView(context: Context) -> Strip { Strip(edge: edge, dark: dark) }
-    func updateUIView(_ strip: Strip, context: Context) { strip.dark = dark }
+    func makeUIView(context: Context) -> Strip { Strip(edge: edge) }
+    func updateUIView(_ strip: Strip, context: Context) {}
 
     final class Strip: UIView {
-        private struct Layer {
-            let glass = UIVisualEffectView(effect: nil)
-            let mask = Fade()
-            /// How much of the system's blur.
-            let strength: CGFloat
-        }
+        private let request = UIScrollEdgeElementContainerInteraction()
+        private let edge: VerticalEdge
+        /// The effect takes the shape of the labels and controls it finds, so there is one, with nothing to see.
+        private let label = UILabel()
 
-        var dark: Bool { didSet { if dark != oldValue { focus() } } }
-        private let layers: [Layer]
-        /// Each blur, held partway to full strength: the only way UIKit offers a lighter one.
-        private var held: [UIViewPropertyAnimator] = []
-
-        init(edge: VerticalEdge, dark: Bool) {
-            self.dark = dark
-            layers = [Layer(strength: 0.1), Layer(strength: 0.3)]
+        init(edge: VerticalEdge) {
+            self.edge = edge
             super.init(frame: .zero)
             isUserInteractionEnabled = false
-            for (layer, start) in zip(layers, [0.55, 0.15]) {
-                layer.mask.fades(from: edge, start: start, end: start + 0.45)
-                layer.glass.mask = layer.mask
-                addSubview(layer.glass)
-            }
-            // iOS finishes whatever is held partway while the app is away.
-            NotificationCenter.default.addObserver(self, selector: #selector(focus), name: UIApplication.willEnterForegroundNotification, object: nil)
+            label.text = "ا"
+            label.textColor = .clear
+            label.isAccessibilityElement = false
+            addSubview(label)
+            request.edge = edge == .top ? .top : .bottom
+            addInteraction(request)
         }
 
         @available(*, unavailable) required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 
         override func layoutSubviews() {
             super.layoutSubviews()
-            for layer in layers {
-                layer.glass.frame = bounds
-                layer.mask.frame = layer.glass.bounds
+            label.frame = bounds
+            guard window != nil, request.scrollView?.window == nil || !lies(over: request.scrollView) else { return }
+            request.scrollView = scrollUnder()
+            if edge == .top { request.scrollView?.topEdgeEffect.style = .soft } else { request.scrollView?.bottomEdgeEffect.style = .soft }
+        }
+
+        /// The page this lies over: of the nearest views that scroll up and down, the one in the same place. (Beside
+        /// it wait the pages before and after.)
+        private func scrollUnder() -> UIScrollView? {
+            var around = superview
+            while let view = around {
+                if let found = Self.scrolls(in: view).first(where: lies(over:)) { return found }
+                around = view.superview
             }
+            return nil
         }
 
-        override func didMoveToWindow() {
-            super.didMoveToWindow()
-            focus()
+        private func lies(over scroll: UIScrollView?) -> Bool {
+            guard let scroll, let window, scroll.window === window else { return false }
+            let mine = convert(bounds, to: window), its = scroll.convert(scroll.bounds, to: window)
+            return abs(mine.midX - its.midX) < 2 && its.height > 200
         }
 
-        @objc private func focus() {
-            // One that is held has to be stopped before it is let go of.
-            held.forEach { $0.stopAnimation(true) }
-            held = []
-            guard window != nil else { return }
-            let effect = UIBlurEffect(style: dark ? .dark : .light)
-            held = layers.map { layer in
-                layer.glass.effect = nil
-                let animator = UIViewPropertyAnimator(duration: 1, curve: .linear) { [glass = layer.glass] in glass.effect = effect }
-                animator.pausesOnCompletion = true
-                animator.fractionComplete = layer.strength
-                return animator
-            }
-        }
-    }
-
-    /// Whole at the bar, gone towards the words.
-    final class Fade: UIView {
-        override class var layerClass: AnyClass { CAGradientLayer.self }
-
-        func fades(from edge: VerticalEdge, start: Double, end: Double) {
-            guard let fade = layer as? CAGradientLayer else { return }
-            fade.colors = [UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
-            fade.locations = [0, NSNumber(value: start), NSNumber(value: end)]
-            fade.startPoint = CGPoint(x: 0.5, y: edge == .top ? 0 : 1)
-            fade.endPoint = CGPoint(x: 0.5, y: edge == .top ? 1 : 0)
+        private static func scrolls(in view: UIView) -> [UIScrollView] {
+            // A pager's own scroll holds the pages and is none of them.
+            if let scroll = view as? UIScrollView, !scroll.isPagingEnabled, scroll.contentSize.width <= scroll.bounds.width + 1 { return [scroll] }
+            return view.subviews.flatMap(scrolls(in:))
         }
     }
 }

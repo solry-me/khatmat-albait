@@ -108,11 +108,13 @@ struct RootView: View {
                                pendingJoinCode: $joinCode)
             }
         }
-        .accessibilityHidden(model.khatmahJustDone)
-        .allowsHitTesting(!model.khatmahJustDone)
+        // It covers the app by itself: marked modal for VoiceOver, and its ground takes the touches. Switches here
+        // (`accessibilityHidden(false)`, `allowsHitTesting(true)`) made iOS 27 answer that nothing in the whole app
+        // could be touched, which is what VoiceOver asks (24 Dec 2026).
         .overlay {
             if model.khatmahJustDone {
                 KhatmahDoneView(dismiss: { model.khatmahJustDone = false }, goHome: { tab = .today })
+                    .background { Color.clear.contentShape(Rectangle()).onTapGesture {}.accessibilityHidden(true) }
                     .transition(.opacity)
                     .onDisappear {
                         // The marked row may be gone, or Home may now be selected.
