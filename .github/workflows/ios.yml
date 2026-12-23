@@ -27,6 +27,10 @@ on:
         description: "Also run the robot finger (Tests/Gestures) and film it; the frames come in the `gestures` artifact"
         type: boolean
         default: false
+      phone:
+        description: "Also build an unsigned copy for a real iPhone (scripts/ci-phone.sh), to be signed and installed from a Mac"
+        type: boolean
+        default: false
       core_tests:
         description: "Also run WirdCore tests on macOS"
         type: boolean
@@ -266,3 +270,32 @@ jobs:
           name: gestures
           path: gestures/
           retention-days: 7
+
+  # The app compiled for a real phone, unsigned, under a test id of its own. Compiling it is heavy for a
+  # MacBook Air; signing and copying it over is not.
+  phone:
+    if: ${{ inputs.phone }}
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/design/
+          sparse-checkout-cone-mode: false
+
+      - name: Select Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
+          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+
+      - name: Build for the phone
+        run: bash scripts/ci-phone.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone
+          path: phone/
+          retention-days: 3
