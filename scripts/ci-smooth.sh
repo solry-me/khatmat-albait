@@ -12,7 +12,10 @@ xcodebuild -project KhatmatAlBait.xcodeproj -scheme KhatmatAlBait -configuration
   CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf STRIP_SWIFT_SYMBOLS=NO \
   COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$PWD/cas" -showBuildTimingSummary \
   build > smooth/build.log 2>&1 || { grep -E "error:" smooth/build.log | sort -u | head -20; exit 1; }
+# Nothing may compile beside the measurement: it waits for $AFTER, a process of its caller's.
+[ -z "${AFTER:-}" ] || while kill -0 "$AFTER" 2> /dev/null; do sleep 1; done
 stage boot
+xcrun simctl boot "$UDID" 2> /dev/null || true
 xcrun simctl bootstatus "$UDID" -b > /dev/null
 xcrun simctl install "$UDID" build-smooth/Build/Products/Release-iphonesimulator/KhatmatAlBait.app
 # Runs the app until it says it is done, or $3 seconds; its words go to $2.
@@ -24,7 +27,7 @@ drive() {
 stage warm; drive smooth-warm smooth/warm.txt 40            # the first launch on a build machine is slow
 stage numbers; drive smooth smooth/numbers.txt 240
 grep SMOOTH smooth/numbers.txt || { echo "::error::the app said nothing"; exit 1; }
-for what in ${PROFILES:-verses pages sky scroll tabs}; do
+for what in ${PROFILES-verses pages sky scroll tabs}; do
   stage "profile $what"
   xcrun simctl launch --console-pty --terminate-running-process "$UDID" app.khatmatalbait.ios -screenshot "smooth-$what+ship" > "smooth/$what-numbers.txt" 2>&1 &
   for _ in $(seq 30); do grep -q "SMOOTH | [A-Zt]" "smooth/$what-numbers.txt" 2>/dev/null && break; sleep 1; done

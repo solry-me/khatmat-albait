@@ -2,7 +2,7 @@
 # Everything on one fast Mac: compiles the app once, then presses, swipes and shoots on several simulators side by
 # side. What to do comes from ask.env, which scripts/ask-mac.sh writes: SCREENS (groups as in ios.yml), TESTS (a
 # regular expression, or `none`), PHONE=1 for a copy to put on a phone, SMOOTH=1 to measure smoothness (on its own,
-# last, or it would measure the others). Leaves everything in out/.
+# last, or it would measure the others) and PROFILES="pages tabs" to record where the time goes. Leaves everything in out/.
 set -o pipefail
 ROOT=$PWD; mkdir -p out
 [ -f ask.env ] && . ./ask.env
@@ -23,9 +23,10 @@ small=[n for n in names if "SE (3rd" in n] or [n for n in names if "mini" in n]
 print((small if os.environ["WANT"]=="small" else pro)[-1])'
 }
 phone() { xcrun simctl create "$1" "$(kind "$2")" "$RUNTIME"; }
+# A new simulator's first start takes over two minutes: they start while the app compiles.
 FINGERS=3
-for n in $(seq $FINGERS); do F[$n]=$(phone "finger$n" pro); xcrun simctl boot "${F[$n]}"; done
-CAMERA=$(phone camera pro); xcrun simctl boot "$CAMERA"
+( for name in $(seq -f 'finger%g' $FINGERS) camera; do phone "$name" pro > "out/$name.udid"; xcrun simctl boot "$(cat "out/$name.udid")"; done
+  for name in $(seq -f 'finger%g' $FINGERS) camera; do xcrun simctl bootstatus "$(cat "out/$name.udid")" -b > /dev/null; done ) & BOOTING=$!
 echo "$RUNTIME: $(kind pro), $(kind small)" | tee -a out/xcode.txt
 
 stage build
@@ -35,6 +36,9 @@ xcodebuild -project KhatmatAlBait.xcodeproj -scheme Gestures -configuration Debu
   build-for-testing > out/build.log 2>&1 || { grep -E "error:" out/build.log | sort -u | head -20; exit 1; }
 tar -czf app.tgz -C build/Build/Products Debug-iphonesimulator/KhatmatAlBait.app Debug-iphonesimulator/GestureTests-Runner.app $(cd build/Build/Products && ls *.xctestrun)
 
+stage "waiting for the simulators"; wait $BOOTING
+for n in $(seq $FINGERS); do F[$n]=$(cat "out/finger$n.udid"); done
+CAMERA=$(cat out/camera.udid)
 stage "press, swipe, shoot"
 CODE=0; JOBS=()
 # Each has a folder of its own to work in: the scripts write beside themselves.
@@ -73,13 +77,16 @@ done
 cat out/finger*/test.log 2>/dev/null | grep -E "Test Case .*(passed|failed)|error: -" | sort -u | tee out/tests.txt | tail -90
 xcrun simctl shutdown all
 
-if [ "${SMOOTH:-}" = 1 ]; then
-  stage smooth
-  xcrun simctl boot "$CAMERA"; UDID=$CAMERA bash scripts/ci-smooth.sh || CODE=1; mv smooth out/smooth
-fi
+# The phone's copy compiles beside the smoothness build, and is done before anything is measured.
 if [ "${PHONE:-}" = 1 ]; then
   stage phone
-  bash scripts/ci-phone.sh && cp phone/KhatmatAlBait.app.tgz out/ || CODE=1
+  ( bash scripts/ci-phone.sh && cp phone/KhatmatAlBait.app.tgz phone/*.dSYM.tgz out/ ) & COPYING=$!
 fi
+if [ "${SMOOTH:-}" = 1 ]; then
+  stage smooth
+  UDID=$CAMERA AFTER=${COPYING:-} PROFILES=${PROFILES:-} bash scripts/ci-smooth.sh || CODE=1
+  mv smooth out/smooth
+fi
+[ -z "${COPYING:-}" ] || wait "$COPYING" || CODE=1
 stage end; cat out/times.txt
 exit $CODE
