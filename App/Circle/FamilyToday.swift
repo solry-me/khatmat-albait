@@ -87,7 +87,7 @@ struct FacesRow<Last: View>: View {
     }
 
     @ViewBuilder private func pressable(_ face: some View) -> some View {
-        if let tap { Button(action: tap) { face }.buttonStyle(FlatPressStyle()) } else { face }
+        if let tap { Button(action: tap) { face }.buttonStyle(FlatPressStyle()).accessibilityHint(Copy.Circle.details) } else { face }
     }
 }
 

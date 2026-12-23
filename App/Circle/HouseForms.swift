@@ -20,7 +20,7 @@ struct CreateCircleSheet: View {
                 if trimmedName.isEmpty { NameHint() }
                 // Already picked in setup, it isn't asked again (settings change it).
                 if model.myFace == nil {
-                    FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
+                    FormField(label: Copy.Circle.avatarTitle, fieldSpeaks: false) { AvatarPicker(selection: $avatar) }
                 }
                 FormField(label: Copy.Circle.dedicationLabel) { FieldBox(placeholder: Copy.Circle.dedicationPlaceholder, text: $dedication, label: Copy.Circle.dedicationLabel) }
                 Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
@@ -67,12 +67,15 @@ private struct NameHint: View {
 /// A form field's name above it: it stays while you type, unlike a placeholder.
 struct FormField<Field: View>: View {
     let label: String
+    /// A text box has this for its own spoken name, and it isn't read twice; the faces have none.
+    var fieldSpeaks = true
     @ViewBuilder var field: Field
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             // Softened ink: grey ink 2 measured 3.3–4.2:1 on the sheet's wash.
             Text(label).font(Typo.captionBold).foregroundStyle(Palette.inkSoft)
+                .accessibilityHidden(fieldSpeaks)
             field
         }
     }
@@ -133,7 +136,7 @@ struct JoinCircleSheet: View {
                 if trimmedName.isEmpty { NameHint() }
                 // Already picked in setup, it isn't asked again (settings change it).
                 if model.myFace == nil {
-                    FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
+                    FormField(label: Copy.Circle.avatarTitle, fieldSpeaks: false) { AvatarPicker(selection: $avatar) }
                 }
                 Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
                 // A sentence is ink (GLASS.md): red measured 2.1–2.8:1 on the sheet's wash.
@@ -171,6 +174,7 @@ struct JoinCircleSheet: View {
                     if joining { ProgressView().tint(Palette.onAccent) } else { Text(Copy.Circle.joinAction) }
                 }
                 .buttonStyle(PrimaryButtonStyle())
+                .accessibilityLabel(Copy.Circle.joinAction)      // while the spinner stands for the word, too
                 .disabled(!InviteCode.isValid(code) || trimmedName.isEmpty)
                 .padding(.top, 6)
             }

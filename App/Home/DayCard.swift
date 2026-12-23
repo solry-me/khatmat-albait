@@ -81,6 +81,8 @@ struct DayCard: View {
             }
         }
         .sticker(radius: Metrics.heroRadius)
+        // The sighting just chosen: its button goes, and the result stands in its place.
+        .speaks(model.moonChangedAt == nil ? nil : model.eidMoonLength.map(moonResult))
         .sheet(isPresented: $showFinish) {
             FinishRamadanSheet().presentationDetents([.medium, .large]).paperSheet()
         }
@@ -114,19 +116,19 @@ struct DayCard: View {
 
         if let length = model.eidMoonLength {
             if model.moonChangedAt != nil {
-                HStack(spacing: 12) {
+                LineWithButton {
                     NoteLine(text: moonResult(length),
                              size: 14, align: .leading)
-                    Spacer(minLength: 8)
+                } button: {
                     Button(Copy.Circle.undo, action: model.changeEidMoon)
                         .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
                 }
             } else if model.eidMoonChosen {
                 // Chosen earlier: the result, not the opposite sighting (r36).
-                HStack(spacing: 12) {
+                LineWithButton {
                     NoteLine(text: moonResult(length),
                              size: 14, align: .leading)
-                    Spacer(minLength: 8)
+                } button: {
                     Button(Copy.Season.moonChange, action: model.clearEidMoonChoice)
                         .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
                         .accessibilityLabel(Copy.Season.moonChangeLabel)

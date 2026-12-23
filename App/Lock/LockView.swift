@@ -65,6 +65,7 @@ struct LockView: View {
                 IconTile(symbol: "hand.raised.fill")
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Copy.Lock.accessTitle).font(Typo.title).foregroundStyle(Palette.ink)
+                        .accessibilityAddTraits(.isHeader)
                     Text(Copy.Lock.accessBody).font(Typo.caption).foregroundStyle(Palette.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -115,6 +116,8 @@ struct LockView: View {
                 }
                 Spacer(minLength: 0)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
             // The card states what the lock is doing; its on/off switch lives in the settings card
             // below. Beside «مقفلة الآن» it read as a one-tap way out, and beside «مفتوحة في أيام
             // العيد» as "Eid opening: on" (r41 #2). Off, the way back on is this card's one action.
@@ -172,6 +175,7 @@ struct LockView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Copy.Lock.appsTitle).font(Typo.title).foregroundStyle(Palette.ink)
+                        .accessibilityAddTraits(.isHeader)
                     Text(Copy.Lock.callsNote).font(Typo.small).foregroundStyle(Palette.ink2)
                 }
                 Spacer()
@@ -229,8 +233,11 @@ struct LockView: View {
                 if short {
                     let left = lock.progress.emergencyLeft
                     ListRow(symbol: "timer", title: Copy.Lock.shortTitle, subtitle: Copy.Lock.emergencyLeft(left),
-                            stacksAtLargeText: true) {
-                        Button(Copy.Lock.shortMinutes) { model.lock.shortUnlock(); model.syncLock() }
+                            stacksAtLargeText: true, controlSpeaks: true) {
+                        Button(Copy.Lock.shortMinutes) {
+                            if model.lock.shortUnlock() { VoiceOver.say(Copy.Lock.briefTitle) }
+                            model.syncLock()
+                        }
                             .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
                             .fixedSize()
                             .disabled(left == 0 || lock.progress.inEmergency)
@@ -239,7 +246,7 @@ struct LockView: View {
                 }
                 if short && on { DashedDivider() }
                 if on {
-                    ListRow(symbol: "lock.fill", title: Copy.Lock.enableTitle, subtitle: Copy.Lock.enableBody) {
+                    ListRow(symbol: "lock.fill", title: Copy.Lock.enableTitle, subtitle: Copy.Lock.enableBody, controlSpeaks: true) {
                         Toggle(Copy.Lock.enableTitle, isOn: Binding(get: { model.settings.lockEnabled }, set: { setOn($0) }))
                             .labelsHidden()
                             .toggleStyle(SwitchStyle())

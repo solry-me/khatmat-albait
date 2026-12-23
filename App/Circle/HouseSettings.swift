@@ -35,7 +35,7 @@ struct HouseSettingsSheet: View {
                         if !others.isEmpty {
                             GroupCard {
                                 ForEach(others) { member in
-                                    ListRow(title: member.name) {
+                                    ListRow(title: member.name, stacksAtLargeText: true, controlSpeaks: true) {
                                         Avatar(member, size: 36)
                                     } trailing: {
                                         // Red words: it removes someone (and asks first).

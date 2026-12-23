@@ -58,6 +58,7 @@ struct ReaderIndexSheet: View {
             }
         }
         .environment(\.layoutDirection, .rightToLeft)
+        .speaks(hits.isEmpty ? Copy.Reader.indexNothing : nil)
         .task { if ScreenshotMode.screen == "reader-index-juz" { tab = .parts } }
         .task { if ScreenshotMode.screen == "reader-index-search" { query = "٣٠" } }
     }
@@ -138,6 +139,8 @@ private struct IndexRow: View {
     let current: Bool
     /// What VoiceOver says of a finished row; nil while it isn't.
     let done: String?
+    /// iOS's Differentiate Without Colour: a ring as well as the saffron says which disc is where you are.
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColour
 
     var body: some View {
         HStack(spacing: 12) {
@@ -152,6 +155,9 @@ private struct IndexRow: View {
             .foregroundStyle(current ? Palette.onAccent : Palette.ink)
             .frame(width: 34, height: 34)
             .background(Circle().fill(current ? Palette.saffron : Palette.well))
+            .overlay { if current && withoutColour { Circle().strokeBorder(Palette.onAccent, lineWidth: 2) } }
+            // «الجزء ٥» has said its number.
+            .accessibilityHidden(number.map { title.hasSuffix(" \($0.ar)") } ?? true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                 Text(detail).font(Typo.small).foregroundStyle(Palette.ink2)

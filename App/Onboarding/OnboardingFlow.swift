@@ -72,6 +72,9 @@ struct OnboardingFlow: View {
             case .plus: PlusStep { finish() }
             }
         }
+        // VoiceOver's own way back, a Z drawn with two fingers: the same as the back button.
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape) { back?() }
         .environment(\.onboardingNav, OnboardingNav(index: index, total: path.count - 1, back: back))
         .sheet(isPresented: $joining) {
             JoinCircleSheet(pendingJoinCode: $pendingJoinCode) {

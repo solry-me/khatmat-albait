@@ -317,14 +317,16 @@ struct CircleDetail: View {
                 Spacer()
                 settings
             }
+            // The gear stands over the name here, and is still read after it.
             VStack(alignment: .trailing, spacing: 8) {
-                settings
+                settings.accessibilitySortPriority(-1)
                 // The long title may run beyond the wall. Give it the shared card face
                 // and leave clearance for the first card overlapping the painting.
                 title.fixedSize(horizontal: false, vertical: true)
                     .panel()
             }
             .padding(.bottom, HouseScene.overlap + 12)
+            .accessibilityElement(children: .contain)
         }
         .environment(\.colorScheme, dark ? .dark : .light)
     }

@@ -187,6 +187,7 @@ struct PaywallView: View {
                 }
             }
             .buttonStyle(PrimaryButtonStyle(fill: Palette.lilacButton))
+            .accessibilityLabel(trial ? Copy.Paywall.ctaTrial : Copy.Paywall.ctaBuy)       // while the spinner stands for it, too
             .disabled(purchasing || !selectedAvailable)
 
             if typeSize.isAccessibilitySize { terms }
@@ -291,6 +292,7 @@ struct PaywallView: View {
 struct CantAffordSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     var done: () -> Void
     @State private var granted = false
 
@@ -317,6 +319,6 @@ struct CantAffordSheet: View {
         .speaks(granted ? Copy.Paywall.cantAffordThanks : nil)
         .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
-        .presentationDetents([.height(340)])
+        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(340)])
     }
 }

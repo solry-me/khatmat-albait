@@ -25,6 +25,8 @@ struct PrayerPauseFlow: View {
                 })
             } else {
                 setup.scrollIfTooTall()
+                    .accessibilityElement(children: .contain)
+                    .accessibilityAction(.escape) { dismiss() }
             }
         }
         .padding(.horizontal, Metrics.gutter)
@@ -159,6 +161,9 @@ private struct PauseRunning: View {
             .scrollIfTooTall()
         }
         .sensoryFeedback(.success, trigger: prayed)
+        // VoiceOver's own way back, a Z drawn with two fingers: the same as the back button.
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape, close)
     }
 
     private var subtitle: String {

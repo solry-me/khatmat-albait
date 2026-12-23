@@ -132,6 +132,7 @@ private struct RecordPage: View {
         return VStack(alignment: .leading, spacing: 14) {
             if let named {
                 Text(verbatim: named).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                    .accessibilityAddTraits(.isHeader)
             }
             MonthGrid(firstWeekday: start.weekday, days: days.enumerated().map { i, day in
                 let state = mark(day), today = day == model.today, later = day > model.today

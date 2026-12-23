@@ -20,6 +20,8 @@ struct CatchUpNote: View {
             } else {
                 Button {
                     withAnimation(.spring(response: 0.4)) { model.moveFinishAWeekLater() }
+                    // The button goes with the press, and «تراجُع» stands in its place.
+                    VoiceOver.say(Copy.Home.finishMoved(until: model.khatmahEnd.map(model.hijriDayMonth) ?? ""))
                 } label: {
                     Text(Copy.Home.catchUpLighter(info.perDayIfExtended, until: end.map { model.hijriDayMonth($0.adding(days: 7)) } ?? ""))
                         .font(Typo.ui(14, .bold))
@@ -40,12 +42,13 @@ private struct FinishMovedLine: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        HStack(spacing: 12) {
+        LineWithButton {
             Text(Copy.Home.finishMoved(until: model.khatmahEnd.map(model.hijriDayMonth) ?? "")).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 8)
+        } button: {
             Button(Copy.Circle.undo) {
                 withAnimation(.spring(response: 0.4)) { model.undoFinishMove() }
+                VoiceOver.say(Copy.Home.finishMoved(until: model.khatmahEnd.map(model.hijriDayMonth) ?? ""))
             }
             .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
         }
@@ -217,5 +220,8 @@ struct HomeFamilyCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatPressStyle())
+        // The house and how many have finished: every relative by name is on the page it opens.
+        .accessibilityLabel(circle.name)
+        .accessibilityValue(Copy.Circle.todaySummary(circle) ?? "")
     }
 }

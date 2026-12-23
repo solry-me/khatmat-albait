@@ -61,6 +61,7 @@ struct PlusRow: View {
 /// 2026.)
 struct YearSheet: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var paywall = false
 
     var body: some View {
@@ -100,14 +101,19 @@ struct YearSheet: View {
     /// Without Plus a month gone by keeps its name and says where its days are.
     private func row(_ month: Insights.Month, open: Bool) -> some View {
         let name = ArabicDate.monthName(month.month)
+        let title = Text(name).font(Typo.display(17)).foregroundStyle(Palette.ink)
+        let days = open ? Text(Copy.Year.read(month.lit, of: month.days.count)).font(Typo.ui(14)).foregroundStyle(Palette.ink2)
+                        : Text(Copy.Paywall.plusShort).font(Typo.bodyBold).foregroundStyle(Palette.lilacInk)
         return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(name).font(Typo.display(17)).foregroundStyle(Palette.ink)
-                Spacer(minLength: 8)
-                if open {
-                    Text(Copy.Year.read(month.lit, of: month.days.count)).font(Typo.ui(14)).foregroundStyle(Palette.ink2)
-                } else {
-                    Text(Copy.Paywall.plusShort).font(Typo.bodyBold).foregroundStyle(Palette.lilacInk)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    title.fixedSize()
+                    Spacer(minLength: 8)
+                    days.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    title
+                    days
                 }
             }
             // Without Plus no bar at all: an empty one said nothing was read.
@@ -151,7 +157,10 @@ struct YearSheet: View {
         var items: [(label: String, value: String)] = [(Copy.Record.longest, Copy.Common.days(max(s.longestStreak(), model.streak))),
                                                        (Copy.Record.pages, s.days.values.reduce(0) { $0 + $1.pages.count }.ar)]
         if s.khatmahsCompleted > 0 { items.append((Copy.Record.khatmahs, s.khatmahsCompleted.ar)) }
-        return HStack(alignment: .top, spacing: 12) {
+        // A third of the card is too narrow for a word of the largest text.
+        let side = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+                                                : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        return side {
             ForEach(items, id: \.label) { item in
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.value).font(Typo.display(22)).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.6)
@@ -195,10 +204,19 @@ struct ForecastRow: View {
     }
 
     private func line(_ words: String, _ value: some View) -> some View {
-        HStack(spacing: 8) {
-            Text(words).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
-            Spacer(minLength: 8)
-            value
+        let question = Text(words).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                question.fixedSize()
+                Spacer(minLength: 8)
+                value.fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                question
+                value
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
     }
