@@ -458,19 +458,18 @@ struct FacesRow<Last: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let everyone = Array(circle.members.enumerated())
-        let people = everyone.filter { $0.element.id == myID } + everyone.filter { $0.element.id != myID }
+        let people = circle.members.filter { $0.id == myID } + circle.members.filter { $0.id != myID }
         if typeSize.isAccessibilitySize {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: column), spacing: 8, alignment: .top)],
                       alignment: .leading, spacing: 14) {
-                ForEach(people, id: \.element.id) { face($0.element, index: $0.offset) }
+                ForEach(people) { face($0) }
                 last()
             }
         } else {
             let shown = people.count <= seats ? people : Array(people.prefix(seats - 1))
             // No gaps of their own: they share the width evenly, and six seats still fit an SE.
             HStack(alignment: .top, spacing: 0) {
-                ForEach(shown, id: \.element.id) { face($0.element, index: $0.offset).frame(maxWidth: .infinity) }
+                ForEach(shown) { face($0).frame(maxWidth: .infinity) }
                 if people.count > shown.count {
                     pressable(OthersFace(count: people.count - shown.count)).frame(maxWidth: .infinity)
                 }
@@ -479,8 +478,8 @@ struct FacesRow<Last: View>: View {
         }
     }
 
-    private func face(_ m: CircleMember, index: Int) -> some View {
-        pressable(FaceRing(member: m, index: index, label: m.id == myID ? Copy.Circle.you : m.name))
+    private func face(_ m: CircleMember) -> some View {
+        pressable(FaceRing(member: m, label: m.id == myID ? Copy.Circle.you : m.name))
     }
 
     @ViewBuilder private func pressable(_ face: some View) -> some View {
@@ -510,7 +509,6 @@ private struct OthersFace: View {
 /// One member's face in today's ring.
 struct FaceRing: View {
     let member: CircleMember
-    let index: Int
     let label: String
 
     var body: some View {
@@ -528,7 +526,7 @@ struct FaceRing: View {
                             .rotationEffect(.degrees(-90))
                     }
                 }
-                Avatar(name: member.name, colorIndex: index, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 40, ring: nil)
+                Avatar(name: member.name, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 40, ring: nil)
             }
             .frame(width: 49, height: 49)
             .padding(.vertical, 2)
@@ -691,7 +689,7 @@ struct MembersCard: View {
             ForEach(Array(circle.members.enumerated()), id: \.element.id) { i, m in
                 if i > 0 { DashedDivider() }
                 let parts = circle.khatmah.filter { $0.memberID == m.id }.sorted { $0.juz < $1.juz }
-                MemberRow(member: m, index: i, isMe: m.id == myID, parts: parts)
+                MemberRow(member: m, isMe: m.id == myID, parts: parts)
                 if m.id == myID && !parts.isEmpty {
                     DisclosureGroup {
                         ForEach(parts) { slot in
@@ -755,14 +753,13 @@ struct FreePartsCard: View {
 
 struct MemberRow: View {
     let member: CircleMember
-    let index: Int
     let isMe: Bool
     let parts: [JuzSlot]
 
     var body: some View {
         let read = parts.filter(\.done).map(\.juz)
         HStack(spacing: 12) {
-            Avatar(name: member.name, colorIndex: index, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 42, ring: nil)
+            Avatar(name: member.name, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 42, ring: nil)
             let assignment = VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     Text(member.name).font(Typo.bodyBold).foregroundStyle(Palette.ink)
@@ -848,7 +845,7 @@ struct JuzSheet: View {
             HStack(spacing: 8) {
                 if let owner {
                     let m = live.members[owner]
-                    Avatar(name: m.name, colorIndex: owner, kind: m.avatar.flatMap(AvatarKind.init(rawValue:)), size: 26, ring: nil)
+                    Avatar(name: m.name, kind: m.avatar.flatMap(AvatarKind.init(rawValue:)), size: 26, ring: nil)
                     Text(m.id == me ? Copy.Circle.yours : Copy.Circle.with(m.name)).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                 } else {
                     Text(Copy.Circle.legendFree).font(Typo.bodyBold).foregroundStyle(Palette.ink)
@@ -997,15 +994,16 @@ struct InviteCard: View {
 /// rejected on every card and tile (18 Dec 2026). The others' names are softened ink, which holds
 /// 4.5:1 on the sheet's wash (grey ink 2 measured 3.9:1).
 struct AvatarPicker: View {
-    @Binding var selection: AvatarKind
+    /// Nil until one is picked; pressing the chosen one again takes it back.
+    @Binding var selection: AvatarKind?
 
     var body: some View {
         HStack(spacing: 6) {
             ForEach(AvatarKind.allCases) { kind in
                 let chosen = selection == kind
-                Button { selection = kind } label: {
+                Button { selection = chosen ? nil : kind } label: {
                     VStack(spacing: 4) {
-                        Avatar(name: kind.label, colorIndex: 0, kind: kind, size: 44, ring: nil)
+                        Avatar(name: kind.label, kind: kind, size: 44, ring: nil)
                         Text(kind.label).font(chosen ? Typo.smallBold : Typo.small)
                             .foregroundStyle(chosen ? Palette.ink : Palette.inkSoft)
                     }
@@ -1034,7 +1032,7 @@ struct CreateCircleSheet: View {
     @State private var name = ""
     @State private var myName = ""
     @State private var dedication = ""
-    @State private var avatar: AvatarKind = .son
+    @State private var avatar: AvatarKind?
 
     private var trimmedName: String { myName.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -1053,10 +1051,10 @@ struct CreateCircleSheet: View {
                     // so a blank name can't be sent as one (the button waits for a name).
                     let display = trimmedName
                     model.settings.displayName = display
-                    model.settings.avatar = avatar.rawValue
+                    model.settings.avatar = avatar?.rawValue
                     model.circles.create(name: name.isEmpty ? Copy.Circle.defaultName : name,
                                          myName: display,
-                                         avatar: avatar.rawValue,
+                                         avatar: avatar?.rawValue,
                                          dedication: dedication.isEmpty ? nil : dedication,
                                          premium: model.isPremium)
                     model.circles.reportProgress(day: model.today, pages: model.pagesReadToday, target: model.state.pausedDays.contains(model.today) ? 0 : model.targetToday, streak: 0)
@@ -1073,7 +1071,7 @@ struct CreateCircleSheet: View {
         .presentationDetents([.large])
         .onAppear {
             myName = model.settings.displayName
-            avatar = AvatarKind(rawValue: model.settings.avatar ?? "") ?? .son
+            avatar = model.settings.avatar.flatMap(AvatarKind.init(rawValue:))
         }
     }
 
@@ -1125,7 +1123,7 @@ struct JoinCircleSheet: View {
     var onJoined: () -> Void = {}
     @State private var code = ""
     @State private var myName = ""
-    @State private var avatar: AvatarKind = .son
+    @State private var avatar: AvatarKind?
     @State private var joining = false
     @State private var message: String?
     /// A pasted sentence with no code in it: say so instead of leaving the button silently off.
@@ -1169,11 +1167,11 @@ struct JoinCircleSheet: View {
                     Task {
                         // The family sees this name; «أنت» stays the local label for oneself.
                         let name = trimmedName
-                        let ok = await model.circles.join(code: code, myName: name, avatar: avatar.rawValue, premium: model.isPremium)
+                        let ok = await model.circles.join(code: code, myName: name, avatar: avatar?.rawValue, premium: model.isPremium)
                         joining = false
                         if ok {
                             model.settings.displayName = name
-                            model.settings.avatar = avatar.rawValue
+                            model.settings.avatar = avatar?.rawValue
                             model.circles.reportProgress(day: model.today, pages: model.pagesReadToday,
                                                          target: model.state.pausedDays.contains(model.today) ? 0 : model.targetToday, streak: 0)
                             onJoined()
@@ -1205,7 +1203,7 @@ struct JoinCircleSheet: View {
         }
         .onAppear {
             myName = model.settings.displayName
-            avatar = AvatarKind(rawValue: model.settings.avatar ?? "") ?? .son
+            avatar = model.settings.avatar.flatMap(AvatarKind.init(rawValue:))
         }
     }
 
@@ -1248,7 +1246,7 @@ struct HouseSettingsSheet: View {
                             GroupCard {
                                 ForEach(others) { member in
                                     ListRow(title: member.name) {
-                                        Avatar(name: member.name, colorIndex: 0, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 36, ring: nil)
+                                        Avatar(name: member.name, kind: member.avatar.flatMap(AvatarKind.init(rawValue:)), size: 36, ring: nil)
                                     } trailing: {
                                         // Red words: it removes someone (and asks first).
                                         Button(Copy.Circle.remove, role: .destructive) { removing = member }

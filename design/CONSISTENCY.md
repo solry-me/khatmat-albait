@@ -40,6 +40,8 @@ Consistency is kept by structure, not by eye. Each job below has **one** shared 
 - A short sheet is as tall as its content (the record, «حساب المواقيت»), not a full page with an empty foot.
 - A line that only lists what the rows under it say is cut. Settings has short groups by what you came to change; what's set once, if ever, has a page of its own.
 
+**The app never says who you are** (owner, 23 Dec 2026, of a man's face over «لي»: "what about girls, what if it was a kid?"). «You» is the plain figure iOS shows for someone with no photo. Nobody has a face until they pick one (`Avatar`: the first letter of their name until then); no picker starts on one. Words stay gender-neutral for the same reason.
+
 **A painting has a job or it goes** (owner, 23 Dec 2026, of the pause's framed house: "No point of the painting if its sitting there without a purpose"). Home's shows the hour and lights up with the reading, the pause's counts the time, a prayer's tile says prayed, the door says done. A picture that would be the same whatever happened is decoration.
 
 **No dots between words** (owner, 23 Dec 2026: "i hate those"). Three things in a row are three cards, or a comma; never «هدوء · وضوء · صلاة». `check_refs.py` fails on one.

@@ -397,81 +397,66 @@ private struct WelcomeStep: View {
     }
 }
 
-/// Who the plan is for: two tiles side by side, one face against a family's. The words sit under
-/// their picture in the middle of the tile, so neither hangs on a line of its own (owner, 23 Dec 2026,
-/// of a mushaf in a disc over «لي»: "Why are you using a book for "me" and why is it on a new line").
+/// Who the plan is for: two cards, each with its name and its picture on one line and what it is under
+/// them. «لي» is the plain figure iOS shows for someone with no photo, and «لي ولأهلي» is that same
+/// figure with a family beside it. The figure is whoever holds the phone, so it is never somebody in
+/// particular (owner, 23 Dec 2026, of a mushaf there: "Why are you using a book for "me""; then of a
+/// man's face: "what about girls, what if it was a kid?").
 private struct WhoStep: View {
     var pick: (Bool) -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         StepScaffold(title: Copy.Onboarding.whoTitle, subtitle: Copy.Onboarding.whoSubtitle) {
-            // One above the other at large text, where half the page is too narrow for the words.
-            let tiles = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 14))
-                                                     : AnyLayout(HStackLayout(spacing: 14))
-            tiles {
-                tile(title: Copy.Onboarding.whoMe, line: Copy.Onboarding.whoMeLine) { pick(false) } art: { OneFace() }
-                tile(title: Copy.Onboarding.whoFamily, line: Copy.Onboarding.whoFamilyLine) { pick(true) } art: { family }
+            VStack(spacing: 16) {
+                card(title: Copy.Onboarding.whoMe, line: Copy.Onboarding.whoMeLine, family: []) { pick(false) }
+                card(title: Copy.Onboarding.whoFamily, line: Copy.Onboarding.whoFamilyLine,
+                     family: [.mama, .baba, .daughter, .son]) { pick(true) }
             }
-            .fixedSize(horizontal: false, vertical: true)       // both as tall as the taller
         }
     }
 
-    /// The same face with two of the house behind it.
-    private var family: some View {
-        ZStack {
-            face(.jadd, 80).offset(x: 32, y: -28)
-            face(.mama, 80).offset(x: -32, y: -28)
-            face(.baba, 80).offset(y: 28)
-        }
-        .environment(\.layoutDirection, .leftToRight)
-    }
-
-    private func face(_ kind: AvatarKind, _ size: CGFloat) -> some View {
-        Avatar(name: kind.label, colorIndex: 0, kind: kind, size: size, ring: Palette.card)
-    }
-
-    private func tile<Art: View>(title: String, line: String, action: @escaping () -> Void,
-                                 @ViewBuilder art: () -> Art) -> some View {
+    private func card(title: String, line: String, family: [AvatarKind], action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 0) {
-                art().frame(height: 142).accessibilityHidden(true)
-                Text(title).font(Typo.display(24)).foregroundStyle(Palette.ink)
-                    .padding(.top, 16)
-                Text(line).font(Typo.ui(14)).foregroundStyle(Palette.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 2)
-                Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 10) {
+                let name = Text(title).font(Typo.display(25)).foregroundStyle(Palette.ink)
+                // Fewer of the family on a narrow phone; at large text the picture goes under the name.
+                ViewThatFits(in: .horizontal) {
+                    ForEach([family.count, min(family.count, 3)], id: \.self) { n in
+                        HStack(spacing: 12) {
+                            name.fixedSize()
+                            Spacer(minLength: 0)
+                            faces(family.prefix(n))
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        name
+                        faces(family.prefix(3))
+                    }
+                }
+                HStack(alignment: .bottom, spacing: 12) {
+                    Text(line).font(Typo.ui(15)).foregroundStyle(Palette.ink2)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Chevron().padding(.bottom, 4)
+                }
             }
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 22).padding(.bottom, 20)
-            .panel(padding: 14)       // a route to choose: flat (only the main button is raised)
+            .padding(.vertical, 2)
+            .panel(padding: 20)       // a route to choose: flat (only the main button is raised)
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatPressStyle())
     }
-}
 
-/// «لي»: whoever is holding the phone. The face turns slowly between a man's and a woman's, so
-/// neither reads it as somebody else's plan; with Reduce Motion it stays on one.
-private struct OneFace: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var second = false
-
-    var body: some View {
-        ZStack {
-            Avatar(name: "", colorIndex: 0, kind: .baba, size: 122, ring: nil)
-            Avatar(name: "", colorIndex: 0, kind: .mama, size: 122, ring: nil).opacity(second ? 1 : 0)
-        }
-        .task {
-            guard !reduceMotion, ScreenshotMode.screen == nil else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(3.5))
-                if Task.isCancelled { return }
-                withAnimation(.easeInOut(duration: 1.2)) { second.toggle() }
+    /// You in front, the others behind, one after the other.
+    private func faces(_ family: ArraySlice<AvatarKind>) -> some View {
+        HStack(spacing: -20) {
+            Avatar(name: "", size: 60, ring: Palette.card).zIndex(1)
+            ForEach(Array(family.enumerated()), id: \.element) { i, kind in
+                Avatar(name: kind.label, kind: kind, size: 60, ring: Palette.card).zIndex(-Double(i))
             }
         }
+        .accessibilityHidden(true)
     }
 }
 
@@ -479,7 +464,8 @@ private struct NameStep: View {
     @Environment(AppModel.self) private var model
     var next: () -> Void
     @State private var name = ""
-    @State private var avatar: AvatarKind = .son
+    /// None until one is picked: the app never guesses who someone is.
+    @State private var avatar: AvatarKind?
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -508,14 +494,14 @@ private struct NameStep: View {
         }
         .onAppear {
             name = model.settings.displayName
-            avatar = AvatarKind(rawValue: model.settings.avatar ?? "") ?? .son
+            avatar = model.settings.avatar.flatMap(AvatarKind.init(rawValue:))
             if ScreenshotMode.screen == nil { focused = name.isEmpty }
         }
     }
 
     private func save() {
         model.settings.displayName = name.trimmingCharacters(in: .whitespaces)
-        model.settings.avatar = avatar.rawValue
+        model.settings.avatar = avatar?.rawValue
         next()
     }
 }
