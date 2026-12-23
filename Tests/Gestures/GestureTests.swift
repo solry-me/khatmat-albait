@@ -70,7 +70,7 @@ final class GestureTests: XCTestCase {
             drag(card, dx: dx, velocity: 220, hold: 0.4)
             XCTAssertTrue(gone(card), "verse \(n) pulled \(dx)")
         }
-        XCTAssertTrue(app.tabBars.firstMatch.isHittable, "the tab bar stays")
+        XCTAssertTrue(app.tabBars.firstMatch.exists, "the tab bar stays")
     }
 
     func testALightFlickMarksIt() {
@@ -101,7 +101,7 @@ final class GestureTests: XCTestCase {
         drag(card, dx: 6, dy: -220, velocity: 700, hold: 0.2)
         sleep(1)
         XCTAssertLessThan(card.exists ? card.frame.minY : -1, before - 80)
-        XCTAssertTrue(app.tabBars.firstMatch.isHittable, "the tab bar stays")
+        XCTAssertTrue(app.tabBars.firstMatch.exists, "the tab bar stays")
     }
 
     func testTakingBackTheLastVerse() {
@@ -243,7 +243,7 @@ final class GestureTests: XCTestCase {
         sleep(2)
         XCTAssertTrue(onPage("٢٤٥"), "on the next page, and only the next")
         XCTAssertTrue(today("١٣").exists, "the page counts")
-        XCTAssertTrue(app.tabBars.firstMatch.isHittable)
+        XCTAssertTrue(app.tabBars.firstMatch.exists)
     }
 
     /// «تراجُع» after a page marked by mistake: back on that page, and it isn't counted.

@@ -83,19 +83,22 @@ final class ButtonTests: XCTestCase {
         return true
     }
 
-    /// `tap()` doesn't complain when something lies over a control, it presses nowhere at all, so that is asked
-    /// first. It isn't proof that the press arrives: every press here is followed by a look at what it did.
-    ///
-    /// Each question to the app takes about half a second, on an old build machine two, so it is asked once and not
-    /// five times over: a control that is switched off shows in what its press didn't do.
+    /// A touch where the control stands, as a finger does it: whatever lies over it takes the touch, and then what the
+    /// press should have done doesn't come, which every test looks for. (`isHittable` isn't asked: on iOS 27 it says no
+    /// to controls that answer a finger perfectly well; 24 Dec 2026.) It waits for the control to be there, on the
+    /// screen and standing still. A question to the app takes half a second, on an old build machine two, so few are asked.
     private func press(_ control: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
-        var seen = false
-        // Longer than the slowest first launch: a page still on its way in can't be pressed yet, and isn't dead.
-        guard soon(within: 40, { seen = control.exists; return seen && control.isHittable }) else {
-            return XCTFail(seen ? "\(name) can't be pressed: something lies over it, or it is out of sight" : "\(name) is not on the screen",
-                           file: file, line: line)
+        var seen = false, last = CGRect.null
+        guard soon(within: 40, {
+            seen = control.exists
+            guard seen else { return false }
+            let now = control.frame, still = now == last
+            last = now
+            return still && !now.isEmpty && app.frame.contains(CGPoint(x: now.midX, y: now.midY))
+        }) else {
+            return XCTFail(seen ? "\(name) never stands still on the screen" : "\(name) is not on the screen", file: file, line: line)
         }
-        control.tap()
+        control.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     /// For an undo that stays only ten seconds: a slow machine could spend them on the questions `press` asks.
@@ -136,7 +139,7 @@ final class ButtonTests: XCTestCase {
         _ = soon(within: 3) { thing.exists }       // the page it is on may still be opening
         let foot = foot ?? app.frame.height * 0.92
         for _ in 0..<10 {
-            if thing.exists, thing.frame.maxY <= foot, thing.isHittable { return }
+            if thing.exists, thing.frame.maxY <= foot, thing.frame.minY >= app.frame.height * 0.06 { return }
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
                 .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.36)),
                        withVelocity: .default, thenHoldForDuration: 0.2)
