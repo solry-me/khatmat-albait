@@ -26,7 +26,9 @@ final class CircleService {
     private(set) var writeFailed = false
     private var draftID: String?
     private let demo: Bool
-    private let remote: SupabaseCircles?
+    @ObservationIgnored private var remote: SupabaseCircles?
+    /// This run began before the phone's first unlock, so nothing could be read (`restoreAfterUnlock`).
+    @ObservationIgnored private var unreadAtLaunch = false
     private var today: String?
     private(set) var myID: String
     @ObservationIgnored private var syncing: Task<Void, Never>?
@@ -91,26 +93,27 @@ final class CircleService {
         }
     }
 
+    private static var server: URL? { FeatureFlags.remoteCircles ? URL(string: Config.supabaseURL) : nil }
+
     init(storage: Storage, demo: Bool) {
-        let disk = CircleFiles(storage: storage)
-        files = disk
+        files = CircleFiles(storage: storage)
         self.demo = demo
-        if demo {
-            project = "demo"
-            myID = "me"
-            remote = nil
-            return
-        }
-        let url = FeatureFlags.remoteCircles ? URL(string: Config.supabaseURL) : nil
-        let scope = url?.absoluteString ?? "local"
-        project = scope
+        project = demo ? "demo" : Self.server?.absoluteString ?? "local"
+        myID = demo ? "me" : ""
+        if !demo { open() }
+    }
+
+    /// Reads this phone's account and the houses saved for it.
+    private func open() {
+        let url = Self.server
+        let scope = project
         var saved: CircleSessionKeychain.Credential?
-        var failed = false
+        var failure: Error?
         do {
-            try disk.prepare()
-            if url != nil { saved = try CircleSessionKeychain.restore(files: disk, project: scope) }
+            try files.prepare()
+            if url != nil { saved = try CircleSessionKeychain.restore(files: files, project: scope) }
         } catch {
-            failed = true
+            failure = error
         }
         if let url {
             myID = saved?.session?.userID ?? ""
@@ -125,12 +128,30 @@ final class CircleService {
         }
         draftID = saved?.draftID
         do {
-            guard !failed else { throw SupabaseCircles.Failure.decoding }
+            if let failure { throw failure }
             try restore()
         } catch {
             unavailable = true
+            // Locked files open at the first unlock. An account that reads but makes no sense never will.
+            unreadAtLaunch = !(error is SupabaseCircles.Failure || error is DecodingError)
             lastError = Copy.Circle.storageFailed
         }
+    }
+
+    /// Opens the houses when this run began before the phone's first unlock and couldn't read them;
+    /// does nothing otherwise. The family tab asked to open the app again, and only a force quit did.
+    func restoreAfterUnlock() {
+        guard unreadAtLaunch else { return }
+        unreadAtLaunch = false
+        unavailable = false
+        lastError = nil
+        let reported = desiredReport
+        open()
+        guard !unavailable else { return }
+        // The day may have been reported before or after this call: the houses show it either way, and
+        // the sync, which starts once the caller is done, sends whichever came last.
+        if let reported { show(reported) }
+        Task { await refresh() }
     }
 
     /// A house file this version can't read: it was a dead end (every action refused, only a
@@ -793,9 +814,15 @@ final class CircleService {
     }
 
     func reportProgress(day: DayKey, pages: Int, target: Int, streak: Int) {
+        show(Report(day: day.description, pages: pages, target: target))
+        guard remote != nil, !circles.isEmpty || !pending.isEmpty else { return }
+        Task { await refresh() }
+    }
+
+    private func show(_ report: Report) {
         let previousDay = today
-        today = day.description
-        desiredReport = Report(day: day.description, pages: pages, target: target)
+        today = report.day
+        desiredReport = report
         // Yesterday's totals must never appear as today's before the first server refresh.
         if !demo && previousDay != today {
             for c in circles.indices {
@@ -807,8 +834,6 @@ final class CircleService {
         }
         applyReport()
         save()
-        guard remote != nil, !circles.isEmpty || !pending.isEmpty else { return }
-        Task { await refresh() }
     }
 
     private func applyReport() {
@@ -870,6 +895,8 @@ final class CircleService {
             do {
                 if let deleted { try files.write(deleted, "circle-deleted-account") }
                 try files.remove("state")
+                // House files set aside earlier still name the relatives and their codes.
+                try files.removeSetAside()
                 try CircleSessionKeychain.delete()
                 try files.remove("circle-deleted-account")
             } catch {
@@ -990,6 +1017,7 @@ private enum CircleSessionKeychain {
         }
         let saved = current ?? legacy.map { Credential(project: project, session: $0, draftID: nil) }
         if let deleted = try files.read(String.self, "circle-deleted-account") {
+            try files.removeSetAside()
             if saved?.session?.userID == deleted {
                 try files.remove("supabase-session")
                 try files.remove("state")
