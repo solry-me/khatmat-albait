@@ -644,15 +644,27 @@ struct OptionBackground: ViewModifier {
 struct Segments<Value: Hashable>: View {
     let options: [(value: Value, title: String)]
     @Binding var selection: Value
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Picker("", selection: $selection) {
-            ForEach(options.indices, id: \.self) { i in
-                Text(options[i].title).tag(options[i].value)
+        Group {
+            if typeSize.isAccessibilitySize {
+                // iOS's own switch keeps its small words whatever the text size.
+                VStack(spacing: 8) {
+                    ForEach(options.indices, id: \.self) { i in
+                        OptionCard(title: options[i].title, selected: options[i].value == selection) { selection = options[i].value }
+                    }
+                }
+            } else {
+                Picker("", selection: $selection) {
+                    ForEach(options.indices, id: \.self) { i in
+                        Text(options[i].title).tag(options[i].value)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
             }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
         .sensoryFeedback(.selection, trigger: selection)
     }
 }

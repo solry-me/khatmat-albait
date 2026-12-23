@@ -337,6 +337,8 @@ enum Copy {
         /// VoiceOver: the same arrow stands beside every verse read.
         static func unmarkAya(_ n: Int) -> String { "تراجُع عن الآية \(n.ar)" }
         static let nextSura = "السورة التالية"
+        /// The button once a sura is done.
+        static func onTo(_ name: String) -> String { "\(nextSura): \(name)" }
         /// The verse's menu (held down). The words between the brackets are the mushaf's own.
         /// In a verse's menu, beside copying and sending it.
         static let markVerse = "تمّت قراءتها"

@@ -239,32 +239,40 @@ struct VerseReader: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)
         case .done(let s, let text):
-            VStack(spacing: 14) {
-                // The words in ink with iOS's bare palm check: no seal tick, and a sentence is never
-                // coloured (GLASS.md: colour stays on ticks and the main action).
-                HStack(spacing: 8) {
-                    ListCheck(kind: .done, size: 18)
-                    Text(text).font(Typo.display(18)).foregroundStyle(ink)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityFocused($heard, equals: item.id)
-                // Read verses leave the list, so a finished sura had no words left to read.
-                if model.readerPart == nil {
-                    Button(Copy.Reader.readAgain) {
-                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
-                            basmalaRead.remove(s)
-                            model.readAgain(sura: s)
-                        }
-                        goToSura(s)
-                        land()
-                    }
-                    .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
-                }
+            // Read verses leave the list, so a finished sura has this page to itself: what is done, the way on, and
+            // the way back into it.
+            VStack(spacing: 22) {
+                SuraDone(text: text, ink: ink)
+                    .accessibilityFocused($heard, equals: item.id)
+                if s >= model.readerSuras.upperBound { readAgain(s) }
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 18)
+            .padding(.top, 64).padding(.bottom, 22)
         case .next(let s):
-            NextSuraRow(name: model.quran.sura(s).name, night: night) { goToSura(s); land() }
+            let name = model.quran.sura(s).name, go = { goToSura(s); land() }
+            if reading == nil, !basmalaCurrent {
+                VStack(spacing: 12) {
+                    Button(Copy.Reader.onTo(name), action: go).buttonStyle(PrimaryButtonStyle())
+                    readAgain(sura)
+                }
+            } else {
+                NextSuraRow(name: name, night: night, go: go)
+            }
+        }
+    }
+
+    /// Not a part read for the house: that is given back from the family's page.
+    @ViewBuilder private func readAgain(_ s: Int) -> some View {
+        if model.readerPart == nil {
+            Button(Copy.Reader.readAgain) {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
+                    basmalaRead.remove(s)
+                    model.readAgain(sura: s)
+                }
+                goToSura(s)
+                land()
+            }
+            .buttonStyle(SecondaryButtonStyle())
         }
     }
 
@@ -595,7 +603,28 @@ struct PageDivider: View {
     }
 }
 
-/// At the end of a sura: on to the next one.
+/// A sura read to its end, in the words and the large tick of a prayer just marked.
+private struct SuraDone: View {
+    let text: String
+    let ink: Color
+    @State private var seen = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(spacing: 14) {
+            ListCheck(kind: .done, size: 40)
+                .symbolEffect(.bounce, options: .nonRepeating, value: seen)
+            Text(text).font(Typo.display(26)).foregroundStyle(ink)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        .onAppear { if !reduceMotion { seen = true } }
+    }
+}
+
+/// Under a sura's last verses: on to the next one, without waiting for them.
 struct NextSuraRow: View {
     let name: String
     let night: Bool

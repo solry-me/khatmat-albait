@@ -132,11 +132,11 @@ struct MembersCard: View {
                         }
                     } label: {
                         Text(Copy.Circle.reviewParts).font(Typo.captionBold)
-                            .foregroundStyle(Palette.amber)
+                            .foregroundStyle(Palette.ink)
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                     }
-                    .tint(Palette.amber)
+                    .tint(Palette.ink)
                 }
             }
         }
