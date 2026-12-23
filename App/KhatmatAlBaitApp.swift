@@ -264,6 +264,9 @@ struct RootView: View {
                     for j in house.khatmah.indices { model.circles.circles[0].khatmah[j].done = false }
                 }
             }
+        case let s where s.hasPrefix("reader") && (s.contains("-mid") || s.contains("-focus")):
+            // "reader-mid": the words halfway under the card; "-focus": without it; "-fade": as before iOS 26.
+            model.openReaderAtBookmark(); tab = .mushaf
         case "reader-sura": model.openReader(at: 562); tab = .mushaf      // start of Al-Mulk, nothing read yet
         case "reader-long":      // 2:282, the longest verse of all; the demo has read it, so it is read again
             model.readAgain(sura: 2)
@@ -286,7 +289,7 @@ struct RootView: View {
         case let s where s.hasPrefix("completion-khatmah"): model.khatmahJustDone = true
         default: tab = .today
         }
-        if screen.hasSuffix("-pulled") || screen.hasSuffix("-foot") {
+        if screen.hasSuffix("-pulled") || screen.hasSuffix("-foot") || screen.contains("-mid") || screen.contains("-focus") {
             Task {
                 try? await Task.sleep(for: .milliseconds(2300))
                 Smoothness.place(screen)

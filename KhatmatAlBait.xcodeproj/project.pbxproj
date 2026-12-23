@@ -68,6 +68,7 @@
 		8FA1792DF547A33ECB8E6622 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 40FF2D85E6C3F11BAE047B4B /* Assets.xcassets */; };
 		90A0F835EB1E8B5AFB4137F8 /* DayCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A19ACAF902D65604C2EEF4E4 /* DayCard.swift */; };
 		92049ACB97529406730C4A2A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B8ECC66583F1D07E41988A07 /* PrivacyInfo.xcprivacy */; };
+		9559F13682808E25A63332FB /* ReadingFocus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EF27AA64D4DD8E58B13B03F /* ReadingFocus.swift */; };
 		9686B8479781B165CD88B259 /* StaysAwake.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEA997947A9E9B28D9FEAAB6 /* StaysAwake.swift */; };
 		9AE9283B113747FCF908230B /* Storage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09509C2558D0DECF705383ED /* Storage.swift */; };
 		9CCE168E1B3A3C013EE80612 /* CircleService.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA47E1909879AB427EE28665 /* CircleService.swift */; };
@@ -200,6 +201,7 @@
 		763494845149EA0E336BEB33 /* PrayerTimesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerTimesSheet.swift; sourceTree = "<group>"; };
 		7C0CF51660455E68EB7A4891 /* LockText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockText.swift; sourceTree = "<group>"; };
 		7D861473B01E4DC06AAD3AAA /* RecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordView.swift; sourceTree = "<group>"; };
+		7EF27AA64D4DD8E58B13B03F /* ReadingFocus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingFocus.swift; sourceTree = "<group>"; };
 		80A2DDA8AB7ED79479E7E84E /* WelcomeStep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeStep.swift; sourceTree = "<group>"; };
 		83CEF03B712635C5A2795C1C /* Widgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Widgets.entitlements; sourceTree = "<group>"; };
 		8B1BA7306FA96CE44EEE1B79 /* WirdWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = WirdWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -483,6 +485,7 @@
 				93C34489117FB4887F5D3E27 /* ReaderHeader.swift */,
 				4988E3FE3F03A046259D771F /* ReaderIndex.swift */,
 				09CE4716429AACCBD205D311 /* ReaderView.swift */,
+				7EF27AA64D4DD8E58B13B03F /* ReadingFocus.swift */,
 				DEA997947A9E9B28D9FEAAB6 /* StaysAwake.swift */,
 				32B84D7320685B0A677B84CD /* SwipeToRead.swift */,
 				FDBFD8956E1DF46292856B4D /* VerseReader.swift */,
@@ -776,6 +779,7 @@
 				19B98824DE333D591183980B /* ReaderHeader.swift in Sources */,
 				9DE386AF315F5293E1F1A859 /* ReaderIndex.swift in Sources */,
 				0A4733AE4AB0E6D2742CD1DF /* ReaderView.swift in Sources */,
+				9559F13682808E25A63332FB /* ReadingFocus.swift in Sources */,
 				7E3C2DCBF1963C7B94603408 /* ReadingProgressBar.swift in Sources */,
 				C33ACE7CF9BC3150266ECA4F /* ReadingSteps.swift in Sources */,
 				1CA8FFE40CAC227277A00BFC /* RecordView.swift in Sources */,

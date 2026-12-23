@@ -344,6 +344,7 @@ enum Copy {
         /// The verse's menu (held down). The words between the brackets are the mushaf's own.
         /// In a verse's menu, beside copying and sending it.
         static let markVerse = "تمّت قراءتها"
+        static let readFromHere = "القراءة من هنا"
         static let copyVerse = "نسخ الآية"
         static let shareVerse = "مشاركة الآية"
         static func quote(_ text: String, sura: String, aya: Int) -> String { "﴿\(text)﴾ [\(sura): \(aya.ar)]" }

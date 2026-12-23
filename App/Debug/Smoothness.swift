@@ -230,7 +230,9 @@ final class Smoothness: NSObject {
     static func place(_ screen: String) {
         guard let view = longest(over: -2000) else { return }
         let end = view.contentSize.height + view.adjustedContentInset.bottom - view.bounds.height
-        view.setContentOffset(CGPoint(x: view.contentOffset.x, y: screen.hasSuffix("-foot") ? end : -view.adjustedContentInset.top - 190), animated: false)
+let y = screen.hasSuffix("-foot") ? end : screen.hasSuffix("-pulled") ? -view.adjustedContentInset.top - 190
+            : min(end, view.contentOffset.y + 210)
+        view.setContentOffset(CGPoint(x: view.contentOffset.x, y: y), animated: false)
     }
 
     private static func longest(over room: CGFloat = 40) -> UIScrollView? {

@@ -156,21 +156,3 @@ struct ReaderHeader: View {
         .accessibilityLabel(label)
     }
 }
-
-extension View {
-    /// What scrolls up under the reader's card melts away instead of being cut by its edge (owner, 23
-    /// Dec 2026: "the overflow effect on the top section is very bad, should look smoother").
-    func meltsUnderHeader() -> some View {
-        // The margin is the fade's own height: at rest nothing stands in it.
-        contentMargins(.top, 22, for: .scrollContent)
-            .mask {
-                VStack(spacing: 0) {
-                    LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.25), location: 0.4),
-                                           .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 22)
-                    Color.black
-                }
-                .ignoresSafeArea(edges: .bottom)
-            }
-    }
-}

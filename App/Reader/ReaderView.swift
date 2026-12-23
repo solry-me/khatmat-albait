@@ -12,19 +12,25 @@ struct ReaderView: View {
     /// The suras open in the reader when its settings were opened: their read verses are the ones listed.
     @State private var suras: [Int] = []
 
+    @State private var focus = ReadingFocus()
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
     private var night: Bool { model.look.isNight(system: colorScheme) }
 
     var body: some View {
         Group {
             switch model.look.layout {
-            case .verses: VerseReader(night: night, openFamily: openFamily, openSettings: openSettings)
-            case .pages: PageReader(night: night, openFamily: openFamily, openSettings: openSettings)
+            case .verses: VerseReader(night: night, focus: focus, openFamily: openFamily, openSettings: openSettings)
+            case .pages: PageReader(night: night, focus: focus, openFamily: openFamily, openSettings: openSettings)
             }
         }
-        // The tab bar stays where it is, as on every tab: it stepped aside after a verse and came back
-        // on a tap, and nobody could say when (owner, 23 Dec 2026: "the tab hiding is very
-        // inconsistent"). What scrolls down to it melts away above it.
-        .tabBarScrim(dark: night)
+        .toolbarVisibility(focus.on ? .hidden : .visible, for: .tabBar)
+        // Opened somewhere else, or with something to say: the card is where that is read.
+        .onChange(of: model.readerJump) { _, _ in focus.show() }
+        .onChange(of: model.readerPartChange) { _, change in if change != nil { focus.show() } }
+        .onChange(of: model.look.layout) { _, _ in focus.show() }
+        .onChange(of: voiceOver) { _, on in if on { focus.show() } }
+        .onDisappear { focus.show() }
         // A sync may move the open part to someone else or finish the household's khatmah. The
         // page stays where it is (it used to jump to the personal bookmark, an unrelated passage:
         // r36 #4); the reader says what changed and offers the way back (FamilyPartNotice).
@@ -33,6 +39,12 @@ struct ReaderView: View {
         .plainPage(dark: night)
         .sheet(isPresented: $showSettings) { ReaderSettingsSheet(suras: suras).paperSheet() }
         .onChange(of: Smoothness.Hand.shared.readerSettings) { _, open in showSettings = open }
+        .task {
+            // "reader-focus", "reader-dark-pages-focus": the words alone, once the page has been scrolled to its place.
+            guard ScreenshotMode.screen?.contains("-focus") == true else { return }
+            try? await Task.sleep(for: .milliseconds(2600))
+            focus.toggle()
+        }
         .task { if let screen = ScreenshotMode.screen, screen.hasPrefix("reader-settings") || screen == "reader-verses" { showSettings = true } }
     }
 
@@ -49,6 +61,7 @@ struct PageReader: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var model
     let night: Bool
+    let focus: ReadingFocus
     var openFamily: () -> Void = {}
     var openSettings: ([Int]) -> Void
     @State private var visiblePage: Int?
@@ -68,19 +81,18 @@ struct PageReader: View {
 
     var body: some View {
         let page = visiblePage ?? model.readerPage
-        VStack(spacing: 0) {
+        ReaderStage(focus: focus) {
             ReaderHeader(at: model.readerVerses(onPage: page).first ?? model.quran.firstVerse(onPage: page), night: night,
                          openFamily: openFamily, openIndex: { showIndex = true },
                          openSettings: { openSettings(Set(model.readerVerses(onPage: model.readerPage).map(\.sura)).sorted()) },
                          undo: model.canUndo(marks) ? undoLast : nil, turned: turned)
-                .scrollIfTooTall()
-                .layoutPriority(1)
+        } words: { top in
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(model.readerPages, id: \.self) { p in
                         MushafPage(page: p, night: night, fontSize: model.look.fontSize,
                                    isRead: model.isReaderPageRead(p), canMark: model.readerPartChange == nil,
-                                   next: p < model.readerPages.upperBound ? p + 1 : nil) { finish(p) }
+                                   next: p < model.readerPages.upperBound ? p + 1 : nil, top: top, focus: focus) { finish(p) }
                         .containerRelativeFrame(.horizontal)
                         .id(p)
                     }
@@ -92,7 +104,6 @@ struct PageReader: View {
             .scrollIndicators(.hidden)
             .offset(y: lift)
             .opacity(shown)
-            .frame(minHeight: 144)
         }
         .sheet(isPresented: $showIndex) {
             let page = visiblePage ?? model.readerPage
@@ -231,12 +242,15 @@ struct MushafPage: View {
     var canMark = true
     /// The page after this one, if any.
     let next: Int?
+    /// The room the card over it takes.
+    let top: CGFloat
+    let focus: ReadingFocus
     let finish: () -> Void
 
     var body: some View {
         let model = QuranPageModel(page: page)
         let ink = Color(night ? Palette.pageNightInk : Palette.pageInk), paper = night ? Palette.plainCardNight : Color(hex: 0xFFFCF5)
-        PullToTurn(enabled: next != nil, turn: finish) {
+        PullToTurn(enabled: next != nil, top: top, focus: focus, night: night, turn: finish) {
             VStack(spacing: 6) {
                 ForEach(model.blocks) { block in
                     switch block {
@@ -270,6 +284,8 @@ struct MushafPage: View {
             .padding(.top, 18)
             .padding(.bottom, 12)
             .frosted(radius: 26, tint: paper)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: focus.toggle)
         } foot: { pull in
             PageFoot(page: page, next: next, isRead: isRead, canMark: canMark, pull: pull,
                      ink: ink, paper: paper, finish: finish)
@@ -346,6 +362,9 @@ private struct PageFoot: View {
 /// the ring.
 private struct PullToTurn<Page: View, Foot: View>: View {
     private let enabled: Bool
+    private let top: CGFloat
+    private let focus: ReadingFocus
+    private let night: Bool
     private let turn: () -> Void
     private let page: Page
     private let foot: (CGFloat) -> Foot
@@ -357,8 +376,11 @@ private struct PullToTurn<Page: View, Foot: View>: View {
     /// not turning: it shot through three pages and counted them all read (the robot finger, 23 Dec 2026).
     @State private var fromFoot = false
 
-    init(enabled: Bool, turn: @escaping () -> Void, @ViewBuilder page: () -> Page, @ViewBuilder foot: @escaping (CGFloat) -> Foot) {
+    init(enabled: Bool, top: CGFloat, focus: ReadingFocus, night: Bool, turn: @escaping () -> Void, @ViewBuilder page: () -> Page, @ViewBuilder foot: @escaping (CGFloat) -> Foot) {
         self.enabled = enabled
+        self.top = top
+        self.focus = focus
+        self.night = night
         self.turn = turn
         self.page = page()
         self.foot = foot
@@ -371,10 +393,10 @@ private struct PullToTurn<Page: View, Foot: View>: View {
                 foot(pull)
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 54)       // clear of the fade over the tab bar
+            .padding(.bottom, 54)       // clear of the soft edge over the tab bar
         }
         .scrollIndicators(.hidden)
-        .meltsUnderHeader()
+        .readsUnder(top, focus: focus, night: night)
         .scrollBounceBehavior(.always, axes: .vertical)
         // 48 pt past the end counts: about 95 of the finger's, after the scroll view's own resistance.
         .onScrollGeometryChange(for: CGFloat.self) { g in

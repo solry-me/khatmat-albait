@@ -11,6 +11,7 @@ struct VerseReader: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let night: Bool
+    let focus: ReadingFocus
     var openFamily: () -> Void = {}
     /// Given the suras open here, for the list of their read verses.
     var openSettings: ([Int]) -> Void
@@ -141,17 +142,16 @@ struct VerseReader: View {
         let section = ReaderSection(sura, model: model)
         // The basmala card is read first when reading starts at the top of the sura.
         let basmalaCurrent = showsBasmala(section) && anchor.aya == 1
-        let focus = basmalaCurrent ? nil : section.current(from: anchor)
-        VStack(spacing: 0) {
-            ReaderHeader(at: focus ?? anchor, night: night, openFamily: openFamily,
+        let reading = basmalaCurrent ? nil : section.current(from: anchor)
+        ReaderStage(focus: focus) {
+            ReaderHeader(at: reading ?? anchor, night: night, openFamily: openFamily,
                          openIndex: { showIndex = true }, openSettings: { openSettings([sura]) },
                          undo: model.canUndo(marks) ? undoLast : nil)
-                .scrollIfTooTall()
-                .layoutPriority(1)
+        } words: { top in
             ScrollViewReader { proxy in
                 List {
                     ForEach(items(for: section)) { item in
-                        row(item, focus: focus, basmalaCurrent: basmalaCurrent)
+                        row(item, reading: reading, basmalaCurrent: basmalaCurrent)
                             .onAppear { sight.comes(item.id) }
                             .onDisappear { sight.goes(item.id) }
                             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
@@ -163,15 +163,13 @@ struct VerseReader: View {
                 .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
                 .environment(\.defaultMinListRowHeight, 1)
-                .meltsUnderHeader()
+                .readsUnder(top, focus: focus, night: night)
                 .task(id: scrollTarget) {
                     guard let id = scrollTarget else { return }
                     await bring(id, with: proxy)
                     if !Task.isCancelled { scrollTarget = nil }
                 }
             }
-            // Even a wrapped family notice must leave a viewport for the verses.
-            .frame(minHeight: 144)
         }
         .onAppear {
             guard !didAppear else { return }
@@ -179,7 +177,7 @@ struct VerseReader: View {
             jump(to: model.readerPage)
         }
         .onChange(of: model.readerJump) { _, _ in jump(to: model.readerPage) }
-        .onChange(of: focus) { _, new in
+        .onChange(of: reading) { _, new in
             if let new { model.readerPage = model.quran.page(of: new) }
         }
         .sensoryFeedback(.success, trigger: pagesMarked)
@@ -209,7 +207,7 @@ struct VerseReader: View {
 
     // MARK: Rows
 
-    @ViewBuilder private func row(_ item: Item, focus: VerseRef?, basmalaCurrent: Bool) -> some View {
+    @ViewBuilder private func row(_ item: Item, reading: VerseRef?, basmalaCurrent: Bool) -> some View {
         switch item {
         case .basmala(let s):
             let first = VerseRef(s, 1)
@@ -220,15 +218,17 @@ struct VerseReader: View {
             }
         case .page(let p):
             PageDivider(page: p, night: night)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: focus.toggle)
         case .verse(let ref):
-            let part = model.readerPart, reading = ref == focus
+            let part = model.readerPart, isReading = ref == reading
             readingRow(basmala: false, text: model.quran.displayParts(ref).body,
-                       current: ref == focus, start: ref) {
+                       current: isReading, start: ref) {
                 // The card leaves before its verse is marked: by then the reader may be somewhere else.
                 guard model.readerPart == part, !model.readerMarks.contains(ref) else { return }
                 keep(model.marking([ref], on: model.quran.page(of: ref)) { model.toggleVerse(ref) })
                 // One further down leaves the reading where it was.
-                if sura == ref.sura, reading { anchor = ref; land() }
+                if sura == ref.sura, isReading { anchor = ref; land() }
             }
         case .pageEnd(let end):
             Button { markPageEnd(end) } label: {
@@ -290,7 +290,7 @@ struct VerseReader: View {
         let card = VerseCard(ref: basmala ? nil : start, text: text, current: current, night: night,
                              fontSize: model.look.fontSize,
                              teaches: ScreenshotMode.screen.map { $0 == "reader-teach" } ?? (marked < VerseCard.learnedAfter),
-                             select: select,
+                             tap: focus.toggle, select: select,
                              markRead: current && model.readerPartChange == nil ? markRead : nil,
                              swipe: model.readerPartChange == nil ? markRead : nil)
         if basmala {
@@ -298,7 +298,7 @@ struct VerseReader: View {
         } else {
             card.accessibilityFocused($heard, equals: Item.verse(start).id)
                 .contextMenu {
-                    VerseMenu(ref: start, sura: model.quran.sura(start.sura).name, text: text,
+                    VerseMenu(ref: start, sura: model.quran.sura(start.sura).name, text: text, start: current ? nil : select,
                               markRead: model.readerPartChange == nil ? markRead : nil)
                 }
         }
@@ -463,6 +463,9 @@ struct VerseCard: View {
     var teaches = false
     /// Say it in words too (onboarding's step already does, in its subtitle).
     var saysHow = true
+    /// A finger's tap in the mushaf: the page's own (`ReadingFocus`). Nil (setup), it chooses a verse still waiting.
+    var tap: (() -> Void)? = nil
+    /// Start reading here: VoiceOver's double tap on a verse still waiting, and its menu's.
     let select: () -> Void
     /// Set on the current verse only: what VoiceOver's double tap does, and a press on the basmala.
     let markRead: (() -> Void)?
@@ -491,7 +494,7 @@ struct VerseCard: View {
     @ViewBuilder private var touchable: some View {
         if let markRead {
             Group {
-                if ref == nil { face.onTapGesture(perform: markRead) } else { face }
+                if ref == nil { face.onTapGesture(perform: markRead) } else { face.onTapGesture { tap?() } }
             }
             // The card's own action, so a double tap marks it; it was one of the rotor's, a flick and a double
             // tap more at every verse. A finger has the swipe, and the menu.
@@ -500,9 +503,9 @@ struct VerseCard: View {
             .accessibilityHint(ref == nil ? Copy.Reader.basmalaHint : Copy.Reader.markVerseHint)
         } else if current {
             // Still readable after reassignment, with no invitation to mark it.
-            face
+            face.onTapGesture { tap?() }
         } else {
-            face.onTapGesture(perform: select)
+            face.onTapGesture(perform: tap ?? select)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction(.default, select)
                 // The card's own action starts here; a named action said it twice (r42).
@@ -551,11 +554,16 @@ private struct VerseMenu: View {
     let ref: VerseRef
     let sura: String
     let text: String
+    /// Nil on the verse being read.
+    let start: (() -> Void)?
     let markRead: (() -> Void)?
 
     var body: some View {
         if let markRead {
             Button(action: markRead) { Label(Copy.Reader.markVerse, systemImage: "checkmark") }
+        }
+        if let start {
+            Button(action: start) { Label(Copy.Reader.readFromHere, systemImage: "book") }
         }
         let quote = Copy.Reader.quote(text, sura: sura, aya: ref.aya)
         Button { UIPasteboard.general.string = quote } label: {

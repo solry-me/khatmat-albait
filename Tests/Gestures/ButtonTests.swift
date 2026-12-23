@@ -564,8 +564,10 @@ final class ButtonTests: XCTestCase {
         open("reader")
         let later = verse("٧٤")
         becomes(verse("٧٣"), "الآية الحالية", "the reading starts at verse 73")
-        press(later, "a verse still waiting")
-        becomes(later, "الآية الحالية", "a press on a waiting verse moves the reading there")
+        appears(later, "a verse still waiting is not on the screen")
+        later.press(forDuration: 1.3)
+        press(button("القراءة من هنا"), "«القراءة من هنا» in a waiting verse's menu")
+        becomes(later, "الآية الحالية", "it moves the reading there")
         XCTAssertTrue(verse("٧٣").exists, "and marks nothing")
     }
 

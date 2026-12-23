@@ -101,7 +101,71 @@ final class GestureTests: XCTestCase {
         drag(card, dx: 6, dy: -220, velocity: 700, hold: 0.2)
         sleep(1)
         XCTAssertLessThan(card.exists ? card.frame.minY : -1, before - 80)
-        XCTAssertTrue(app.tabBars.firstMatch.exists, "the tab bar stays")
+    }
+
+    // MARK: The words alone
+
+    /// The card's own button; the tab bar goes and comes with it.
+    private var index: XCUIElement { app.buttons["الفهرس"].firstMatch }
+    private func bars(_ shown: Bool, _ said: String, file: StaticString = #filePath, line: UInt = #line) {
+        let until = Date().addingTimeInterval(8)
+        while index.exists != shown || app.tabBars.firstMatch.exists != shown {
+            if Date() > until { return XCTFail(said + " (card \(index.exists), tab bar \(app.tabBars.firstMatch.exists))", file: file, line: line) }
+            usleep(200_000)
+        }
+    }
+    private func scroll(_ dy: CGFloat) {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: 500, thenHoldForDuration: 0.2)
+        sleep(1)
+    }
+    private func tapThePage() { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap() }
+
+    /// Reading on sends the card and the tab bar away, scrolling back a little brings them back; the same in both layouts.
+    func testReadingOnLeavesTheWordsAlone() {
+        for screen in ["reader", "reader-pages"] {
+            open(screen)
+            bars(true, "\(screen) opens with them")
+            scroll(-180)
+            bars(false, "\(screen): reading on, they go")
+            scroll(-120)
+            bars(false, "\(screen): and stay away")
+            scroll(130)
+            bars(true, "\(screen): scrolling back, they return")
+        }
+    }
+
+    /// A tap does either, and not a line moves.
+    func testTappingThePageLeavesTheWordsAlone() {
+        for screen in ["reader-mid", "reader-pages-mid"] {
+            open(screen)
+            bars(true, "\(screen) opens with them")
+            let word = screen == "reader-mid" ? verse("٧٥")
+                : app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "قرأتُ صفحة")).firstMatch
+            XCTAssertTrue(word.waitForExistence(timeout: 10))
+            let before = word.frame.minY
+            tapThePage()
+            bars(false, "\(screen): a tap sends them away")
+            XCTAssertEqual(word.frame.minY, before, accuracy: 1.5, "\(screen): the words stay where they were")
+            tapThePage()
+            bars(true, "\(screen): another brings them back")
+            XCTAssertEqual(word.frame.minY, before, accuracy: 1.5, "\(screen): and the words still haven't moved")
+        }
+    }
+
+    /// Marking a verse isn't scrolling: whatever was there stays, away or not. (It once hid the tab bar, and nobody
+    /// could say when it would be back.)
+    func testMarkingAVerseMovesNoBar() {
+        open("reader")
+        bars(true, "the mushaf opens with them")
+        drag(verse("٧٣"), dx: 120, velocity: 300, hold: 0.2)
+        XCTAssertTrue(gone(verse("٧٣")))
+        bars(true, "a verse marked, they stay")
+        tapThePage()
+        bars(false, "a tap sends them away")
+        drag(verse("٧٤"), dx: 120, velocity: 300, hold: 0.2)
+        XCTAssertTrue(gone(verse("٧٤")))
+        bars(false, "a verse marked, they stay away")
     }
 
     func testTakingBackTheLastVerse() {
@@ -178,7 +242,9 @@ final class GestureTests: XCTestCase {
 
     // MARK: Page by page
 
+    /// The page is named on the card, which reading on sends away: a tap brings it back.
     private func onPage(_ n: String, within s: TimeInterval = 5) -> Bool {
+        if !index.waitForExistence(timeout: 3) { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap() }
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "، صفحة \(n)")).firstMatch.waitForExistence(timeout: s)
     }
 
@@ -243,7 +309,6 @@ final class GestureTests: XCTestCase {
         sleep(2)
         XCTAssertTrue(onPage("٢٤٥"), "on the next page, and only the next")
         XCTAssertTrue(today("١٣").exists, "the page counts")
-        XCTAssertTrue(app.tabBars.firstMatch.exists)
     }
 
     /// «تراجُع» after a page marked by mistake: back on that page, and it isn't counted.
@@ -252,8 +317,8 @@ final class GestureTests: XCTestCase {
         XCTAssertTrue(onPage("٢٤٤", within: 10))
         // By its place: `tap()` looks the button up again after pressing it, and by then it is another page's.
         toFoot(of: "٢٤٤").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
-        XCTAssertTrue(today("١٣").waitForExistence(timeout: 5), "the page counts")
         XCTAssertTrue(onPage("٢٤٥"))
+        XCTAssertTrue(today("١٣").waitForExistence(timeout: 5), "the page counts")
         app.buttons["تراجُع"].firstMatch.tap()
         XCTAssertTrue(today("١٢").waitForExistence(timeout: 5), "and is given back")
         XCTAssertTrue(onPage("٢٤٤"))
