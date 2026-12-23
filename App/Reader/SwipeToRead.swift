@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 /// The one swipe that marks a verse read, the same in setup and in the mushaf. The card follows the
 /// finger either way and uncovers palm with a tick; past a short distance, or with a light flick, it
@@ -142,24 +143,24 @@ private struct PanRecognizer: UIGestureRecognizerRepresentable {
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Direction { Direction() }
 
-    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
-        let pan = UIPanGestureRecognizer()
+    func makeUIGestureRecognizer(context: Context) -> AcrossPan {
+        let pan = AcrossPan()
         pan.maximumNumberOfTouches = 1
         pan.delegate = context.coordinator
         return pan
     }
 
-    func updateUIGestureRecognizer(_ pan: UIPanGestureRecognizer, context: Context) { pan.isEnabled = enabled }
+    func updateUIGestureRecognizer(_ pan: AcrossPan, context: Context) { pan.isEnabled = enabled }
 
-    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+    func handleUIGestureRecognizerAction(_ pan: AcrossPan, context: Context) {
         // Less the ten points it takes to tell a swipe from a tap, so the card doesn't start with a jump. Never
         // more: on a busy phone the swipe is noticed late, and measured from there a full pull counted as a
         // short one (the robot finger, 23 Dec 2026).
-        let travel = pan.translation(in: pan.view?.window).x
+        let travel = pan.way.x
         let distance = travel > 0 ? max(0, travel - 10) : min(0, travel + 10)
         switch pan.state {
         case .began, .changed: moved(distance)
-        case .ended: ended(distance, pan.velocity(in: pan.view?.window).x, travel)
+        case .ended: ended(distance, pan.velocity(in: nil).x, travel)
         case .cancelled, .failed: ended(0, 0, 0)
         default: break
         }
@@ -167,12 +168,55 @@ private struct PanRecognizer: UIGestureRecognizerRepresentable {
 
     final class Direction: NSObject, UIGestureRecognizerDelegate {
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-            guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
-            // The way it has gone, not its speed at this instant, which is still zero for a very quick flick.
-            let way = pan.translation(in: pan.view)
-            return abs(way.x) > abs(way.y) * 1.15
+            guard let pan = recognizer as? AcrossPan else { return true }
+            return abs(pan.way.x) > abs(pan.way.y) * 1.15
+        }
+
+        /// The page waits to scroll until this has settled that the finger isn't going across. Left to a race,
+        /// on a busy phone the scroll sometimes took a sideways swipe and did nothing with it.
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            (other.view as? UIScrollView)?.panGestureRecognizer === other
         }
     }
+}
+
+/// A pan that keeps its own account of the finger's way across the screen, from where it came down. UIKit's
+/// `translation` can still say zero at the moment it asks whether to begin, when a busy phone hands over the
+/// whole swipe at once: the swipe was taken for "not sideways" and dropped, and the card never moved (the robot
+/// finger, three swipes in eleven, 24 Dec 2026).
+@available(iOS 18.0, *)
+private final class AcrossPan: UIPanGestureRecognizer {
+    private var from = CGPoint.zero, to = CGPoint.zero
+    private var fresh = true
+    var way: CGPoint { CGPoint(x: to.x - from.x, y: to.y - from.y) }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        if fresh, let touch = touches.first {
+            from = touch.location(in: nil)
+            to = from
+            fresh = false
+        }
+        super.touchesBegan(touches, with: event)
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        if let touch = touches.first { to = touch.location(in: nil) }
+        super.touchesMoved(touches, with: event)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        if let touch = touches.first { to = touch.location(in: nil) }
+        super.touchesEnded(touches, with: event)
+    }
+
+    /// The way is kept until the next finger, for whoever still reads it as the swipe ends.
+    override func reset() {
+        super.reset()
+        fresh = true
+    }
+
+    /// The card is a button too, and its press must not take the swipe away.
+    override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
 }
 
 /// Before iOS 18: SwiftUI's own drag, its direction settled once at the start.

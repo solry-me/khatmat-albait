@@ -18,6 +18,10 @@ on:
         description: "Also run the robot finger (Tests/Gestures) and film it; the frames come in the `gestures-0` and `gestures-1` artifacts"
         type: boolean
         default: false
+      repeat:
+        description: "How many times the robot finger does each swipe: a fault that comes and goes needs more than one"
+        type: string
+        default: "1"
       phone:
         description: "Also build an unsigned copy for a real iPhone (scripts/ci-phone.sh), to be signed and installed from a Mac"
         type: boolean
@@ -199,7 +203,7 @@ jobs:
     needs: build
     name: gestures ${{ matrix.half }}
     runs-on: ${{ inputs.runner || 'macos-15' }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -231,6 +235,7 @@ jobs:
         env:
           UDID: ${{ steps.sim.outputs.udid }}
           HALF: ${{ matrix.half }}
+          TIMES: ${{ inputs.repeat || '1' }}
         run: |
           mkdir -p products gestures/frames
           tar -xzf app.tgz -C products
@@ -239,11 +244,11 @@ jobs:
             '$1 == "class" {c = $2; sub(":", "", c); next} n++ % 2 == h {print "-only-testing:GestureTests/" c "/" $2}')
           [ -n "$ONLY" ] || { echo "no tests found"; exit 1; }
           echo "$ONLY"
-          # Two frames a second: filmed without a pause, the camera slowed the finger it was filming.
-          ( while :; do xcrun simctl io "$UDID" screenshot --type=jpeg "gestures/frames/$(date +%s)-$RANDOM.jpg" > /dev/null 2>&1; sleep 0.5; done ) &
+          # A frame a second: filmed without a pause, the camera slowed the finger it was filming.
+          ( while :; do xcrun simctl io "$UDID" screenshot --type=jpeg "gestures/frames/$(date +%s)-$RANDOM.jpg" > /dev/null 2>&1; sleep 1; done ) &
           FILM=$!
           set +e
-          xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$UDID" $ONLY > gestures/test.log 2>&1
+          xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$UDID" $ONLY -test-iterations "$TIMES" > gestures/test.log 2>&1
           CODE=$?
           kill $FILM
           RAN=$(grep -cE "Test Case .*started" gestures/test.log); WANT=$(echo "$ONLY" | wc -l)
