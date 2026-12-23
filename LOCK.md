@@ -16,8 +16,9 @@ Your chosen apps stay locked each day until today's reading is done. The code is
 - A status card: locked with the pages left and «متابعة القراءة», open once the reading is done, briefly open, or off. It has an on/off switch.
 - The chosen apps, using Apple's picker. The free plan allows up to 3; Plus has no limit.
 - A short unlock: 5 minutes, twice a day (three times with Plus).
-- When the lock starts each day: after Fajr or at midnight, plus «إيقاف اليوم».
 - Before access is granted, a card explains that Apple asks twice.
+
+**In Settings**: when the lock starts each day (after Fajr or at midnight), and «إيقاف اليوم».
 
 **Onboarding step** (`LockStep` in `App/Onboarding/LockStep.swift`): explains the lock before asking, then requests access and opens the picker.
 

@@ -1,36 +1,30 @@
 # Illustrations
 
-**The current set is in `gpt/`.** It was made with OpenAI's gpt-image through Codex, on the owner's paid ChatGPT plan, from the brief in `gpt-brief.md`. To regenerate:
+The pictures in `gpt/` were made with OpenAI's gpt-image through Codex, on the owner's paid ChatGPT plan, most sets from the brief of the same number (`gpt-brief-v*.md`). To make one:
 
 ```
-CODEX_HOME=~/.codex-images codex exec --skip-git-repo-check "Follow the brief in design/illustrations/gpt-brief.md ..."
+CODEX_HOME=~/.codex-images codex exec --skip-git-repo-check "Follow the brief in design/illustrations/gpt-brief-v28-majlis-inside.md ..."
 ```
 
 The `~/.codex-images` folder is signed into the paid plan. The default `~/.codex` is a free account, which has no image tool.
 
-**`raw/` is the older FLUX.1 [schnell] set** (Cloudflare Workers AI, free tier). It's a fallback for any name that's missing from `gpt/`.
-
-`scripts/build_illustrations.py` cuts and compresses either set into `App/Resources/Assets.xcassets/Illustrations`, and also writes the app icon: since 17 Dec 2026 from `gpt/v27/icon-c2.png` (light) and `gpt/v27/icon-dark.png` (dark; the tinted one is derived from it), see `gpt-brief-v27-app-icon.md`; before that from `gpt/app-icon.png` (the painted door).
-
-- `raw/` holds the original 1024×1024 outputs. Keep them so the assets can be rebuilt.
-- `scripts/gen_art.sh` appends one shared style suffix to every prompt:
-  > Flat editorial vector illustration with subtle paper grain texture, warm limited palette of sand beige, clay brown, terracotta red, deep indigo blue, saffron yellow and muted palm green, soft gentle shading, clean simple shapes, Saudi Najdi heritage aesthetic, calm and dignified, no text, no letters, no writing.
+`scripts/build_illustrations.py` cuts and compresses them into `App/Resources/Assets.xcassets/Illustrations` and writes the app icon. Keep the originals, so the assets can be rebuilt. `raw/` is the first set of all (FLUX.1 schnell, `scripts/gen_art.sh`), only a fallback for a name missing from `gpt/`.
 
 ## Rules
 - **Never show readable or fake text on a mushaf.** The model draws gibberish "Arabic" on open books, so mushaf scenes always use a **closed** book. Check every new image for this.
-- **Faces:** the model draws simple faces even when asked not to. That's acceptable (Sukoon uses faces too), but keep them modest and simple.
 - **Reject:** mosque-dome clichés, logos, and any visible letters.
+- Every painting belongs to the same world as Home's house and makes sense from where the viewer stands (`design/CONSISTENCY.md`).
 
 ## What's used where
-| Asset | Used on |
-|---|---|
-| door-closed | Home (wird not done), welcome, the start of the completion screen |
-| door-open | Home (wird done), completion |
-| house-roof + window | The circle house: 30 windows, one per juz |
-| avatar-* | Circle members (picked when creating or joining) |
-| sky-* | Prayer steps on Home and the onboarding plan |
-| scene-rehal / town / reminder / night | Onboarding: goal / location / notifications / Plus |
-| scene-family | Empty circle state |
-| scene-lastten (v13 b) | Last ten nights: a closed mushaf on the roof's parapet under the night sky |
-| scene-eid | Eid and Shawwal card |
-| scene-night | Paywall |
+| Asset | Source | Used on |
+|---|---|---|
+| `scene-house-*`, `-open` | v10, v14 (the door open) | Home, the prayers' small skies, the pause, the welcome, the completion, the widgets |
+| `vents-dark-1` to `-5` | `scripts/build_vents.py` | Home at Isha: a cluster of vents lights with each fifth read |
+| `scene-majlis-*`, `scene-majlis-above-*` | v28, `scripts/build_ceiling.py` | The family tab |
+| `afternoon` and `glow` frames of both | `scripts/build_sky_between.py` | The hours between Dhuhr, Asr and Maghrib |
+| `scene-lastten`, `scene-lastten-lit` | v15 | The last ten nights |
+| `sky-day`, `-golden`, `-dusk`, `-night` | v34 | The pages that offer Plus |
+| `glyph-qiyam`, `-dua`, `-sadaqah` | v22, `scripts/build_glyphs.py` | The last ten nights' deeds |
+| `avatar-*` | `gpt/` | The six faces |
+| `sprite-sun`, `sprite-moon` | v10 | The sun and moon over the house |
+| App icon, the lock screen's icon | v30 (`icon2-clay`, `icon2-night`; the tinted one is made from the dark one) | The Home Screen; a locked app |
