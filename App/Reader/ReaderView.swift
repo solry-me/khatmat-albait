@@ -71,7 +71,7 @@ struct PageReader: View {
             ReaderHeader(at: model.readerVerses(onPage: page).first ?? model.quran.firstVerse(onPage: page), night: night,
                          openFamily: openFamily, openIndex: { showIndex = true },
                          openSettings: { openSettings(Set(model.readerVerses(onPage: model.readerPage).map(\.sura)).sorted()) },
-                         undo: marks.isEmpty || model.readerPartChange != nil ? nil : undoLast, turned: turned)
+                         undo: model.canUndo(marks) ? undoLast : nil, turned: turned)
                 .scrollIfTooTall()
                 .layoutPriority(1)
             ScrollView(.horizontal) {
@@ -171,7 +171,7 @@ struct PageReader: View {
 
     /// The last page marked isn't read after all: back to it.
     private func undoLast() {
-        guard let last = marks.popLast() else { return }
+        guard model.canUndo(marks), let last = marks.popLast() else { return }
         model.undo(last)
         model.readerPage = last.page
         turned += 1

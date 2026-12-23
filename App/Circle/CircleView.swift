@@ -37,10 +37,12 @@ struct CircleView: View {
             // An error stands among the cards, under whatever sheet asked for the change. (Joining says its own.)
             .onChange(of: model.circles.lastError) { _, error in
                 if shown && !joining { VoiceOver.say(error) }
+                if shown { model.circles.noticeSeen() }
             }
             .onDisappear { shown = false }
             .onAppear {
                 shown = true
+                model.circles.noticeSeen()
                 // Straight from onboarding: build the house, or join one with a code.
                 let intent = model.settings.pendingIntent
                 model.settings.pendingIntent = nil
@@ -54,6 +56,7 @@ struct CircleView: View {
             .task {
                 while !Task.isCancelled {
                     await model.circles.refresh()
+                    model.circles.noticeSeen()
                     // Longer while the server keeps failing, and back to normal as soon as any sync works.
                     var waited: TimeInterval = 0
                     repeat {

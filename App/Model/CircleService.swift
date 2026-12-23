@@ -50,6 +50,8 @@ final class CircleService {
     /// answers it (its clock knows Fajr and the city); without it reports go by date alone.
     @ObservationIgnored var dayEnds: (@MainActor (DayKey) -> Date?)?
     private var pending: [Action] = []
+    /// The change being sent right now.
+    @ObservationIgnored private var sendingID: String?
     private(set) var leaveRejected = false
     var leaving: Bool { pending.contains { $0.kind == "leave" } }
     /// House -> account that confirmed joining or creating it on this phone.
@@ -329,9 +331,12 @@ final class CircleService {
     /// How long the family screen waits before it looks again.
     var pollPause: TimeInterval { pace.pause }
 
+    /// The family screen shows `lastError` now, so a notice in it has begun to be read.
+    func noticeSeen() { notice.seen(at: .now) }
+
     /// Says what happened, long enough to be read whatever the next syncs find.
     private func announce(_ text: String) {
-        notice.raise(text, at: .now)
+        notice.raise(text)
         lastError = text
     }
 
@@ -362,6 +367,8 @@ final class CircleService {
                 if action.kind == "set", memberships == nil {
                     memberships = Set(try await remote.myCircles().map(\.id))
                 }
+                sendingID = action.id
+                defer { sendingID = nil }
                 do {
                     switch action.kind {
                     case "create":
@@ -519,7 +526,7 @@ final class CircleService {
             ?? (houseLimit ? Copy.Circle.houseLimit
                 : rejected ? Copy.Circle.rejected
                 : changedOwner ? Copy.Circle.takenElsewhere : nil)
-        if let event { notice.raise(event, at: .now) }
+        if let event { notice.raise(event) }
         lastError = writeFailed ? writeError
             : notice.standing(at: .now)
             ?? (failed ? Copy.Circle.offline : waiting.isEmpty ? nil : Copy.Circle.notAccepted)
@@ -550,8 +557,9 @@ final class CircleService {
 
     private func enqueue(_ action: Action) {
         guard !unavailable, !deleting else { return }
-        // Trying again answers the last notice; it mustn't stand over a change that worked.
-        notice.clear()
+        // Trying again answers the last notice; it mustn't stand over a change that worked. What the app sends
+        // by itself (Plus's larger houses, at every opening) answers nothing.
+        if !["upgrade", "avatar"].contains(action.kind) { notice.clear() }
         if remote != nil { pending.append(action) }
         apply(action)
         save()
@@ -718,7 +726,15 @@ final class CircleService {
     func setJuzDone(_ juz: Int, in circleID: String, done: Bool) {
         guard let circle = circles.first(where: { $0.id == circleID }),
               let slot = circle.khatmah.first(where: { $0.juz == juz }), slot.memberID == myID, slot.done != done else { return }
+        withdraw(juz, in: circleID, round: circle.khatmahsCompleted)
         enqueue(Action(kind: "set", circleID: circleID, juz: juz, done: done, round: circle.khatmahsCompleted))
+    }
+
+    /// Drops what is still waiting to be said about a part: only its last word matters. Offline, a tick and its
+    /// «تراجُع» went out one after the other, and the tick alone could finish the whole family's khatmah.
+    /// One being sent this moment stays, and what follows it answers it.
+    private func withdraw(_ juz: Int, in circleID: String, round: Int) {
+        pending.removeAll { $0.kind == "set" && $0.circleID == circleID && $0.juz == juz && $0.round == round && $0.id != sendingID }
     }
 
     func toggleJuz(_ juz: Int, in circleID: String) {
@@ -781,6 +797,9 @@ final class CircleService {
         var changed = false
         for credit in credits {
             let part = resolved(credit.part)
+            // First, even when the part is no longer this reader's: a tick still waiting would take it back
+            // from whoever holds it now and mark it read.
+            if credit.finished { withdraw(part.juz, in: part.circleID, round: part.round); changed = true }
             guard let slot = assignment(part), !slot.done || credit.finished, juzLedger[part.key] != nil else { continue }
             juzLedger[part.key]?.subtract(credit.verses)
             changed = true
@@ -1004,7 +1023,7 @@ final class CircleService {
     }
 
     func inviteURL(for circle: ReadingCircle) -> URL { URL(string: "\(Config.inviteScheme)://join/\(circle.code)")! }
-    private var writeError: String { leaving ? Copy.Circle.leaveNotSaved : Copy.Circle.storageFailed }
+    private var writeError: String { leaving ? Copy.Circle.leaveNotSaved : Copy.Circle.notSaved }
 
     @discardableResult
     private func save() -> Bool {

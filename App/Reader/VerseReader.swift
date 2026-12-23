@@ -116,7 +116,7 @@ struct VerseReader: View {
         VStack(spacing: 0) {
             ReaderHeader(at: focus ?? anchor, night: night, openFamily: openFamily,
                          openIndex: { showIndex = true }, openSettings: { openSettings([sura]) },
-                         undo: marks.isEmpty || model.readerPartChange != nil ? nil : undoLast)
+                         undo: model.canUndo(marks) ? undoLast : nil)
                 .scrollIfTooTall()
                 .layoutPriority(1)
             ScrollViewReader { proxy in
@@ -306,7 +306,7 @@ struct VerseReader: View {
 
     /// Takes back the last verse marked here (or the whole page marked at once) and returns to it.
     private func undoLast() {
-        guard model.readerPartChange == nil, let last = marks.popLast(), let first = last.verses.first else { return }
+        guard model.canUndo(marks), let last = marks.popLast(), let first = last.verses.first else { return }
         var stays = false
         withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85)) {
             model.undo(last)

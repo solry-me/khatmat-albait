@@ -805,6 +805,8 @@ final class AppModel {
         let page: Int
         /// The verses it marked where it was made (the mushaf, or a house's part), and those new to the mushaf.
         let verses: [VerseRef]
+        /// The reading day it was made on.
+        let day: DayKey
         fileprivate let personal: Set<VerseRef>
         fileprivate let part: FamilyPart?
         fileprivate let credits: [FamilyCredit]
@@ -835,16 +837,21 @@ final class AppModel {
         let fresh = refs.filter { !shown.contains($0) }
         guard state != before || !fresh.isEmpty else { return .nothing }
         let lit = state.days[nightDay]?.night.contains(.quran) == true && before.days[nightDay]?.night.contains(.quran) != true
-        return .mark(ReadingMark(page: page, verses: fresh, personal: readVerses.subtracting(personal), part: readerPart,
+        return .mark(ReadingMark(page: page, verses: fresh, day: today, personal: readVerses.subtracting(personal), part: readerPart,
                                  credits: credits, receipt: state.receipt(for: page, on: today, since: before),
                                  night: lit ? nightDay : nil))
     }
 
+    /// «تراجُع» is for the mark just made, so it goes when its day has: the next morning one tap took the last
+    /// page out of a finished yesterday, and the run with it, for good (review, 24 Dec 2026). The reading
+    /// history still gives the verse back.
+    func canUndo(_ marks: [ReadingMark]) -> Bool { readerPartChange == nil && marks.last?.day == today }
+
     /// The verses come back, and with them what they had counted: the page on its own day, its place in the
     /// khatmah, the bookmark, the houses' credit. Whatever else has been logged since stays.
     func undo(_ mark: ReadingMark) {
-        guard mark.part == readerPart, readerPartChange == nil else { return }
         syncClock()
+        guard mark.part == readerPart, readerPartChange == nil, mark.day == today else { return }
         circles.takeBack(mark.credits)
         readVerses.subtract(mark.personal)
         guard let receipt = mark.receipt else { return }
@@ -920,6 +927,9 @@ final class AppModel {
         stateValue = state ?? AppModel.defaultState()
         readVersesValue = verses ?? []
         storageLocked = false
+        // The clock had stood still since the launch, perhaps the evening before: a Fajr ticked on the lock
+        // screen since then looked like tomorrow's, and was refused.
+        now = .now
         refreshDay()
         tickHeldPrayers()
         Task { await rescheduleNotifications() }

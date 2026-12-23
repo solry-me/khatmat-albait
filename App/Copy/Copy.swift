@@ -396,6 +396,8 @@ enum Copy {
         static let unmatched = "لم تُستعد بيانات البيت. يُرجى التحقّق من العضوية."
         static let leaveNotSaved = "تعذّر حفظ طلب المغادرة. يُرجى إعادة المحاولة قبل إغلاق التطبيق."
         static let storageFailed = "تعذّر الوصول إلى بيانات البيت. يُرجى فتح التطبيق من جديد."
+        /// The phone is full. Never «open the app again» here: what isn't saved yet would go with it.
+        static let notSaved = "تعذّر حفظ بيانات البيت. يُرجى إخلاء بعض مساحة الجهاز لتُحفظ تلقائيًا."
         static let connectionLost = "انقطع ارتباط هذا الجهاز بالبيت. يمكن الانضمام من جديد برمز البيت."
         static let nameTooLong = "الاسم طويل جدًا. يُرجى اختصاره."
         static let offline = "تعذّر الاتصال الآن. حُفظت تغييرات الأجزاء للمحاولة التالية."

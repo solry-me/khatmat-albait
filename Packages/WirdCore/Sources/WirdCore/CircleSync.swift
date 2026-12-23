@@ -18,19 +18,23 @@ public struct SyncPace: Sendable, Equatable {
 
 /// Something that happened to a person's change or place in a house (their part went to a relative,
 /// their membership ended). It's known only to the sync that met it, and the next one, often within
-/// the second, used to clear it unread. It stands long enough to be read instead.
+/// the second, used to clear it unread. It stands until the family screen has shown it long enough to be
+/// read: a sync on Home meets it too, and its half minute was over before the family tab was opened.
 public struct SyncNotice: Sendable, Equatable {
     public static let stands: TimeInterval = 30
     private var text: String?
-    private var raisedAt = Date.distantPast
+    private var seenAt: Date?
     public init() {}
 
-    public mutating func raise(_ text: String, at now: Date) { self.text = text; raisedAt = now }
+    public mutating func raise(_ text: String) { self.text = text; seenAt = nil }
+    /// The family screen is showing it now.
+    public mutating func seen(at now: Date) { if text != nil, seenAt == nil { seenAt = now } }
     public mutating func clear() { text = nil }
 
     /// The notice to show now, or nil. A clock set back must not keep it up for hours.
     public func standing(at now: Date) -> String? {
-        abs(now.timeIntervalSince(raisedAt)) < Self.stands ? text : nil
+        guard let seenAt else { return text }
+        return abs(now.timeIntervalSince(seenAt)) < Self.stands ? text : nil
     }
 }
 

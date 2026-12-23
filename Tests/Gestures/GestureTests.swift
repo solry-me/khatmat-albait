@@ -147,16 +147,25 @@ final class GestureTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "، صفحة \(n)")).firstMatch.waitForExistence(timeout: s)
     }
 
-    /// Down to the page's foot, however many scrolls this phone needs, and at rest there.
+    /// Down to the page's foot, and no further: one more swipe from there is the pull that turns the page (it did,
+    /// and the foot being looked for went with it, 24 Dec 2026). The last stretch goes in short drags, held at
+    /// the end, too short to count as that pull.
     private func toFoot(of n: String) -> XCUIElement {
         let foot = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "قرأتُ صفحة \(n)")).firstMatch
-        for _ in 0..<4 {
-            let last = foot.frame
+        let bar = app.tabBars.firstMatch.frame.minY
+        for _ in 0..<5 where !foot.exists || foot.frame.minY > bar {
             app.scrollViews.firstMatch.swipeUp(velocity: .slow)
             sleep(1)
-            if foot.exists, abs(foot.frame.minY - last.minY) < 2 || foot.frame.maxY < app.tabBars.firstMatch.frame.minY { break }
         }
-        sleep(1)
+        var last = CGFloat.infinity
+        for _ in 0..<8 {
+            let y = foot.frame.minY
+            if abs(y - last) < 2 { break }
+            last = y
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -70)), withVelocity: 200, thenHoldForDuration: 0.3)
+            sleep(1)
+        }
         return foot
     }
 
