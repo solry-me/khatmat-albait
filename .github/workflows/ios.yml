@@ -74,7 +74,9 @@ jobs:
             -destination "generic/platform=iOS Simulator" -derivedDataPath build \
             ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             SWIFT_COMPILATION_MODE=wholemodule SWIFT_OPTIMIZATION_LEVEL=-Onone ENABLE_DEBUG_DYLIB=NO DEBUG_INFORMATION_FORMAT=dwarf \
-            build-for-testing 2>&1 | tee build.log | xcbeautify --renderer github-actions
+            -showBuildTimingSummary build-for-testing 2>&1 | tee build.log | xcbeautify --renderer github-actions
+          # Where the time went, for the next time someone asks.
+          sed -n '/Build Timing Summary/,$p' build.log | head -30
 
       - name: Core tests
         if: ${{ inputs.core_tests }}
