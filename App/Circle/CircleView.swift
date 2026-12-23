@@ -174,6 +174,9 @@ struct CircleDetail: View {
         let family = Group {
             if alone {
                 AloneCard(next: next) { selected = $0 }
+            } else if circle.members.count == 1 {
+                // No code yet, so nothing to invite with: made offline, the house stood there with no word of why.
+                AloneCard(next: nil, title: Copy.Circle.waitingTitle, line: Copy.Circle.waitingBody) { selected = $0 }
             } else {
                 FamilyToday(circle: circle, myID: myID, inviteText: inviteText, openDetails: { detailsOpen = true })
             }
@@ -347,20 +350,23 @@ struct CircleDetail: View {
 /// that can be read meanwhile.
 private struct AloneCard: View {
     let next: JuzSlot?
+    var title = Copy.Circle.aloneTitle
+    var line = Copy.Circle.aloneBody
     var read: (JuzSlot) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(Copy.Circle.aloneTitle).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                Text(title).font(Typo.display(17)).foregroundStyle(Palette.ink)
                     .accessibilityAddTraits(.isHeader)
-                NoteLine(text: Copy.Circle.aloneBody, size: 14, align: .leading)
+                NoteLine(text: line, size: 14, align: .leading)
             }
             if let next {
                 Button(Copy.Circle.readJuzN(next.juz)) { read(next) }
                     .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .panel(padding: 16)
     }
 }

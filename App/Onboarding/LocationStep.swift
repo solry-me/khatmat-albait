@@ -16,7 +16,7 @@ struct LocationStep: View {
         let chosen = model.settings.location?.cityName, failed = unknown
         StepScaffold(title: Copy.Onboarding.locationTitle, subtitle: Copy.Onboarding.locationBody) {
             VStack(spacing: 14) {
-                way(symbol: "location.fill", title: Copy.Onboarding.useMyLocation, line: Copy.Onboarding.useMyLocationLine,
+                way(symbol: "location.fill", title: Copy.Onboarding.useMyLocation, line: unknown ? Copy.Onboarding.locationUnknown : Copy.Onboarding.useMyLocationLine,
                     leads: true, busy: locator.locating) {
                     unknown = false
                     locator.locate { fix in

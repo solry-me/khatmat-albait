@@ -119,7 +119,7 @@ struct PaywallView: View {
             Text(Copy.Paywall.loading).font(Typo.body).foregroundStyle(Palette.inkSoft)
         }
         if !selectedAvailable && !model.store.isLoading {
-            Button(Copy.Paywall.retry) { Task { await model.store.load(force: true) } }
+            Button(Copy.Common.retry) { Task { await model.store.load(force: true) } }
                 .buttonStyle(SecondaryButtonStyle())
         }
     }

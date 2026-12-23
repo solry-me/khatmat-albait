@@ -136,6 +136,13 @@ final class AppModel {
     /// has none: whoever wants to read on just does, and the reader's card says it (owner, 24 Dec 2026).
     var khatmahJustDone = false
 
+    /// That page goes, and the mushaf under it opens where the next khatmah begins: it was left at the last page
+    /// read, whose verses had come back unread. A part open for the house stays as it is.
+    func closeKhatmahDone() {
+        khatmahJustDone = false
+        if readerPart == nil { openReaderAtBookmark() }
+    }
+
     init(storage: Storage = .live, demo: DemoScenario? = nil) {
         self.storage = storage
         self.store = StoreService()
@@ -161,8 +168,9 @@ final class AppModel {
             }
             self.settingsValue = saved
             self.lookValue = saved.readerLook
-            self.stateValue = storage.load(WirdState.self, from: "wird") ?? AppModel.defaultState()
-            self.readVersesValue = storage.load(Set<VerseRef>.self, from: "verses") ?? []
+            let record = storage.load(WirdState.self, from: "wird") ?? AppModel.defaultState()
+            self.stateValue = record
+            self.readVersesValue = record.borneOut(storage.load(Set<VerseRef>.self, from: "verses") ?? [])
             self.storageLocked = storage.hasBlocked
             self.frozenNow = nil
         }
@@ -170,6 +178,7 @@ final class AppModel {
         self.lock = LockController(live: FeatureFlags.lockEntitled && demo == nil)
         self.now = start
         self.today = DayKey(start)
+        readerPage = stateValue.nextPage
         if demo == nil {
             // Repair old saved dates before the first activation check.
             if case .khatmah(_, _, _, nil) = state.goal {
@@ -268,6 +277,7 @@ final class AppModel {
             settings.scheduledGoal = nil // re-enters refreshDay once via the setter
             return
         }
+        if let asked = settings.pendingPause, !asked.needsConfirmation(in: state, today: prayerDay) { settings.pendingPause = nil }
         _ = state.record(for: today) // fixes today's target
         reportToHouses()
         syncLock()
@@ -545,16 +555,18 @@ final class AppModel {
         // The page belongs to the reading day of this instant, and is stamped with it.
         syncClock()
         let verses = quran.verses(onPage: page)
+        // A round begins with no verse marked: marked now, the page is read for the one that is open, even if it
+        // was read earlier today for the one before.
+        let fresh = !isPageFullyRead(page)
         readVerses.formUnion(verses)
         credits += circles.creditRead(verses, quran: quran)
-        countPage(page)
+        countPage(page, swipedAgain: fresh)
     }
 
     /// Counts a page in the personal record. Reading for the family keeps the bookmark where it was.
     private func countPage(_ page: Int, keepBookmark: Bool = false, swipedAgain: Bool = false) {
         var updated = state
-        let result = updated.markRead(page: page, day: today, at: now, coversNewRound: swipedAgain)
-        if keepBookmark { updated.nextPage = state.nextPage }
+        let result = updated.markRead(page: page, day: today, at: now, coversNewRound: swipedAgain, keepsBookmark: keepBookmark)
         state = updated
         // A page read on one of the ten nights (after Maghrib, or before Fajr) also lights the
         // night's «قراءة القرآن»: the same reading was logged twice (r33). A tap still undoes it.
@@ -599,7 +611,8 @@ final class AppModel {
     enum Place: String { case reader = "read", today }
     var requestedPlace: Place?
 
-    /// The page the reader shows. Set before switching to the Mushaf tab.
+    /// The page the reader shows. Set before switching to the Mushaf tab, and at launch to the bookmark: whoever
+    /// pressed the tab itself, and not Home's button, found al-Fatiha there every time.
     var readerPage: Int = 1
     /// Bumped whenever something outside the reader asks it to open at `readerPage`, so the
     /// verse list jumps there even if the page number didn't change.
@@ -656,7 +669,7 @@ final class AppModel {
         readVerses.formUnion(verses)
         // An earlier day's page can still have a verse missing after an undo. Never count it twice.
         guard !state.khatmahPages.contains(page), isPageFullyRead(page) else { return }
-        countPage(page, keepBookmark: true)
+        countPage(page, keepBookmark: true, swipedAgain: true)
     }
 
     /// The marks that hide cards and populate the reader’s undo history.
@@ -688,7 +701,7 @@ final class AppModel {
     }
 
     func isReaderPageRead(_ page: Int) -> Bool {
-        guard readerPart != nil else { return todayRecord.pages.contains(page) }
+        guard readerPart != nil else { return state.isRead(page, on: today) }
         return readerVerses(onPage: page).allSatisfy(readerMarks.contains)
     }
 
@@ -773,6 +786,8 @@ final class AppModel {
 
     /// Marks something read and hands back its undo.
     func marking(_ refs: [VerseRef], on page: Int, _ mark: () -> Void) -> Marked {
+        // The page that finished the khatmah, pressed twice: the second press isn't the next one's first page.
+        guard !khatmahJustDone else { return .nothing }
         syncClock()
         let before = state, personal = readVerses, shown = readerMarks
         credits = []
@@ -871,7 +886,8 @@ final class AppModel {
         settingsValue = settings ?? AppSettings()
         lookValue = settingsValue.readerLook
         stateValue = state ?? AppModel.defaultState()
-        readVersesValue = verses ?? []
+        readVersesValue = stateValue.borneOut(verses ?? [])
+        readerPage = stateValue.nextPage
         storageLocked = false
         // The clock had stood still since the launch, perhaps the evening before: a Fajr ticked on the lock
         // screen since then looked like tomorrow's, and was refused.
@@ -948,7 +964,7 @@ final class AppModel {
             }
             return
         }
-        endPause(pause, awaitingConfirmation: pause.needsConfirmation(in: state))
+        endPause(pause, awaitingConfirmation: pause.needsConfirmation(in: state, today: prayerDay))
     }
 
     private func endPause(_ pause: PrayerPause, awaitingConfirmation: Bool) {

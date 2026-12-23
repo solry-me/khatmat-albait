@@ -27,6 +27,14 @@ final class PartChangeTests: XCTestCase {
         XCTAssertEqual(house, start, line: line)
     }
 
+    func testARefusalSpeaksOfARelativeOnlyWhenOneHoldsThePart() {
+        XCTAssertTrue(house().isWithRelative(change(11, .set(done: true)), me: "me"), "mine when ticked, theirs now")
+        XCTAssertFalse(house().isWithRelative(change(1, .take(from: "m2")), me: "me"), "taken, and only the reply was lost")
+        XCTAssertFalse(house { $0[10].memberID = nil }.isWithRelative(change(11, .release), me: "me"), "given back, and only the reply was lost")
+        // The khatmah's last tick, its reply lost: the server is in the next round, whose part 11 is a relative's.
+        XCTAssertFalse(house().isWithRelative(change(11, .set(done: true), round: 1), me: "me"))
+    }
+
     func testEachChangeShowsAndARefusalTakesItBack() {
         assertShown(change(3, .set(done: true)), in: house(), holder: "me", done: true)
         assertShown(change(3, .set(done: false)), in: house { $0[2].done = true }, holder: "me", done: false)

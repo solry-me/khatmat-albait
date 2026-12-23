@@ -11,6 +11,14 @@ extension WirdState {
         return goalPagesCovered >= count * Quran.pageCount
     }
 
+    /// Settings shows `offered` as the goal in force: the one waiting for Ramadan, or the one being read. A khatmah
+    /// read to its end is neither. It stayed ticked, and pressing what is ticked changes nothing, so whoever
+    /// finished one early in Ramadan couldn't plan a second.
+    public func follows(_ offered: WirdGoal, waiting: WirdGoal?, hijri: HijriCalendar) -> Bool {
+        if waiting == nil, isKhatmahGoalFinished { return false }
+        return (waiting ?? goal).matchesGoalChoice(offered, hijri: hijri)
+    }
+
     /// The original Eid offer closes once either finish is accepted, even if that date passes too.
     public func ramadanLeftover(on day: DayKey, season: Season) -> Int? {
         guard goal.acceptedPace == nil else { return nil }

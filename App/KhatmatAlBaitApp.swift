@@ -88,6 +88,32 @@ struct KhatmatAlBaitApp: App {
     }
 }
 
+/// The record can't be read yet (r44 #3). Before the phone's first unlock that has passed by the time anyone looks;
+/// for any other reason the page stayed blank for good, with nothing to read or press.
+private struct RecordUnread: View {
+    @Environment(AppModel.self) private var model
+    @State private var says = false
+
+    var body: some View {
+        VStack(spacing: 20) {
+            if says {
+                Text(Copy.Home.recordUnread).font(Typo.body).foregroundStyle(Palette.ink)
+                    .multilineTextAlignment(.center).lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(Copy.Common.retry) { model.reloadAfterUnlock() }
+                    .buttonStyle(SecondaryButtonStyle())
+            }
+        }
+        .padding(.horizontal, Metrics.gutter)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .plainPage()
+        .task {
+            try? await Task.sleep(for: .seconds(3))
+            if !Task.isCancelled { says = true }
+        }
+    }
+}
+
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
@@ -99,8 +125,7 @@ struct RootView: View {
     var body: some View {
         Group {
             if model.storageLocked {
-                // Waiting for the phone's first unlock to read the record (r44 #3).
-                PlainPage()
+                RecordUnread()
             } else if model.settings.onboardingDone {
                 tabs
             } else {
@@ -113,7 +138,7 @@ struct RootView: View {
         // could be touched, which is what VoiceOver asks (24 Dec 2026).
         .overlay {
             if model.khatmahJustDone {
-                KhatmahDoneView(dismiss: { model.khatmahJustDone = false }, goHome: { tab = .today })
+                KhatmahDoneView(dismiss: { model.closeKhatmahDone() }, goHome: { tab = .today })
                     .background { Color.clear.contentShape(Rectangle()).onTapGesture {}.accessibilityHidden(true) }
                     .transition(.opacity)
                     .onDisappear {
@@ -180,8 +205,15 @@ struct RootView: View {
             }
             // khatmatalbait://join/K7Q2MXAF, from an invitation or the button on its page (docs/join.html)
             if url.host == "join", let code = url.pathComponents.last, code.count >= 4 {
-                joinCode = code
-                if model.settings.onboardingDone { tab = .circle }
+                guard model.settings.onboardingDone else { joinCode = code; return }
+                // With a sheet left open, the form waited unseen under it and the invitation seemed to do nothing.
+                closeWhatIsOpen()
+                tab = .circle
+                Task {
+                    // Once that has gone: two sheets can't change places in one breath.
+                    try? await Task.sleep(for: .milliseconds(300))
+                    joinCode = code
+                }
             }
         }
     }
@@ -192,14 +224,19 @@ struct RootView: View {
         guard let place = model.requestedPlace, !model.storageLocked else { return }
         model.requestedPlace = nil
         guard model.settings.onboardingDone else { return }
-        // Whatever is open would stay over it: the record, the pause, the mushaf's index, any sheet on any tab.
+        closeWhatIsOpen()
+        if place == .reader { model.openReaderAtBookmark() }
+        tab = place == .reader ? .mushaf : .today
+    }
+
+    /// Whatever is open would stay over the page asked for: the record, the pause, the mushaf's index, any sheet on
+    /// any tab.
+    private func closeWhatIsOpen() {
         for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
             scene.keyWindow?.rootViewController?.dismiss(animated: false)
         }
         showSettings = false
         paywall = false
-        if place == .reader { model.openReaderAtBookmark() }
-        tab = place == .reader ? .mushaf : .today
     }
 
     private var tabs: some View {

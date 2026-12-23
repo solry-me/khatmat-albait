@@ -190,6 +190,18 @@ final class ButtonTests: XCTestCase {
     private var plusPage: XCUIElement { button(saying: "أيام مجانًا") }
     private let plusTitle = "لتكتمل ختمتك"
 
+    /// An invitation pressed in WhatsApp while something was left open here: the form comes, with the code in it.
+    func testPressingAnInvitationWithTheRecordOpen() {
+        open("home")
+        let year = button(starting: "سنتك شهرًا بشهر"), code = app.textFields["رمز البيت"].firstMatch
+        press(button(saying: "متتال"), "the streak on Home")
+        appears(year, "the streak opens the record")
+        app.open(URL(string: "khatmatalbait://join/K7Q2MXAF")!)
+        appears(code, "the invitation opens the form")
+        becomes(code, "K7Q2 MXAF", "with its code")
+        goes(year, "and the record is gone")
+    }
+
     // MARK: Home
 
     func testPressingEveryTab() {
@@ -201,6 +213,17 @@ final class ButtonTests: XCTestCase {
         goHome()
         appears(button(starting: "قراءة اليوم"), "the Home tab comes back")
         goes(button("الفهرس"), "the mushaf makes way for Home")
+    }
+
+    /// The tab itself, not Home's button: after every launch it opened at al-Fatiha.
+    func testPressingTheMushafsTabOpensWhereReadingStopped() throws {
+        open("home")
+        let card = anything(saying: "المتابعة من ")
+        appears(card, "Home says where the reading carries on")
+        let sura = try XCTUnwrap(card.label.components(separatedBy: "المتابعة من ").last)
+        goTo("المصحف", place: 2)
+        goes(card, "the mushaf takes Home's place")
+        appears(anything(saying: sura), "the mushaf's tab opens at \(sura)")
     }
 
     func testPressingTheGear() {

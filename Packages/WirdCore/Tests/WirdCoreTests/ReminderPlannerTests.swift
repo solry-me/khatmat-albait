@@ -493,6 +493,21 @@ final class PrayerLocationTests: XCTestCase {
         XCTAssertEqual(old.cityName, fix.cityName)
     }
 
+    /// Living in Riyadh with the clock left on Cairo's.
+    func testAPhoneKeptOnAnotherZoneIsAskedOnlyWhenItsZoneChanges() throws {
+        func zone(_ id: String) -> TimeZone { TimeZone(identifier: id)! }
+        let fix = try XCTUnwrap(PrayerLocation.deviceFix(latitude: 24.71, longitude: 46.68, zone: zone("Asia/Riyadh"),
+                                                         countryCode: "SA", cityName: "الرياض", deviceZone: zone("Africa/Cairo")))
+        let saved = try JSONDecoder().decode(PrayerLocation.self, from: JSONEncoder().encode(fix))
+        XCTAssertFalse(saved.needsRefresh(in: zone("Africa/Cairo")), "located a moment ago, on this phone")
+        XCTAssertFalse(saved.needsRefresh(in: zone("Asia/Riyadh")), "the clock put right")
+        XCTAssertTrue(saved.needsRefresh(in: zone("Europe/London")))
+        // Located before the phone's own zone was kept: asked once, and the next fix keeps it.
+        var older = saved
+        older.deviceZoneID = nil
+        XCTAssertTrue(older.needsRefresh(in: zone("Africa/Cairo")))
+    }
+
     func testOnlyVerifiedDeviceLocationsOfferTravelRefresh() throws {
         let london = try XCTUnwrap(TimeZone(identifier: "Europe/London"))
         let city = PrayerLocation.makkah

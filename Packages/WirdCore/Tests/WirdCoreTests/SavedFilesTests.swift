@@ -4,6 +4,21 @@ import XCTest
 /// Nothing read is lost to a full disk, a damaged file or a phone still locked. A folder standing in a
 /// file's place is what "the disk refuses" and "can't be read yet" look like here: it works as root too.
 final class SavedFilesTests: XCTestCase {
+    /// Pages 1 to 6 marked verse by verse, and a record that only knows of 1 to 3.
+    func testMarksTheRecordKnowsNothingOfComeBackUnread() {
+        let quran = Quran.shared, day = DayKey(year: 2027, month: 1, day: 20)
+        func verses(_ pages: ClosedRange<Int>) -> Set<VerseRef> { Set(pages.flatMap(quran.verses(onPage:))) }
+        var record = WirdState(goal: .daily(pages: 5))
+        for page in 1...3 { record.markRead(page: page, day: day) }
+        let half = quran.verses(onPage: 7)[0]
+        XCTAssertEqual(record.borneOut(verses(1...6).union([half])), verses(1...3).union([half]), "a page half read stays so")
+        XCTAssertEqual(record.borneOut(verses(1...3)), verses(1...3))
+        // Closed just as a khatmah was finished: the record is in the next round, the marks still in the last.
+        for page in 4...Quran.pageCount { record.markRead(page: page, day: day.next) }
+        XCTAssertEqual(record.khatmahsCompleted, 1)
+        XCTAssertTrue(record.borneOut(verses(1...Quran.pageCount)).isEmpty)
+    }
+
     private var folder = URL(fileURLWithPath: "/")
     private let day = DayKey(year: 2027, month: 2, day: 8)
 

@@ -21,6 +21,7 @@ enum Copy {
         static let done = "تمّ"
         static let cancel = "إلغاء"
         static let close = "إغلاق"
+        static let retry = "إعادة المحاولة"
         /// Exact 1/2 have their own forms; larger counts follow their last two digits.
         /// Endings 00–02 take the unmarked singular: ١٠٠ يوم, ١٠٦ أيام, ١١١ يومًا.
         static func counted(_ n: Int, one: String, two: String, plural: String,
@@ -120,6 +121,8 @@ enum Copy {
         static func pagesLeft(_ n: Int) -> String { "المتبقّي: \(Common.pages(n))" }
         /// The phone is full and what was read isn't on it yet. It's saved by itself once there is room.
         static let notSaved = "تعذّر حفظ القراءة. يُرجى إخلاء بعض المساحة على الجوال لتُحفظ تلقائيًا."
+        /// The saved reading is there and can't be opened. (New: proofread.)
+        static let recordUnread = "تعذّر فتح سجلّ القراءة الآن، ولم يتغيّر فيه شيء. يمكن إعادة المحاولة، أو إعادة تشغيل الجوال."
         static let wirdDone = "اكتملت قراءة اليوم"
         /// From Maghrib, with a run that tonight would end.
         static func keepsRun(_ pages: Int, _ days: Int) -> String { "المتبقّي: \(Common.pages(pages)) لتستمرّ مواظبة \(Common.ofDays(days))" }
@@ -564,6 +567,9 @@ enum Copy {
         static func readJuzN(_ juz: Int) -> String { "\(readJuz) \(juz.ar)" }
         static let familyToday = "أهل البيت اليوم"
         /// A house whose owner is still its only member.
+        /// A house made a moment ago, or without a connection: its code comes from the server. (New: proofread.)
+        static let waitingTitle = "نجهّز البيت"
+        static let waitingBody = "يظهر رمز الدعوة هنا بعد الاتصال بالخادم، والبيت محفوظ على جوالك."
         static let aloneTitle = "البيت جاهز، وينتظر أهله"
         static let aloneBody = "تتوزّع الأجزاء الثلاثون من جديد مع كل من ينضمّ."
         static let details = "التفاصيل"
@@ -770,7 +776,6 @@ enum Copy {
         static func trialMonths(_ n: Int) -> String { Common.counted(n, one: "شهر واحد", two: "شهران", plural: "أشهر", singular: "شهر", countedSingular: "شهرًا") }
         static func trialYears(_ n: Int) -> String { Common.counted(n, one: "سنة واحدة", two: "سنتان", plural: "سنوات", singular: "سنة") }
         static let storeUnavailable = "تعذّر الوصول إلى App Store"
-        static let retry = "إعادة المحاولة"
         static let loading = "جارٍ تحميل الأسعار…"
         static let yearlyPeriod = "في السنة"
         static let monthlyPeriod = "في الشهر"
