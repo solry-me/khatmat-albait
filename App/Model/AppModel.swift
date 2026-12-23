@@ -277,6 +277,7 @@ final class AppModel {
             settings.scheduledGoal = nil // re-enters refreshDay once via the setter
             return
         }
+        if let asked = settings.pendingPause, !asked.needsConfirmation(in: state, today: prayerDay) { settings.pendingPause = nil }
         _ = state.record(for: today) // fixes today's target
         reportToHouses()
         syncLock()
@@ -958,7 +959,7 @@ final class AppModel {
             }
             return
         }
-        endPause(pause, awaitingConfirmation: pause.needsConfirmation(in: state))
+        endPause(pause, awaitingConfirmation: pause.needsConfirmation(in: state, today: prayerDay))
     }
 
     private func endPause(_ pause: PrayerPause, awaitingConfirmation: Bool) {
