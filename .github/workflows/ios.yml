@@ -23,6 +23,10 @@ on:
         description: "Build the project with the Screen Time lock (project.lock.yml) instead of the App Store one"
         type: boolean
         default: false
+      gestures:
+        description: "Also run the robot finger (Tests/Gestures) and film it; the frames come in the `gestures` artifact"
+        type: boolean
+        default: false
       core_tests:
         description: "Also run WirdCore tests on macOS"
         type: boolean
@@ -203,4 +207,62 @@ jobs:
         with:
           name: shots-${{ strategy.job-index }}
           path: shots/
+          retention-days: 7
+
+  # Real drags, flicks and scrolls on a simulator, filmed frame by frame while they run.
+  gestures:
+    if: ${{ inputs.gestures }}
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/design/
+          sparse-checkout-cone-mode: false
+
+      - name: Select Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
+          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+
+      - name: Pick a simulator
+        id: sim
+        env:
+          DEVICE: ${{ inputs.device || 'pro' }}
+          TEXT_SIZE: default
+        run: bash scripts/ci-pick-sim.sh
+
+      - name: Build with the finger
+        run: |
+          brew install xcodegen
+          xcodegen generate --spec project.gestures.yml
+          set -o pipefail
+          xcodebuild -project KhatmatAlBait.xcodeproj -scheme Gestures -configuration Debug \
+            -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO \
+            build-for-testing 2>&1 | tee build.log | xcbeautify --renderer github-actions
+
+      - name: Swipe, flick, scroll
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: |
+          mkdir -p gestures/frames
+          ( while :; do xcrun simctl io "$UDID" screenshot --type=jpeg "gestures/frames/$(python3 -c 'import time; print(int(time.time()*1000))').jpg" > /dev/null 2>&1; done ) &
+          FILM=$!
+          set +e
+          xcodebuild -project KhatmatAlBait.xcodeproj -scheme Gestures -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES \
+            test-without-building > gestures/test.log 2>&1
+          CODE=$?
+          kill $FILM
+          grep -E "Test Case .*(started|passed|failed)|error:|Executed" gestures/test.log | tail -60
+          exit $CODE
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gestures
+          path: gestures/
           retention-days: 7

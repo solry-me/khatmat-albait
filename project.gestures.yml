@@ -1,0 +1,28 @@
+# The app with a robot finger: UI tests that really drag, flick and scroll (Tests/Gestures), run on CI
+# with `-f gestures=true`. Kept out of the committed project, which only builds the app.
+name: KhatmatAlBait
+include:
+  - project.yml
+targets:
+  GestureTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/Gestures
+    dependencies:
+      - target: KhatmatAlBait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.khatmatalbait.gestures
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: KhatmatAlBait
+schemes:
+  Gestures:
+    build:
+      targets:
+        KhatmatAlBait: [test]
+        GestureTests: [test]
+    test:
+      config: Debug
+      targets:
+        - name: GestureTests

@@ -1,0 +1,133 @@
+import XCTest
+
+/// A finger on the real app. Screenshots can't show a gesture that jumps, sticks or needs too much
+/// force, and the owner found all three on his phone (23 Dec 2026). CI films these while they run.
+final class GestureTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = true
+        app = XCUIApplication()
+    }
+
+    private func open(_ screen: String) {
+        app.launchArguments = ["-screenshot", screen]
+        app.launch()
+        sleep(3)
+    }
+
+    private func verse(_ n: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "الآية \(n)،")).firstMatch
+    }
+
+    /// From a point of the card, across the screen by `dx` points.
+    private func drag(_ card: XCUIElement, dx: CGFloat, dy: CGFloat = 0, velocity: XCUIGestureVelocity = 400, hold: TimeInterval = 0) {
+        let from = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.02, thenDragTo: from.withOffset(CGVector(dx: dx, dy: dy)), withVelocity: velocity,
+                   thenHoldForDuration: hold)
+    }
+
+    private func gone(_ card: XCUIElement) -> Bool {
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: card)
+        return XCTWaiter().wait(for: [gone], timeout: 4) == .completed
+    }
+
+    // MARK: The mushaf, verse by verse
+
+    func testAShortSlowPullChangesNothing() {
+        open("reader")
+        let card = verse("٧٣")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let before = card.frame
+        drag(card, dx: 40, velocity: 60, hold: 0.6)
+        sleep(1)
+        XCTAssertTrue(card.exists)
+        XCTAssertEqual(card.frame.minX, before.minX, accuracy: 1, "back in its place")
+    }
+
+    func testAQuarterOfTheCardMarksIt() {
+        open("reader")
+        for (n, dx) in [("٧٣", CGFloat(110)), ("٧٤", CGFloat(-110))] {
+            let card = verse(n)
+            XCTAssertTrue(card.waitForExistence(timeout: 10))
+            drag(card, dx: dx, velocity: 220, hold: 0.4)
+            XCTAssertTrue(gone(card), "verse \(n) pulled \(dx)")
+        }
+        XCTAssertTrue(app.tabBars.firstMatch.isHittable, "the tab bar stays")
+    }
+
+    func testALightFlickMarksIt() {
+        open("reader")
+        let card = verse("٧٣")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        drag(card, dx: 60, velocity: 1400)
+        XCTAssertTrue(gone(card))
+    }
+
+    func testBackAndForthOnOneCardThenLetGo() {
+        open("reader")
+        let card = verse("٧٣")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let before = card.frame
+        for dx in [CGFloat(50), -50, 45, -45, 50, -40] { drag(card, dx: dx, velocity: 150, hold: 0.1) }
+        sleep(1)
+        XCTAssertTrue(card.exists)
+        XCTAssertEqual(card.frame.minX, before.minX, accuracy: 1)
+        XCTAssertEqual(card.frame.minY, before.minY, accuracy: 1, "nothing moved up or down")
+    }
+
+    func testUpAndDownScrollsThePage() {
+        open("reader")
+        let card = verse("٧٥")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let before = card.frame.minY
+        drag(card, dx: 6, dy: -220, velocity: 700, hold: 0.2)
+        sleep(1)
+        XCTAssertLessThan(card.exists ? card.frame.minY : -1, before - 80)
+        XCTAssertTrue(app.tabBars.firstMatch.isHittable, "the tab bar stays")
+    }
+
+    func testTakingBackTheLastVerse() {
+        open("reader")
+        let card = verse("٧٣")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        drag(card, dx: 120, velocity: 300, hold: 0.2)
+        XCTAssertTrue(gone(card))
+        app.buttons["تراجُع"].firstMatch.tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 4))
+    }
+
+    // MARK: Setup's trial: the same swipe
+
+    func testTheTrialReadsThreeVerses() {
+        open("onboarding-try")
+        let next = app.buttons["التالي"].firstMatch
+        XCTAssertFalse(next.isEnabled)
+        for n in ["١", "٢", "٣"] {
+            let card = verse(n)
+            XCTAssertTrue(card.waitForExistence(timeout: 10))
+            drag(card, dx: n == "٢" ? -110 : 110, velocity: 260, hold: 0.2)
+            XCTAssertTrue(gone(card), "verse \(n)")
+        }
+        sleep(1)
+        XCTAssertTrue(next.isEnabled)
+        sleep(2)
+    }
+
+    // MARK: Page by page
+
+    func testPullingPastTheFootTurnsThePage() {
+        open("reader-pages")
+        XCTAssertTrue(app.staticTexts["صفحة ٢٤٤"].waitForExistence(timeout: 10) || app.exists)
+        let page = app.scrollViews.firstMatch
+        for _ in 0..<5 { page.swipeUp(velocity: .fast) }
+        sleep(1)
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+        low.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)),
+                  withVelocity: 500, thenHoldForDuration: 0.8)
+        sleep(2)
+        let header = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "صفحة ٢٤٥")).firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 5), "on the next page")
+        XCTAssertTrue(app.tabBars.firstMatch.isHittable)
+    }
+}
