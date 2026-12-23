@@ -158,6 +158,8 @@ struct CircleDetail: View {
     @State private var detailsOpen = false
     @State private var reviewSlot: JuzSlot?
     @State private var heightThroughCards: CGFloat = 0
+    /// The same, down to the family's own card where it comes first.
+    @State private var heightThroughFamily: CGFloat = 0
     @State private var actionHeight: CGFloat = 0
 
     var body: some View {
@@ -181,6 +183,10 @@ struct CircleDetail: View {
             // takes room only while there's a juz to read.
             let available = geo.size.height + geo.safeAreaInsets.top - (next == nil && !alone ? 0 : actionHeight)
             let familyFirst = heightThroughCards > available
+            // A next card that would show no more than its edge over the floating button waits below it (a white
+            // sliver on an SE). Showing its title, it says there is more.
+            let peek = available - heightThroughFamily - 12
+            let wait = peek > 0 && peek < 48 ? peek + 8 : 0
             ScrollView {
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
@@ -210,7 +216,11 @@ struct CircleDetail: View {
                             Button(Copy.Circle.enableSharing) { model.circles.enableSharing(circle.id) }
                                 .buttonStyle(SecondaryButtonStyle())
                         }
-                        if familyFirst { family }
+                        if familyFirst {
+                            family
+                                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("house")).maxY } action: { heightThroughFamily = $0 }
+                                .padding(.bottom, wait)
+                        }
                         KhatmahCard(circle: circle, myID: myID)
                         // Your next juz is the floating button (below); with yours all read, the
                         // offer to help sits here as a card.
@@ -226,6 +236,7 @@ struct CircleDetail: View {
                     .padding(.top, -HouseScene.overlap)
                     .padding(.horizontal, Metrics.gutter)
                 }
+                .coordinateSpace(.named("house"))
                 // This height includes any notices and offer to help, and is independent of card order.
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heightThroughCards = $0 }
                 Color.clear.frame(height: 24).accessibilityHidden(true)
