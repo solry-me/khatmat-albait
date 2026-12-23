@@ -120,6 +120,20 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         SKIP_INSTALL: YES
         SWIFT_EMIT_LOC_STRINGS: NO
+  # A robot finger on the real app (Tests/Gestures): drags, flicks and scrolls, run and filmed on CI with
+  # `-f gestures=true`. Not part of the app or its archive.
+  GestureTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/Gestures
+    dependencies:
+      - target: KhatmatAlBait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.khatmatalbait.gestures
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: KhatmatAlBait
 schemes:
   KhatmatAlBait:
     build:
@@ -130,3 +144,12 @@ schemes:
       storeKitConfiguration: App/Resources/Products.storekit
     archive:
       config: Release
+  Gestures:
+    build:
+      targets:
+        KhatmatAlBait: [test]
+        GestureTests: [test]
+    test:
+      config: Debug
+      targets:
+        - name: GestureTests

@@ -1,24 +1,15 @@
 name: iOS build + screenshots
 
-# Runs only when started by hand (or by an agent with `gh workflow run`). The repo is public, so
-# macOS minutes are free.
+# Runs only when started by hand (or by an agent with `gh workflow run`). The repo is public, so macOS
+# minutes are free. One build serves everything: every phone size, large text and the robot finger. Each
+# used to compile the app again (four builds of the same commit in one round, 11 to 27 minutes each).
 on:
   workflow_dispatch:
     inputs:
       screens:
-        description: "Space-separated screens to capture (see App/Debug/ScreenshotMode.swift)"
+        description: "Screens to capture (App/Debug/ScreenshotMode.swift), in groups split by `;`. A group may start with a phone or text size: `home reader; small: home; large: pause`. Those are saved as small-home.png, large-pause.png. Sizes: small (SE), max, large (accessibility text), or any simctl content_size."
         required: false
         default: "home reader circle paywall onboarding-welcome onboarding-plan lastten settings home@dark reader@dark"
-      device:
-        description: "pro: the usual 6.3-inch iPhone Pro; small: the smallest iPhone installed (SE, mini or e); max: a Pro Max"
-        type: choice
-        options: [pro, small, max]
-        default: pro
-      text_size:
-        description: "Dynamic Type size for the shots (simctl content_size), e.g. extra-extra-extra-large or accessibility-large"
-        type: choice
-        options: [default, extra-large, extra-extra-extra-large, accessibility-medium, accessibility-large, accessibility-extra-extra-extra-large]
-        default: default
       lock:
         description: "Build the project with the Screen Time lock (project.lock.yml) instead of the App Store one"
         type: boolean
@@ -36,7 +27,7 @@ on:
         type: boolean
         default: false
       runner:
-        description: "macOS runner (macos-26 queues for hours when GitHub is short of capacity; xcode-27 has Xcode 27 and iOS 27 simulators; macos-15-intel when the arm64 pool is out of capacity: GitHub cancels a job it can't start within 15 minutes, so a run can build and then lose its screenshots)"
+        description: "macOS runner. macos-15 (arm) is several times faster but at busy hours GitHub can't start it within 15 minutes and drops the job; macos-15-intel is slower and nearly always free"
         type: choice
         options: [macos-15, macos-26, xcode-27, macos-15-intel]
         default: macos-15
@@ -66,14 +57,6 @@ jobs:
           [ -n "$XC" ] && sudo xcode-select -s "$XC"
           xcodebuild -version
 
-      - name: Pick a simulator
-        id: sim
-        env:
-          DEVICE: ${{ inputs.device || 'pro' }}
-          TEXT_SIZE: ${{ inputs.text_size || 'default' }}
-        run: |
-          bash scripts/ci-pick-sim.sh
-
       - name: Use the lock project
         if: ${{ inputs.lock }}
         # The committed project leaves the lock out (App Store signing); this keeps its three
@@ -82,44 +65,16 @@ jobs:
           brew install xcodegen
           xcodegen generate --spec project.lock.yml
 
-      # Reuse the last build: the compiled app and packages from an earlier run on the same runner
-      # type and project, with unchanged files given back their old times (scripts/ci-mtimes.py),
-      # so only what changed recompiles. A clean build took 10-11 min on the Intel runner.
-      - name: Restore the last build
-        id: lastbuild
-        uses: actions/cache/restore@v4
-        with:
-          path: build
-          key: build-${{ inputs.runner || 'macos-15' }}-${{ inputs.lock && 'lock' || 'store' }}-${{ github.sha }}
-          restore-keys: |
-            build-${{ inputs.runner || 'macos-15' }}-${{ inputs.lock && 'lock' || 'store' }}-
-
-      - name: Keep unchanged files' times
-        if: ${{ steps.lastbuild.outputs.cache-matched-key != '' }}
-        run: python3 scripts/ci-mtimes.py restore build/.input-times
-
+      # The whole module at once, unoptimised. File by file (Debug's way) took twice as long, and reusing the
+      # last build saved nothing: a change to the words or the colours recompiled all 122 files anyway.
       - name: Build
         run: |
           set -o pipefail
-          xcodebuild -project KhatmatAlBait.xcodeproj -scheme KhatmatAlBait -configuration Debug \
-            -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO \
-            build 2>&1 | tee build.log | xcbeautify --renderer github-actions
-
-      - name: Save this build
-        if: ${{ steps.lastbuild.outputs.cache-hit != 'true' }}
-        # Logs and the code index aren't needed to build again, and the index's many small files
-        # made unpacking the cache take 2.5 minutes.
-        run: |
-          python3 scripts/ci-mtimes.py save build/.input-times
-          rm -rf build/Logs build/Index.noindex
-
-      - name: Upload the build cache
-        if: ${{ steps.lastbuild.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v4
-        with:
-          path: build
-          key: build-${{ inputs.runner || 'macos-15' }}-${{ inputs.lock && 'lock' || 'store' }}-${{ github.sha }}
+          xcodebuild -project KhatmatAlBait.xcodeproj -scheme Gestures -configuration Debug \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build \
+            ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            SWIFT_COMPILATION_MODE=wholemodule SWIFT_OPTIMIZATION_LEVEL=-Onone ENABLE_DEBUG_DYLIB=NO DEBUG_INFORMATION_FORMAT=dwarf \
+            build-for-testing 2>&1 | tee build.log | xcbeautify --renderer github-actions
 
       - name: Core tests
         if: ${{ inputs.core_tests }}
@@ -129,11 +84,9 @@ jobs:
           cd Packages/WirdCore
           swift test 2>&1 | tee test.log | tail -5 || { grep -E "error:|failed|XCTAssert" test.log | head -60; exit 1; }
 
-      # The app and the list of screens go to the shoot job, which runs in parallel shards.
+      # The app, the finger and its test plan go to the other jobs, which run side by side.
       - name: Pack the app
-        run: |
-          APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
-          tar -czf app.tgz -C "$(dirname "$APP")" "$(basename "$APP")"
+        run: tar -czf app.tgz -C build/Build/Products Debug-iphonesimulator/KhatmatAlBait.app Debug-iphonesimulator/GestureTests-Runner.app $(cd build/Build/Products && ls *.xctestrun)
 
       - uses: actions/upload-artifact@v4
         with:
@@ -149,7 +102,7 @@ jobs:
           path: build.log
           retention-days: 7
 
-  # One shard per ~14 screens (at most 4; GitHub runs five macOS jobs at once for a public repo).
+  # Each group in shards of about nine screens (some 25 seconds a screen on the Intel runner).
   plan:
     runs-on: ubuntu-latest
     outputs:
@@ -161,19 +114,27 @@ jobs:
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
-          s = os.environ["SCREENS"].split()
-          n = max(1, min(4, -(-len(s) // 14)))
-          print("shards=" + json.dumps([" ".join(s[i::n]) for i in range(n)]))
+          out = []
+          for group in os.environ["SCREENS"].split(";"):
+              head, colon, rest = group.partition(":")
+              name, screens = (head.strip(), rest.split()) if colon else ("", group.split())
+              device = name if name in ("small", "max") else "pro"
+              text = {"": "default", "small": "default", "max": "default", "large": "accessibility-large"}.get(name, name)
+              n = max(1, min(4, -(-len(screens) // 9)))
+              out += [{"name": f"{name or 'pro'}-{i}", "prefix": f"{name}-" if name else "", "device": device,
+                       "text": text, "screens": " ".join(screens[i::n])} for i in range(n) if screens[i::n]]
+          print("shards=" + json.dumps(out))
           PY
 
   shoot:
     needs: [build, plan]
+    name: shoot ${{ matrix.shard.name }}
     runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        screens: ${{ fromJson(needs.plan.outputs.shards) }}
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -187,8 +148,8 @@ jobs:
       - name: Pick a simulator
         id: sim
         env:
-          DEVICE: ${{ inputs.device || 'pro' }}
-          TEXT_SIZE: ${{ inputs.text_size || 'default' }}
+          DEVICE: ${{ matrix.shard.device }}
+          TEXT_SIZE: ${{ matrix.shard.text }}
         run: bash scripts/ci-pick-sim.sh
 
       - uses: actions/download-artifact@v4
@@ -198,33 +159,32 @@ jobs:
       - name: Screenshots
         env:
           UDID: ${{ steps.sim.outputs.udid }}
-          TEXT_SIZE: ${{ inputs.text_size || 'default' }}
-          SCREENS: ${{ matrix.screens }}
+          TEXT_SIZE: ${{ matrix.shard.text }}
+          PREFIX: ${{ matrix.shard.prefix }}
+          SCREENS: ${{ matrix.shard.screens }}
         run: |
-          mkdir -p build/Build/Products/Debug-iphonesimulator
-          tar -xzf app.tgz -C build/Build/Products/Debug-iphonesimulator
+          mkdir -p build/Build/Products
+          tar -xzf app.tgz -C build/Build/Products
           touch build.log
           bash scripts/ci-shoot.sh
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots-${{ strategy.job-index }}
+          name: shots-${{ matrix.shard.name }}
           path: shots/
           retention-days: 7
 
   # Real drags, flicks and scrolls on a simulator, filmed frame by frame while they run.
   gestures:
     if: ${{ inputs.gestures }}
+    needs: build
     runs-on: ${{ inputs.runner || 'macos-15' }}
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: |
-            /*
-            !/design/
-          sparse-checkout-cone-mode: false
+          sparse-checkout: scripts
 
       - name: Select Xcode
         run: |
@@ -234,31 +194,24 @@ jobs:
       - name: Pick a simulator
         id: sim
         env:
-          DEVICE: ${{ inputs.device || 'pro' }}
+          DEVICE: pro
           TEXT_SIZE: default
         run: bash scripts/ci-pick-sim.sh
 
-      - name: Build with the finger
-        run: |
-          brew install xcodegen
-          xcodegen generate --spec project.gestures.yml
-          set -o pipefail
-          xcodebuild -project KhatmatAlBait.xcodeproj -scheme Gestures -configuration Debug \
-            -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO \
-            build-for-testing 2>&1 | tee build.log | xcbeautify --renderer github-actions
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
 
       - name: Swipe, flick, scroll
         env:
           UDID: ${{ steps.sim.outputs.udid }}
         run: |
-          mkdir -p gestures/frames
+          mkdir -p products gestures/frames
+          tar -xzf app.tgz -C products
           ( while :; do xcrun simctl io "$UDID" screenshot --type=jpeg "gestures/frames/$(python3 -c 'import time; print(int(time.time()*1000))').jpg" > /dev/null 2>&1; done ) &
           FILM=$!
           set +e
-          xcodebuild -project KhatmatAlBait.xcodeproj -scheme Gestures -configuration Debug \
-            -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES \
-            test-without-building > gestures/test.log 2>&1
+          xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$UDID" > gestures/test.log 2>&1
           CODE=$?
           kill $FILM
           grep -E "Test Case .*(started|passed|failed)|error:|Executed" gestures/test.log | tail -60

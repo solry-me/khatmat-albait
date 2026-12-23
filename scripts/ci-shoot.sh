@@ -1,6 +1,7 @@
 #!/bin/bash
-# Installs the built app on simulator $UDID and captures each screen in $SCREENS into shots/.
-APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
+# Installs the built app on simulator $UDID and captures each screen in $SCREENS into shots/, each file's
+# name starting with $PREFIX (the phone or text size, when it isn't the usual one).
+APP=build/Build/Products/Debug-iphonesimulator/KhatmatAlBait.app
 xcrun simctl bootstatus "$UDID" -b
 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
 xcrun simctl install "$UDID" "$APP"
@@ -69,7 +70,7 @@ for s in $SCREENS; do
     else echo "the app isn't running" > "shots/late/${s/@/-}.txt"; fi
   fi
   sleep 1
-  out="shots/${s/@/-}.png"
+  out="shots/$PREFIX${s/@/-}.png"
   xcrun simctl io "$UDID" screenshot "$out" > /dev/null
   # Still on the plain launch screen (a tiny PNG)? Give it longer, then relaunch once.
   for try in 1 2 3; do

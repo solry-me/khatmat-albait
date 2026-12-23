@@ -25,6 +25,7 @@
 		1D8A1FF144C8E286E882D7FE /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72EB8D5EADEF5567A2882658 /* WidgetData.swift */; };
 		1F4E3FBD97D8E28C80A3C6F9 /* Shortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92D9840108AAA19802103830 /* Shortcuts.swift */; };
 		24A6BA9F8F24573818C7988D /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = D26D2A60C357F991588763BF /* Glass.swift */; };
+		3168635951C20BEBF3DB95A3 /* GestureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDA36AADEA6B186374B70655 /* GestureTests.swift */; };
 		3F2B2301C8E99CBBD0631CA6 /* Copy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69788A0DED9B0A032B615658 /* Copy.swift */; };
 		3FD65856E5B16C4DD41A03FC /* StreakStakes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA3C1CFF5255DAC584CEAA88 /* StreakStakes.swift */; };
 		3FD750C733475F5DF34DDAE3 /* BalooBhaijaan2-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E91A41B6208E18F2BA482188 /* BalooBhaijaan2-SemiBold.ttf */; };
@@ -100,6 +101,13 @@
 			remoteGlobalIDString = 72909CC9A7B16C6AC9BDF99F;
 			remoteInfo = WirdWidgets;
 		};
+		8F1BE087AD2C4C5421ED36AF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 679AAFF131B7C0C6E53846D9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B283F665B98BC3E3D85A456F;
+			remoteInfo = KhatmatAlBait;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -117,6 +125,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		00239DA07F4235EF06DCEFD3 /* GestureTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GestureTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		09509C2558D0DECF705383ED /* Storage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Storage.swift; sourceTree = "<group>"; };
 		09CE4716429AACCBD205D311 /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
 		0DB708727C95ED730F31252D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -177,6 +186,7 @@
 		B8ECC66583F1D07E41988A07 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		BE9A5022057C890DE3424AFA /* IBMPlexSansArabic-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-Bold.ttf"; sourceTree = "<group>"; };
 		C16571815D56EB02EEF6607C /* KhatmatAlBait.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KhatmatAlBait.entitlements; sourceTree = "<group>"; };
+		CDA36AADEA6B186374B70655 /* GestureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureTests.swift; sourceTree = "<group>"; };
 		D26D2A60C357F991588763BF /* Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
 		D810A5E2AAA019EE2BEE6A69 /* ReadingProgressBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingProgressBar.swift; sourceTree = "<group>"; };
 		DB511EE6AA1B85C15361D2D1 /* BalooBhaijaan2-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BalooBhaijaan2-ExtraBold.ttf"; sourceTree = "<group>"; };
@@ -231,6 +241,14 @@
 			path = Widgets;
 			sourceTree = "<group>";
 		};
+		3B1D6A8C87A830393D0BC4D6 /* Gestures */ = {
+			isa = PBXGroup;
+			children = (
+				CDA36AADEA6B186374B70655 /* GestureTests.swift */,
+			);
+			path = Gestures;
+			sourceTree = "<group>";
+		};
 		3E90D9CD23A029C0EDCC2A5F /* Lock */ = {
 			isa = PBXGroup;
 			children = (
@@ -265,6 +283,7 @@
 				A8890D9A4B32EBF2EE092F95 /* Extensions */,
 				E6CC18231C4FAD9C4B9CAC76 /* Packages */,
 				94B050883F3B06531B55BC90 /* Shared */,
+				F2EEEF8AA699BE84B2AD682E /* Tests */,
 				327925EDB3FCE73A9C4CDA62 /* Widgets */,
 				60E5D6B50B1DC54582168220 /* Products */,
 			);
@@ -273,6 +292,7 @@
 		60E5D6B50B1DC54582168220 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				00239DA07F4235EF06DCEFD3 /* GestureTests.xctest */,
 				F03C7EB4090B9752037388A9 /* KhatmatAlBait.app */,
 				8B1BA7306FA96CE44EEE1B79 /* WirdWidgets.appex */,
 			);
@@ -446,6 +466,14 @@
 			path = Packages;
 			sourceTree = "<group>";
 		};
+		F2EEEF8AA699BE84B2AD682E /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				3B1D6A8C87A830393D0BC4D6 /* Gestures */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
 		F4627B989AF91B41C7757095 /* Debug */ = {
 			isa = PBXGroup;
 			children = (
@@ -466,6 +494,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		38CCE33CF01AE77E2FF2BAB1 /* GestureTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C6D1896C4087E23242828107 /* Build configuration list for PBXNativeTarget "GestureTests" */;
+			buildPhases = (
+				1632E24F5AC83165E11C61E0 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0847CFF03965C2E84D59A688 /* PBXTargetDependency */,
+			);
+			name = GestureTests;
+			packageProductDependencies = (
+			);
+			productName = GestureTests;
+			productReference = 00239DA07F4235EF06DCEFD3 /* GestureTests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		72909CC9A7B16C6AC9BDF99F /* WirdWidgets */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = AD6C832FA392AD5793A540FE /* Build configuration list for PBXNativeTarget "WirdWidgets" */;
@@ -517,6 +563,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					38CCE33CF01AE77E2FF2BAB1 = {
+						TestTargetID = B283F665B98BC3E3D85A456F;
+					};
 					72909CC9A7B16C6AC9BDF99F = {
 						ProvisioningStyle = Automatic;
 					};
@@ -544,6 +593,7 @@
 			targets = (
 				B283F665B98BC3E3D85A456F /* KhatmatAlBait */,
 				72909CC9A7B16C6AC9BDF99F /* WirdWidgets */,
+				38CCE33CF01AE77E2FF2BAB1 /* GestureTests */,
 			);
 		};
 /* End PBXProject section */
@@ -584,6 +634,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		1632E24F5AC83165E11C61E0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3168635951C20BEBF3DB95A3 /* GestureTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		909102FA2B743CD81262706B /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -663,6 +721,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		0847CFF03965C2E84D59A688 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B283F665B98BC3E3D85A456F /* KhatmatAlBait */;
+			targetProxy = 8F1BE087AD2C4C5421ED36AF /* PBXContainerItemProxy */;
+		};
 		303140E73B1AADFC81122CDB /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 72909CC9A7B16C6AC9BDF99F /* WirdWidgets */;
@@ -682,6 +745,23 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		0344AC7345E4E0D50F022ABB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.khatmatalbait.gestures;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = KhatmatAlBait;
+			};
+			name = Release;
+		};
 		2A0F65E8DC18ADEDFB4CBA37 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -703,6 +783,23 @@
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
+		};
+		2D2CE36177BC5969A70612E6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.khatmatalbait.gestures;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = KhatmatAlBait;
+			};
+			name = Debug;
 		};
 		53BE9CCF5A37FFAA9092CAF2 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -919,6 +1016,15 @@
 			buildConfigurations = (
 				FF21B99D818AEDEE2CBBCDD6 /* Debug */,
 				9A1B7D84BB3362A0D7746685 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C6D1896C4087E23242828107 /* Build configuration list for PBXNativeTarget "GestureTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2D2CE36177BC5969A70612E6 /* Debug */,
+				0344AC7345E4E0D50F022ABB /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
