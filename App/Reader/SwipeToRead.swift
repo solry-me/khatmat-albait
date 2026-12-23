@@ -150,12 +150,12 @@ private struct PanRecognizer: UIGestureRecognizerRepresentable {
     func updateUIGestureRecognizer(_ pan: UIPanGestureRecognizer, context: Context) { pan.isEnabled = enabled }
 
     func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
-        let distance = pan.translation(in: pan.view?.window).x
+        // From where it was recognised, not from the first touch: the finger had already gone a little way.
+        // (Not `setTranslation`: that clears the speed too, and a quick flick then counted as a slow one.)
+        if pan.state == .began { context.coordinator.start = pan.translation(in: pan.view?.window).x }
+        let distance = pan.translation(in: pan.view?.window).x - context.coordinator.start
         switch pan.state {
-        case .began:
-            // From here, not from the first touch: the finger has already gone a little way.
-            pan.setTranslation(.zero, in: pan.view?.window)
-            moved(0)
+        case .began: moved(0)
         case .changed: moved(distance)
         case .ended: ended(distance, pan.velocity(in: pan.view?.window).x)
         case .cancelled, .failed: ended(0, 0)
@@ -164,6 +164,7 @@ private struct PanRecognizer: UIGestureRecognizerRepresentable {
     }
 
     final class Direction: NSObject, UIGestureRecognizerDelegate {
+        var start: CGFloat = 0
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
             let v = pan.velocity(in: pan.view)

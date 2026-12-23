@@ -116,31 +116,49 @@ final class GestureTests: XCTestCase {
 
     // MARK: Page by page
 
+    private func onPage(_ n: String, within s: TimeInterval = 5) -> Bool {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "، صفحة \(n)")).firstMatch.waitForExistence(timeout: s)
+    }
+
+    private func today(_ n: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "اليوم \(n) من")).firstMatch
+    }
+
+    /// A long, fast scroll into the end of the page is reading: it neither turns the page nor counts it.
+    func testScrollingToTheEndDoesNotTurn() {
+        open("reader-pages")
+        XCTAssertTrue(onPage("٢٤٤", within: 10))
+        app.scrollViews.firstMatch.swipeUp(velocity: .fast)
+        sleep(2)
+        XCTAssertTrue(onPage("٢٤٤"), "still on the page")
+        XCTAssertTrue(today("١٢").exists, "and nothing counted")
+    }
+
     func testPullingPastTheFootTurnsThePage() {
         open("reader-pages")
-        XCTAssertTrue(app.staticTexts["صفحة ٢٤٤"].waitForExistence(timeout: 10) || app.exists)
-        let page = app.scrollViews.firstMatch
-        for _ in 0..<5 { page.swipeUp(velocity: .fast) }
-        sleep(1)
+        XCTAssertTrue(onPage("٢٤٤", within: 10))
+        app.scrollViews.firstMatch.swipeUp(velocity: .fast)
+        sleep(2)
         let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
         low.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)),
                   withVelocity: 500, thenHoldForDuration: 0.8)
         sleep(2)
-        let header = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "صفحة ٢٤٥")).firstMatch
-        XCTAssertTrue(header.waitForExistence(timeout: 5), "on the next page")
+        XCTAssertTrue(onPage("٢٤٥"), "on the next page, and only the next")
+        XCTAssertTrue(today("١٣").exists, "the page counts")
         XCTAssertTrue(app.tabBars.firstMatch.isHittable)
     }
 
-    /// «تراجُع» after a page pulled by mistake: back on that page, and it isn't counted.
+    /// «تراجُع» after a page marked by mistake: back on that page, and it isn't counted.
     func testTakingBackAPage() {
         open("reader-pages")
-        let count = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "اليوم ١٢ من")).firstMatch
-        XCTAssertTrue(count.waitForExistence(timeout: 10))
-        for _ in 0..<5 { app.scrollViews.firstMatch.swipeUp(velocity: .fast) }
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "قرأتُ صفحة")).firstMatch.tap()
-        let more = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "اليوم ١٣ من")).firstMatch
-        XCTAssertTrue(more.waitForExistence(timeout: 5), "the page counts")
+        XCTAssertTrue(onPage("٢٤٤", within: 10))
+        app.scrollViews.firstMatch.swipeUp(velocity: .fast)
+        sleep(2)
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "قرأتُ صفحة ٢٤٤")).firstMatch.tap()
+        XCTAssertTrue(today("١٣").waitForExistence(timeout: 5), "the page counts")
+        XCTAssertTrue(onPage("٢٤٥"))
         app.buttons["تراجُع"].firstMatch.tap()
-        XCTAssertTrue(count.waitForExistence(timeout: 5), "and is given back")
+        XCTAssertTrue(today("١٢").waitForExistence(timeout: 5), "and is given back")
+        XCTAssertTrue(onPage("٢٤٤"))
     }
 }

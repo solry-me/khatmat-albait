@@ -322,6 +322,9 @@ private struct PullToTurn<Page: View, Foot: View>: View {
     private let foot: (CGFloat) -> Foot
     /// 0 to 1; 1 turns the page when let go.
     @State private var pull: CGFloat = 0
+    /// The finger went down with the foot already in view. A long scroll that runs into the end is reading,
+    /// not turning: it shot through three pages and counted them all read (the robot finger, 23 Dec 2026).
+    @State private var fromFoot = false
 
     init(enabled: Bool, turn: @escaping () -> Void, @ViewBuilder page: () -> Page, @ViewBuilder foot: @escaping (CGFloat) -> Foot) {
         self.enabled = enabled
@@ -350,11 +353,20 @@ private struct PullToTurn<Page: View, Foot: View>: View {
                     let part: CGFloat = min(1, max(0, past / 58))
                     return (part * 40).rounded() / 40
                 } action: { _, now in
-                    if enabled, now != pull { pull = now }
+                    let now = enabled && fromFoot ? now : 0
+                    if now != pull { pull = now }
                 }
-                .onScrollPhaseChange { old, new in
+                .onScrollPhaseChange { old, new, context in
+                    let held = new == .tracking || new == .interacting
+                    if held, old != .tracking, old != .interacting {
+                        let g = context.geometry
+                        fromFoot = g.visibleRect.maxY >= max(g.contentSize.height, g.visibleRect.height) - 16
+                    }
                     // Let go (not still under the finger) past the mark.
-                    if old == .interacting, new != .interacting, enabled, pull >= 1 { turn() }
+                    if old == .interacting, !held {
+                        if enabled, fromFoot, pull >= 1 { turn() }
+                        fromFoot = false
+                    }
                 }
         } else {
             scroll
