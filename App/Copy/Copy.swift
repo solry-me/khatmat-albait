@@ -334,6 +334,8 @@ enum Copy {
         /// Under the verse being read, the first few times.
         static let swipeHow = "بعد قراءة الآية، يمكن سحبها يمينًا أو يسارًا"
         static let unmarkVerse = "تراجُع"
+        /// VoiceOver: the same arrow stands beside every verse read.
+        static func unmarkAya(_ n: Int) -> String { "تراجُع عن الآية \(n.ar)" }
         static let nextSura = "السورة التالية"
         /// The verse's menu (held down). The words between the brackets are the mushaf's own.
         static let copyVerse = "نسخ الآية"
@@ -350,7 +352,7 @@ enum Copy {
             read == 0 ? "اليوم: \(Common.pages(target))" : "اليوم \(read.ar) من \(Common.pages(target, afterPreposition: true))"
         }
         static let readTitle = "الآيات المقروءة"
-        static let readHint = "سحب الآية جانبًا يُلغي علامة القراءة."
+        static let readHint = "سحب الآية جانبًا أو زر التراجُع يُلغي علامة القراءة."
     }
 
     enum Circle {

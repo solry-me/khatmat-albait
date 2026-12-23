@@ -603,11 +603,13 @@ struct NextSuraRow: View {
     }
 }
 
-/// The verses of this sura already read; swipe one to put it back.
+/// The verses of this sura already read; swipe one, or press its arrow, to put it back.
 struct ReadVersesSheet: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    /// The verse VoiceOver goes on to when a row leaves.
+    @AccessibilityFocusState private var heard: VerseRef?
     let sura: Int
 
     var body: some View {
@@ -630,18 +632,32 @@ struct ReadVersesSheet: View {
                     .listRowBackground(Color.clear)
                 }
                 ForEach(refs, id: \.self) { ref in
+                    let words = quran.displayParts(ref).body
                     HStack(spacing: 12) {
-                        Text(quran.displayParts(ref).body)
+                        Text(words)
                             .font(Typo.quran(20))
                             .foregroundStyle(Palette.ink)
                             .lineLimit(2)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityLabel(Text(verbatim: Copy.Reader.spokenVerse(ref.aya, words)))
+                            .accessibilityFocused($heard, equals: ref)
                         Text(ref.aya.ar)
                             .font(Typo.display(12))
                             .lineLimit(1).minimumScaleFactor(0.5)      // a fixed 30 pt disc
                             .foregroundStyle(Palette.ink)       // soft fills carry ink (cream at night)
                             .frame(width: 30, height: 30)
                             .background(Circle().fill(Palette.palmSoft))
+                            .accessibilityHidden(true)      // said with its verse
+                        // Not every hand can swipe, and a verse read before the mushaf was opened has no other
+                        // way back.
+                        Button { takeBack(ref) } label: {
+                            Image(systemName: "arrow.uturn.backward").font(.system(size: 15, weight: .semibold))
+                        }
+                        .buttonStyle(QuietButtonStyle(color: Palette.ink2))
+                        .disabled(model.readerPartChange != nil)
+                        .opacity(model.readerPartChange == nil ? 1 : 0.45)
+                        .padding(.trailing, -12)        // its glyph on the margin, not its 44 pt
+                        .accessibilityLabel(Copy.Reader.unmarkAya(ref.aya))
                     }
                     .listRowBackground(Color.clear)
                     .swipeActions(edge: .leading, allowsFullSwipe: true) { undo(ref) }
@@ -654,8 +670,15 @@ struct ReadVersesSheet: View {
         .environment(\.layoutDirection, .rightToLeft)
     }
 
+    private func takeBack(_ ref: VerseRef) {
+        let rest = ReaderSection(sura, model: model).read.filter { $0 != ref }
+        let next = rest.first { $0 > ref } ?? rest.last
+        withAnimation { model.toggleVerse(ref) }
+        VoiceOver.later { heard = next }
+    }
+
     private func undo(_ ref: VerseRef) -> some View {
-        Button { withAnimation { model.toggleVerse(ref) } } label: {
+        Button { takeBack(ref) } label: {
             Label(Copy.Reader.unmarkVerse, systemImage: "arrow.uturn.backward")
         }
         .tint(Color(hex: 0x8A8478))
