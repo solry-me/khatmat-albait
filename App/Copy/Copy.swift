@@ -61,23 +61,23 @@ enum Copy {
         static let welcomeBodyWithLock = "تطبيقاتك المُلهية تنتظر حتى تكتمل قراءة اليوم. بعدها يعود جوالك كما كان."
         static let welcomeFree = "المصحف والتذكير وبيت العائلة مجانًا. وبلس اشتراك اختياري لأدوات إضافية."
 
-        static let goalTitle = "كم صفحة في اليوم؟"
-        static let goalRamadanTitle = "كم ختمة في رمضان؟"
-        static func khatmahNoun(_ n: Int) -> String { n == 1 ? "ختمة" : n == 2 ? "ختمتان" : "ختمات" }
-        static let everyDay = "كل يوم، بلا موعد"
-        /// Where a daily amount leads: 604 pages at that pace, in months.
+        /// Under the day's total: what those pages come to.
+        static func khatmahsInRamadan(_ n: Int) -> String {
+            n == 1 ? "ختمة كاملة في رمضان" : n == 2 ? "ختمتان في رمضان" : "\(n.ar) ختمات في رمضان"
+        }
         static func khatmahEvery(_ pages: Int) -> String {
-            let months = max(1, Int((Double(Quran.pageCount) / Double(max(1, pages)) / 29.5).rounded()))
+            let days = Int((Double(Quran.pageCount) / Double(max(1, pages))).rounded(.up))
+            if days == 1 { return "ختمة كل يوم" }
+            if days <= 45 { return "ختمة كل \(Common.ofDays(days))" }
+            let months = Int((Double(days) / 29.5).rounded())
             switch months {
-            case 1: return "ختمة كل شهر"
-            case 2: return "ختمة كل شهرين"
+            case ...2: return "ختمة كل شهرين"
             case 3...10: return "ختمة كل \(months.ar) أشهر"
             default: return "ختمة كل \(months.ar) شهرًا"
             }
         }
         static let planTitle = "كم صفحة بعد كل صلاة؟"
         static let inADay = "في اليوم"
-        static let inADayOfRamadan = "كل يوم في رمضان"
         static let noPages = "بلا قراءة"
         static let goalSubtitleFamily = "لقراءتك أنت، غير الختمة المشتركة."
         static let goalOneKhatmah = "ختمة واحدة في رمضان"

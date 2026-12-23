@@ -9,7 +9,7 @@ import WirdCore
 /// Invited relatives go straight to joining the house, then their own goal.
 struct OnboardingFlow: View {
     enum Step: Int, CaseIterable {
-        case welcome, you, who, name, goal, location, plan, tryIt, notify, lock, plus
+        case welcome, you, who, name, location, plan, tryIt, notify, lock, plus
 
         init?(screen: String) {
             if screen.hasPrefix("onboarding-who") { self = .who; return }      // "-girl", "-grandpa", "-none"
@@ -17,7 +17,7 @@ struct OnboardingFlow: View {
             if screen.hasPrefix("onboarding-name") { self = .name; return }
             let map: [String: Step] = [
                 "onboarding-welcome": .welcome,
-                "onboarding-goal": .goal, "onboarding-location": .location, "onboarding-plan": .plan,
+                "onboarding-location": .location, "onboarding-plan": .plan,
                 "onboarding-try": .tryIt, "onboarding-notify": .notify, "onboarding-lock": .lock,
                 "onboarding-plus": .plus,
             ]
@@ -42,9 +42,9 @@ struct OnboardingFlow: View {
     private var path: [Step] {
         let steps: [Step]
         switch intent {
-        case .me: steps = [.welcome, .you, .who, .goal, .location, .plan, .tryIt, .notify, .lock, .plus]
-        case .family: steps = [.welcome, .you, .who, .name, .goal, .location, .plan, .tryIt, .notify, .lock, .plus]
-        case .join: steps = [.welcome, .goal, .location, .plan, .notify, .lock, .plus]
+        case .me: steps = [.welcome, .you, .who, .location, .plan, .tryIt, .notify, .lock, .plus]
+        case .family: steps = [.welcome, .you, .who, .name, .location, .plan, .tryIt, .notify, .lock, .plus]
+        case .join: steps = [.welcome, .location, .plan, .notify, .lock, .plus]
         }
         // The lock step appears once the lock exists (FeatureFlags.lock).
         return FeatureFlags.lock ? steps : steps.filter { $0 != .lock }
@@ -52,8 +52,8 @@ struct OnboardingFlow: View {
 
     var body: some View {
         let index = path.firstIndex(of: step) ?? 0
-        // Membership is already confirmed. Back from the plan can edit the goal, never rejoin.
-        let back: (() -> Void)? = index > 0 && !(intent == .join && step == .goal) ? { go(path[index - 1]) } : nil
+        // Membership is already confirmed: back never rejoins.
+        let back: (() -> Void)? = index > 0 && !(intent == .join && step == .location) ? { go(path[index - 1]) } : nil
         ZStack {
             switch step {
             case .welcome:
@@ -65,9 +65,8 @@ struct OnboardingFlow: View {
                     advance()
                 }
             case .name: NameStep(next: advance)
-            case .goal: GoalStep(choice: $choice, forFamily: intent != .me, next: advance)
             case .location: LocationStep(next: advance)
-            case .plan: PlanStep(choice: $choice, next: advance)
+            case .plan: PlanStep(choice: $choice, forFamily: intent != .me, next: advance)
             case .tryIt: TryItStep(next: advance)
             case .notify: NotifyStep(next: advance)
             case .lock: LockStep(next: advance)
@@ -101,7 +100,7 @@ struct OnboardingFlow: View {
 
     private func continueAfterJoin() {
         intent = .join
-        go(.goal)
+        go(.location)
     }
 
     private func go(_ next: Step) {
@@ -110,15 +109,14 @@ struct OnboardingFlow: View {
 
     private func advance() {
         guard let i = path.firstIndex(of: step), i + 1 < path.count else { finish(); return }
-        // Choosing a city after the goal can change the reading day, as can a reset while
-        // onboarding is open. Confirm a replacement before applying a now-unavailable plan.
-        if step.rawValue >= Step.goal.rawValue {
+        // The reading day can turn while setup is open: confirm a replacement before applying a plan that is
+        // no longer there.
+        if step.rawValue >= Step.plan.rawValue {
             model.tick()
-            // The plan step can change a daily goal's pages too.
-            if step == .goal || step == .plan || goalDay != model.today {
+            if step == .plan || goalDay != model.today {
                 if case .khatmahs(let n) = choice, !model.ramadanKhatmahChoices.contains(n) {
                     choice = model.ramadanWindow != nil ? .khatmahs(1) : .daily(5)
-                    go(.goal)
+                    go(.plan)
                     return
                 }
                 applyGoal()
@@ -552,99 +550,34 @@ private struct NameStep: View {
     }
 }
 
-/// How much: four large numbers, each with where it leads. One tap, nothing to read first. (It was a card
-/// already ticked, with small chips under it and a line explaining both.) Before and in Ramadan the
-/// numbers are khatmahs, and the last tile is the plain daily reading.
-private struct GoalStep: View {
+/// How much, asked once: the pages after each prayer. The day's total and what it comes to answer every tap.
+/// (A step before this asked for the total by itself; owner, 23 Dec 2026: "making the user pick how much pages
+/// they wanna read then asking how much they wanna do per prays is just a bit redundant".) In Ramadan and
+/// just before it the total starts at one khatmah; when it comes to a whole number of them, that is the goal,
+/// with its finish day; any other number is a daily one.
+private struct PlanStep: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.shortStep) private var short
     @Binding var choice: GoalChoice
     /// Family or invited: say this is one's own reading, apart from the house's shared khatmah.
     var forFamily = false
     var next: () -> Void
 
-    private struct Tile: Identifiable {
-        let choice: GoalChoice, number: Int, noun: String, line: String
-        var id: GoalChoice { choice }
-    }
-
-    private var tiles: [Tile] {
-        if let window = model.ramadanWindow {
-            let days = window.end.days(since: window.start) + 1
-            return model.ramadanKhatmahChoices.map { n in
-                Tile(choice: .khatmahs(n), number: n, noun: Copy.Onboarding.khatmahNoun(n),
-                     line: Copy.Onboarding.planLine(WirdPlanner.pagesPerDay(khatmahs: n, days: days)))
-            } + [Tile(choice: daily ?? .daily(5), number: dailyPages ?? 5, noun: Copy.Common.pageNoun(dailyPages ?? 5),
-                      line: Copy.Onboarding.everyDay)]
-        }
-        // A number set by hand in the plan takes the place of the nearest, so what is chosen is always here.
-        var amounts = [2, 5, 10, 20]
-        if let own = dailyPages, !amounts.contains(own),
-           let near = amounts.indices.min(by: { abs(amounts[$0] - own) < abs(amounts[$1] - own) }) { amounts[near] = own }
-        return amounts.map {
-            Tile(choice: .daily($0), number: $0, noun: Copy.Common.pageNoun($0), line: Copy.Onboarding.khatmahEvery($0))
+    private func pages(khatmahs n: Int) -> Int? {
+        model.ramadanWindow.map { w in
+            WirdPlanner.target(for: .khatmah(count: n, start: w.start, end: w.end), on: w.start, pagesReadBefore: 0)
         }
     }
-
-    private var dailyPages: Int? { if case .daily(let p) = choice { return p } else { return nil } }
-    private var daily: GoalChoice? { dailyPages.map { .daily($0) } }
-
-    var body: some View {
-        StepScaffold(title: model.ramadanWindow != nil ? Copy.Onboarding.goalRamadanTitle : Copy.Onboarding.goalTitle,
-                     subtitle: forFamily ? Copy.Onboarding.goalSubtitleFamily : nil,
-                     primary: Copy.Common.next, onPrimary: next) {
-            let tiles = self.tiles
-            VStack(spacing: 12) {
-                ForEach(Array(stride(from: 0, to: tiles.count, by: 2)), id: \.self) { i in
-                    HStack(spacing: 12) {
-                        ForEach(tiles[i..<min(i + 2, tiles.count)]) { tile($0) }
-                    }
-                }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .sensoryFeedback(.selection, trigger: choice)
-        }
-    }
-
-    private func tile(_ item: Tile) -> some View {
-        let chosen = choice == item.choice
-        return Button { choice = item.choice } label: {
-            VStack(spacing: 0) {
-                Text(item.number.ar).font(Typo.display(short ? 50 : 64)).padding(.vertical, -10)      // Baloo's tall line box
-                Text(item.noun).font(Typo.display(18))
-                Text(item.line).font(Typo.ui(14)).foregroundStyle(Palette.ink2).padding(.top, 2)
-            }
-            .foregroundStyle(Palette.ink)
-            .lineLimit(1).minimumScaleFactor(0.6)
-            .padding(.vertical, short ? 12 : 18).padding(.horizontal, 10)
-            .frame(maxWidth: .infinity)
-            .frosted(radius: 30, tint: chosen ? Palette.saffronSoft.opacity(0.85) : nil)
-            .animation(.easeOut(duration: 0.15), value: chosen)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(FlatPressStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(item.number.ar) \(item.noun)، \(item.line)")
-        .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
-    }
-}
-
-/// The day's pages, prayer by prayer, with a total that answers every tap.
-private struct PlanStep: View {
-    @Environment(AppModel.self) private var model
-    @Binding var choice: GoalChoice
-    var next: () -> Void
-
-    private var isKhatmah: Bool { if case .khatmahs = choice { return true } else { return false } }
 
     private var pages: Int {
         switch choice {
         case .daily(let p): return p
-        case .khatmahs(let n):
-            guard let w = model.ramadanWindow else { return 5 }
-            return WirdPlanner.target(for: .khatmah(count: n, start: w.start, end: w.end),
-                                      on: w.start, pagesReadBefore: 0)
+        case .khatmahs(let n): return pages(khatmahs: n) ?? 5
         }
+    }
+
+    private var leadsTo: String {
+        if case .khatmahs(let n) = choice { return Copy.Onboarding.khatmahsInRamadan(n) }
+        return Copy.Onboarding.khatmahEvery(pages)
     }
 
     /// A khatmah chosen before Ramadan: these pages start on 1 Ramadan, and until then it's the warm-up.
@@ -655,12 +588,14 @@ private struct PlanStep: View {
 
     var body: some View {
         let split = WirdPlanner.prayerSplit(pages, over: model.settings.readingSlots, shares: model.settings.shares)
-        StepScaffold(title: Copy.Onboarding.planTitle, primary: Copy.Common.next, onPrimary: next) {
-            VStack(spacing: 20) {
-                DayTotal(pages: pages, caption: beforeRamadan ? Copy.Onboarding.inADayOfRamadan : Copy.Onboarding.inADay)
-                PagesPerPrayer(split: split, keepsTotal: isKhatmah) { new in
+        StepScaffold(title: Copy.Onboarding.planTitle, subtitle: forFamily ? Copy.Onboarding.goalSubtitleFamily : nil,
+                     primary: Copy.Common.next, onPrimary: next) {
+            VStack(spacing: 18) {
+                DayTotal(pages: pages, line: leadsTo)
+                PagesPerPrayer(split: split, keepsTotal: false) { new in
                     model.settings.setPages(new)
-                    if !isKhatmah { choice = .daily(new.reduce(0, +)) }
+                    let total = new.reduce(0, +)
+                    choice = model.ramadanKhatmahChoices.first { pages(khatmahs: $0) == total }.map(GoalChoice.khatmahs) ?? .daily(total)
                 }
                 if beforeRamadan {
                     NoteLine(text: Copy.Onboarding.planRamadanNote, size: 14, color: Palette.inkSoft)

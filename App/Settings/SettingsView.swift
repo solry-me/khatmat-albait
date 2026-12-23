@@ -33,7 +33,8 @@ struct SettingsView: View {
                 // listed what the rows below it say. How the times are worked out, set once if ever,
                 // is a page of its own.
                 GroupCard(title: Copy.Settings.wird) {
-                    Button { goalSheet = true } label: {
+                    // The goal is its pages, prayer by prayer; only around Ramadan is there a khatmah to choose.
+                    Button { if model.ramadanWindow == nil { pagesSheet = true } else { goalSheet = true } } label: {
                         ListRow(symbol: "target", title: Copy.Settings.goal,
                                     subtitle: goalDescription) { Chevron() }
                     }
@@ -48,7 +49,7 @@ struct SettingsView: View {
                     ListRow(symbol: "book.fill", title: Copy.Settings.split) {
                         Toggle(Copy.Settings.split, isOn: $model.settings.splitAfterPrayers).labelsHidden()
                     }
-                    if model.settings.splitAfterPrayers {
+                    if model.settings.splitAfterPrayers, model.dayTotalIsFixed || model.ramadanWindow != nil {
                         DashedDivider()
                         Button { pagesSheet = true } label: {
                             ListRow(symbol: "list.number", title: Copy.Settings.pagesPerPrayer) { Chevron() }
@@ -348,6 +349,7 @@ struct CalculationSheet: View {
 struct GoalEditor: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var pages = false
 
     var body: some View {
         ScrollView {
@@ -371,14 +373,15 @@ struct GoalEditor: View {
                         }
                     }
                 }
-                SectionHeader(title: Copy.Onboarding.goalDaily).padding(.top, 8)
-                ForEach([2, 5, 10, 20], id: \.self) { p in
-                    OptionCard(title: Copy.Onboarding.planLine(p), selected: isCurrent(.daily(pages: p))) {
-                        model.setGoal(.daily(pages: p))
+                let daily: Int? = { if case .daily(let p) = model.settings.scheduledGoal ?? model.state.goal { return p } else { return nil } }()
+                OptionCard(title: Copy.Onboarding.goalDaily, detail: daily.map(Copy.Onboarding.planLine), selected: daily != nil) {
+                    if daily == nil {
+                        model.setGoal(.daily(pages: 5))
                         model.settings.scheduledGoal = nil
-                        dismiss()
                     }
+                    pages = true
                 }
+                .padding(.top, 8)
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.bottom, 32)
@@ -387,6 +390,7 @@ struct GoalEditor: View {
         .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.medium, .large])
+        .sheet(isPresented: $pages) { PagesSheet().paperSheet() }
     }
 
     /// The goal in force (or waiting for Ramadan) matches this one: the same kind and amount.

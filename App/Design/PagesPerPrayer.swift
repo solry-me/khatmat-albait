@@ -75,24 +75,37 @@ struct PagesPerPrayer: View {
     }
 }
 
-/// «١٤ صفحة في اليوم»: the day's total over the prayers it is made of.
+/// «١٤ صفحة في اليوم», the day's total over the prayers it is made of, and what it comes to.
 struct DayTotal: View {
     let pages: Int
-    var caption = Copy.Onboarding.inADay
+    var line: String?
 
     var body: some View {
+        VStack(spacing: 2) {
+            total
+            if let line {
+                Text(line).font(Typo.ui(16, .bold)).foregroundStyle(Palette.palmDeep)
+                    .contentTransition(.numericText())
+                    .animation(.spring(response: 0.3), value: line)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var total: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(pages.ar).font(Typo.display(54)).contentTransition(.numericText())
                 .padding(.vertical, -12)        // Baloo's tall line box
             // Verbatim: as a localized format each piece is isolated, and the sentence ran left to right.
-            Text(verbatim: "\(Copy.Common.pageNoun(pages)) \(caption)").font(Typo.display(19))
+            Text(verbatim: "\(Copy.Common.pageNoun(pages)) \(Copy.Onboarding.inADay)").font(Typo.display(19))
         }
         .foregroundStyle(Palette.ink)
         .lineLimit(1).minimumScaleFactor(0.6)
         .frame(maxWidth: .infinity)
         .animation(.spring(response: 0.3), value: pages)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(Copy.Common.pages(pages)) \(caption)")
+        .accessibilityLabel("\(Copy.Common.pages(pages)) \(Copy.Onboarding.inADay)")
     }
 }
 
@@ -106,7 +119,7 @@ struct PagesSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 ScreenHeader(title: Copy.Settings.pagesPerPrayer).padding(.top, 22)
-                DayTotal(pages: split.reduce(0, +))
+                DayTotal(pages: split.reduce(0, +), line: model.dayTotalIsFixed ? nil : Copy.Onboarding.khatmahEvery(split.reduce(0, +)))
                 PagesPerPrayer(split: split, keepsTotal: model.dayTotalIsFixed) { model.setPrayerPages($0) }
             }
             .padding(.horizontal, Metrics.gutter)
