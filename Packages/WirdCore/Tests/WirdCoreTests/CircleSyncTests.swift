@@ -232,9 +232,35 @@ final class CircleSyncTests: XCTestCase {
         XCTAssertEqual(full?.isPermanent, true)
         XCTAssertEqual(full?.isHouseLimit, true)
 
-        for status in [400, 403, 404, 409, 422] { XCTAssertTrue(SupabaseCircles.Failure.http(status, "").isPermanent, "\(status)") }
-        for status in [0, 401, 408, 429, 500, 503] { XCTAssertFalse(SupabaseCircles.Failure.http(status, "").isPermanent, "\(status)") }
-        for other in [SupabaseCircles.Failure.authLost, .decoding, .codeNotFound, .notConfigured] { XCTAssertFalse(other.isPermanent) }
+        XCTAssertEqual(hourly?.isTurnedAway, true, "the house waits; other houses' changes pass it")
+    }
+
+    /// A "no" deletes the change (a read part, a new house), so only the database's own word counts.
+    /// Any 4xx did: one 402 from a project over its quota deleted a house just made.
+    func testOnlyTheDatabaseRefusesForGood() {
+        func http(_ status: Int, _ body: String) -> SupabaseCircles.Failure { .http(status, body) }
+        for (status, code) in [(400, "P0001"), (400, "22P02"), (400, "23514"), (409, "23503"), (409, "23505")] {
+            let failure = http(status, #"{"code":"\#(code)","message":"no"}"#)
+            XCTAssertTrue(failure.isPermanent, code)
+            XCTAssertFalse(failure.isTurnedAway, code)
+        }
+        let notItsWord = [http(402, #"{"message":"Payment Required"}"#), http(403, "<html>blocked</html>"), http(404, ""), http(400, ""),
+                          http(404, #"{"code":"PGRST202","message":"Could not find the function"}"#),
+                          http(400, #"{"code":"PGRST204","message":"Could not find the column"}"#),
+                          http(403, #"{"code":"42501","message":"permission denied for function"}"#),
+                          http(400, #"{"code":400,"error_code":"validation_failed"}"#)]
+        for failure in notItsWord {
+            XCTAssertFalse(failure.isPermanent, "\(failure)")
+            XCTAssertTrue(failure.isTurnedAway, "\(failure)")
+        }
+        // Not about any one change: the whole sync waits.
+        for failure in [0, 401, 408, 429, 500, 503].map({ http($0, #"{"code":"P0001"}"#) }) + [.authLost, .decoding, .codeNotFound, .notConfigured] {
+            XCTAssertFalse(failure.isPermanent, "\(failure)")
+            XCTAssertFalse(failure.isTurnedAway, "\(failure)")
+        }
+        XCTAssertTrue(http(400, #"{"code":"P0001","message":"owner only"}"#).isOwnerOnly)
+        XCTAssertFalse(http(400, #"{"code":"P0001","message":"house limit"}"#).isOwnerOnly)
+        XCTAssertFalse(http(502, "owner only").isOwnerOnly)
     }
 
     func testPartChangesCarryTheirRoundAndRefusalsAreReported() async throws {

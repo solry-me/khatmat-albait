@@ -114,6 +114,9 @@ create trigger stamp_circle_member before update on public.circle_members
 -- A different, opaque roster identifier for every membership, including re-joins.
 alter table public.circle_members add column if not exists member_id uuid not null default gen_random_uuid();
 create unique index if not exists circle_member_id on public.circle_members(member_id);
+-- When the reported day ends on the member's phone, to the whole hour (the phone rounds it down).
+-- Null from an app that doesn't send it.
+alter table public.circle_members add column if not exists day_ends timestamptz;
 
 create or replace function public.is_member(c uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -247,6 +250,9 @@ begin
   if (select count(*) = 30 and bool_and(done) from public.circle_juz where circle_id = c) then
     update public.circles set khatmahs_completed = khatmahs_completed + 1 where id = c;
     update public.circle_juz set done = false where circle_id = c;
+    -- A new round shares all thirty out again. The parts used to stay as the last round left them:
+    -- a leaver's finished parts belonged to nobody, and someone who joined late never got any.
+    perform public.redistribute_juz(c);
   end if;
   return true;
 end $$;
@@ -375,6 +381,9 @@ begin
 end $$;
 -- Only a day currently possible somewhere on Earth can be a viewer's wird day.
 -- The reset can fall after midnight, so the previous local date is possible too.
+-- A report shows while its day has the viewer's date, or while that day still runs where the
+-- member lives: relatives in other countries looked as if they had not read. Never more than 26
+-- hours after the report, so a phone with a wrong clock can't keep an old one on show.
 drop function if exists public.my_circles();
 create or replace function public.my_circles(viewer_day date default null) returns json
 language sql stable security definer set search_path = '' as $$
@@ -388,10 +397,12 @@ language sql stable security definer set search_path = '' as $$
     'id', c.id, 'name', c.name, 'dedication', c.dedication, 'code', c.code,
     'khatmahs_completed', c.khatmahs_completed,
     'members', (select json_agg(json_build_object('id', m.member_id, 'name', m.name, 'avatar', m.avatar,
-                  'today_pages', case when v.day is not null and m.today_target > 0 then m.today_pages else 0 end,
-                  'today_target', case when v.day is not null then m.today_target else 0 end)
+                  'today_pages', case when r.shown and m.today_target > 0 then m.today_pages else 0 end,
+                  'today_target', case when r.shown then m.today_target else 0 end)
                   order by m.joined_at, m.member_id)
                 from public.circle_members m left join visible_day v on v.day = m.day
+                  cross join lateral (select v.day is not null
+                    or coalesce(m.day_ends > now() and m.day_ends <= m.updated_at + interval '26 hours', false) as shown) r
                 where m.circle_id = c.id),
     'juz', (select json_agg(json_build_object('juz', j.juz, 'user_id', a.member_id, 'done', j.done) order by j.juz)
             from public.circle_juz j left join public.circle_members a
@@ -402,14 +413,15 @@ language sql stable security definer set search_path = '' as $$
   where me.user_id = auth.uid();
 $$;
 
+-- A hosted project grants every new table to the API roles. Row security already refused the
+-- writes; now the grants are gone too, except what the app uses on its own row.
+revoke all on public.circles, public.circle_members, public.circle_juz from public, anon, authenticated;
 -- PATCH filters need these two columns, and only on the caller's own rows.
-revoke select on public.circles, public.circle_members, public.circle_juz from public, anon, authenticated;
 grant select (circle_id, user_id) on public.circle_members to authenticated;
 drop policy if exists "read members" on public.circle_members;
 create policy "read members" on public.circle_members for select using (user_id = auth.uid());
 
-revoke update on public.circle_members from public, anon, authenticated;
-grant update(avatar, day, today_pages, today_target) on public.circle_members to authenticated;
+grant update(avatar, day, today_pages, today_target, day_ends) on public.circle_members to authenticated;
 
 -- Leave unrelated functions in the shared schema alone.
 revoke execute on function public.redistribute_juz(uuid), public.new_circle_code(), public.stamp_circle_member()

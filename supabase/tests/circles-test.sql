@@ -31,6 +31,11 @@ set role authenticated;
 select pg_temp.assert((select count(*)=1 and bool_and(user_id=auth.uid()) from circle_members where circle_id=:'cid'),'only own PATCH filters visible');
 select pg_temp.assert(not has_any_column_privilege('authenticated','public.circles','select')
   and not has_any_column_privilege('authenticated','public.circle_juz','select'),'no raw house or part reads');
+select pg_temp.assert(not bool_or(has_table_privilege(r, 'public.' || t, p)), 'no unused table permissions')
+  from unnest(array['anon','authenticated']) r, unnest(array['circles','circle_members','circle_juz']) t,
+       unnest(array['insert','delete','truncate','references','trigger','update','select']) p;
+select pg_temp.assert(not bool_or(has_any_column_privilege('anon', 'public.' || t, p)), 'nothing at all for anon')
+  from unnest(array['circles','circle_members','circle_juz']) t, unnest(array['select','insert','update','references']) p;
 do $$ begin
   perform day, streak, joined_at from circle_members; raise exception 'raw roster readable';
 exception when insufficient_privilege then null; end $$;
@@ -38,7 +43,7 @@ do $$ begin
   perform create_request_id from circles; raise exception 'creation token readable';
 exception when insufficient_privilege then null; end $$;
 update circle_members set day=to_char(current_date,'YYYY-MM-DD'), today_pages=12, today_target=20, avatar='mama' where circle_id=:'cid' and user_id=auth.uid();
-select pg_temp.assert(my_circles(current_date)::text !~ '(11111111-1111|22222222-2222|streak|"day"|max_members|joined_at|updated_at|create_request_id)', 'no account ids or extra fields');
+select pg_temp.assert(my_circles(current_date)::text !~ '(11111111-1111|22222222-2222|streak|"day"|day_ends|max_members|joined_at|updated_at|create_request_id)', 'no account ids or extra fields');
 select pg_temp.assert(exists(select from json_array_elements(my_circles(current_date)->0->'members') m
   where m->>'id'=my_circles()->0->>'my_member_id' and m->>'today_pages'='12' and m->>'today_target'='20'), 'own report visible');
 select pg_temp.assert(not exists(select from json_array_elements(my_circles(current_date - 1)->0->'members') m
@@ -121,16 +126,20 @@ select pg_temp.assert(set_juz_done(:'cid',30,true,0),'final set');
 select pg_temp.assert(khatmahs_completed=1,'count completed') from circles where id=:'cid';
 select pg_temp.assert(not set_juz_done(:'cid',30,true,0),'old-round retry refused');
 select pg_temp.assert(not bool_or(done),'reset stays reset') from circle_juz where circle_id=:'cid';
+-- The new round shares the thirty out again (all were the owner's when the last one finished).
+select pg_temp.assert(array_agg(juz order by juz) filter (where user_id = '11111111-1111-1111-1111-111111111111')
+  = array(select generate_series(1,15)) and count(user_id) = 30, 'a new round is shared between everyone')
+  from circle_juz where circle_id=:'cid';
 -- A transfer confirmed in the finished round must not take the part in the next one.
 set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
-select pg_temp.assert(not take_juz(:'cid',29,:'owner_member',0),'transfer from the finished round refused');
-select pg_temp.assert(user_id = '11111111-1111-1111-1111-111111111111','holder keeps the part in the new round') from circle_juz where circle_id=:'cid' and juz=29;
-select pg_temp.assert(take_juz(:'cid',29,:'owner_member',1),'transfer in the current round');
-select pg_temp.assert(not release_juz(:'cid',29,0),'release from the finished round refused');
-select pg_temp.assert(release_juz(:'cid',29,1),'release in the current round');
+select pg_temp.assert(not take_juz(:'cid',14,:'owner_member',0),'transfer from the finished round refused');
+select pg_temp.assert(user_id = '11111111-1111-1111-1111-111111111111','holder keeps the part in the new round') from circle_juz where circle_id=:'cid' and juz=14;
+select pg_temp.assert(take_juz(:'cid',14,:'owner_member',1),'transfer in the current round');
+select pg_temp.assert(not release_juz(:'cid',14,0),'release from the finished round refused');
+select pg_temp.assert(release_juz(:'cid',14,1),'release in the current round');
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
-select toggle_juz(:'cid',30);
-select pg_temp.assert(done,'legacy toggle works') from circle_juz where circle_id=:'cid' and juz=30;
+select toggle_juz(:'cid',1);
+select pg_temp.assert(done,'legacy toggle works') from circle_juz where circle_id=:'cid' and juz=1;
 select pg_temp.assert(has_function_privilege('anon','public.unrelated()','execute'), 'unrelated grants preserved');
 select pg_temp.assert(not has_function_privilege('anon','public.join_circle(text,text)','execute'),'anon denied');
 select pg_temp.assert(not has_function_privilege('authenticated','public.redistribute_juz(uuid)','execute'),'internal denied');
@@ -240,4 +249,67 @@ update circle_members set today_pages = 3 where circle_id = :'ho' and user_id = 
 select pg_temp.assert((select created_by = '55555555-5555-5555-5555-555555555555' from circles where id = :'ho'), 'the old owner coming back does not take it back');
 delete from circles where id = :'ho';
 delete from auth.users where id in ('44444444-4444-4444-4444-444444444444','55555555-5555-5555-5555-555555555555','66666666-6666-6666-6666-666666666666');
+-- A round after someone left with parts read, and after someone joined with little left to share:
+-- nobody's parts and a member with none used to last for good.
+insert into auth.users values ('77777777-7777-7777-7777-777777777777'), ('88888888-8888-8888-8888-888888888888'),
+  ('99999999-9999-9999-9999-999999999999');
+create function pg_temp.finish(h uuid) returns void language plpgsql as $$
+declare who uuid; n int := (select khatmahs_completed from public.circles where id = h);
+begin
+  for who in select user_id from public.circle_members where circle_id = h order by joined_at loop
+    perform set_config('request.jwt.claim.sub', who::text, false);
+    perform public.set_juz_done(h, juz, true, n) from public.circle_juz where circle_id = h and user_id = who and not done;
+  end loop;
+end $$;
+set request.jwt.claim.sub='77777777-7777-7777-7777-777777777777';
+select create_circle('rounds','g') as rh \gset
+select code as rh_code from circles where id = :'rh' \gset
+set request.jwt.claim.sub='88888888-8888-8888-8888-888888888888';
+select join_circle(:'rh_code','h');
+set request.jwt.claim.sub='99999999-9999-9999-9999-999999999999';
+select join_circle(:'rh_code','i');
+select pg_temp.assert(bool_and(set_juz_done(:'rh',j,true,0)),'the leaver reads theirs') from generate_series(21,30) j;
+select leave_circle(:'rh');
+select pg_temp.finish(:'rh');
+select pg_temp.assert(khatmahs_completed = 1, 'finished without the leaver') from circles where id = :'rh';
+select pg_temp.assert(count(*) filter (where user_id is null) = 0 and count(distinct user_id) = 2
+  and count(*) filter (where user_id = '77777777-7777-7777-7777-777777777777') = 15, 'a leaver''s read parts go back to the house')
+  from circle_juz where circle_id = :'rh';
+set request.jwt.claim.sub='88888888-8888-8888-8888-888888888888';
+select pg_temp.assert(bool_and(set_juz_done(:'rh',j,true,1)),'half the round is read') from generate_series(16,30) j;
+set request.jwt.claim.sub='99999999-9999-9999-9999-999999999999';
+select join_circle(:'rh_code','i');
+select pg_temp.assert(count(*) = 0, 'nothing was left for the late joiner') from circle_juz where circle_id = :'rh' and user_id = auth.uid();
+select pg_temp.finish(:'rh');
+select pg_temp.assert(khatmahs_completed = 2, 'second round finished') from circles where id = :'rh';
+select pg_temp.assert(count(*) = 10 and not bool_or(done), 'the late joiner has a share of the next round')
+  from circle_juz where circle_id = :'rh' and user_id = '99999999-9999-9999-9999-999999999999';
+
+-- Relatives in different countries: a report shows until its own day ends, whatever the viewer's date.
+create function pg_temp.sees(viewer date, who text) returns text language sql as $$
+  select (m->>'today_pages') || '/' || (m->>'today_target')
+  from json_array_elements(public.my_circles(viewer)->0->'members') m where m->>'name' = who $$;
+set request.jwt.claim.sub='88888888-8888-8888-8888-888888888888';
+set role authenticated;
+-- An app that doesn't send the day's end: only the same date shows, as before.
+update circle_members set day=(current_date-1)::text, today_pages=20, today_target=20 where user_id=auth.uid() and circle_id=:'rh';
+reset role;
+set request.jwt.claim.sub='77777777-7777-7777-7777-777777777777';
+select pg_temp.assert(pg_temp.sees(current_date,'h') = '0/0' and pg_temp.sees(current_date-1,'h') = '20/20', 'no day end: by date, as before');
+set request.jwt.claim.sub='88888888-8888-8888-8888-888888888888';
+set role authenticated;
+update circle_members set day=(current_date-1)::text, today_pages=20, today_target=20, day_ends=now()+interval '3 hours' where user_id=auth.uid() and circle_id=:'rh';
+reset role;
+set request.jwt.claim.sub='77777777-7777-7777-7777-777777777777';
+select pg_temp.assert(pg_temp.sees(current_date,'h') = '20/20', 'shows while their day still runs');
+select pg_temp.assert(pg_temp.sees(current_date-1,'h') = '20/20', 'and to a viewer on the same date');
+update circle_members set day_ends=now()-interval '1 minute' where user_id='88888888-8888-8888-8888-888888888888' and circle_id=:'rh';
+select pg_temp.assert(pg_temp.sees(current_date,'h') = '0/0', 'gone once their day has ended');
+select pg_temp.assert(pg_temp.sees(current_date-1,'h') = '20/20', 'the same date still shows, as before');
+update circle_members set day_ends=now()+interval '40 days' where user_id='88888888-8888-8888-8888-888888888888' and circle_id=:'rh';
+select pg_temp.assert(pg_temp.sees(current_date,'h') = '0/0', 'a wrong clock cannot keep a report on show');
+update circle_members set day_ends=now()+interval '3 hours', today_target=0 where user_id='88888888-8888-8888-8888-888888888888' and circle_id=:'rh';
+select pg_temp.assert(pg_temp.sees(current_date,'h') = '0/0', 'a paused day hides its pages across dates too');
+delete from circles where id = :'rh';
+delete from auth.users where id in ('77777777-7777-7777-7777-777777777777','88888888-8888-8888-8888-888888888888','99999999-9999-9999-9999-999999999999');
 select 'circles assertions passed' as result;

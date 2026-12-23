@@ -68,6 +68,13 @@ struct CircleFiles {
         catch CocoaError.fileNoSuchFile, CocoaError.fileReadNoSuchFile { return }
     }
 
+    /// Deletes what `quarantineState` kept: those files still hold the house, its code and its people.
+    func removeSetAside() throws {
+        for name in try files.contentsOfDirectory(atPath: directory.path) where name.hasPrefix("unmatched-") {
+            try files.removeItem(at: directory.appendingPathComponent(name))
+        }
+    }
+
     func quarantineState() throws {
         let existing = try files.contentsOfDirectory(atPath: directory.path)
         // Move the snapshot last so an interrupted cleanup cannot resurrect loose data.

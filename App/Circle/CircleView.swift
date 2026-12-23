@@ -54,7 +54,12 @@ struct CircleView: View {
             .task {
                 while !Task.isCancelled {
                     await model.circles.refresh()
-                    try? await Task.sleep(for: .seconds(20))
+                    // Longer while the server keeps failing, and back to normal as soon as any sync works.
+                    var waited: TimeInterval = 0
+                    repeat {
+                        try? await Task.sleep(for: .seconds(SyncPace.usual))
+                        waited += SyncPace.usual
+                    } while !Task.isCancelled && waited < model.circles.pollPause
                 }
             }
         }
