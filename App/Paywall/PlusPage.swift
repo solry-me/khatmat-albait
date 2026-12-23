@@ -145,6 +145,7 @@ extension View {
 private struct PlusLine: View {
     let symbol: String, color: UInt32, name: String, about: String
     let row: CGFloat
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// The icon, by the row's height.
     static func tile(_ row: CGFloat) -> CGFloat { min(54, row * 0.68) }
@@ -161,6 +162,8 @@ private struct PlusLine: View {
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
+        // At the largest sizes the words are taller than the row, and one line ran into the next.
+        .padding(.vertical, typeSize.isAccessibilitySize ? 9 : 0)
         .frame(minHeight: row)
         .accessibilityElement(children: .combine)
     }
