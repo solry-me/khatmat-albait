@@ -15,9 +15,9 @@ struct PaywallView: View {
     var fromSetup = false
 
     enum Plan { case yearly, monthly }
-    @State private var plan: Plan = ScreenshotMode.screen == "paywall-monthly" ? .monthly : .yearly
+    @State private var plan: Plan = ScreenshotMode.screen?.hasPrefix("paywall-monthly") == true ? .monthly : .yearly
     /// On to the trial and the price.
-    @State private var onward = ["paywall-price", "paywall-monthly"].contains(ScreenshotMode.screen)
+    @State private var onward = ["paywall-price", "paywall-monthly"].contains { ScreenshotMode.screen?.hasPrefix($0) == true }
     @State private var purchasing = false
     @State private var showCantAfford = false
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -86,7 +86,7 @@ struct PaywallView: View {
             }
         }
         .sheet(isPresented: $showCantAfford) {
-            CantAffordSheet { finish() }.nightSheet()
+            CantAffordSheet { finish() }.plusSheet()
         }
         .task {
             if ScreenshotMode.screen == "paywall-cantafford" { showCantAfford = true }
@@ -219,7 +219,7 @@ struct PaywallView: View {
             .multilineTextAlignment(.leading)
             .padding(.horizontal, 16).padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frosted(radius: 24, tint: selected ? PlusGlass.chosen : PlusGlass.clear)
+            .plusGlass(radius: 24, chosen: selected)
             .animation(.easeOut(duration: 0.15), value: selected)
             .contentShape(Rectangle())
         }

@@ -1,10 +1,46 @@
 import SwiftUI
 import WirdCore
 
-/// The two pages that offer Plus (what it brings, then how the trial goes and the price): the reading spot in the house's own majlis, the mushaf
-/// open on its stand by the lamp and Fajr in the window (gpt v31), over one card of glass. The room's floor runs on under the cards, so the glass has its light to hold. Always
-/// this hour, whatever the time or theme. (Before, 23 Dec 2026: 365 squares; a street of lit houses, "5 open
-/// doors??? what exactly is it supposed to mean"; and solid coloured tiles, which "go against the glassy look".)
+/// The sky over the pages that offer Plus, by the real hour as Home's is (gpt v34): the sun by day, the
+/// crescent at night. (Owner, 24 Dec 2026: "maybe just the sky with a sun or a moon?", after 365 squares, a
+/// street of lit houses, coloured tiles and a reading room, each of which had to be explained or left the page
+/// half empty.)
+enum PlusSky: String {
+    case day, golden, dusk, night
+
+    init(_ phase: SkyPhase) {
+        switch phase {
+        case .day: self = .day
+        case .golden: self = .golden
+        case .sunset, .dawn: self = .dusk
+        case .night: self = .night
+        }
+    }
+
+    var isDark: Bool { self == .dusk || self == .night }
+    var sky: String { "sky-\(rawValue)" }
+    var orb: String { isDark ? "orb-moon" : "orb-sun" }
+    /// The sky's own colour at its foot, for what shows past it when a sheet is pulled.
+    var foot: Color {
+        switch self {
+        case .day: return Color(hex: 0xFFEDDB)
+        case .golden: return Color(hex: 0xFCDB99)
+        case .dusk: return Color(hex: 0x31142F)
+        case .night: return Color(hex: 0x231A2E)
+        }
+    }
+    var glow: Color {
+        switch self {
+        case .day: return Color(hex: 0xFFF6D2)
+        case .golden: return Color(hex: 0xFFE9A8)
+        case .dusk: return Color(hex: 0xF2C8D8)
+        case .night: return Color(hex: 0xBFD0F2)
+        }
+    }
+}
+
+/// The two pages that offer Plus (what it brings, then how the trial goes and the price): the hour's sky, its
+/// sun or moon rising into place as the page opens, one headline, and glass.
 struct PlusPage<Top: View, Card: View, Foot: View>: View {
     let headline: String
     /// The foot is tall (the plans and the terms): what stands over it is closer, and shorter on a small phone.
@@ -13,57 +49,70 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
     /// Told whether the phone is short.
     @ViewBuilder let card: (_ dense: Bool) -> Card
     @ViewBuilder let foot: Foot
+    @Environment(AppModel.self) private var model
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The lamp comes on as the page does.
-    @State private var lit = false
-    @State private var wordsHeight: CGFloat = 290
+    @State private var risen = ScreenshotMode.screen != nil
+    @State private var swells = false
+    @State private var wordsHeight: CGFloat = 350
     @State private var footHeight: CGFloat = 130
 
+    /// The room the back button and the page's name take at the top.
+    private static var bar: CGFloat { 64 }
+
     var body: some View {
+        let phase = model.skyPhase(system: scheme), sky = PlusSky(phase)
         GeometryReader { geo in
-            let full = geo.size.height + geo.safeAreaInsets.top
-            // Words and terms are never squeezed: what doesn't fit under the least of the painting scrolls.
-            let scrolls = typeSize.isAccessibilitySize || wordsHeight + footHeight + 160 > full
-            // Where the headline starts, on the bare floor just under the rug.
-            let start = scrolls ? 270 : full - wordsHeight - footHeight
+            let inset = geo.safeAreaInsets.top, full = geo.size.height + inset
+            // Between the bar and the headline stands the sun or the moon. Words and terms are never squeezed:
+            // what leaves it no room scrolls.
+            let room = full - wordsHeight - footHeight - inset - Self.bar
+            let scrolls = typeSize.isAccessibilitySize || room < 84
             let dense = tallFoot && full < 720 && !typeSize.isAccessibilitySize
             Group {
                 if scrolls {
                     ScrollView {
                         VStack(spacing: 0) {
-                            // The painting and the page's name go up with the rest, so no words cross them.
-                            top.padding(.top, geo.safeAreaInsets.top)
-                                .frame(maxWidth: .infinity, minHeight: start, alignment: .top)
+                            top.frame(height: Self.bar, alignment: .top)
+                            orb(sky, phase, room: 170).frame(height: 170)
                             measured(dense: dense)
                         }
                         .padding(.bottom, 16)
-                        .background(alignment: .top) { room(width: geo.size.width, rug: start) }
                     }
                     .scrollIndicators(.hidden)
-                    .ignoresSafeArea(edges: .top)
                 } else {
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
                         measured(dense: dense)
                     }
                     .frame(width: geo.size.width, height: geo.size.height)
-                    // Behind the words, never beside them: the room is taller than the screen, and in one stack
-                    // with them it pushed the button off the bottom (seen on CI, 24 Dec 2026).
                     .background(alignment: .top) {
-                        room(width: geo.size.width, rug: start).offset(y: -geo.safeAreaInsets.top)
+                        orb(sky, phase, room: room).frame(height: room).padding(.top, Self.bar)
+                            // From one page to the next it moves with the words.
+                            .animation(risen && !reduceMotion ? .smooth(duration: 0.5) : nil, value: room)
                     }
                     .overlay(alignment: .top) { top }
                 }
             }
+            // Behind everything, never beside it: in one stack with the words, a painting taller than the screen
+            // pushed the button off the bottom (seen on CI, 24 Dec 2026).
+            .background(alignment: .top) {
+                Image(sky.sky).resizable().scaledToFill()
+                    .frame(width: geo.size.width, height: full + geo.safeAreaInsets.bottom, alignment: .top)
+                    .clipped()
+                    .offset(y: -inset)
+                    .accessibilityHidden(true)
+            }
         }
-        .plainPage(dark: true)
+        .background { sky.foot.ignoresSafeArea() }
         .environment(\.skySurface, true)
-        .environment(\.colorScheme, .dark)
+        .environment(\.colorScheme, sky.isDark ? .dark : .light)
         .environment(\.layoutDirection, .rightToLeft)
         .onAppear {
-            guard ScreenshotMode.screen == nil else { lit = true; return }
-            withAnimation(.easeInOut(duration: reduceMotion ? 0.3 : 1.9).delay(0.35)) { lit = true }
+            guard ScreenshotMode.screen == nil else { return }
+            withAnimation(reduceMotion ? .easeOut(duration: 0.3) : .smooth(duration: 1.5).delay(0.1)) { risen = true }
+            if !reduceMotion && !ProcessInfo.processInfo.isLowPowerModeEnabled { swells = true }
         }
     }
 
@@ -76,96 +125,107 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
     }
 
     private func words(dense: Bool) -> some View {
-        VStack(spacing: tallFoot ? 8 : 12) {
-            Text(headline).font(Typo.display(tallFoot ? 27 : 32)).foregroundStyle(Palette.ink)
+        VStack(spacing: tallFoot ? 10 : 14) {
+            Text(headline).font(Typo.display(tallFoot ? 30 : 38)).foregroundStyle(Palette.ink)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             card(dense)
         }
         .padding(.horizontal, Metrics.gutter)
-        .padding(.bottom, tallFoot ? 14 : 20)
+        .padding(.bottom, tallFoot ? 14 : 22)
     }
 
-    /// The room, the rug's near edge at `rug`; a taller space shows more of the window, a shorter one less.
-    private func room(width: CGFloat, rug: CGFloat) -> some View {
-        // In the painting (2:3): the rug ends 74.5% of the way down, and the lamp stands here.
-        let edge: CGFloat = 0.745, lamp = UnitPoint(x: 0.69, y: 0.655)
-        let across = max(width, rug / (edge * 1.5)), tall = across * 1.5
-        let picture = Image(Art.reading).resizable().frame(width: across, height: tall)
-        return VStack(spacing: 0) {
-            ZStack {
-                picture.saturation(0.7).brightness(-0.12)
-                picture.mask {
-                    RadialGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7), .init(color: .clear, location: 1)],
-                                   center: lamp, startRadius: 0, endRadius: lit ? tall * 1.4 : 1)
-                }
+    /// The sun or the crescent, as large as the room between the bar and the headline allows; its light breathes.
+    private func orb(_ sky: PlusSky, _ phase: SkyPhase, room: CGFloat) -> some View {
+        let side = min(250, room * 1.12)
+        return Image(sky.orb).resizable()
+            .frame(width: side, height: side)
+            // Before sunrise the moon is the old one, lit from the other side.
+            .scaleEffect(x: phase == .dawn ? -1 : 1)
+            .background {
+                RadialGradient(colors: [sky.glow.opacity(sky.isDark ? 0.34 : 0.75), sky.glow.opacity(0)],
+                               center: .center, startRadius: 0, endRadius: side * 0.95)
+                    .frame(width: side * 1.9, height: side * 1.9)
+                    .scaleEffect(swells ? 1.14 : 0.94)
+                    .animation(swells ? .easeInOut(duration: 5.2).repeatForever(autoreverses: true) : nil, value: swells)
             }
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0.84), .init(color: .clear, location: 1)],
-                                 startPoint: .top, endPoint: .bottom))
-            // The floor goes on in its own colour, breathing, until it is the page.
-            .background(alignment: .bottom) { Color(hex: Self.floor).frame(height: tall * 0.2) }
-            LinearGradient(colors: [Color(hex: Self.floor), Palette.night], startPoint: .top, endPoint: .bottom)
-                .frame(width: across, height: 420)
-                .breathes()
-        }
-        .offset(y: rug - edge * tall)
-        // From one page to the next the room moves with the words.
-        .animation(lit && !reduceMotion ? .smooth(duration: 0.5) : nil, value: rug)
-        .frame(width: width, alignment: .top)
-        .environment(\.layoutDirection, .leftToRight)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+            .offset(y: risen ? 0 : 130)
+            .opacity(risen ? 1 : 0)
+            .frame(maxWidth: .infinity)
+            // Its own picture, not reading order: a right-to-left page must not turn the crescent.
+            .environment(\.layoutDirection, .leftToRight)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
-
-    /// The painting's own floor, sampled where it fades.
-    private static var floor: UInt32 { 0x392220 }
 }
 
-/// The glass of Plus's cards: lighter than the app's night frost, which came out as a solid dark card here.
-enum PlusGlass { static let clear = Color.white.opacity(0.13), chosen = Palette.lilac.opacity(0.42) }
+/// The glass of Plus's cards. By day the app's own frost; at night a clearer pane, since the night's frost came
+/// out as a solid dark card here.
+private struct PlusGlass: ViewModifier {
+    let radius: CGFloat
+    let chosen: Bool
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        let dark = scheme == .dark
+        let plain: Color? = dark ? Color.white.opacity(0.13) : nil
+        content.frosted(radius: radius, tint: chosen ? Palette.lilacButton.opacity(dark ? 0.42 : 0.5) : plain)
+    }
+}
+
+/// The sheet that offers Plus is the hour's sky, its handle included.
+private struct PlusSheet: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        let sky = PlusSky(model.skyPhase(system: scheme))
+        content.paperSheet(sky.foot).preferredColorScheme(sky.isDark ? .dark : .light)
+    }
+}
 
 extension View {
-    /// A sheet that is always at night, its handle and what opens over it included.
-    func nightSheet() -> some View { paperSheet(Palette.night).preferredColorScheme(.dark) }
+    func plusGlass(radius: CGFloat = Metrics.heroRadius, chosen: Bool = false) -> some View {
+        modifier(PlusGlass(radius: radius, chosen: chosen))
+    }
+    func plusSheet() -> some View { modifier(PlusSheet()) }
 }
 
-/// What Plus brings, on glass, a coloured icon to each.
+/// What Plus brings, on glass: a coloured icon to each, its name and a few words.
 struct PlusBenefits: View {
-
     private struct Benefit: Identifiable {
-        let symbol: String, color: UInt32, words: String
+        let symbol: String, color: UInt32, name: String, about: String
         var id: String { symbol }
     }
 
     private var all: [Benefit] {
-        (FeatureFlags.lock ? [Benefit(symbol: "lock.fill", color: 0xE08A62, words: Copy.Paywall.benefitApps)] : [])
-            + [Benefit(symbol: "calendar.badge.checkmark", color: 0x7FB5AE, words: Copy.Paywall.benefitForecast),
-               Benefit(symbol: "chart.bar.fill", color: 0x8CC79C, words: Copy.Paywall.benefitRhythm),
-               Benefit(symbol: "moon.fill", color: 0xEDB04A, words: Copy.Paywall.benefitYear),
-               Benefit(symbol: "person.2.fill", color: 0xBBA9E0, words: Copy.Paywall.benefitCircles)]
+        (FeatureFlags.lock ? [Benefit(symbol: "lock.fill", color: 0xE08A62, name: Copy.Paywall.apps, about: Copy.Paywall.appsAbout)] : [])
+            + [Benefit(symbol: "calendar.badge.checkmark", color: 0x7FB5AE, name: Copy.Paywall.forecast, about: Copy.Paywall.forecastAbout),
+               Benefit(symbol: "chart.bar.fill", color: 0x8CC79C, name: Copy.Paywall.rhythm, about: Copy.Paywall.rhythmAbout),
+               Benefit(symbol: "moon.fill", color: 0xEDB04A, name: Copy.Paywall.year, about: Copy.Paywall.yearAbout),
+               Benefit(symbol: "person.2.fill", color: 0xBBA9E0, name: Copy.Paywall.houses, about: Copy.Paywall.housesAbout)]
     }
 
     var body: some View {
         let tight = all.count > 4
-        VStack(spacing: tight ? 8 : 11) {
-            ForEach(all) { row($0, tile: tight ? 36 : 42, size: tight ? 16 : 17) }
+        VStack(spacing: tight ? 10 : 18) {
+            ForEach(all) { item in
+                HStack(spacing: 14) {
+                    IconTile(symbol: item.symbol, color: Color(hex: item.color), size: tight ? 40 : 46, round: true)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(item.name).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                        Text(item.about).font(Typo.ui(13.5)).foregroundStyle(Palette.inkSoft)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .accessibilityElement(children: .combine)
+            }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 13)
-        .frosted(radius: Metrics.heroRadius, tint: PlusGlass.clear)
-    }
-
-    private func row(_ item: Benefit, tile: CGFloat, size: CGFloat) -> some View {
-        HStack(spacing: 14) {
-            IconTile(symbol: item.symbol, color: Color(hex: item.color), size: tile)
-            Text(item.words).font(Typo.display(size)).foregroundStyle(Palette.ink)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 2)       // Baloo sits high in its line box
-            Spacer(minLength: 0)
-        }
-        .accessibilityElement(children: .combine)
+        .padding(16)
+        .plusGlass()
     }
 }
 
@@ -181,35 +241,31 @@ struct PlusSteps: View {
     let dense: Bool
 
     var body: some View {
-        let disc: CGFloat = dense ? 28 : 38
-        VStack(alignment: .leading, spacing: dense ? 8 : 14) {
+        let disc: CGFloat = dense ? 28 : 42, gap: CGFloat = dense ? 8 : 14
+        VStack(alignment: .leading, spacing: gap) {
             ForEach(Array(steps.enumerated()), id: \.element.id) { i, step in
                 HStack(spacing: dense ? 10 : 14) {
-                    Image(systemName: step.symbol)
-                        .font(.system(size: disc * 0.42, weight: .semibold))
-                        .foregroundStyle(i == 0 ? Palette.onAccent : Palette.ink)
-                        .frame(width: disc, height: disc)
-                        .background(i == 0 ? Palette.lilacButton : Self.quiet, in: Circle())
+                    IconTile(symbol: step.symbol, color: Self.colors[i % 3], size: disc, round: true)
                     words(step)
                     Spacer(minLength: 0)
                 }
-                // One thread through the days, behind the discs.
+                // One thread through the days, from disc to disc.
                 .background(alignment: .topLeading) {
                     if i < steps.count - 1 {
                         GeometryReader { geo in
-                            Self.quiet.frame(width: 3, height: geo.size.height + (dense ? 8 : 14))
-                                .offset(x: disc / 2 - 1.5, y: geo.size.height / 2)
+                            Capsule().fill(Palette.ink.opacity(0.22))
+                                .frame(width: 3, height: max(0, geo.size.height + gap - disc))
+                                .offset(x: disc / 2 - 1.5, y: (geo.size.height + disc) / 2)
                         }
                     }
                 }
-                .zIndex(Double(-i))
                 .accessibilityElement(children: .combine)
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, dense ? 10 : 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .frosted(radius: Metrics.heroRadius, tint: PlusGlass.clear)
+        .plusGlass()
     }
 
     @ViewBuilder private func words(_ step: Step) -> some View {
@@ -224,6 +280,5 @@ struct PlusSteps: View {
         }
     }
 
-    /// Solid, so the thread doesn't show through a disc.
-    private static let quiet = Color(hex: 0x5B4A4C)
+    private static let colors = [Color(hex: 0x7FB5AE), Color(hex: 0xEDB04A), Color(hex: 0xBBA9E0)]
 }

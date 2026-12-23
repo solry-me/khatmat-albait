@@ -51,7 +51,7 @@ struct PlusRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatPressStyle())
-        .sheet(isPresented: $open) { PaywallView().nightSheet() }
+        .sheet(isPresented: $open) { PaywallView().plusSheet() }
     }
 }
 
@@ -94,7 +94,7 @@ struct YearSheet: View {
         .scrollIndicators(.hidden)
         .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
-        .sheet(isPresented: $paywall) { PaywallView().nightSheet() }
+        .sheet(isPresented: $paywall) { PaywallView().plusSheet() }
     }
 
     /// Without Plus a month gone by keeps its name and says where its days are.
@@ -185,7 +185,7 @@ struct ForecastRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(FlatPressStyle())
-                .sheet(isPresented: $paywall) { PaywallView().nightSheet() }
+                .sheet(isPresented: $paywall) { PaywallView().plusSheet() }
             }
         } else if model.isPremium {
             Text(Copy.Year.forecastSoon).font(Typo.caption).foregroundStyle(Palette.ink2)

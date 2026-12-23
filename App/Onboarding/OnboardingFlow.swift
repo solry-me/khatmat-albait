@@ -15,11 +15,11 @@ struct OnboardingFlow: View {
             if screen.hasPrefix("onboarding-who") { self = .who; return }      // "-girl", "-grandpa", "-none"
             if screen.hasPrefix("onboarding-you") { self = .you; return }
             if screen.hasPrefix("onboarding-name") { self = .name; return }
+            if screen.hasPrefix("onboarding-plus") { self = .plus; return }     // "-t1000": at another hour
             let map: [String: Step] = [
                 "onboarding-welcome": .welcome,
                 "onboarding-location": .location, "onboarding-plan": .plan,
                 "onboarding-try": .tryIt, "onboarding-notify": .notify, "onboarding-lock": .lock,
-                "onboarding-plus": .plus,
             ]
             guard let step = map[screen] else { return nil }
             self = step
@@ -86,11 +86,13 @@ struct OnboardingFlow: View {
             if code != nil, step == .welcome, model.settings.pendingIntent != "joined" { joining = true }
         }
         .animation(.easeInOut(duration: 0.3), value: step)
-        // The last step is a night page whatever the theme: a white clock over it. (Once setup is done the
-        // tabs set the window's style themselves.)
+        // The last step is the hour's sky, whatever the theme: the clock over it follows. (Once setup is done
+        // the tabs set the window's style themselves.)
         .onChange(of: step) { _, now in
+            var style = UIUserInterfaceStyle.unspecified
+            if now == .plus, let phase = model.timedSkyPhase { style = PlusSky(phase).isDark ? .dark : .light }
             for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-                for window in scene.windows { window.overrideUserInterfaceStyle = now == .plus ? .dark : .unspecified }
+                for window in scene.windows { window.overrideUserInterfaceStyle = style }
             }
         }
         .onAppear {
@@ -1049,6 +1051,6 @@ private struct PlusStep: View {
             .padding(.bottom, 10)
         }
         .task { await model.store.load() }
-        .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }, fromSetup: true).nightSheet() }
+        .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }, fromSetup: true).plusSheet() }
     }
 }

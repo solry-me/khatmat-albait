@@ -401,12 +401,57 @@ def majlis_scene():
 MAJLIS_FLOOR_CUT = 910
 
 
-def reading_scene():
-    """v31: the majlis seen closer, the mushaf open on its stand by the lamp and Fajr in the window: the page
-    that offers Plus (v31/brief.md)."""
-    p = os.path.join(GPT, "v31", "reading.png")
-    if os.path.exists(p):
-        imageset("scene-reading", Image.open(p), fmt="jpg", quality=90)
+def _luminance(rgb):
+    c = rgb / 255.0
+    c = np.where(c <= 0.03928, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    return c @ np.array([0.2126, 0.7152, 0.0722])
+
+def plus_skies():
+    """v34 (24 Dec 2026): the pages that offer Plus are only a sky, with the sun by day and the moon at night
+    ("maybe just the sky with a sun or a moon?", owner). Four skies to go with Home's hours, and Home's own
+    sun and crescent (v10) at their full painted size, cut out by their light. The dusk sky burned orange where
+    the cards stand, and small light words on glass over it measured 1.7:1: there it is turned towards rose and
+    brought down to 5:1 (only darkened, it went brown)."""
+    src = os.path.join(GPT, "v34")
+    ink = _luminance(np.array([214.0, 207.0, 197.0]))
+    def level(px):
+        """Row by row, how much the light must come down for 5:1 under a pane of 13% white."""
+        need = []
+        for y in range(0, px.shape[0], 16):
+            row, k = np.percentile(px[y:y + 16].reshape(-1, 3), 92, axis=0), 1.0
+            while k > 0.2 and (ink + 0.05) / (_luminance(row * k * 0.87 + 255 * 0.13) + 0.05) < 5.0:
+                k -= 0.01
+            need.append(k)
+        need = np.convolve(np.pad(need, 9, mode="edge"), np.ones(19) / 19, mode="valid")
+        return np.minimum(1, np.interp(np.arange(px.shape[0]), np.arange(len(need)) * 16 + 8, need) * 0.97)
+    for name, f in (("day", "blue"), ("golden", "gold"), ("dusk", "dusk"), ("night", "night")):
+        p = os.path.join(src, f + ".png")
+        if not os.path.exists(p):
+            continue
+        img = Image.open(p).convert("RGB")
+        if name == "dusk":
+            px = np.asarray(img, dtype=float)
+            w = np.clip((1 - level(px)) * 1.7, 0, 0.86)[:, None, None]
+            px = px * (1 - w) + np.array([158.0, 52.0, 92.0]) * w
+            img = Image.fromarray(np.clip(px * level(px)[:, None, None], 0, 255).astype("uint8"))
+        imageset(f"sky-{name}", img, fmt="jpg", quality=86)
+    sprites = os.path.join(GPT, "v10", "sprites.png")
+    if os.path.exists(sprites):
+        img = Image.open(sprites).convert("RGB")
+        w, h = img.size
+        for name, half in (("sun", img.crop((0, 0, w // 2, h))), ("moon", img.crop((w // 2, 0, w, h)))):
+            bb = half.convert("L").point(lambda v: 255 if v > 24 else 0).getbbox()
+            cx, cy = (bb[0] + bb[2]) // 2, (bb[1] + bb[3]) // 2
+            r = max(bb[2] - bb[0], bb[3] - bb[1]) // 2 + 12
+            sq = half.crop((cx - r, cy - r, cx + r, cy + r)).resize((720, 720), Image.LANCZOS)
+            px = np.asarray(feather_to_black(sq) if name == "sun" else sq, dtype=float)
+            # Black is where there is no light: the brightest channel is how solid the paint is.
+            a = np.clip((px.max(axis=2) - 6) / 249, 0, 1)
+            rgb = np.clip(px / np.maximum(a, 1e-3)[..., None], 0, 255)
+            if name == "sun":
+                # Home lays it on with a screen blend, which lets the sky through and leaves it pale.
+                rgb = rgb * 0.36 + np.array([255.0, 247.0, 214.0]) * 0.64
+            imageset(f"orb-{name}", Image.fromarray(np.dstack([rgb, a * 255]).astype("uint8"), "RGBA"))
 
 def main():
     os.makedirs(ASSETS, exist_ok=True)
@@ -418,7 +463,7 @@ def main():
     house_scene()
     lastten_scene()
     majlis_scene()
-    reading_scene()
+    plus_skies()
     # Retired pictures (the doors, the cut-outs, the cartoon icons, the old scenes) are no longer
     # built: no screen draws them, and they were half the app's size (23 Dec 2026). Their sources
     # stay in design/illustrations.

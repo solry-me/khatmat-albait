@@ -107,7 +107,6 @@ enum Palette {
     /// Palm for small marks by day (a bar's fill, a ring, a list's check): day palm measured
     /// 2–2.8:1 against a track or a pale row, this holds 3.5:1 or more. Fills and buttons keep palm.
     static let palmDeep = Color(light: 0x2F6E4B, dark: 0x86C79A)
-    static let lilac = Color(light: 0x8E7BB8, dark: 0xB3A3D0)
     /// Plus's colour as text (the word «بلس» in the paywall's headline): deep enough to read on paper.
     /// Deepened from 6F5A9E, which measured 4.3–4.6:1 as a small name on the warm washes of
     /// Settings and the record (r31); this holds about 5.5:1 there and is still Plus's lilac.
@@ -243,8 +242,6 @@ enum Art {
         "scene-house-\(frame.rawValue)" + (open ? "-open" : "")
     }
     static let houseSky = "scene-house-sky"
-    /// Plus's page: the majlis seen closer, the mushaf open on its stand by the lamp, Fajr in the window (gpt v31).
-    static let reading = "scene-reading"
     static let sun = "sprite-sun"
     static let moon = "sprite-moon"
 

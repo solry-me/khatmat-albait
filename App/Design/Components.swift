@@ -909,12 +909,14 @@ struct IconTile: View {
     let symbol: String
     var color: Color? = nil
     var size: CGFloat = 46
+    /// A disc, on glass (Plus's pages), as Revolut's are.
+    var round = false
     /// The glyph's colour on the neutral well when it carries meaning: an `ActionRow` colours its
     /// glyph and name alike, as iOS does a button's label in a list.
     var glyph: Color? = nil
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: size * (round ? 0.5 : 0.3), style: .continuous)
         Image(systemName: symbol)
             .font(.system(size: size * 0.4, weight: .semibold))
             .foregroundStyle(glyph ?? (color == nil ? Palette.ink : Palette.onAccent))
