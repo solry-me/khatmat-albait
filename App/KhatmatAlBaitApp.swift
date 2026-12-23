@@ -278,7 +278,7 @@ struct RootView: View {
     private func applyScreenshotRoute() {
         guard let screen = ScreenshotMode.screen else { return }
         switch screen {
-        case "reader", "reader-dark", "reader-settings", "reader-verses", "reader-done",
+        case "reader", "reader-teach", "reader-dark", "reader-settings", "reader-verses", "reader-done",
              "reader-index", "reader-index-juz", "reader-index-search", "reader-pages", "reader-pages-index", "reader-pageend":
             model.openReaderAtBookmark(); tab = .mushaf
         case "reader-family", "reader-family-moved", "reader-family-finished":

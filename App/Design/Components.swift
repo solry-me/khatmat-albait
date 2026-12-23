@@ -391,9 +391,9 @@ struct PrayerTile: View {
 }
 
 /// A Hijri month as a calendar: seven days a row from Sunday, as calendars in Saudi Arabia run, so
-/// a day is found by its weekday. A day whose reading was completed is lit: a disc of pale gold, the
-/// light of Last Ten's kept nights. Nothing else is filled, so only lit days draw the eye and the
-/// month needs no legend. (It was a grid of six solid saffron squares, which looked like twenty
+/// a day is found by its weekday. A day whose reading was completed is lit in pale gold, the light of
+/// Last Ten's kept nights, and days in a row join into one band. Nothing else is filled, so only lit
+/// days draw the eye and the month needs no legend. (It was a grid of six solid saffron squares, which looked like twenty
 /// buttons and lined up with no week.)
 struct MonthGrid: View {
     enum Mark { case done, quiet, paused }
@@ -402,6 +402,8 @@ struct MonthGrid: View {
         var mark: Mark = .quiet
         var today = false
         var later = false
+        /// Today's reading so far, 0 to 1.
+        var progress = 0.0
         var label = ""
         var value = ""
     }
@@ -446,8 +448,34 @@ struct MonthGrid: View {
                         }
                     }
                 }
+                .background { bands(cells, from: start, side: side) }
             }
         }
+    }
+
+    /// Days read in a row are one band of light, drawn behind the week: a run is seen as a run, and
+    /// a missed day as the gap in it. (Eleven separate discs said nothing about each other.)
+    private func bands(_ cells: [Day?], from start: Int, side: CGFloat) -> some View {
+        var runs: [ClosedRange<Int>] = []
+        for i in start..<min(start + 7, cells.count) where cells[i]?.mark == .done {
+            if let last = runs.last, last.upperBound == i - start - 1 {
+                runs[runs.count - 1] = last.lowerBound...(i - start)
+            } else {
+                runs.append((i - start)...(i - start))
+            }
+        }
+        return GeometryReader { g in
+            let column = g.size.width / 7
+            ForEach(runs, id: \.lowerBound) { run in
+                Capsule().fill(Self.lit)
+                    .frame(width: column * CGFloat(run.count - 1) + side, height: side)
+                    // Sunday is the rightmost column.
+                    .position(x: g.size.width - column * (CGFloat(run.lowerBound + run.upperBound) / 2 + 0.5),
+                              y: g.size.height / 2)
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
     }
 
     private func cell(_ day: Day, side: CGFloat) -> some View {
@@ -458,10 +486,20 @@ struct MonthGrid: View {
             .padding(.top, 3)       // Baloo sits high in its line box
             .foregroundStyle(done ? Palette.onAccent : (day.today ? Palette.ink : (day.later ? Self.laterInk : Palette.ink2)))
             .frame(width: side, height: side)
-            .background { if done { Circle().fill(Self.lit) } else if day.mark == .paused { Circle().fill(Palette.well) } }
-            // Today stands apart even once it's lit: a neutral ring, never a yellow one (owner, 18
-            // Dec 2026).
-            .overlay { if day.today { Circle().strokeBorder(Palette.ink, lineWidth: 2) } }
+            .background { if day.mark == .paused { Circle().fill(Palette.well) } }
+            // Today stands apart, even once it's lit, in a neutral ring, never a yellow one (owner, 18
+            // Dec 2026). Until then the ring fills with today's pages, as the family's rings do.
+            .overlay {
+                if day.today {
+                    ZStack {
+                        Circle().stroke(Palette.ink.opacity(done ? 0 : 0.18), lineWidth: 3)
+                        Circle().trim(from: 0, to: done ? 1 : min(day.progress, 0.95))
+                            .stroke(done ? Palette.onAccent : Palette.ink, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                    }
+                    .padding(1.5)
+                }
+            }
             // Without colour, a lit day also carries a check and a rest a pause mark.
             .overlay(alignment: .bottom) {
                 if differentiate && day.mark != .quiet {

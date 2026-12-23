@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Finds uses of text, colours, fonts and art names that don't exist.
+"""Finds uses of text, colours, fonts and art names that don't exist, and wording the owner dropped.
 
 `swiftc -parse` on Linux doesn't type-check, so removing a line of Copy that a screen still used only
 showed after a ten-minute CI build. Run it before pushing:
@@ -14,6 +14,10 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = [f for d in ("App", "Shared", "Extensions", "Widgets")
            for f in glob.glob(os.path.join(ROOT, d, "**", "*.swift"), recursive=True)]
+
+
+VOWELS = re.compile("[\u064b-\u0652\u0670]")
+DROPPED = re.compile("(?<![\u0621-\u064a])[وفبلك]{0,2}(?:ال|ل)?(?:ورد|أوراد)(?:ك|كم|ي|ه|ها|نا|هم)?(?![\u0621-\u064a])|\u00b7|\u2022")
 
 
 def clean(text):
@@ -55,6 +59,12 @@ def main():
             for ref in re.findall(r"\b(Copy(?:\.[A-Z]\w+)+\.[a-z]\w*|(?:Palette|Typo|Art|Metrics)\.[a-z]\w*)", line):
                 if ref not in known:
                     bad.append(f"{os.path.relpath(f, ROOT)}:{n}: {ref}")
+        # The app's first name was «وِردك»; the word went with it (owner, 23 Dec 2026). And no dots
+        # between words: "i hate those".
+        for n, line in enumerate(text.split("\n"), 1):
+            for words in re.findall(r'"((?:\\.|[^"\\])*)"', re.sub(r"\s//.*", "", line)):
+                if DROPPED.search(VOWELS.sub("", words)):
+                    bad.append(f"{os.path.relpath(f, ROOT)}:{n}: dropped wording: {words}")
     print("\n".join(bad) if bad else f"all references exist ({len(known)} names)")
     sys.exit(bool(bad))
 

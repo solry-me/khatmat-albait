@@ -1,0 +1,140 @@
+import SwiftUI
+import WirdCore
+
+/// The pause's three steps as three cards that together are the prayer's house: calm, wudu, prayer,
+/// right to left. The picture is the clock: it starts grey and fills with its colour as the pause
+/// goes by, step by step (colour means passed here, as on Home it means prayed), and once the prayer
+/// is confirmed the three cards close up into one whole house.
+///
+/// It was a framed painting that did nothing over three words with dots between them (owner, 23 Dec
+/// 2026: "No point of the painting if its sitting there without a purpose", "i hate how the card were
+/// removed and replace with seperation dots"). Nothing lies over the painting: each card's name and
+/// its minutes are under its piece.
+struct PausePanes: View {
+    let slot: PrayerSlot?
+    /// How much of each step has gone by, 0 to 1, in order.
+    let filled: [Double]
+    /// How long each step is, in minutes.
+    let minutes: [Int]
+    /// The step of now; nil before the pause starts.
+    var current: Int? = nil
+    /// The prayer is confirmed: one house, no cards.
+    var whole = false
+    /// Today's reading is done, so the house's door is open, as on Home.
+    var doorOpen = false
+    /// The vents lit so far today, as on Home (at Isha, the same house as Home's).
+    var lights: Int? = nil
+
+    @ScaledMetric(relativeTo: .body) private var footHeight: CGFloat = 60
+
+    /// The steps' lengths in a pause of `total` minutes: one to settle, four for wudu, the rest to pray.
+    static func minutes(of total: Int) -> [Int] { [1, 4, max(1, total - 5)] }
+
+    /// How much of each step `elapsed` seconds have covered.
+    static func filled(elapsed: TimeInterval, minutes: [Int]) -> [Double] {
+        var left = elapsed
+        return minutes.map { m in
+            let length = Double(m) * 60
+            defer { left -= length }
+            return min(1, max(0, left / length))
+        }
+    }
+
+    /// The part of the painting shown, across, and the two cuts, on the corners of its towers: each
+    /// card holds a whole piece (the small door, the wall between, the big door), never half a doorway.
+    private static let left = 0.085, right = 0.885, bottom = 0.935
+    private static let cuts = [0.621, 0.420]
+
+    private var frame: SkyFrame { slot.flatMap { SkyFrame(rawValue: $0.rawValue) } ?? .dhuhr }
+
+    var body: some View {
+        GeometryReader { g in
+            let side = g.size.width / CGFloat(Self.right - Self.left)
+            let foot: CGFloat = whole ? 0 : min(footHeight, 104)
+            let picture = max(0, g.size.height - foot)
+            let panes = cards(width: g.size.width, side: side)
+            let house = SkyPainting(moment: .still(frame), size: CGSize(width: side, height: side),
+                                    doorOpen: doorOpen, lights: lights)
+                .offset(x: -CGFloat(Self.left) * side, y: picture - CGFloat(Self.bottom) * side)
+            ZStack(alignment: .topLeading) {
+                Palette.card
+                ZStack(alignment: .topLeading) {
+                    // As grey as a prayer still to pray on Home.
+                    house.saturation(0.12).opacity(0.5)
+                    house.mask(alignment: .topLeading) { colour(panes, width: g.size.width) }
+                }
+                .frame(width: g.size.width, height: picture, alignment: .topLeading)
+                .clipped()
+                ForEach(0..<3, id: \.self) { i in
+                    label(i)
+                        .frame(width: panes[i].width, height: foot)
+                        .offset(x: panes[i].minX, y: picture)
+                        .opacity(whole ? 0 : 1)
+                }
+            }
+            .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+            .mask(alignment: .topLeading) {
+                ZStack(alignment: .topLeading) {
+                    ForEach(0..<3, id: \.self) { i in
+                        // The house's own corners stay round; those between cards square off as they meet.
+                        let inner: CGFloat = whole ? 0 : 22
+                        let l: CGFloat = i == 2 ? 30 : inner
+                        let r: CGFloat = i == 0 ? 30 : inner
+                        UnevenRoundedRectangle(topLeadingRadius: l, bottomLeadingRadius: l,
+                                               bottomTrailingRadius: r, topTrailingRadius: r, style: .continuous)
+                            // Joined, they overlap by a hair, so no seam shows down the wall.
+                            .frame(width: panes[i].width + (whole && i > 0 ? 0.5 : 0))
+                            .offset(x: panes[i].minX)
+                    }
+                }
+            }
+        }
+        // Painting coordinates: the steps run right to left by hand, and the house is never mirrored.
+        .environment(\.layoutDirection, .leftToRight)
+        .modifier(CardShadow())
+        // As tall as the page allows; on a short phone or beside large text it gives way first, down
+        // to the towers' tops (`scrollIfTooTall` asks for ideal heights).
+        .frame(minHeight: 250, idealHeight: 270, maxHeight: 384)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(whole ? "" : zip(Copy.Pause.steps, minutes)
+            .map { "\($0)، \(Copy.Pause.minutes($1))" }.joined(separator: "، "))
+        // The step of now only differs to the eye; VoiceOver says which it is.
+        .accessibilityValue(current.map { Copy.Pause.stepNow(Copy.Pause.steps[$0]) } ?? "")
+        .accessibilityHidden(whole)
+    }
+
+    private func cards(width: CGFloat, side: CGFloat) -> [CGRect] {
+        let gap: CGFloat = whole ? 0 : 8
+        let first = CGFloat(Self.cuts[0] - Self.left) * side, second = CGFloat(Self.cuts[1] - Self.left) * side
+        let edges: [(from: CGFloat, to: CGFloat)] = [(first + gap / 2, width), (second + gap / 2, first - gap / 2),
+                                                     (0, second - gap / 2)]
+        return edges.map { CGRect(x: $0.from, y: 0, width: max(0, $0.to - $0.from), height: 0) }
+    }
+
+    /// Colour from the right as far as the pause has come, with a soft edge.
+    private func colour(_ panes: [CGRect], width: CGFloat) -> some View {
+        let soft: CGFloat = 16
+        var front = width + soft
+        for (pane, f) in zip(panes, filled) where f > 0 { front = pane.maxX - pane.width * CGFloat(f) }
+        if whole || (filled.last ?? 0) >= 1 { front = -soft }
+        return HStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: soft)
+            Color.black.frame(width: width + 2 * soft)
+        }
+        .offset(x: front - soft / 2)
+        .animation(.linear(duration: 1), value: front)
+    }
+
+    private func label(_ i: Int) -> some View {
+        let reached = filled[i] > 0 || current == i
+        return VStack(spacing: 0) {
+            Text(Copy.Pause.steps[i]).font(Typo.display(17))
+                .foregroundStyle(reached ? Palette.ink : Palette.ink2)
+            Text(Copy.Pause.minutes(minutes[i])).font(Typo.small)
+                .foregroundStyle(Palette.ink2)
+                .contentTransition(.numericText())
+        }
+        .lineLimit(1).minimumScaleFactor(0.5)
+        .padding(.horizontal, 6)
+    }
+}

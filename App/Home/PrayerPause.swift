@@ -1,8 +1,8 @@
 import SwiftUI
 import WirdCore
 
-/// «وقفة للصلاة»: choose how long, the chosen apps lock for that long, then a calm timer with three
-/// quiet steps. Only "I've prayed" records the prayer.
+/// «وقفة للصلاة»: choose how long, the chosen apps lock for that long, then a calm timer: the prayer's
+/// house as three cards that fill with colour (`PausePanes`). Only "I've prayed" records the prayer.
 /// One button at the bottom: «أنهيتُ صلاتي» while it runs, then the way back.
 ///
 /// Only controls are glass (GLASS.md): the back tile, the length chips and the main button. The
@@ -36,16 +36,16 @@ struct PrayerPauseFlow: View {
         }
     }
 
-    /// The same page as the pause itself: the prayer's picture where it will stay, the length where the
-    /// time will run, one button at the foot. Starting it changes the words, not the place. (It was a
-    /// card and a button held at the top of an empty page.)
+    /// The same page as the pause itself: the three cards where they will stay, still grey, with the
+    /// minutes each will take; the length where the time will run; one button at the foot.
     private var setup: some View {
         let lock = model.lock
         let locks = FeatureFlags.lock && lock.canPausePrayer
         return VStack(spacing: 0) {
             PauseHeader(title: Copy.Pause.title, subtitle: Copy.Pause.subtitle(model.currentPrayer), close: { dismiss() })
             VStack(spacing: 24) {
-                PausePicture(slot: model.currentPrayer, doorOpen: model.isWirdDone, lights: model.litVents)
+                PausePanes(slot: model.currentPrayer, filled: [0, 0, 0], minutes: PausePanes.minutes(of: minutes),
+                           doorOpen: model.isWirdDone, lights: model.litVents)
                 VStack(spacing: 14) {
                     Text(Copy.Pause.howLong).font(Typo.display(22)).foregroundStyle(Palette.ink)
                         .multilineTextAlignment(.center)
@@ -103,14 +103,14 @@ private struct PauseHeader: View {
     }
 }
 
-/// The pause running: the prayer's sky in its frame, the time left under it, the three steps and
-/// the lock status, centred; "I've prayed" at the bottom, still there after the time is up. Once
-/// it's pressed, the way back takes its place. Only confirmation ticks the prayer.
+/// The pause running: the three cards filling with colour, the time left under them and the lock's
+/// status, centred; "I've prayed" at the bottom, still there after the time is up. Once it's pressed
+/// the cards become one house and the way back takes its place. Only confirmation ticks the prayer.
 private struct PauseRunning: View {
     @Environment(AppModel.self) private var model
     let pause: PrayerPause
     var close: () -> Void
-    @State private var prayed = false
+    @State private var prayed = ScreenshotMode.screen == "pause-prayed"
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1)) { _ in
@@ -121,14 +121,14 @@ private struct PauseRunning: View {
                 PauseHeader(title: prayed ? Copy.Home.accepted : done ? Copy.Pause.ended : Copy.Pause.activeTitle,
                             subtitle: prayed ? Copy.Pause.logged(pause.slot) : subtitle,
                             close: close)
-                // The clock, steps and status as one group, centred between the header and the button.
-                // Timeout leaves the prayer step unticked.
-                VStack(spacing: 20) {
+                // The cards, the clock and the status as one group, centred between the header and the
+                // button.
+                VStack(spacing: 18) {
+                    panes(elapsed: total - left, done: done)
                     timer(left: left, done: done)
-                    steps(elapsed: prayed ? .infinity : total - left)
                     if pause.locks { status(done: done) }
                 }
-                // On an SE the picture gives way, so the group never touches the title or the button.
+                // On an SE the cards give way, so the group never touches the title or the button.
                 .padding(.vertical, 16)
                 .frame(maxHeight: .infinity)
                 // One button, always in the same place at the bottom. «أنهيت صلاتي» is the screen's
@@ -165,55 +165,41 @@ private struct PauseRunning: View {
         return Copy.Pause.dated(title, date: date)
     }
 
-    /// The picture and the countdown (display only): as wide as the page allows, less on short phones.
-    private func timer(left: TimeInterval, done: Bool) -> some View {
-        PauseClock(slot: pause.slot, time: clock(left), done: done, prayed: prayed,
-                   doorOpen: model.isWirdDone, lights: model.litVents)
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(done ? (prayed ? Copy.Pause.logged(pause.slot) : Copy.Pause.ended) : "\(Copy.Pause.untilEnd) \(clock(left))")
+    /// The three steps, filled as far as the time has come. A timer can't know anyone made wudu, so
+    /// nothing is ticked: the cards only join into the whole house once the prayer is confirmed.
+    private func panes(elapsed: TimeInterval, done: Bool) -> some View {
+        let minutes = PausePanes.minutes(of: Int((pause.end.timeIntervalSince(pause.start) / 60).rounded()))
+        let filled = done ? [1, 1, 1] : PausePanes.filled(elapsed: elapsed, minutes: minutes)
+        return PausePanes(slot: pause.slot, filled: filled, minutes: minutes,
+                          current: done ? nil : filled.firstIndex { $0 < 1 } ?? 2,
+                          whole: prayed, doorOpen: model.isWirdDone, lights: model.litVents)
     }
 
-    /// The three steps as one quiet line of words, in order: «هدوء ‹ وضوء ‹ صلاة». They were three
-    /// capsules with number dots, after Sukoon's, but capsules read as buttons, and only the clock
-    /// moves them (r27 review). The step of now is full ink and a size up; the others recede. A
-    /// timer can't know anyone made wudu, so nothing is done until «أنهيت صلاتي» (elapsed =
-    /// infinity) puts iOS's bare palm check before each word.
-    private func steps(elapsed: TimeInterval) -> some View {
-        let finished = elapsed.isInfinite
-        let current = finished ? 3 : (elapsed < 60 ? 0 : (elapsed < 5 * 60 ? 1 : 2))
-        return ViewThatFits(in: .horizontal) {
-            stepLine(current: current, finished: finished, axis: .horizontal)
-            stepLine(current: current, finished: finished, axis: .vertical)    // the largest text
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Copy.Pause.steps.joined(separator: "، "))
-        // The step of now only differs to the eye; VoiceOver says which it is.
-        .accessibilityValue(finished ? "" : Copy.Pause.stepNow(Copy.Pause.steps[current]))
-    }
-
-    private func stepLine(current: Int, finished: Bool, axis: Axis) -> some View {
-        let layout = axis == .horizontal ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 6))
-        return layout {
-            ForEach(0..<3, id: \.self) { i in
-                if i > 0 && axis == .horizontal {
-                    // A middle dot, not a chevron: the chevron is the app's sign for "opens
-                    // something", and the steps turned into links again (r29). Order is the
-                    // reading order; the step of now is the larger word.
-                    Text(verbatim: "·").font(Typo.ui(15, .bold)).foregroundStyle(Palette.inkSoft)
-                        .accessibilityHidden(true)
-                }
-                HStack(spacing: 5) {
-                    if finished { ListCheck(kind: .done, size: 13) }
-                    Text(Copy.Pause.steps[i])
-                        .font(i == current ? Typo.ui(19, .bold) : Typo.ui(15, .regular))
-                        .foregroundStyle(i == current || finished ? Palette.ink : Palette.inkSoft)
-                        .fixedSize()
+    /// The time left (display only). Prayed: the palm tick (done) where it was.
+    @ViewBuilder private func timer(left: TimeInterval, done: Bool) -> some View {
+        if prayed {
+            Image(systemName: "checkmark")
+                .font(.system(size: 52, weight: .heavy))
+                .foregroundStyle(Palette.palmDeep)
+                .frame(height: 84)
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
+                .accessibilityLabel(Copy.Pause.logged(pause.slot))
+        } else if !done {
+            let time = clock(left)
+            ViewThatFits(in: .horizontal) {
+                ForEach([88, 64, 44] as [CGFloat], id: \.self) { size in
+                    Text(time).font(Typo.display(size)).monospacedDigit().fixedSize()
                 }
             }
+            .foregroundStyle(Palette.ink)
+            // Baloo's line box stands taller than its numerals.
+            .padding(.vertical, -14)
+            .contentTransition(.numericText(countsDown: true))
+            .animation(.default, value: time)
+            .transition(.opacity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(Copy.Pause.untilEnd) \(time)")
         }
-        .animation(.easeOut(duration: 0.3), value: current)
     }
 
     /// Status, with a lock: a plain line, not a pill, so nothing beside the one button looks
@@ -239,72 +225,5 @@ private struct PauseRunning: View {
     private func clock(_ t: TimeInterval) -> String {
         let s = Int(t.rounded(.up))
         return String(format: "%d:%02d", s / 60, s % 60).arabicDigits
-    }
-}
-
-/// The prayer's sky in its frame: Home's own house painting at the moment the prayer's time began
-/// (SkyMoment.still), the same frame, sun and moon, so the card and Home match exactly then. Nothing
-/// lies over the painting. The time used to sit on a dark plate in its middle, which hid the house and
-/// the sun (and a number over a picture is what the owner disliked on 8 Dec 2026), under a veil whose
-/// edge looked like a stain on the walls.
-private struct PausePicture: View {
-    let slot: PrayerSlot?
-    /// Today's reading is done, so the house's door is open, as on Home.
-    var doorOpen = false
-    /// The vents lit so far today, as on Home (at Isha, the same house as Home's).
-    var lights: Int? = nil
-
-    private var frame: SkyFrame { slot.flatMap { SkyFrame(rawValue: $0.rawValue) } ?? .dhuhr }
-
-    var body: some View {
-        GeometryReader { g in
-            // The square painting, bottom-aligned: the frame gives up only the top of its sky.
-            SkyPainting(moment: .still(frame), size: g.size, doorOpen: doorOpen, lights: lights)
-                .frame(width: g.size.width, height: g.size.height)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
-        .aspectRatio(1.2, contentMode: .fit)
-        .environment(\.layoutDirection, .leftToRight)
-        .modifier(CardShadow())
-        // As wide as the page where there's height for it. On a short phone, or beside large text, the
-        // page fits with a smaller picture (`scrollIfTooTall` asks for ideal heights) before it scrolls.
-        .frame(idealHeight: 200)
-        .accessibilityHidden(true)
-    }
-}
-
-/// The picture and, on the page under it, the time left.
-private struct PauseClock: View {
-    let slot: PrayerSlot?
-    let time: String
-    let done: Bool
-    let prayed: Bool
-    var doorOpen = false
-    var lights: Int? = nil
-
-    var body: some View {
-        VStack(spacing: 14) {
-            PausePicture(slot: slot, doorOpen: doorOpen, lights: lights)
-            if prayed {
-                // Prayed: the palm tick (done) where the time was.
-                Image(systemName: "checkmark")
-                    .font(.system(size: 52, weight: .heavy))
-                    .foregroundStyle(Palette.palmDeep)
-                    .frame(height: 84)
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
-            } else if !done {
-                ViewThatFits(in: .horizontal) {
-                    ForEach([88, 64, 44] as [CGFloat], id: \.self) { size in
-                        Text(time).font(Typo.display(size)).monospacedDigit().fixedSize()
-                    }
-                }
-                .foregroundStyle(Palette.ink)
-                // Baloo's line box stands taller than its numerals.
-                .padding(.vertical, -14)
-                .contentTransition(.numericText(countsDown: true))
-                .animation(.default, value: time)
-                .transition(.opacity)
-            }
-        }
     }
 }

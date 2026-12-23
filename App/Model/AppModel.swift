@@ -385,7 +385,7 @@ final class AppModel {
         Analytics.track(.goalSet, ["goal": "khatmah", "moved": "pace"])
     }
 
-    /// «تخفيف الوِرد إلى نحو ٥ صفحات يوميًا حتى ٢٥ شوّال»: every round left stays in the plan,
+    /// «تخفيف القراءة إلى نحو ٥ صفحات يوميًا حتى ٢٥ شوّال»: every round left stays in the plan,
     /// only its pace and finish day change. It replaced two rounds with an open-ended daily goal
     /// (r36 #3).
     func finishLighter() {
@@ -1045,9 +1045,9 @@ final class AppModel {
         }
     }
 
-    /// «بدء وِرد يومي من ٥ صفحات»: a light daily wird once a khatmah plan is finished (in Ramadan
+    /// «بدء قراءة يومية من ٥ صفحات»: a light daily wird once a khatmah plan is finished (in Ramadan
     /// or after). Any season: Home offered it only in Shawwal, and a finished plan sat on
-    /// «لا وِرد محدّد اليوم» the rest of the year (r33). Never for a plan with pages left: at Eid
+    /// «لا قراءة محدّدة اليوم» the rest of the year (r33). Never for a plan with pages left: at Eid
     /// it swapped two rounds for an open-ended goal (r36 #3); that plan's lighter way is
     /// `finishLighter`.
     func startLightWird() {

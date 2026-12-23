@@ -3,7 +3,9 @@ import WirdCore
 
 /// The mushaf one verse per card, read in order. The current verse has its number filled saffron
 /// and its words in full ink; the ones after it wait, a little dimmed. Swiping the current verse
-/// sends it off the screen (it's read) and the next one comes forward. Read verses leave the list;
+/// sends it off the screen (it's read) and the next one comes forward; pressing its number does the
+/// same. The first few times the card shows the gesture itself (`VerseCard.teaches`): there is no
+/// button under it (owner, 23 Dec 2026: "i though we had a swipe gesture"). Read verses leave the list;
 /// the history capsule (the sura title at accessibility sizes) opens them to undo one. A page
 /// counts toward today once all its verses are read. The bar shows progress through the sura.
 struct VerseReader: View {
@@ -24,6 +26,8 @@ struct VerseReader: View {
     /// Suras whose basmala card has been dismissed this session (it isn't a numbered verse,
     /// so it isn't saved; it disappears for good once verse 1 is read).
     @State private var basmalaRead: Set<Int> = []
+    /// Verses marked with a swipe or a press so far, on this phone: after three the gesture is known.
+    @AppStorage(VerseCard.learnedKey) private var marked = 0
     /// Bumped when a whole page is marked, for its tap of success.
     @State private var pagesMarked = 0
 
@@ -323,7 +327,7 @@ struct VerseReader: View {
             }
         case .pageEnd(let end):
             Button { markPageEnd(end) } label: {
-                // No check on it: a tick says done, and this is still to press (as «قرأتُها» is).
+                // No check on it: a tick says done, and this is still to press.
                 Text(end.title)
             }
             .buttonStyle(SecondaryButtonStyle(height: 48, fullWidth: false))
@@ -365,7 +369,8 @@ struct VerseReader: View {
             var transaction = Transaction(animation: reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85))
             transaction.disablesAnimations = reduceMotion
             withTransaction(transaction, mark)
-            // A turn later: the list's tap-to-show-the-bar also fires on the «قرأتُها» button and
+            marked += 1
+            // A turn later: the list's tap-to-show-the-bar also fires on the verse's number and
             // would undo this straight away (r40 #1).
             DispatchQueue.main.async { model.readerFocus = true }
         }
@@ -378,7 +383,9 @@ struct VerseReader: View {
             }
         }
         let card = VerseCard(number: number, text: text, current: current, night: night,
-                             fontSize: model.settings.readerFontSize, select: select,
+                             fontSize: model.settings.readerFontSize,
+                             teaches: ScreenshotMode.screen.map { $0 == "reader-teach" } ?? (marked < VerseCard.learnedAfter),
+                             select: select,
                              markRead: current && model.readerPartChange == nil ? markRead : nil)
         if number == nil {
             swipeable(card)
@@ -542,30 +549,66 @@ private struct SuraCardTile: View {
 }
 
 /// One verse on a card. The current verse has its saffron number and full ink; the ones after it
-/// wait, a little dimmed.
-/// `number` nil is the basmala card: centred, with no badge.
+/// wait, a little dimmed. Marking the current one read is a swipe to either side, or a press on its
+/// number. Until that is known the card says so in a line under it, and now and then slides a little to
+/// show the palm and the tick behind it, as a swipe does.
+/// `number` nil is the basmala card: centred, with no badge; a press anywhere on it moves on.
 struct VerseCard: View {
+    /// How many verses someone marks before the card stops showing how.
+    static let learnedAfter = 3
+    static let learnedKey = "versesMarkedByHand"
+
     @Environment(\.dynamicTypeSize) private var typeSize
     let number: Int?
     let text: String
     let current: Bool
     let night: Bool
     let fontSize: Double
+    /// Show the gesture on the current verse.
+    var teaches = false
+    /// Say it in words too (onboarding's step already does, in its subtitle).
+    var saysHow = true
+    /// How far a finger has it now (onboarding's own drag; the reader's is the list's).
+    var pull: CGFloat = 0
     let select: () -> Void
     let markRead: (() -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var nudge: CGFloat = 0
 
     var actionTitle: String { number == nil ? Copy.Reader.continueBasmala : Copy.Reader.markVerse }
 
     var body: some View {
         if let markRead {
-            VStack(spacing: 6) {
-                face
-                    .accessibilityAction(named: Text(actionTitle), markRead)
-                    .accessibilityHint(number == nil ? Copy.Reader.basmalaHint : Copy.Reader.markVerseVoiceOverHint)
-                Button(actionTitle, action: markRead)
-                    .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
+            let slid = pull + nudge
+            VStack(spacing: 8) {
+                Group {
+                    if number == nil { Button(action: markRead) { face }.buttonStyle(.plain) } else { face }
+                }
+                .accessibilityAction(named: Text(actionTitle), markRead)
+                .accessibilityHint(number == nil ? Copy.Reader.basmalaHint : Copy.Reader.markVerseVoiceOverHint)
+                .offset(x: slid)
+                // What a swipe uncovers: palm and its tick, on the side the card slid away from.
+                .background(alignment: slid < 0 ? .trailing : .leading) {
+                    if slid != 0 {
+                        Image(systemName: "checkmark").font(.system(size: 19, weight: .bold))
+                            .foregroundStyle(Palette.onAccent)
+                            .frame(width: 58)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: slid < 0 ? .trailing : .leading)
+                            .background(Palette.palm, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                            // Physical sides: the slide is in points across the screen.
+                            .environment(\.layoutDirection, .leftToRight)
+                            .accessibilityHidden(true)
+                    }
+                }
+                if teaches && saysHow {
+                    Text(Copy.Reader.swipeHow).font(Typo.captionBold)
+                        .foregroundStyle((night ? Color(Palette.pageNightInk) : Palette.ink).opacity(0.75))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .transition(.opacity)
+                }
             }
+            .task(id: teaches && pull == 0) { await showGesture() }
         } else if current {
             // Still readable after reassignment, with no invitation to mark it.
             face
@@ -575,6 +618,20 @@ struct VerseCard: View {
                 // The button's own action starts here; a named action said it twice (r42).
                 .accessibilityHint(Copy.Reader.startHere)
         }
+    }
+
+    /// The card slides aside and springs back, now and then, for as long as it teaches.
+    private func showGesture() async {
+        if ScreenshotMode.screen == "reader-teach" { nudge = -62; return }
+        guard teaches, pull == 0, !reduceMotion, ScreenshotMode.screen == nil else { nudge = 0; return }
+        try? await Task.sleep(for: .seconds(1.4))
+        while !Task.isCancelled {
+            withAnimation(.easeInOut(duration: 0.4)) { nudge = -62 }
+            try? await Task.sleep(for: .seconds(0.7))
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { nudge = 0 }
+            try? await Task.sleep(for: .seconds(5))
+        }
+        nudge = 0
     }
 
     private var face: some View {
@@ -617,7 +674,20 @@ struct VerseCard: View {
         .accessibilityValue(current && number != nil ? Copy.Reader.currentVerse : "")
     }
 
-    private func verseNumber(_ number: Int) -> some View {
+    /// The current verse's number marks it read when pressed, for a thumb that would rather not swipe.
+    @ViewBuilder private func verseNumber(_ number: Int) -> some View {
+        if let markRead {
+            Button(action: markRead) {
+                numberDisc(number).padding(4).contentShape(Circle())
+            }
+            .buttonStyle(StepButtonStyle())
+            .padding(-4)
+        } else {
+            numberDisc(number)
+        }
+    }
+
+    private func numberDisc(_ number: Int) -> some View {
         let badgeFill = current ? Palette.saffron : (night ? Color(hex: 0x37322E) : Color(hex: 0xF3E9D6))
         let badgeInk = current ? Palette.onAccent : (night ? Color(hex: 0xF3EADB) : Color(hex: 0x141414))
         return ZStack {

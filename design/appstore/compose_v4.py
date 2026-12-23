@@ -32,19 +32,19 @@ CREAM, INK = (245, 237, 223), (30, 27, 46)
 
 # (capture, painting, dark sky?, headline, subline). Order and copy after a Codex conversion
 # review (17 Dec 2026): the family house leads (what no other Qur'an app has), dawn and night Home
-# side by side show the scene following the day, «وِردك» over «قرآنك». No frame advertises the
+# side by side show the scene following the day, reading said plainly. No frame advertises the
 # lock or the prayer pause's locked apps until Family Controls is granted (FeatureFlags.lockEntitled).
 FRAMES = [
     ("circle", "scene-majlis-asr", False,
      "ختمة تجمع العائلة", "نوزّع أجزاء القرآن الثلاثين بينكم تلقائيًا"),
     ("home-dawn", "scene-house-fajr", True,
-     "وِردك بعد كل صلاة", "خطة رمضان توزّع صفحاتك على صلواتك الخمس"),
+     "قراءتك بعد كل صلاة", "خطة رمضان توزّع صفحاتك على صلواتك الخمس"),
     ("home-night", "scene-house-isha", True,
      "بيتك يتبع يومك", "من الفجر إلى العشاء، على مواقيت مدينتك"),
     ("reader", "scene-house-dhuhr", False,
      "مصحف بلا إعلانات", "بالرسم العثماني، ويحفظ موضع قراءتك"),
     ("completion", "scene-house-maghrib-open", True,
-     "ينفتح باب البيت", "مع آخر صفحة من وِرد اليوم"),
+     "ينفتح باب البيت", "مع آخر صفحة من قراءة اليوم"),
     ("lastten", "scene-lastten", True,
      "درب العشر الأواخر", "تضيء كل ليلة على الدرب حين تُسجَّل أعمالها"),
 ]

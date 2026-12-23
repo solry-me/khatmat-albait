@@ -16,7 +16,7 @@ struct KhatmahShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: ContinueReadingIntent(),
                     phrases: ["متابعة القراءة في \(.applicationName)",
-                              "قراءة وِردي في \(.applicationName)",
+                              "بدء القراءة في \(.applicationName)",
                               "فتح المصحف في \(.applicationName)"],
                     shortTitle: "متابعة القراءة", systemImageName: "book.fill")
     }

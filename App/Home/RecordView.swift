@@ -1,65 +1,114 @@
 import SwiftUI
 import WirdCore
 
-/// «سجلّك», built only from the shared pieces (design/CONSISTENCY.md): the screen's header (a sheet,
-/// so no ✕: it closes with its handle); then one panel, this Hijri month, titled with one line
-/// saying what lights it; the streak in plain words under the screen's title (no pill: facts are
-/// text); a calendar of the month (`MonthGrid`), lit on each day whose reading was completed; and
-/// Plus offered with the same row as in Settings. The sheet is only as tall as what's in it. Through Shawwal, Ramadan's
-/// panel comes first, with the line, and Shawwal's under it: on Eid the month just
-/// lived must not give way to thirty unlit days (r33).
+/// «سجلّك»: how far you've come. The streak large on the teal card the app keeps for progress (the
+/// mushaf's and the lock's), over a bar of the month: the days read, and how many are left. Under it
+/// the month itself (`MonthGrid`), where days read in a row join into one band and today's ring fills
+/// with today's pages. Then Plus, offered with the same row as in Settings. Through Shawwal, Ramadan's
+/// month comes first and Shawwal's under it: on Eid the month just lived must not give way to thirty
+/// unlit days (r33).
+///
+/// It was a line of small text over a grid of separate discs (owner, 23 Dec 2026: "this screen can be
+/// improved to allude progress a bit better. Its design is quite week").
 struct RecordView: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @State private var paywall = false
     @Environment(\.dynamicTypeSize) private var typeSize
     /// The page's own height, so the sheet stops where it does (an empty half read as unfinished).
     /// Known before the sheet opens (`fitting`): one that grows out of its button (Home's streak) keeps
     /// the height it opened with, whatever it measures later.
-    @State private var height: CGFloat
+    let height: CGFloat
 
-    init(height: CGFloat) { _height = State(initialValue: height) }
-
-    /// The height at the usual text size: the header, each month's weeks, then the totals or Plus's row.
+    /// The page laid out off screen at the sheet's width, at the reader's own text size.
     static func fitting(_ model: AppModel) -> CGFloat {
-        let h = model.hijri.date(for: model.today)
-        func weeks(month: Int, start: DayKey) -> CGFloat {
-            CGFloat((start.weekday + model.hijri.monthLength(year: h.year, month: month) + 6) / 7)
-        }
-        var fits: CGFloat = 329 + 46 * weeks(month: h.month, start: model.today.adding(days: 1 - h.day))
-        if h.month == HijriDate.shawwal, let ramadan = model.hijri.ramadan(ofHijriYear: h.year) {
-            fits += 104 + 46 * weeks(month: HijriDate.ramadan, start: ramadan.start)
-        }
-        return fits + (model.isPremium ? 7 + 73 * CGFloat((totals(model).count - 1) / 2) : 0)
+        let page = RecordPage(openPlus: {}).environment(model).environment(\.layoutDirection, .rightToLeft)
+        let host = UIHostingController(rootView: page)
+        host.safeAreaRegions = []
+        // iOS 26 insets a sheet that isn't full height by 8 pt a side.
+        let width = UIScreen.main.bounds.width - 16
+        return host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height.rounded(.up)
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                // The live streak is the record's, not a month's: through Shawwal it runs across
-                // both months, so it sits under the title, above them (r36).
-                ScreenHeader(title: Copy.Record.title,
-                             subtitle: model.streak > 0 ? Copy.Home.streak(model.streak) : nil)
-                    .padding(.top, 22)
-                months
-                if model.isPremium {
-                    totals
-                } else {
-                    GroupCard {
-                        PlusRow(title: Copy.Record.unlock, subtitle: Copy.Record.unlockDetail) { paywall = true }
-                    }
+        ScrollView { RecordPage(openPlus: { paywall = true }) }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .plainPage()
+            .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(height)])
+            .environment(\.layoutDirection, .rightToLeft)
+            .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
+    }
+}
+
+private struct RecordPage: View {
+    @Environment(AppModel.self) private var model
+    var openPlus: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            // A sheet, so no ✕: it closes with its handle.
+            ScreenHeader(title: Copy.Record.title)
+                .padding(.top, 22)
+            progress
+            months
+            if model.isPremium {
+                totals
+            } else {
+                GroupCard {
+                    PlusRow(title: Copy.Record.unlock, subtitle: Copy.Record.unlockDetail, action: openPlus)
                 }
             }
-            .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 12)       // the sheet adds the home indicator's room
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
-        .plainPage()
-        .presentationDetents(typeSize > .large ? [.large] : [.height(height)])
-        .environment(\.layoutDirection, .rightToLeft)
-        .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
+        .padding(.horizontal, Metrics.gutter)
+        .padding(.bottom, 12)       // the sheet adds the home indicator's room
+    }
+
+    /// The month this card measures: this one, or through Shawwal the Ramadan just lived.
+    private var lead: (name: String, start: DayKey, length: Int) {
+        let h = model.hijri.date(for: model.today)
+        if h.month == HijriDate.shawwal, let ramadan = model.hijri.ramadan(ofHijriYear: h.year) {
+            return (title(HijriDate.ramadan, h.year), ramadan.start, ramadan.end.days(since: ramadan.start) + 1)
+        }
+        return (title(h.month, h.year), model.today.adding(days: 1 - h.day),
+                model.hijri.monthLength(year: h.year, month: h.month))
+    }
+
+    private func title(_ month: Int, _ year: Int) -> String { "\(ArabicDate.monthName(month)) \(year.ar)" }
+
+    private var progress: some View {
+        let cream = Color(hex: 0xFFF6E3)
+        let month = lead
+        let end = month.start.adding(days: month.length - 1)
+        let read = (0..<month.length).filter { model.state.days[month.start.adding(days: $0)]?.isComplete == true }.count
+        let left = max(0, end.days(since: model.today) + (model.isWirdDone ? 0 : 1))
+        let run = Copy.Record.run(model.streak)
+        // A month that is over is measured, not counted down.
+        let tail = left > 0 ? Copy.Record.left(left) : Copy.Home.progress(read, month.length)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                if let number = run.number {
+                    Text(number).font(Typo.display(64)).padding(.vertical, -16)      // Baloo's tall line box
+                }
+                Text(run.words).font(Typo.display(run.number == nil ? 30 : 22))
+            }
+            .lineLimit(1).minimumScaleFactor(0.5)
+            SlimProgress(value: Double(read) / Double(max(1, month.length)))
+                .padding(.top, 14)
+            HStack(spacing: 12) {
+                Text(verbatim: month.name)
+                Spacer(minLength: 0)
+                Text(tail)
+            }
+            .font(Typo.captionBold)
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .padding(.top, 10)
+        }
+        .foregroundStyle(cream)
+        .padding(.horizontal, 20).padding(.vertical, 18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frosted(radius: Metrics.heroRadius, tint: Palette.teal.opacity(0.94))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Copy.Home.streak(model.streak))
+        .accessibilityValue("\(month.name)، \(tail)")
     }
 
     /// This Hijri month, after Ramadan's while it is Shawwal.
@@ -68,31 +117,26 @@ struct RecordView: View {
         let first = model.today.adding(days: 1 - h.day)
         let length = model.hijri.monthLength(year: h.year, month: h.month)
         if h.month == HijriDate.shawwal, let ramadan = model.hijri.ramadan(ofHijriYear: h.year) {
-            month(HijriDate.ramadan, year: h.year, start: ramadan.start,
-                  length: ramadan.end.days(since: ramadan.start) + 1, lead: true)
-            month(h.month, year: h.year, start: first, length: length, lead: false)
+            month(HijriDate.ramadan, start: ramadan.start, length: ramadan.end.days(since: ramadan.start) + 1)
+            month(h.month, start: first, length: length, named: title(h.month, h.year))
         } else {
-            month(h.month, year: h.year, start: first, length: length, lead: true)
+            month(h.month, start: first, length: length)
         }
     }
 
-    /// A Hijri month: a display panel. Only lit days draw the eye, so it needs no legend. The lead
-    /// panel carries the line saying what lights a day; one under it only its name.
-    private func month(_ month: Int, year: Int, start: DayKey, length: Int, lead: Bool) -> some View {
+    /// A Hijri month: a display panel. The first is the one the card above names, so only one under
+    /// it carries its name.
+    private func month(_ month: Int, start: DayKey, length: Int, named: String? = nil) -> some View {
         let days = (0..<length).map { start.adding(days: $0) }
-        let monthName = ArabicDate.monthName(month)
         return VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "\(monthName) \(year.ar)").font(Typo.display(17)).foregroundStyle(Palette.ink)
-                if lead {
-                    Text(Copy.Record.lights).font(Typo.caption).foregroundStyle(Palette.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            if let named {
+                Text(verbatim: named).font(Typo.display(17)).foregroundStyle(Palette.ink)
             }
             MonthGrid(firstWeekday: start.weekday, days: days.enumerated().map { i, day in
                 let state = mark(day), today = day == model.today, later = day > model.today
                 return MonthGrid.Day(
                     number: i + 1, mark: state, today: today, later: later,
+                    progress: today ? model.todayRecord.progress : 0,
                     // The month genitive after a day number: «١ ذي القعدة» (r38, r42).
                     label: "\((i + 1).ar) \(ArabicDate.monthName(month, genitive: true))",
                     value: dayValue(state, today: today, later: later, hadGoal: (model.state.days[day]?.target ?? 0) > 0))
@@ -127,7 +171,7 @@ struct RecordView: View {
     /// The header already says today's streak: the longest only shows when it is a different number.
     /// Days done are out of the days so far, and khatmahs come in once there is one (a lone «٠» read as a
     /// dot, and «لا ختمة بعد» over «ختمات» as a riddle).
-    private static func totals(_ model: AppModel) -> [(label: String, value: String)] {
+    private var numbers: [(label: String, value: String)] {
         let s = model.state
         let longest = s.longestStreak()
         // Days with a goal, not counting a paused day left unfinished (it was a rest, r31).
@@ -144,7 +188,7 @@ struct RecordView: View {
     /// Plus: the totals, as plain numbers in one display panel.
     private var totals: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 18) {
-            ForEach(Self.totals(model), id: \.label) { item in
+            ForEach(numbers, id: \.label) { item in
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.value).font(Typo.display(24)).foregroundStyle(Palette.ink)
                     Text(item.label).font(Typo.caption).foregroundStyle(Palette.ink2)

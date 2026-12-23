@@ -327,7 +327,7 @@ struct DayCard: View {
                         .background(done && !paused ? Palette.palm : Palette.well, in: Circle())
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
-                        // A paused day has no goal on screen: never «اكتمل وِرد اليوم» over «اليوم
+                        // A paused day has no goal on screen: never «اكتملت قراءة اليوم» over «اليوم
                         // استراحة» (r34).
                         Text(done && !paused ? Copy.Home.wirdDone : Copy.Home.wirdLabel)
                             .font(Typo.bodyBold).foregroundStyle(Palette.ink)

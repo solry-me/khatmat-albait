@@ -205,6 +205,9 @@ private struct StepScaffold<Content: View>: View {
     var waiting: String? = nil
     /// A line said quietly above the main action.
     var footnote: String? = nil
+    /// The content takes all the room between the title and the button (a picture), instead of
+    /// standing in the middle of it.
+    var fills = false
     @ViewBuilder var content: Content
     @State private var room: CGFloat = 0
 
@@ -226,10 +229,17 @@ private struct StepScaffold<Content: View>: View {
                             .padding(.top, 10)
                             .padding(.horizontal, 8)
                     }
-                    Spacer(minLength: 26).frame(maxHeight: 120)
-                    content
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Spacer(minLength: 22)
+                    if fills {
+                        content
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                            .padding(.top, 24)
+                            .padding(.bottom, 26)
+                    } else {
+                        Spacer(minLength: 26).frame(maxHeight: 120)
+                        content
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Spacer(minLength: 22)
+                    }
                 }
                 .padding(.horizontal, 20)
                 .frame(minHeight: room)
@@ -375,54 +385,81 @@ private struct WelcomeStep: View {
     }
 }
 
-/// Two ways to read, each with what it is over its name: the mushaf alone, or the family's faces.
-/// (Paintings of the house were tried here: a house front said "family" as easily as "me".)
+/// Who the plan is for: two tiles side by side, one face against a family's. The words sit under
+/// their picture in the middle of the tile, so neither hangs on a line of its own (owner, 23 Dec 2026,
+/// of a mushaf in a disc over «لي»: "Why are you using a book for "me" and why is it on a new line").
 private struct WhoStep: View {
     var pick: (Bool) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         StepScaffold(title: Copy.Onboarding.whoTitle, subtitle: Copy.Onboarding.whoSubtitle) {
-            VStack(spacing: 16) {
-                card(title: Copy.Onboarding.whoMe, line: Copy.Onboarding.whoMeLine) { pick(false) } art: {
-                    Image(systemName: "book.closed.fill")
-                        .font(.system(size: 26, weight: .bold))
-                        .foregroundStyle(Palette.ink)
-                        .frame(width: Self.face, height: Self.face)
-                        .background(Palette.well, in: Circle())
-                }
-                card(title: Copy.Onboarding.whoFamily, line: Copy.Onboarding.whoFamilyLine) { pick(true) } art: {
-                    HStack(spacing: -14) {
-                        ForEach([AvatarKind.jadd, .mama, .baba, .daughter, .son]) { k in
-                            Avatar(name: k.label, colorIndex: 0, kind: k, size: Self.face, ring: Palette.card)
-                        }
-                    }
-                }
+            // One above the other at large text, where half the page is too narrow for the words.
+            let tiles = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 14))
+                                                     : AnyLayout(HStackLayout(spacing: 14))
+            tiles {
+                tile(title: Copy.Onboarding.whoMe, line: Copy.Onboarding.whoMeLine) { pick(false) } art: { OneFace() }
+                tile(title: Copy.Onboarding.whoFamily, line: Copy.Onboarding.whoFamilyLine) { pick(true) } art: { family }
             }
+            .fixedSize(horizontal: false, vertical: true)       // both as tall as the taller
         }
     }
 
-    private static let face: CGFloat = 64
+    /// The same face with two of the house behind it.
+    private var family: some View {
+        ZStack {
+            face(.jadd, 80).offset(x: 32, y: -28)
+            face(.mama, 80).offset(x: -32, y: -28)
+            face(.baba, 80).offset(y: 28)
+        }
+        .environment(\.layoutDirection, .leftToRight)
+    }
 
-    private func card<Art: View>(title: String, line: String, action: @escaping () -> Void,
+    private func face(_ kind: AvatarKind, _ size: CGFloat) -> some View {
+        Avatar(name: kind.label, colorIndex: 0, kind: kind, size: size, ring: Palette.card)
+    }
+
+    private func tile<Art: View>(title: String, line: String, action: @escaping () -> Void,
                                  @ViewBuilder art: () -> Art) -> some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 14) {
-                art().fixedSize().accessibilityHidden(true)
-                HStack(alignment: .bottom, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title).font(Typo.display(25)).foregroundStyle(Palette.ink)
-                        Text(line).font(Typo.ui(15)).foregroundStyle(Palette.ink2)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
-                    Chevron().padding(.bottom, 5)
-                }
+            VStack(spacing: 0) {
+                art().frame(height: 142).accessibilityHidden(true)
+                Text(title).font(Typo.display(24)).foregroundStyle(Palette.ink)
+                    .padding(.top, 16)
+                Text(line).font(Typo.ui(14)).foregroundStyle(Palette.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 2)
+                Spacer(minLength: 0)
             }
-            .padding(.vertical, 6)
-            .panel(padding: 20)       // a route to choose: flat (only the main button is raised)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 10).padding(.bottom, 8)
+            .panel(padding: 14)       // a route to choose: flat (only the main button is raised)
+            .contentShape(Rectangle())
         }
         .buttonStyle(FlatPressStyle())
+    }
+}
+
+/// «لي»: whoever is holding the phone. The face turns slowly between a man's and a woman's, so
+/// neither reads it as somebody else's plan; with Reduce Motion it stays on one.
+private struct OneFace: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var second = false
+
+    var body: some View {
+        ZStack {
+            Avatar(name: "", colorIndex: 0, kind: .baba, size: 122, ring: nil)
+            Avatar(name: "", colorIndex: 0, kind: .mama, size: 122, ring: nil).opacity(second ? 1 : 0)
+        }
+        .task {
+            guard !reduceMotion, ScreenshotMode.screen == nil else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(3.5))
+                if Task.isCancelled { return }
+                withAnimation(.easeInOut(duration: 1.2)) { second.toggle() }
+            }
+        }
     }
 }
 
@@ -685,7 +722,7 @@ private struct TryItStep: View {
     }
 }
 
-/// The same verse face and focus behaviour as the reader. Native swipeActions require a List;
+/// The same verse face, focus and gesture as the reader. Native swipeActions require a List;
 /// onboarding scrolls in StepScaffold, so a horizontal drag supplies the same read action here.
 private struct DemoVerseCard: View {
     let number: Int
@@ -698,14 +735,14 @@ private struct DemoVerseCard: View {
     @State private var drag: CGFloat = 0
     /// Once someone has dragged a card, the cards stop showing the gesture.
     @State private var touched = false
+    @AppStorage(VerseCard.learnedKey) private var marked = 0
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VerseCard(number: number, text: text, current: current, night: scheme == .dark,
-                  // Pressing «قرأتُها» stops the nudge too, so the button stops sliding (r40 #4).
-                  fontSize: 25, select: tap, markRead: current ? { touched = true; markRead() } : nil)
-            .offset(x: drag)
+        VerseCard(number: number, text: text, current: current, night: scheme == .dark, fontSize: 25,
+                  teaches: current && hint && !touched, saysHow: false, pull: drag,
+                  select: tap, markRead: current ? read : nil)
             .simultaneousGesture(DragGesture(minimumDistance: 20)
                 .onChanged { value in
                     guard current, abs(value.translation.width) > abs(value.translation.height) else { return }
@@ -715,26 +752,16 @@ private struct DemoVerseCard: View {
                 .onEnded { value in
                     if current, abs(value.translation.width) >= 70,
                        abs(value.translation.width) > abs(value.translation.height) {
-                        markRead()
+                        read()
                     }
                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { drag = 0 }
                 })
-            // The verse to read shows the gesture: it slides a little and springs back, now and
-            // then, until it is dragged (the subtitle says it in words too).
-            .task(id: current && hint && !reduceMotion) {
-                guard current, hint, !reduceMotion, ScreenshotMode.screen == nil else {
-                    drag = 0
-                    return
-                }
-                try? await Task.sleep(for: .seconds(1.2))
-                while !Task.isCancelled && !touched {
-                    withAnimation(.easeInOut(duration: 0.35)) { drag = -36 }
-                    try? await Task.sleep(for: .seconds(0.4))
-                    if touched || Task.isCancelled { break }
-                    withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { drag = 0 }
-                    try? await Task.sleep(for: .seconds(3.5))
-                }
-            }
+    }
+
+    private func read() {
+        touched = true
+        marked += 1
+        markRead()
     }
 }
 
@@ -958,38 +985,105 @@ private struct NotifyStep: View {
                          model.settings.readingEnabled = false
                          next()
                      },
-                     footnote: Copy.Onboarding.notifyNoAds) {
-            VStack(spacing: 12) {
-                let i = model.prayerSplit.firstIndex { $0 > 0 } ?? 2
-                let slot = PrayerSlot.obligatory[i]
-                // With no pages due the preview is the plain prayer line, never «بعدها ٠ صفحة».
-                let pages = model.prayerSplit[i]
-                notificationPreview(title: Copy.Prayer.name(slot),
-                                    body: pages > 0 ? Copy.Notify.prayerWithPages(slot, pages: pages) : Copy.Notify.prayer(slot),
-                                    time: Copy.Onboarding.notifyPreviewNow)
-                notificationPreview(title: Copy.Notify.wirdTitle, body: Copy.Notify.wirdBody, time: Copy.Onboarding.notifyPreviewEvening)
+                     footnote: Copy.Onboarding.notifyNoAds, fills: true) {
+            LockScreenPreview()
+        }
+    }
+}
+
+/// What the reminders look like where they arrive: the phone's lock screen in the evening, with the
+/// two that would be on it. Isha's, with the pages to read after it, and an hour later the evening's,
+/// which only comes while pages are left. The times are this city's own. (They were two white cards on
+/// the page; owner, 23 Dec 2026: "those look like normal card not really notification cards".)
+private struct LockScreenPreview: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// How many have arrived.
+    @State private var arrived = ScreenshotMode.screen == nil ? 0 : 2
+
+    var body: some View {
+        let isha = model.prayerDayTimes?.time(.isha)
+        let evening = isha.map { $0.addingTimeInterval(60 * 60) }       // as ReminderPlanner has it
+        // With no pages due at Isha the preview is the plain prayer line, never «بعدها ٠ صفحة».
+        let pages = model.prayerSplit.last ?? 0
+        VStack(spacing: 0) {
+            VStack(spacing: -6) {
+                Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.civilToday.startDate(in: model.timeZone), tz: model.timeZone))
+                    .font(Typo.ui(16, .medium))
+                Text(verbatim: evening.map { Self.dial($0, model.timeZone) } ?? "٩:٣٠")
+                    .font(Typo.display(76)).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .padding(.vertical, -8)
+            }
+            .foregroundStyle(.white)
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 22)
+            VStack(spacing: 8) {
+                if arrived > 1 {
+                    banner(title: Copy.Notify.wirdTitle, body: Copy.Notify.wirdBody, time: Copy.Onboarding.notifyPreviewNow)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+                if arrived > 0 {
+                    banner(title: Copy.Prayer.name(.isha),
+                           body: pages > 0 ? Copy.Notify.prayerWithPages(.isha, pages: pages) : Copy.Notify.prayer(.isha),
+                           time: arrived > 1 ? (isha?.clock(model.timeZone).arabicDigits ?? "") : Copy.Onboarding.notifyPreviewNow)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 30)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity, minHeight: 320, maxHeight: 500)
+        .background {
+            GeometryReader { g in
+                SkyPainting(moment: .still(.isha), size: g.size)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 40, style: .continuous))
+        .modifier(CardShadow())
+        .task {
+            guard arrived == 0 else { return }
+            if reduceMotion { arrived = 2; return }
+            for wait in [0.5, 1.3] {
+                try? await Task.sleep(for: .seconds(wait))
+                if Task.isCancelled { return }
+                withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) { arrived += 1 }
             }
         }
     }
 
-    private func notificationPreview(title: String, body: String, time: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+    /// The lock screen's own way with the time: digits alone, no «م».
+    private static func dial(_ date: Date, _ zone: TimeZone) -> String {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = zone
+        let c = cal.dateComponents([.hour, .minute], from: date)
+        let hour = ((c.hour ?? 0) + 11) % 12 + 1
+        return String(format: "%d:%02d", hour, c.minute ?? 0).arabicDigits
+    }
+
+    /// iOS's own banner: the app's icon, its title and time on one line, the message under them, on
+    /// light glass whatever the page's theme.
+    private func banner(title: String, body: String, time: String) -> some View {
+        HStack(spacing: 10) {
             Image("AppIconPreview").resizable().scaledToFill()
-                .frame(width: 44, height: 44)
+                .frame(width: 38, height: 38)
                 .background(Palette.night)
-                .clipShape(RoundedRectangle(cornerRadius: 10.5, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .accessibilityHidden(true)      // VoiceOver read the asset's name
-            VStack(alignment: .leading, spacing: 2) {
-                HStack {
-                    Text(title).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                    Spacer()
-                    Text(time).font(Typo.small).foregroundStyle(Palette.ink2)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Text(title).font(Typo.ui(15, .bold))
+                    Spacer(minLength: 0)
+                    Text(time).font(Typo.small).opacity(0.72)
                 }
-                Text(body).font(Typo.ui(14)).foregroundStyle(Palette.ink2)
+                Text(body).font(Typo.ui(13.5))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .panel(padding: 16)
+        .foregroundStyle(Palette.onAccent)
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .background(.white.opacity(0.9), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 
