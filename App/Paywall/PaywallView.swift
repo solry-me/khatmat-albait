@@ -18,6 +18,7 @@ struct PaywallView: View {
     @State private var purchasing = false
     @State private var showCantAfford = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var scheme
 
     private var demo: Bool { StoreService.showsDemoPrices }
     private var yearlyPrice: String { model.store.yearly?.displayPrice ?? (demo ? "٩٩ ر.س" : "") }
@@ -181,22 +182,23 @@ struct PaywallView: View {
             .font(Typo.ui(12, .bold)).foregroundStyle(Palette.ink)
         }
         .padding(.horizontal, Metrics.gutter)
-        .padding(.top, 18)
+        .padding(.top, typeSize.isAccessibilitySize ? 18 : 34)
     }
 
     /// Only standard sizes pin the controls above scrolling content.
     private var dock: some View {
         purchaseSection
             .background {
-                // Before iOS 26 there's no scroll edge effect: a frosted foot that fades in slowly.
-                if #unavailable(iOS 26.0) {
-                    Rectangle().fill(.ultraThinMaterial)
-                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.45)],
-                                             startPoint: .top, endPoint: .bottom))
-                        .ignoresSafeArea(edges: .bottom)
+                // The page itself, faded in: words scrolling behind showed between the plans and the button.
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [page.opacity(0), page], startPoint: .top, endPoint: .bottom).frame(height: 34)
+                    page
                 }
+                .ignoresSafeArea(edges: .bottom)
             }
     }
+
+    private var page: Color { scheme == .dark ? Palette.night : Palette.plainPage }
 
     /// The two plans side by side, the price largest. A plan is a choice like any other: the chosen one
     /// fills, in Plus's colour. The saving is plain text, never a pill (owner, 18 Dec 2026).

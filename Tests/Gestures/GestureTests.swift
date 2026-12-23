@@ -120,6 +120,19 @@ final class GestureTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "، صفحة \(n)")).firstMatch.waitForExistence(timeout: s)
     }
 
+    /// Down to the page's foot, however many scrolls this phone needs, and at rest there.
+    private func toFoot(of n: String) -> XCUIElement {
+        let foot = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "قرأتُ صفحة \(n)")).firstMatch
+        for _ in 0..<4 {
+            let last = foot.frame
+            app.scrollViews.firstMatch.swipeUp(velocity: .slow)
+            sleep(1)
+            if foot.exists, abs(foot.frame.minY - last.minY) < 2 || foot.frame.maxY < app.tabBars.firstMatch.frame.minY { break }
+        }
+        sleep(1)
+        return foot
+    }
+
     private func today(_ n: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "اليوم \(n) من")).firstMatch
     }
@@ -137,8 +150,8 @@ final class GestureTests: XCTestCase {
     func testPullingPastTheFootTurnsThePage() {
         open("reader-pages")
         XCTAssertTrue(onPage("٢٤٤", within: 10))
-        app.scrollViews.firstMatch.swipeUp(velocity: .fast)
-        sleep(2)
+        _ = toFoot(of: "٢٤٤")
+        XCTAssertTrue(onPage("٢٤٤"), "coming to the foot turns nothing")
         let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
         low.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)),
                   withVelocity: 500, thenHoldForDuration: 0.8)
@@ -152,9 +165,8 @@ final class GestureTests: XCTestCase {
     func testTakingBackAPage() {
         open("reader-pages")
         XCTAssertTrue(onPage("٢٤٤", within: 10))
-        app.scrollViews.firstMatch.swipeUp(velocity: .fast)
-        sleep(2)
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "قرأتُ صفحة ٢٤٤")).firstMatch.tap()
+        // By its place: `tap()` looks the button up again after pressing it, and by then it is another page's.
+        toFoot(of: "٢٤٤").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
         XCTAssertTrue(today("١٣").waitForExistence(timeout: 5), "the page counts")
         XCTAssertTrue(onPage("٢٤٥"))
         app.buttons["تراجُع"].firstMatch.tap()

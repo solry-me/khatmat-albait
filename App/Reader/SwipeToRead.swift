@@ -79,8 +79,10 @@ struct SwipeToRead: ViewModifier {
         if past != armed { armed = past }
     }
 
-    private func ended(_ distance: CGFloat, _ speed: CGFloat) {
-        let flicked = abs(speed) > Self.flick && abs(distance) > 12 && (speed > 0) == (distance > 0)
+    /// `travel` is the finger's whole way, from where it first touched: a quick flick can be over before the
+    /// card has moved with it at all.
+    private func ended(_ distance: CGFloat, _ speed: CGFloat, _ travel: CGFloat) {
+        let flicked = abs(speed) > Self.flick && abs(travel) > 24 && (speed > 0) == (travel > 0)
         // Pulled out, then clearly thrown back: a change of mind.
         let returned = abs(speed) > Self.flick && (speed > 0) != (distance > 0)
         guard let commit, !returned, flicked || abs(distance) >= reach else {
@@ -89,7 +91,7 @@ struct SwipeToRead: ViewModifier {
             return
         }
         leaving = true
-        let away = (distance > 0 ? 1 : -1) * (width + 60)
+        let away = (travel > 0 ? 1 : -1) * (width + 60)
         withAnimation(.easeOut(duration: reduceMotion ? 0 : 0.2)) { x = away }
         Task {
             try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 130))
@@ -121,7 +123,7 @@ struct SwipeToRead: ViewModifier {
 private struct SidewaysPan: ViewModifier {
     let enabled: Bool
     let moved: (CGFloat) -> Void
-    let ended: (CGFloat, CGFloat) -> Void
+    let ended: (_ distance: CGFloat, _ speed: CGFloat, _ travel: CGFloat) -> Void
 
     func body(content: Content) -> some View {
         if #available(iOS 18.0, *) {
@@ -136,7 +138,7 @@ private struct SidewaysPan: ViewModifier {
 private struct PanRecognizer: UIGestureRecognizerRepresentable {
     let enabled: Bool
     let moved: (CGFloat) -> Void
-    let ended: (CGFloat, CGFloat) -> Void
+    let ended: (_ distance: CGFloat, _ speed: CGFloat, _ travel: CGFloat) -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Direction { Direction() }
 
@@ -153,12 +155,13 @@ private struct PanRecognizer: UIGestureRecognizerRepresentable {
         // From where it was recognised, not from the first touch: the finger had already gone a little way.
         // (Not `setTranslation`: that clears the speed too, and a quick flick then counted as a slow one.)
         if pan.state == .began { context.coordinator.start = pan.translation(in: pan.view?.window).x }
-        let distance = pan.translation(in: pan.view?.window).x - context.coordinator.start
+        let travel = pan.translation(in: pan.view?.window).x
+        let distance = travel - context.coordinator.start
         switch pan.state {
         case .began: moved(0)
         case .changed: moved(distance)
-        case .ended: ended(distance, pan.velocity(in: pan.view?.window).x)
-        case .cancelled, .failed: ended(0, 0)
+        case .ended: ended(distance, pan.velocity(in: pan.view?.window).x, travel)
+        case .cancelled, .failed: ended(0, 0, 0)
         default: break
         }
     }
@@ -177,7 +180,7 @@ private struct PanRecognizer: UIGestureRecognizerRepresentable {
 private struct DragFallback: ViewModifier {
     let enabled: Bool
     let moved: (CGFloat) -> Void
-    let ended: (CGFloat, CGFloat) -> Void
+    let ended: (_ distance: CGFloat, _ speed: CGFloat, _ travel: CGFloat) -> Void
     @State private var across: Bool?
     /// False again when the drag ends, and when the system takes it away (which `onEnded` never hears of).
     @GestureState private var live = false
@@ -192,14 +195,14 @@ private struct DragFallback: ViewModifier {
                     if sideways { moved(drag.translation.width) }
                 }
                 .onEnded { drag in
-                    if across == true { ended(drag.translation.width, drag.velocity.width) }
+                    if across == true { ended(drag.translation.width, drag.velocity.width, drag.translation.width) }
                     across = nil
                 },
             including: enabled ? .all : .subviews)
         .onChange(of: live) { _, now in
             guard !now else { return }
             DispatchQueue.main.async {
-                if across == true { ended(0, 0) }
+                if across == true { ended(0, 0, 0) }
                 across = nil
             }
         }

@@ -610,13 +610,13 @@ private struct GoalStep: View {
         let chosen = choice == item.choice
         return Button { choice = item.choice } label: {
             VStack(spacing: 0) {
-                Text(item.number.ar).font(Typo.display(64)).padding(.vertical, -10)      // Baloo's tall line box
+                Text(item.number.ar).font(Typo.display(short ? 50 : 64)).padding(.vertical, -10)      // Baloo's tall line box
                 Text(item.noun).font(Typo.display(18))
                 Text(item.line).font(Typo.ui(14)).foregroundStyle(Palette.ink2).padding(.top, 2)
             }
             .foregroundStyle(Palette.ink)
             .lineLimit(1).minimumScaleFactor(0.6)
-            .padding(.vertical, 18).padding(.horizontal, 10)
+            .padding(.vertical, short ? 12 : 18).padding(.horizontal, 10)
             .frame(maxWidth: .infinity)
             .frosted(radius: 30, tint: chosen ? Palette.saffronSoft.opacity(0.85) : nil)
             .animation(.easeOut(duration: 0.15), value: chosen)

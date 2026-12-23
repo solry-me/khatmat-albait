@@ -11,6 +11,7 @@ struct PagesPerPrayer: View {
     let keepsTotal: Bool
     let change: ([Int]) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.shortStep) private var short
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,7 +29,7 @@ struct PagesPerPrayer: View {
     private func row(_ i: Int, _ slot: PrayerSlot) -> some View {
         let pages = split[i], on = pages > 0
         let name = HStack(spacing: 12) {
-            PrayerSky(slot: slot, side: 46)
+            PrayerSky(slot: slot, side: short ? 40 : 46)
                 .saturation(on ? 1 : 0.12).opacity(on ? 1 : 0.5)
                 .glassRim(radius: 14)
             Text(Copy.Prayer.name(slot)).font(Typo.display(19)).foregroundStyle(on ? Palette.ink : Palette.ink2)
@@ -49,7 +50,7 @@ struct PagesPerPrayer: View {
                 HStack(spacing: 8) { name; Spacer(minLength: 0); amount }
             }
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, short ? 5 : 12)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Copy.Home.afterPrayer(Copy.Prayer.name(slot)))
         .accessibilityValue(on ? Copy.Common.pages(pages) : Copy.Onboarding.noPages)

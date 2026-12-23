@@ -43,14 +43,16 @@ struct HomeView: View {
                                     .padding(.horizontal, Metrics.gutter)
                             }
                             VStack(spacing: 16) {
-                                DayCard(openReader: openReader, openLastTen: { showLastTen = true }, zoom: zoom)
-                                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dayCardHeight = $0 }
-                                // A run that went out, until reading lights a new one; or, after a finished
-                                // day, the year it belongs to. Never both.
+                                // A run that went out comes first, until reading lights a new one: under the
+                                // day it was half behind the main button on a short phone.
                                 if let lost = model.runLost {
                                     LostRunCard(days: lost, read: openReader)
                                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { lostHeight = $0 }
-                                } else if model.plusCardDue {
+                                }
+                                DayCard(openReader: openReader, openLastTen: { showLastTen = true }, zoom: zoom)
+                                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dayCardHeight = $0 }
+                                // After a finished day, the year it belongs to.
+                                if model.plusCardDue {
                                     YearCard(line: Copy.Year.afterDay, dismiss: {
                                         withAnimation(.easeOut(duration: 0.25)) { model.settings.plusCardHidden = model.today }
                                     })
