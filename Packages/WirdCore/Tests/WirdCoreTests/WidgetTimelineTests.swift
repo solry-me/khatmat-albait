@@ -76,6 +76,47 @@ final class WidgetTimelineTests: XCTestCase {
         XCTAssertTrue(moments.allSatisfy { m in m.next.map { $0.time > m.date } ?? false })
     }
 
+    func testYesterdaysIshaAfterMidnightTurnsTheTimeline() throws {
+        // Invercargill, 22 December: Isha at 00:11. Asked just after midnight, the widget kept it as
+        // «the next prayer» until 01:00.
+        let tz = try XCTUnwrap(TimeZone(identifier: "Pacific/Auckland"))
+        var s = snapshot()
+        s.location = PrayerLocation(latitude: -46.41, longitude: 168.35, timeZoneID: tz.identifier, countryCode: "NZ", cityName: nil)
+        s.method = .muslimWorldLeague
+        let evening = DayKey(year: 2026, month: 12, day: 21)
+        let isha = try XCTUnwrap(PrayerCalculator.times(on: evening, at: s.location, method: s.method)).isha
+        let now = evening.next.startDate(in: tz).addingTimeInterval(60)
+        XCTAssertGreaterThan(isha, now, "fixture: Isha falls after midnight")
+        let moments = WidgetTimeline.moments(s, from: now)
+        XCTAssertEqual(moments.first?.next?.slot, .isha)
+        XCTAssertEqual(moments.first { $0.date == isha }?.next?.slot, .fajr)
+        XCTAssertTrue(moments.allSatisfy { m in m.next.map { $0.time > m.date } ?? false })
+    }
+
+    func testAKhatmahWaitingForRamadanNamesItsFirstSura() {
+        // The app stays closed over 1 Ramadan: 21 pages «from an-Nisa'», where the warm-up had stopped,
+        // while the app itself opens al-Fatiha.
+        var s = snapshot()
+        s.waiting = .init(start: day.next, place: "الفاتحة")
+        XCTAssertEqual(WidgetTimeline.moment(s, at: date(day, 22)).place, "الكهف")
+        XCTAssertEqual(WidgetTimeline.moment(s, at: date(day.next, 2)).place, "الكهف")       // before Fajr
+        XCTAssertEqual(WidgetTimeline.moment(s, at: date(day.next, 9)).place, "الفاتحة")
+        XCTAssertEqual(WidgetTimeline.moment(s, at: date(day.adding(days: 5), 9)).place, "الفاتحة")
+    }
+
+    func testAnOlderSnapshotStillDraws() throws {
+        // As the version before `waiting` wrote it.
+        let old = #"{"day":"2027-02-19","hanafiAsr":false,"hijriAdjustment":0,"location":{"cityName":"الرياض","countryCode":"SA","latitude":24.71,"longitude":46.68,"timeZoneID":"Asia/Riyadh"},"method":"ummAlQura","pagesRead":12,"paused":false,"place":"الكهف","prayed":["fajr","dhuhr"],"prayerDay":"2027-02-19","ramadanLength":{},"resetsAtFajr":true,"target":21,"upcoming":{"2027-02-20":22,"2027-02-21":23}}"#
+        XCTAssertEqual(try JSONDecoder().decode(WidgetSnapshot.self, from: Data(old.utf8)), snapshot())
+        // One value this version can't read falls back alone; without its day there is nothing to draw.
+        let odd = old.replacingOccurrences(of: #""ummAlQura""#, with: #""later""#).replacingOccurrences(of: #"["fajr","dhuhr"]"#, with: #"["fajr","later"]"#)
+        let back = try JSONDecoder().decode(WidgetSnapshot.self, from: Data(odd.utf8))
+        XCTAssertEqual(back.method, .ummAlQura)
+        XCTAssertEqual(back.prayed, [.fajr])
+        XCTAssertEqual(back.target, 21)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetSnapshot.self, from: Data("{}".utf8)))
+    }
+
     func testFarNorthWithoutTimesStillTurns() {
         var s = snapshot()
         s.location = PrayerLocation(latitude: 78.2, longitude: 15.6, timeZoneID: "Arctic/Longyearbyen", countryCode: "NO", cityName: nil)

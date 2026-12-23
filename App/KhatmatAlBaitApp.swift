@@ -137,6 +137,7 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { ReminderRefresh.schedule() }
+            if phase != .active { model.retrySaves() }
             if phase == .active {
                 model.reloadAfterUnlock()
                 model.tick()

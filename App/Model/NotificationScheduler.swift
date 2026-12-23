@@ -5,8 +5,9 @@ import WirdCore
 /// Local notifications: the five prayers (with the pages to read after each one) and a gentle
 /// evening wird reminder. What goes out when is worked out by `ReminderPlanner` in WirdCore (so it
 /// is tested on Linux); this only turns the plan into iOS requests. iOS allows 64 pending
-/// notifications, so the nudges cover a week, the prayers as long as the room allows (then one
-/// notice asks for the app to be opened), and the plan is rebuilt whenever the app opens.
+/// notifications, so the nudges cover a week, the last ten nights all that are left, the prayers as
+/// long as the room allows (then one notice asks for the app to be opened), and the plan is rebuilt
+/// whenever the app opens.
 /// The button on a prayer reminder: «سجّلتُ الصلاة» ticks that prayer without opening the app.
 enum ReminderAction {
     static let prayerCategory = "prayer"
@@ -24,8 +25,7 @@ enum ReminderAction {
 @MainActor
 final class NotificationScheduler {
     private let center = UNUserNotificationCenter.current()
-    private var revision = 0
-    private var scheduleTask: Task<Void, Never>?
+    private let queue = RebuildQueue()
 
     func authorization(request: Bool = false) async -> UNAuthorizationStatus {
         let status = await center.notificationSettings().authorizationStatus
@@ -35,19 +35,9 @@ final class NotificationScheduler {
     }
 
     func reschedule(settings: AppSettings, state: WirdState, hijri: HijriCalendar) async {
-        // Settings and a completed wird can both trigger this together. Finish the earlier batch
+        // Settings and a completed wird can both trigger this together. The earlier batch finishes
         // first so it cannot put stale reading prompts back after the newer batch removed them.
-        // During rapid page turns only the latest waiting snapshot needs a rebuild.
-        revision += 1
-        let requested = revision
-        let previous = scheduleTask
-        let task = Task {
-            await previous?.value
-            guard requested == revision else { return }
-            await schedule(settings: settings, state: state, hijri: hijri)
-        }
-        scheduleTask = task
-        await task.value
+        await queue.run { [self] in await schedule(settings: settings, state: state, hijri: hijri) }
     }
 
     private func schedule(settings: AppSettings, state: WirdState, hijri: HijriCalendar) async {
@@ -91,7 +81,7 @@ final class NotificationScheduler {
                 content.userInfo = [:]
             case .reopen:
                 content.title = Copy.appName
-                content.body = Copy.Notify.reopenBody
+                content.body = options.prayerReminders ? Copy.Notify.reopenBody : Copy.Notify.reopenReadingBody
                 // Opening the app is all it takes: launch rebuilds the queue.
                 content.userInfo = [:]
             }
@@ -105,10 +95,8 @@ final class NotificationScheduler {
     }
 
     private func request(_ id: String, _ content: UNNotificationContent, at date: Date, tz: TimeZone) -> UNNotificationRequest {
-        var cal = Calendar(identifier: .gregorian); cal.timeZone = tz
-        var comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: date)
-        comps.timeZone = tz
+        let parts = ReminderPlanner.triggerComponents(for: date, timeZone: tz)
         return UNNotificationRequest(identifier: id, content: content,
-                                     trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false))
+                                     trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
     }
 }

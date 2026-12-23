@@ -127,6 +127,8 @@ enum Copy {
         static func finishMoved(until: String) -> String { "موعد الختمة الآن \(until)." }
         static func catchUpLighter(_ perDay: Int, until: String) -> String { "إتمام الختمة في \(until): \(Common.pages(perDay)) يوميًا" }
         static func pagesLeft(_ n: Int) -> String { "المتبقّي: \(Common.pages(n))" }
+        /// The phone is full and what was read isn't on it yet. It's saved by itself once there is room.
+        static let notSaved = "تعذّر حفظ القراءة. يُرجى إخلاء بعض مساحة الجهاز لتُحفظ تلقائيًا."
         static let wirdDone = "اكتملت قراءة اليوم"
         /// From Maghrib, with a run that tonight would end.
         static func keepsRun(_ pages: Int, _ days: Int) -> String { "المتبقّي: \(Common.pages(pages)) لتستمرّ مواظبة \(Common.ofDays(days))" }
@@ -717,6 +719,8 @@ enum Copy {
         static let runEndsBody = "صفحات اليوم تُبقيها مضيئة."
         /// After the last planned prayer reminder (iOS holds only so many): one tap carries them on.
         static let reopenBody = "يكفي فتح التطبيق ليستمرّ التذكير بالصلوات."
+        /// The same after a week of reading reminders, with the prayers' off.
+        static let reopenReadingBody = "يكفي فتح التطبيق ليستمرّ التذكير بالقراءة."
     }
 
     enum Paywall {

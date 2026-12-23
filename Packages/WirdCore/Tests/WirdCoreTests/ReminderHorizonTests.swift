@@ -57,18 +57,21 @@ final class ReminderHorizonTests: XCTestCase {
                                 XCTAssertEqual(Set(p.map(\.id)).count, p.count, label)
                                 XCTAssertTrue(p.allSatisfy { $0.date > now }, label)
                                 let notices = p.filter { $0.kind == .reopen }
+                                // The nights of the last ten may run on past what comes every day.
+                                let daily = p.filter { if case .night = $0.kind { return false } else { return true } }
                                 if prayers {
                                     XCTAssertEqual(notices.count, 1, label)
                                     let lastPrayer = p.filter(isPrayer).map(\.date).max()
                                     XCTAssertNotNil(lastPrayer, label)
                                     if let notice = notices.first, let lastPrayer {
                                         XCTAssertGreaterThan(notice.date, lastPrayer, label)
-                                        XCTAssertEqual(notice.date, p.map(\.date).max(), label)
+                                        XCTAssertEqual(notice.date, daily.map(\.date).max(), label)
                                     }
                                     // More than the old week of prayers.
                                     XCTAssertGreaterThanOrEqual(prayerDays(p, tz).count, 8, label)
                                 } else {
-                                    XCTAssertTrue(notices.isEmpty, label)
+                                    XCTAssertEqual(notices.count, reading ? 1 : 0, label)
+                                    if let notice = notices.first { XCTAssertEqual(notice.date, daily.map(\.date).max(), label) }
                                     XCTAssertFalse(p.contains(where: isPrayer), label)
                                 }
                                 if !prayers, !reading, night == nil { XCTAssertTrue(p.isEmpty, label) }
@@ -116,6 +119,40 @@ final class ReminderHorizonTests: XCTestCase {
         let p = plan(options(riyadh, prayers: true, reading: true, night: nil), now: at(day, 10, 0, tz), budget: nil)
         XCTAssertFalse(p.contains { $0.kind == .reopen })
         XCTAssertEqual(prayerDays(p, tz), Set((0..<7).map { day.adding(days: $0) }))
+    }
+
+    func testEveryNightLeftOfTheLastTenIsPlannedHoweverLongTheAppStaysClosed() {
+        // Last opened at 22:00 on the 1st, 10th, 18th and 25th of Ramadan 1448 (29 days), then never again:
+        // at a week ahead, the 18th stopped at night 25 and the 27th was never announced.
+        let tz = riyadh.timeZone
+        for (opened, first) in [(1, 21), (10, 21), (18, 21), (25, 26)] {
+            let day = DayKey(year: 2027, month: 2, day: 7).adding(days: opened)
+            for prayers in [true, false] {
+                for reading in [true, false] {
+                    let p = plan(options(riyadh, prayers: prayers, reading: reading, night: 150), now: at(day, 22, 0, tz),
+                                 budget: ReminderPlanner.requestCap - 1)
+                    let nights = p.compactMap { r -> Int? in if case let .night(n) = r.kind { return n } else { return nil } }
+                    XCTAssertEqual(nights, Array(first...29), "opened on \(opened), prayers=\(prayers) reading=\(reading)")
+                    XCTAssertLessThanOrEqual(p.count, ReminderPlanner.requestCap - 1)
+                    // The nights leave the prayers at least the week they always had.
+                    if prayers { XCTAssertGreaterThanOrEqual(prayerDays(p, tz).count, 8) }
+                }
+            }
+        }
+    }
+
+    func testReadingRemindersAloneEndWithTheNotice() {
+        // They stopped after a week without a word, with most of iOS's room unused.
+        let day = DayKey(year: 2027, month: 7, day: 1)
+        let tz = riyadh.timeZone
+        let p = plan(options(riyadh, prayers: false, reading: true, night: nil), now: at(day, 10, 0, tz))
+        XCTAssertEqual(p.filter { $0.kind == .wird }.count, 7)
+        XCTAssertEqual(p.last?.kind, .reopen)
+        XCTAssertEqual(p.last?.date, p.last { $0.kind == .wird }?.date.addingTimeInterval(ReminderPlanner.reopenDelay))
+        // Only nights chosen: all of them are planned, so there is nothing to carry on.
+        let nights = plan(options(riyadh, prayers: false, reading: false, night: 150), now: at(DayKey(year: 2027, month: 2, day: 20), 10, 0, tz))
+        XCTAssertFalse(nights.isEmpty)
+        XCTAssertFalse(nights.contains { $0.kind == .reopen })
     }
 
     func testATinyBudgetStillEndsWithTheNotice() {

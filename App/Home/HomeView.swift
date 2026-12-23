@@ -51,6 +51,10 @@ struct HomeView: View {
                                 }
                                 DayCard(openReader: openReader, openLastTen: { showLastTen = true }, zoom: zoom)
                                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dayCardHeight = $0 }
+                                if model.saveFailed {
+                                    NoteLine(text: Copy.Home.notSaved, size: 14, align: .leading, color: Palette.ink.opacity(0.8))
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
                                 if model.settings.effectiveLocation.needsRefresh(in: deviceZone) {
                                     Button(Copy.Settings.locationChanged, action: openSettings)
                                         .buttonStyle(SecondaryButtonStyle())
@@ -243,13 +247,15 @@ struct HomeView: View {
         // which isn't a button, lies under it (iPhone 16 Pro: the card at 639 to 755 pt, the button
         // at 721 to 777).
         let extra: CGFloat = lost ? (lostHeight ?? 78) + 16 : behind ? (catchUpHeight ?? 102) + 16 : 0
+        // The note that a save failed stands between the day card and these: two lines and a gap.
+        let unsaved: CGFloat = model.saveFailed ? 56 : 0
         // Leave the next title in sight so it's clear there's more to scroll to. Keep the
         // house's usual minimum height even when the title won't fit on a short phone. 44, not
         // 56: at 56 the khatmah card's green bar sat level with the button's top, and its end
         // showed past the capsule's round corner like a glitch (r41 #15); 12 pt lower it lies
         // where the capsule is full width, and the title row still clears it.
         let peek: CGFloat = 44
-        let fill = geo.size.height - bar - card - max(extra, peek) + HouseScene.overlap
+        let fill = geo.size.height - bar - card - max(extra + unsaved, peek) + HouseScene.overlap
         // The square painting fills the band by its height, so a taller band crops its sides; at
         // 1.06 × width all five vent clusters (x 8%–94% of the painting) stay in view to light.
         let cap = geo.size.width * 1.06 - geo.safeAreaInsets.top

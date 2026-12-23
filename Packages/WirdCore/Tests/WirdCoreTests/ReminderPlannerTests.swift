@@ -265,7 +265,72 @@ final class ReminderPlannerTests: XCTestCase {
         // After-Fajr reset: the night still belongs to the 14th's reading, pages and nudge included.
         let fajrPlan = ReminderPlanner.plan(options(invercargill, .muslimWorldLeague), state: state, hijri: hijri, now: now)
         XCTAssertEqual(pages(fajrPlan.first { $0.id == "prayer-2026-12-14-isha" }), 5)
-        XCTAssertNotNil(fajrPlan.first { $0.id == "wird-2026-12-14" })
+        // The nudge doesn't wait for that Isha: it came at 23:00, and asked an hour earlier it is there.
+        XCTAssertNil(fajrPlan.first { $0.id == "wird-2026-12-14" })
+        for reset in [true, false] {
+            let evening = ReminderPlanner.plan(options(invercargill, .muslimWorldLeague, fajrReset: reset), state: state,
+                                               hijri: hijri, now: now.addingTimeInterval(-2 * 3600))
+            XCTAssertEqual(evening.first { $0.id == "wird-2026-12-14" }?.date, at(DayKey(year: 2026, month: 12, day: 14), 23, 0, tz))
+        }
+    }
+
+    /// Every day with pages due is nudged once, after Maghrib and inside its own reading day, in any
+    /// season: an hour after Isha fell past midnight, so with the midnight reset it was dropped (Dunedin
+    /// until 5 February, Oslo from 24 May), and with the Fajr reset it rang at 00:56.
+    func testTheEveningNudgeComesEveryDayOfTheYear() {
+        func place(_ lat: Double, _ lon: Double, _ tz: String, _ country: String) -> PrayerLocation {
+            PrayerLocation(latitude: lat, longitude: lon, timeZoneID: tz, countryCode: country, cityName: nil)
+        }
+        let places = [riyadh, invercargill, place(-45.88, 170.5, "Pacific/Auckland", "NZ"), place(59.91, 10.75, "Europe/Oslo", "NO"),
+                      place(53.55, -113.49, "America/Edmonton", "CA"), place(65.01, 25.47, "Europe/Helsinki", "FI"),
+                      place(64.15, -21.94, "Atlantic/Reykjavik", "IS"), place(69.65, 18.96, "Europe/Oslo", "NO"),
+                      place(30.04, 31.24, "Africa/Cairo", "EG")]
+        for location in places {
+            let tz = location.timeZone, hijri = HijriCalendar(timeZone: tz)
+            for reset in [true, false] {
+                var o = options(location, location.automaticMethod, fajrReset: reset)
+                o.prayerReminders = false
+                let rule = ReadingDayRule(location: location, method: o.method, resetsAtFajr: reset)
+                for offset in stride(from: 0, to: 365, by: 7) {
+                    let first = DayKey(year: 2026, month: 12, day: 24).adding(days: offset)
+                    let nudges = ReminderPlanner.plan(o, state: WirdState(goal: .daily(pages: 5)), hijri: hijri, now: at(first, 12, 0, tz))
+                    XCTAssertEqual(nudges.map(\.day), (0..<7).map { first.adding(days: $0) }, "\(location.timeZoneID) \(location.latitude) reset \(reset)")
+                    for nudge in nudges {
+                        let day = nudge.day!, label = "\(location.timeZoneID) \(location.latitude) \(day) reset \(reset)"
+                        XCTAssertEqual(rule.day(at: nudge.date), day, label)
+                        guard let t = PrayerCalculator.times(on: day, at: location, method: o.method, inRamadan: hijri.date(for: day).month == 9) else {
+                            // No prayer times at all (Tromsø, 120 days a year): 21:00, not silence.
+                            XCTAssertEqual(nudge.date, at(day, 21, 0, tz), label)
+                            continue
+                        }
+                        XCTAssertLessThanOrEqual(nudge.date, max(t.isha.addingTimeInterval(3600), at(day, 23, 0, tz)), label)
+                        if nudge.date <= t.maghrib { XCTAssertNotEqual(rule.day(at: t.maghrib.addingTimeInterval(600)), day, label) }
+                    }
+                }
+            }
+        }
+        // Where Isha is early nothing moved: an hour after it.
+        let day = DayKey(year: 2027, month: 1, day: 25)
+        let isha = PrayerCalculator.times(on: day, at: riyadh, method: .ummAlQura)!.isha
+        XCTAssertEqual(ReminderPlanner.plan(options(riyadh, .ummAlQura), state: WirdState(goal: .daily(pages: 5)), hijri: HijriCalendar(timeZone: riyadh.timeZone),
+                                            now: at(day, 12, 0, riyadh.timeZone)).first { $0.kind == .wird }?.date, isha.addingTimeInterval(3600))
+    }
+
+    /// iOS is handed date parts, and a phone set to Saudi Arabia counts in Umm al-Qura's years.
+    func testTheTriggerNamesItsCalendar() {
+        let tz = riyadh.timeZone
+        let date = at(DayKey(year: 2027, month: 2, day: 8), 18, 0, tz)
+        let parts = ReminderPlanner.triggerComponents(for: date, timeZone: tz)
+        XCTAssertEqual(parts.calendar?.identifier, .gregorian)
+        XCTAssertEqual(parts.timeZone, tz)
+        XCTAssertEqual(parts.date, date)
+        XCTAssertEqual([parts.year, parts.month, parts.day, parts.hour, parts.minute], [2027, 2, 8, 18, 0])
+        // The same parts read by that phone's own calendar are more than five centuries away.
+        let phone = Locale(identifier: "ar_SA").calendar
+        XCTAssertEqual(phone.identifier, .islamicUmmAlQura)
+        var bare = parts
+        bare.calendar = nil
+        XCTAssertGreaterThan(phone.date(from: bare) ?? .distantPast, date.addingTimeInterval(500 * 365 * 86_400))
     }
 
     func testPlanHasNoPastRequestsAndFitsTheBudget() {
