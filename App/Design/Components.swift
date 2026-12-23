@@ -441,14 +441,18 @@ struct ListRow<Icon: View, Trailing: View>: View {
     /// the control moves under the name, as iOS's lists do, instead of squeezing it until words
     /// break mid-letter (r64).
     var stacksAtLargeText = false
+    /// For a row whose control has the row's own name (a switch, a menu, «إزالة نورة من البيت»): VoiceOver hears
+    /// the name once, from the control, with the line under it as its hint. It read the words, then the same
+    /// words again on the switch.
+    var controlSpeaks = false
     @ViewBuilder var icon: () -> Icon
     @ViewBuilder var trailing: () -> Trailing
     @Environment(\.dynamicTypeSize) private var typeSize
 
     init(title: String, subtitle: String? = nil, titleColor: Color = Palette.ink, stacksAtLargeText: Bool = false,
-         @ViewBuilder icon: @escaping () -> Icon, @ViewBuilder trailing: @escaping () -> Trailing) {
+         controlSpeaks: Bool = false, @ViewBuilder icon: @escaping () -> Icon, @ViewBuilder trailing: @escaping () -> Trailing) {
         self.title = title; self.subtitle = subtitle; self.titleColor = titleColor
-        self.stacksAtLargeText = stacksAtLargeText; self.icon = icon; self.trailing = trailing
+        self.stacksAtLargeText = stacksAtLargeText; self.controlSpeaks = controlSpeaks; self.icon = icon; self.trailing = trailing
     }
 
     private var labels: some View {
@@ -459,6 +463,11 @@ struct ListRow<Icon: View, Trailing: View>: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .accessibilityHidden(controlSpeaks)
+    }
+
+    private var control: some View {
+        trailing().accessibilityHint(controlSpeaks ? subtitle ?? "" : "")
     }
 
     var body: some View {
@@ -470,26 +479,28 @@ struct ListRow<Icon: View, Trailing: View>: View {
                         labels
                         Spacer(minLength: 0)
                     }
-                    trailing()
+                    control
                 }
             } else {
                 HStack(spacing: 12) {
                     icon()
                     labels
                     Spacer(minLength: 8)
-                    trailing()
+                    control
                 }
             }
         }
         .padding(.vertical, 10)
+        // A name alone, with no icon (a city), came to 42 pt.
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
 }
 
 extension ListRow where Icon == IconTile {
     init(symbol: String, color: Color? = nil, title: String, subtitle: String? = nil, stacksAtLargeText: Bool = false,
-         @ViewBuilder trailing: @escaping () -> Trailing) {
-        self.init(title: title, subtitle: subtitle, stacksAtLargeText: stacksAtLargeText,
+         controlSpeaks: Bool = false, @ViewBuilder trailing: @escaping () -> Trailing) {
+        self.init(title: title, subtitle: subtitle, stacksAtLargeText: stacksAtLargeText, controlSpeaks: controlSpeaks,
                   icon: { IconTile(symbol: symbol, color: color, size: 40) }, trailing: trailing)
     }
 }
@@ -651,30 +662,83 @@ struct Segments<Value: Hashable>: View {
 struct SectionHeader: View {
     let title: String
     var trailing: String?
+    /// What pressing the trailing line opens, for VoiceOver.
+    var hint = ""
     /// Opens what the trailing line is about; it then ends in the chevron.
     var action: (() -> Void)? = nil
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title).font(Typo.display(17)).foregroundStyle(Palette.ink)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            if let trailing {
-                let words = Text(trailing).font(Typo.caption).foregroundStyle(Palette.ink2)
-                if let action {
-                    Button(action: action) {
-                        HStack(spacing: 6) {
-                            words
-                            Chevron()
-                        }
-                        // A full-height target that takes no more room than the line did.
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.vertical, -14)
-                } else {
-                    words
+        if typeSize.isAccessibilitySize {
+            // One under the other where they don't fit: side by side each broke, a word to a line.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    name.fixedSize()
+                    Spacer(minLength: 16)
+                    line.fixedSize()
                 }
+                VStack(alignment: .leading, spacing: 4) {
+                    name
+                    line
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline) {
+                name
+                Spacer()
+                line
+            }
+        }
+    }
+
+    private var name: some View {
+        Text(title).font(Typo.display(17)).foregroundStyle(Palette.ink)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private var line: some View {
+        if let trailing {
+            let words = Text(trailing).font(Typo.caption).foregroundStyle(Palette.ink2)
+            if let action {
+                Button(action: action) {
+                    HStack(spacing: 6) {
+                        words
+                        Chevron()
+                    }
+                    // A full-height target that takes no more room than the line did.
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(hint)
+                .padding(.vertical, typeSize.isAccessibilitySize ? 0 : -14)
+            } else {
+                words
+            }
+        }
+    }
+}
+
+/// A line and the small button that answers it («موعد الختمة الآن ٧ شوّال», «تراجُع»). At accessibility text sizes the
+/// button stands under the line: beside it the words broke one to a line.
+struct LineWithButton<Line: View, Answer: View>: View {
+    @ViewBuilder let line: Line
+    @ViewBuilder let button: Answer
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 10) {
+                line
+                button
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(spacing: 12) {
+                line
+                Spacer(minLength: 8)
+                button
             }
         }
     }
@@ -874,6 +938,12 @@ enum VoiceOver {
         let line = first ? NSAttributedString(string: words, attributes: [
             .accessibilitySpeechAnnouncementPriority: UIAccessibilityPriority.high.rawValue]) : NSAttributedString(string: words)
         later(0.3) { UIAccessibility.post(notification: .announcement, argument: line) }
+    }
+
+    /// How long an undo that leaves by itself stays: ten seconds, and a minute for whoever has to find it by ear or
+    /// with a switch.
+    static var undoStays: TimeInterval {
+        UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning ? 60 : 10
     }
 
     /// Another page has taken this one's place without a sheet: VoiceOver starts again at its top.
