@@ -1,0 +1,200 @@
+import SwiftUI
+import WirdCore
+
+struct CreateCircleSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var myName = ""
+    @State private var dedication = ""
+    @State private var avatar: AvatarKind?
+
+    private var trimmedName: String { myName.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                ScreenHeader(title: Copy.Circle.createTitle).padding(.bottom, 4)
+                FormField(label: Copy.Circle.nameLabel) { FieldBox(placeholder: Copy.Circle.namePlaceholder, text: $name, label: Copy.Circle.nameLabel) }
+                FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName, label: Copy.Circle.yourNameLabel) }
+                if trimmedName.isEmpty { NameHint() }
+                // Already picked in setup, it isn't asked again (settings change it).
+                if model.myFace == nil {
+                    FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
+                }
+                FormField(label: Copy.Circle.dedicationLabel) { FieldBox(placeholder: Copy.Circle.dedicationPlaceholder, text: $dedication, label: Copy.Circle.dedicationLabel) }
+                Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
+                Button(Copy.Circle.createButton) {
+                    // The family sees this name. «أنت» is only ever the local label for oneself,
+                    // so a blank name can't be sent as one (the button waits for a name).
+                    let display = trimmedName
+                    model.settings.displayName = display
+                    model.circles.create(name: name.isEmpty ? Copy.Circle.defaultName : name,
+                                         myName: display,
+                                         avatar: avatar?.rawValue,
+                                         dedication: dedication.isEmpty ? nil : dedication,
+                                         premium: model.isPremium)
+                    model.chooseFace(avatar)
+                    model.reportToHouses()
+                    dismiss()
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(trimmedName.isEmpty)
+                .padding(.top, 8)
+            }
+            .padding(24)
+        }
+        .plainPage()
+        .environment(\.layoutDirection, .rightToLeft)
+        .presentationDetents([.large])
+        .onAppear {
+            myName = model.settings.displayName
+            avatar = model.myFace
+        }
+    }
+
+}
+
+/// Under an empty name field: why the main button waits, said once and quietly.
+private struct NameHint: View {
+    var body: some View {
+        Text(Copy.Circle.yourNameHint).font(Typo.small).foregroundStyle(Palette.inkSoft)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, -6)
+    }
+}
+
+/// A form field's name above it: it stays while you type, unlike a placeholder.
+struct FormField<Field: View>: View {
+    let label: String
+    @ViewBuilder var field: Field
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            // Softened ink: grey ink 2 measured 3.3–4.2:1 on the sheet's wash.
+            Text(label).font(Typo.captionBold).foregroundStyle(Palette.inkSoft)
+            field
+        }
+    }
+}
+
+/// The one text box: card fill, control edge, an example as the placeholder. `label` is the field's
+/// spoken name (its caption above): the example alone told VoiceOver «مثلًا: …» with no purpose
+/// (r39 #17).
+struct FieldBox: View {
+    let placeholder: String
+    @Binding var text: String
+    var label: String? = nil
+
+    var body: some View {
+        TextField(text: $text, prompt: Text(placeholder).foregroundStyle(Palette.placeholder)) { Text(label ?? placeholder) }
+            .font(Typo.body)
+            .padding(14)
+            .frosted(radius: 18)
+    }
+}
+
+struct JoinCircleSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @Binding var pendingJoinCode: String?
+    var onJoined: () -> Void = {}
+    @State private var code = ""
+    @State private var myName = ""
+    @State private var avatar: AvatarKind?
+    @State private var joining = false
+    @State private var message: String?
+    /// A pasted sentence with no code in it: say so instead of leaving the button silently off.
+    @State private var unreadablePaste = false
+    @State private var paywall = false
+
+    private var trimmedName: String { myName.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                ScreenHeader(title: Copy.Circle.joinButton).padding(.bottom, 4)
+                FormField(label: Copy.Circle.codeLabel) {
+                    TextField(text: Binding(
+                        get: { Copy.Circle.formattedCode(code) },
+                        set: { code = normalizedCode($0); unreadablePaste = InviteCode.isUnreadablePaste($0) }
+                    ), prompt: Text(Copy.Circle.codePlaceholder).font(Typo.body).foregroundStyle(Palette.placeholder)) { Text(Copy.Circle.codeLabel) }
+                        // Text styles (footnote 13, title2 22) so the code scales with Dynamic Type.
+                        .font(.system(.title2, design: .monospaced, weight: .bold))
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                        .multilineTextAlignment(.center)
+                        .padding(14)
+                        .frosted(radius: 18)
+                        .environment(\.layoutDirection, .leftToRight)
+                }
+                if unreadablePaste { Text(Copy.Circle.codeUnreadable).font(Typo.captionBold).foregroundStyle(Palette.ink) }
+                FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName, label: Copy.Circle.yourNameLabel) }
+                if trimmedName.isEmpty { NameHint() }
+                // Already picked in setup, it isn't asked again (settings change it).
+                if model.myFace == nil {
+                    FormField(label: Copy.Circle.avatarTitle) { AvatarPicker(selection: $avatar) }
+                }
+                Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
+                // A sentence is ink (GLASS.md): red measured 2.1–2.8:1 on the sheet's wash.
+                if let message { Text(message).font(Typo.captionBold).foregroundStyle(Palette.ink) }
+                Button {
+                    // A new house past the plan's limit: Free offers Plus; Plus at ten says so.
+                    if model.circles.house(withCode: code) == nil && !model.circles.canAddHouse(premium: model.isPremium) {
+                        if model.isPremium {
+                            message = Copy.Circle.houseLimit
+                            VoiceOver.say(message)
+                        } else {
+                            paywall = true
+                        }
+                        return
+                    }
+                    joining = true
+                    Task {
+                        // The family sees this name; «أنت» stays the local label for oneself.
+                        let name = trimmedName
+                        let ok = await model.circles.join(code: code, myName: name, avatar: avatar?.rawValue, premium: model.isPremium)
+                        joining = false
+                        if ok {
+                            model.settings.displayName = name
+                            model.chooseFace(avatar)
+                            model.reportToHouses()
+                            onJoined()
+                            dismiss()
+                        } else {
+                            message = model.circles.lastError
+                            // Each time: the same code tried again fails with the same words.
+                            VoiceOver.say(message)
+                        }
+                    }
+                } label: {
+                    if joining { ProgressView().tint(Palette.onAccent) } else { Text(Copy.Circle.joinAction) }
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(!InviteCode.isValid(code) || trimmedName.isEmpty)
+                .padding(.top, 6)
+            }
+            .padding(24)
+            .disabled(joining)
+        }
+        .speaks(unreadablePaste ? Copy.Circle.codeUnreadable : nil)
+        .plainPage()
+        .environment(\.layoutDirection, .rightToLeft)
+        .presentationDetents([.large])
+        .interactiveDismissDisabled(joining)
+        .sheet(isPresented: $paywall) { PaywallView().plusSheet() }
+        .onChange(of: pendingJoinCode, initial: true) { _, incoming in
+            guard let incoming else { return }
+            code = normalizedCode(incoming)
+            pendingJoinCode = nil
+            message = nil
+        }
+        .onAppear {
+            myName = model.settings.displayName
+            avatar = model.myFace
+        }
+    }
+
+    /// The bare code, its link or the whole WhatsApp invitation all give the same eight characters.
+    private func normalizedCode(_ input: String) -> String { InviteCode.extract(from: input) }
+}
