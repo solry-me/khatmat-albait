@@ -28,7 +28,7 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
             // Where the headline starts, on the bare floor just under the rug.
             let start = scrolls ? 270 : full - wordsHeight - footHeight
             let dense = tallFoot && full < 720 && !typeSize.isAccessibilitySize
-            ZStack(alignment: .top) {
+            Group {
                 if scrolls {
                     ScrollView {
                         VStack(spacing: 0) {
@@ -43,15 +43,19 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
                     .scrollIndicators(.hidden)
                     .ignoresSafeArea(edges: .top)
                 } else {
-                    room(width: geo.size.width, rug: start).offset(y: -geo.safeAreaInsets.top)
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
                         measured(dense: dense)
                     }
-                    top
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    // Behind the words, never beside them: the room is taller than the screen, and in one stack
+                    // with them it pushed the button off the bottom (seen on CI, 24 Dec 2026).
+                    .background(alignment: .top) {
+                        room(width: geo.size.width, rug: start).offset(y: -geo.safeAreaInsets.top)
+                    }
+                    .overlay(alignment: .top) { top }
                 }
             }
-            .frame(width: geo.size.width)
         }
         .plainPage(dark: true)
         .environment(\.skySurface, true)
@@ -118,6 +122,9 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
     private static var floor: UInt32 { 0x392220 }
 }
 
+/// The glass of Plus's cards: lighter than the app's night frost, which came out as a solid dark card here.
+enum PlusGlass { static let clear = Color.white.opacity(0.13), chosen = Palette.lilac.opacity(0.42) }
+
 extension View {
     /// A sheet that is always at night, its handle and what opens over it included.
     func nightSheet() -> some View { paperSheet(Palette.night).preferredColorScheme(.dark) }
@@ -146,7 +153,7 @@ struct PlusBenefits: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
-        .frosted(radius: Metrics.heroRadius)
+        .frosted(radius: Metrics.heroRadius, tint: PlusGlass.clear)
     }
 
     private func row(_ item: Benefit, tile: CGFloat, size: CGFloat) -> some View {
@@ -202,7 +209,7 @@ struct PlusSteps: View {
         .padding(.horizontal, 16)
         .padding(.vertical, dense ? 10 : 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .frosted(radius: Metrics.heroRadius)
+        .frosted(radius: Metrics.heroRadius, tint: PlusGlass.clear)
     }
 
     @ViewBuilder private func words(_ step: Step) -> some View {

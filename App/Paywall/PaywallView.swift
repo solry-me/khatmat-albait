@@ -219,7 +219,7 @@ struct PaywallView: View {
             .multilineTextAlignment(.leading)
             .padding(.horizontal, 16).padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frosted(radius: 24, tint: selected ? Palette.lilac.opacity(0.3) : nil)
+            .frosted(radius: 24, tint: selected ? PlusGlass.chosen : PlusGlass.clear)
             .animation(.easeOut(duration: 0.15), value: selected)
             .contentShape(Rectangle())
         }
