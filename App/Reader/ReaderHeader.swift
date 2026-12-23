@@ -47,7 +47,7 @@ struct ReaderHeader: View {
                         place
                     }
                 }
-                let count = count
+                let count = self.count
                 if let part = count.part { SlimProgress(value: part) }
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {

@@ -46,7 +46,9 @@ struct SwipeToRead: ViewModifier {
     /// Palm behind the card, a tick waiting at each end: whichever side the card uncovers shows its
     /// own, so crossing the middle changes nothing abruptly.
     private var under: some View {
-        let pulled = min(1, abs(x) / reach)
+        let far: CGFloat = abs(x)
+        let pulled: CGFloat = min(1, far / reach)
+        let seen: CGFloat = leaving ? 0 : min(1, far / 10)
         return RoundedRectangle(cornerRadius: radius, style: .continuous)
             .fill(Palette.palm)
             .overlay {
@@ -57,15 +59,15 @@ struct SwipeToRead: ViewModifier {
                 }
                 .padding(.horizontal, 24)
             }
-            .opacity(leaving ? 0 : min(1, abs(x) / 10))
+            .opacity(Double(seen))
             .accessibilityHidden(true)
     }
 
     private func tick(shown: Bool, _ pulled: CGFloat) -> some View {
         Image(systemName: "checkmark").font(.system(size: 20, weight: .heavy))
             .foregroundStyle(Palette.onAccent)
-            .scaleEffect(armed ? 1.15 : 0.6 + 0.35 * pulled)
-            .opacity(shown ? pulled : 0)
+            .scaleEffect(armed ? CGFloat(1.15) : 0.6 + 0.35 * pulled)
+            .opacity(shown ? Double(pulled) : 0)
             .animation(.spring(response: 0.25, dampingFraction: 0.55), value: armed)
     }
 

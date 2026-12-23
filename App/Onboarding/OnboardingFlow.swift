@@ -589,7 +589,7 @@ private struct GoalStep: View {
         StepScaffold(title: model.ramadanWindow != nil ? Copy.Onboarding.goalRamadanTitle : Copy.Onboarding.goalTitle,
                      subtitle: forFamily ? Copy.Onboarding.goalSubtitleFamily : nil,
                      primary: Copy.Common.next, onPrimary: next) {
-            let tiles = tiles
+            let tiles = self.tiles
             VStack(spacing: 12) {
                 ForEach(Array(stride(from: 0, to: tiles.count, by: 2)), id: \.self) { i in
                     HStack(spacing: 12) {

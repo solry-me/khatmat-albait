@@ -15,6 +15,7 @@ struct YearOfLight: View, Animatable {
     }
 
     private static let gapRatio: CGFloat = 0.34, rowRatio: CGFloat = 0.62
+    private static let shape: CGFloat = (30 + 29 * gapRatio) / (12 + 11 * rowRatio)
 
     var body: some View {
         let total = Double(months.reduce(0) { $0 + $1.lit })
@@ -33,7 +34,8 @@ struct YearOfLight: View, Animatable {
                     switch light {
                     case .lit:
                         lit += 1
-                        let on = min(1, max(0, shown * (total + 14) - lit) / 14)
+                        let reached: Double = shown * (total + 14) - lit
+                        let on: Double = min(1, max(0, reached) / 14)
                         context.fill(shape, with: .color(rest))
                         if on > 0 { context.fill(shape, with: .color(lamp.opacity(on))) }
                         if withoutColour, on >= 1 {
@@ -46,7 +48,7 @@ struct YearOfLight: View, Animatable {
                 }
             }
         }
-        .aspectRatio((30 + 29 * Self.gapRatio) / (12 + 11 * Self.rowRatio), contentMode: .fit)
+        .aspectRatio(Self.shape, contentMode: .fit)
         .accessibilityElement()
         .accessibilityLabel(Copy.Year.title)
         .accessibilityValue(Copy.Year.litDays(months.reduce(0) { $0 + $1.lit }))

@@ -300,16 +300,16 @@ private struct PullUp: ViewModifier {
     let enabled: Bool
     @Binding var pull: CGFloat
     let turn: () -> Void
-    /// How far past the end counts, after the scroll view's own resistance.
-    private static let reach: CGFloat = 58
 
     func body(content: Content) -> some View {
         if #available(iOS 18.0, *) {
             content
                 .scrollBounceBehavior(.always, axes: .vertical)
+                // 58 pt past the end counts, after the scroll view's own resistance.
                 .onScrollGeometryChange(for: CGFloat.self) { g in
-                    let past = g.visibleRect.maxY - max(g.contentSize.height, g.visibleRect.height)
-                    return (min(1, max(0, past / Self.reach)) * 40).rounded() / 40
+                    let past: CGFloat = g.visibleRect.maxY - max(g.contentSize.height, g.visibleRect.height)
+                    let part: CGFloat = min(1, max(0, past / 58))
+                    return (part * 40).rounded() / 40
                 } action: { _, now in
                     if enabled, now != pull { pull = now }
                 }
