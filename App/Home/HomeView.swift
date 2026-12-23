@@ -44,6 +44,16 @@ struct HomeView: View {
                             VStack(spacing: 16) {
                                 DayCard(openReader: openReader, openLastTen: { showLastTen = true }, zoom: zoom)
                                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dayCardHeight = $0 }
+                                // A run that went out, until reading lights a new one; or, after a finished
+                                // day, the year it belongs to. Never both.
+                                if let lost = model.runLost {
+                                    LostRunCard(days: lost, read: openReader)
+                                } else if model.plusCardDue {
+                                    YearCard(line: Copy.Year.afterDay, dismiss: {
+                                        withAnimation(.easeOut(duration: 0.25)) { model.settings.plusCardHidden = model.today }
+                                    })
+                                    .onAppear { if ScreenshotMode.screen == nil { model.settings.plusCardShown = model.today } }
+                                }
                                 if model.settings.effectiveLocation.needsRefresh(in: deviceZone) {
                                     Button(Copy.Settings.locationChanged, action: openSettings)
                                         .buttonStyle(SecondaryButtonStyle())
@@ -273,7 +283,7 @@ struct HomeView: View {
             // The streak and settings float on glass over the sky, as one group (GLASS.md).
             GlassGroup(spacing: 10) {
                 HStack(spacing: 10) {
-                    StreakTile(days: model.streak) { showRecord = true }
+                    StreakTile(days: model.streak, fading: model.runAtRisk != nil) { showRecord = true }
                         .zoomSource("record", in: zoom)
                     GlassIconButton(symbol: "gearshape.fill", label: Copy.Settings.title, action: openSettings)
                 }
@@ -343,6 +353,7 @@ struct DayCard: View {
                              : finished ? Copy.Home.khatmahDoneLight
                              : none ? Copy.Home.noWirdToday
                              : done ? Copy.Home.pagesToday(model.pagesReadToday)
+                             : model.runAtRisk != nil ? Copy.Home.keepsRun(model.pagesLeftToday, model.streak)
                                   : Copy.Home.pagesLeft(model.pagesLeftToday)
                                     // Behind: say the count includes catching up (the note under the
                                     // button has the details), before the apps line.
@@ -621,6 +632,10 @@ private struct HomeKhatmahCard: View {
                 .padding(.top, 10)
             }
             .accessibilityElement(children: .combine)
+            if !progress.isComplete, ForecastRow.has(model) {
+                DashedDivider().padding(.vertical, 12)
+                ForecastRow()
+            }
             if let gap { gapActions(gap) }
         }
         .panel(padding: 16)

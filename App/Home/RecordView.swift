@@ -4,14 +4,13 @@ import WirdCore
 /// «سجلّك»: how far you've come. The streak large on the teal card the app keeps for progress (the
 /// mushaf's and the lock's), over a bar of the month: the days read, and how many are left. Under it
 /// the month itself (`MonthGrid`), where days read in a row join into one band and today's ring fills
-/// with today's pages. Then Plus, offered with the same row as in Settings. Through Shawwal, Ramadan's
+/// with today's pages. Then the year it belongs to (`YearCard`, what Plus keeps). Through Shawwal, Ramadan's
 /// month comes first and Shawwal's under it: on Eid the month just lived must not give way to thirty
 /// unlit days (r33).
 ///
 /// It was a line of small text over a grid of separate discs (owner, 23 Dec 2026: "this screen can be
 /// improved to allude progress a bit better. Its design is quite week").
 struct RecordView: View {
-    @State private var paywall = false
     @Environment(\.dynamicTypeSize) private var typeSize
     /// The page's own height, so the sheet stops where it does (an empty half read as unfinished).
     /// Known before the sheet opens (`fitting`): one that grows out of its button (Home's streak) keeps
@@ -20,7 +19,7 @@ struct RecordView: View {
 
     /// The page laid out off screen at the sheet's width, at the reader's own text size.
     static func fitting(_ model: AppModel) -> CGFloat {
-        let page = RecordPage(openPlus: {}).environment(model).environment(\.layoutDirection, .rightToLeft)
+        let page = RecordPage().environment(model).environment(\.layoutDirection, .rightToLeft)
         let host = UIHostingController(rootView: page)
         host.safeAreaRegions = []
         // iOS 26 insets a sheet that isn't full height by 8 pt a side.
@@ -29,19 +28,17 @@ struct RecordView: View {
     }
 
     var body: some View {
-        ScrollView { RecordPage(openPlus: { paywall = true }) }
+        ScrollView { RecordPage() }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .plainPage()
             .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(height)])
             .environment(\.layoutDirection, .rightToLeft)
-            .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
     }
 }
 
 private struct RecordPage: View {
     @Environment(AppModel.self) private var model
-    var openPlus: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -50,13 +47,8 @@ private struct RecordPage: View {
                 .padding(.top, 22)
             progress
             months
-            if model.isPremium {
-                totals
-            } else {
-                GroupCard {
-                    PlusRow(title: Copy.Record.unlock, subtitle: Copy.Record.unlockDetail, action: openPlus)
-                }
-            }
+            // The year this month belongs to: its real lamps, and the rest of it waiting.
+            YearCard(line: model.isPremium ? nil : Copy.Year.inRecord, surface: Metrics.heroRadius)
         }
         .padding(.horizontal, Metrics.gutter)
         .padding(.bottom, 12)       // the sheet adds the home indicator's room
@@ -167,37 +159,5 @@ private struct RecordPage: View {
         if model.state.days[day]?.isComplete == true { return .done }
         if model.state.pausedDays.contains(day) { return .paused }
         return .quiet
-    }
-
-    /// The header already says today's streak: the longest only shows when it is a different number.
-    /// Days done are out of the days so far, and khatmahs come in once there is one (a lone «٠» read as a
-    /// dot, and «لا ختمة بعد» over «ختمات» as a riddle).
-    private var numbers: [(label: String, value: String)] {
-        let s = model.state
-        let longest = s.longestStreak()
-        // Days with a goal, not counting a paused day left unfinished (it was a rest, r31).
-        let tracked = s.days.filter { $0.value.isComplete || ($0.value.target > 0 && !s.pausedDays.contains($0.key)) }.count
-        let done = s.days.values.filter(\.isComplete).count
-        var items: [(label: String, value: String)] = []
-        if longest > model.streak { items.append((Copy.Record.longest, Copy.Common.days(longest))) }
-        items.append((Copy.Record.daysDone, tracked > done ? Copy.Home.progress(done, tracked) : done.ar))
-        items.append((Copy.Record.pages, s.days.values.reduce(0) { $0 + $1.pages.count }.ar))
-        if s.khatmahsCompleted > 0 { items.append((Copy.Record.khatmahs, s.khatmahsCompleted.ar)) }
-        return items
-    }
-
-    /// Plus: the totals, as plain numbers in one display panel.
-    private var totals: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 18) {
-            ForEach(numbers, id: \.label) { item in
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(item.value).font(Typo.display(24)).foregroundStyle(Palette.ink)
-                    Text(item.label).font(Typo.caption).foregroundStyle(Palette.ink2)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .panel(padding: 18)
     }
 }

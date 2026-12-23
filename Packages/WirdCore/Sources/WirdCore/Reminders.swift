@@ -210,7 +210,7 @@ public enum ReminderPlanner {
             // for pages; one that would land after the day turned is dropped.
             let nudge = t.isha.addingTimeInterval(60 * 60)
             if !extra, nudge > now, rule.day(at: nudge) == day, left > 0 {
-                out.append(PlannedReminder(id: "wird-\(day)", kind: .wird, date: nudge))
+                out.append(PlannedReminder(id: "wird-\(day)", kind: .wird, date: nudge, day: day))
             }
         }
         guard let budget else { return out }

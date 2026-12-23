@@ -34,10 +34,21 @@ final class StoreService {
         }
     }
 
+    /// A copy put on a phone by hand, with no App Store behind it (`TEST_COPY`, set only by that build): it
+    /// shows the planned prices, so the pages about Plus can be judged as buyers will see them.
+    static let isTestCopy: Bool = {
+        #if TEST_COPY
+        return true
+        #else
+        return false
+        #endif
+    }()
+    static var showsDemoPrices: Bool { ScreenshotMode.screen != nil || isTestCopy }
+
     var yearly: Product? { products.first { $0.id == Self.yearlyID } }
     var monthly: Product? { products.first { $0.id == Self.monthlyID } }
 
-    var offersTrial: Bool { ScreenshotMode.screen != nil || (trialEligible && trialDuration != nil) }
+    var offersTrial: Bool { Self.showsDemoPrices || (trialEligible && trialDuration != nil) }
     var trialLength: String { trialDuration ?? Copy.Common.days(3) }
     var showsTrialReminder: Bool { ScreenshotMode.screen != nil || trialHasReminderWindow }
 

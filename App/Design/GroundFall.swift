@@ -29,6 +29,7 @@ struct GroundFall: View {
             LinearGradient(from: ground, dark: dark)
                 .overlay { GroundPools(painting: painting, moment: moment, scrolled: scrolled, pull: pull) }
                 .frame(height: reach + pull * 0.6)
+                .breathes()
         }
         .overlay { (dark ? Palette.night : Palette.plainPage).opacity(0.4 * min(1, past / 260)) }
         .offset(y: past)
@@ -36,6 +37,30 @@ struct GroundFall: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         }
+    }
+}
+
+extension View {
+    /// The light goes down and comes back up, slowly, for as long as it is on screen (owner, 23 Dec 2026:
+    /// "a breathing effect where it goes down then up on the bottom slowly"). It stretches from its top edge,
+    /// so the join with what stands above never moves, and it ends on the page's own colour however far it
+    /// reaches. Still with Reduce Motion and in Low Power Mode.
+    func breathes() -> some View { modifier(Breathing()) }
+}
+
+private struct Breathing: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var out = false
+    private static let long: CGFloat = 1.24, short: CGFloat = 0.92
+
+    func body(content: Content) -> some View {
+        let still = reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled || ScreenshotMode.screen != nil
+        // "home-breath": the light at its longest, held for a screenshot.
+        let held: CGFloat = ScreenshotMode.screen?.hasSuffix("-breath") == true ? Self.long : 1
+        content
+            .scaleEffect(x: 1, y: still ? held : (out ? Self.long : Self.short), anchor: .top)
+            .animation(still ? nil : .easeInOut(duration: 5.2).repeatForever(autoreverses: true), value: out)
+            .onAppear { if !still { out = true } }
     }
 }
 

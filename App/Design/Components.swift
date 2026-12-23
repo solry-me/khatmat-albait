@@ -275,52 +275,6 @@ extension View {
     func panel(padding: CGFloat = 16) -> some View { modifier(Panel(padding: padding)) }
 }
 
-/// The one badge: a count, a state or a note on a card («١٢ / ٢١», «لعلّها ليلة القدر»,
-/// «٧ أيام متتالية»). One size and one font everywhere; flat, with no outline (an outline with a
-/// lift means "press me"). Its tone says what it is, by the app's colour meanings:
-/// - `.going`: soft saffron, a count still going (or a few things chosen);
-/// - `.done`: palm, done;
-/// - `.light`: saffron, light and the streak (the odd nights, the streak, lit windows, Eid, an offer);
-/// - `.plus`: lilac, Plus;
-/// - `.plain`: plaster, a neutral note.
-struct Badge: View {
-    enum Tone { case going, done, plus, plain }
-
-    let text: String
-    var tone: Tone = .going
-    var icon: String? = nil
-
-    var body: some View {
-        HStack(spacing: 5) {
-            // The words say it; VoiceOver would read the symbol's English name first.
-            if let icon { Image(systemName: icon).font(.system(size: 12, weight: .bold)).accessibilityHidden(true) }
-            Text(text).font(Typo.display(15)).padding(.top, 2)     // Baloo sits high in its line box
-        }
-        .foregroundStyle(foreground)
-        .padding(.horizontal, 12)
-        .frame(minHeight: 30)       // grows with large text instead of spilling out of its capsule
-        .background(background, in: Capsule())
-        .fixedSize()
-    }
-
-    private var background: Color {
-        switch tone {
-        case .going: return Palette.saffronSoft
-        case .done: return Palette.palmSoft
-        case .plus: return Palette.lilac
-        case .plain: return Palette.well
-        }
-    }
-
-    private var foreground: Color {
-        switch tone {
-        case .going: return Palette.onSaffronSoft
-        case .plus: return Palette.onAccent
-        case .done, .plain: return Palette.ink
-        }
-    }
-}
-
 /// A fact said in words, with no pill around it: the streak under «تقبّل الله», the days before
 /// Ramadan. (The solid saffron pill with a star read as a second button beside the saffron one and
 /// as a sticker: the owner, 18 Dec 2026, "i dont like the badge here". Saffron is for what you press.)
@@ -604,33 +558,6 @@ func plusNamed(_ string: String) -> Text {
         line[plus].swiftUI.foregroundColor = Palette.lilacInk
     }
     return Text(line)
-}
-
-/// The row that offers Plus, wherever it's offered: its name with «بلس» in lilac, a line under it,
-/// and the chevron. It stands in a card of its own, so it needs no icon tile.
-struct PlusRow: View {
-    let title: String
-    var subtitle: String? = nil
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    plusNamed(title).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                    if let subtitle, !subtitle.isEmpty {
-                        Text(subtitle).font(Typo.caption).foregroundStyle(Palette.ink2)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                Spacer(minLength: 8)
-                Chevron()
-            }
-            .padding(.vertical, 10)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
 }
 
 /// The line between rows: a hairline, as in Apple's lists (dashes are kept for notes still to do).
@@ -942,6 +869,8 @@ struct HeaderTile<Content: View>: View {
 /// Always with its number: before the first day it's an unlit star and «٠».
 struct StreakTile: View {
     let days: Int
+    /// Tonight would end it: the star sinks and comes back like a lamp running low.
+    var fading = false
     var action: () -> Void
 
     var body: some View {
@@ -950,7 +879,7 @@ struct StreakTile: View {
                 if days == 0 {
                     StarShape().stroke(Palette.ink3, lineWidth: 2).frame(width: 19, height: 19)
                 } else {
-                    NajdiStar()
+                    NajdiStar().modifier(Fading(on: fading))
                 }
                 Text(days == 0 ? 0.ar : Copy.Common.days(days))
                     .font(Typo.display(17))

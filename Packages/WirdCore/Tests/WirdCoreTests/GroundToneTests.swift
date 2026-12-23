@@ -2,7 +2,7 @@ import XCTest
 @testable import WirdCore
 
 final class GroundToneTests: XCTestCase {
-    private let cream = Tone(hex: 0xF4EFE7), night = Tone(hex: 0x0B0A0A)
+    private let cream = Tone(hex: 0xE5DCCD), night = Tone(hex: 0x0B0A0A)
 
     func testLabRoundTrip() {
         for hex in [0xF7A852, 0x46261D, 0x0B0A0A, 0xFFFFFF, 0x000000, 0x4E4E55] as [UInt32] {

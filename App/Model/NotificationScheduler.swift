@@ -79,8 +79,11 @@ final class NotificationScheduler {
                 content.body = pages > 0 ? Copy.Notify.prayerWithPages(slot, pages: pages) : Copy.Notify.prayer(slot)
                 content.sound = .default
             case .wird:
-                content.title = Copy.Notify.wirdTitle
-                content.body = Copy.Notify.wirdBody
+                // With a run behind it the evening's reminder says what tonight would end. For a day ahead
+                // the run only counts if every day before it is done, so it is never a guess.
+                let run = planned.day.map { state.streak(asOf: $0) } ?? 0
+                content.title = run >= 2 ? Copy.Notify.runEnds(run) : Copy.Notify.wirdTitle
+                content.body = run >= 2 ? Copy.Notify.runEndsBody : Copy.Notify.wirdBody
             case let .night(number):
                 content.title = Copy.LastTen.reminder
                 content.body = Copy.Season.lastTenNight(number)

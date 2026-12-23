@@ -226,6 +226,9 @@ private struct StepScaffold<Content: View>: View {
     /// is used, which centred itself again at every change (owner, 23 Dec 2026: "swping makes the top
     /// verse go down and the bottom ones go up").
     var fromTop = false
+    var primaryFill: Color = Palette.saffron
+    /// Plus's light over the page.
+    var glows = false
     @ViewBuilder var content: Content
     @State private var room: CGFloat = 0
     /// An SE: steps are drawn tighter there, so all of them show.
@@ -301,7 +304,7 @@ private struct StepScaffold<Content: View>: View {
                     // Waiting reads as waiting the app's one way: the main button fades (CONSISTENCY).
                     // What it waits for is said above it in full ink (`waiting`), not on the faded
                     // glass.
-                    .buttonStyle(PrimaryButtonStyle())
+                    .buttonStyle(PrimaryButtonStyle(fill: primaryFill))
                     .disabled(primaryDisabled)
                     .animation(.easeInOut(duration: 0.2), value: primaryDisabled)
             }
@@ -314,6 +317,7 @@ private struct StepScaffold<Content: View>: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 10)
+        .background { if glows { PlusGlow() } }
         .plainPage()
     }
 }
@@ -1073,50 +1077,20 @@ private struct LockScreenPreview: View {
     }
 }
 
+/// The last step sells, plainly: one promise, the year of light coming on, what else Plus brings, and a way
+/// on that costs nothing, in sight. (It was two small grey cards and «البدء مجانًا»; owner, 23 Dec 2026:
+/// "you make the screen look the most underwhelming".)
 private struct PlusStep: View {
     @Environment(AppModel.self) private var model
     var done: () -> Void
     @State private var paywall = false
 
     var body: some View {
-        StepScaffold(title: Copy.Onboarding.plusTitle,
-                     primary: Copy.Onboarding.startFree, secondary: model.store.offersTrial ? Copy.Onboarding.tryPlus(model.store.trialLength) : Copy.Paywall.ctaBuy,
-                     onPrimary: done, onSecondary: { paywall = true }) {
-            VStack(alignment: .leading, spacing: 14) {
-                // Free, said in one sentence; the choice here is between the two, not a feature table.
-                VStack(alignment: .leading, spacing: 9) {
-                    Badge(text: Copy.Onboarding.plusFreeHeader, tone: .plain)
-                    Text(Copy.Onboarding.plusFreeLead).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(FeatureFlags.lock ? Copy.Onboarding.plusFreeLimitsWithLock : Copy.Onboarding.plusFreeLimits)
-                        .font(Typo.caption).foregroundStyle(Palette.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .panel(padding: 14)
-                VStack(alignment: .leading, spacing: 9) {
-                    HStack {
-                        Badge(text: Copy.Onboarding.plusPaidHeader, tone: .plus)
-                        Spacer()
-                        if let price = model.store.yearly?.displayPrice ?? (ScreenshotMode.screen != nil ? "٩٩ ر.س" : nil) {
-                            Text(Copy.Paywall.yearlyDetail(price, trial: model.store.offersTrial ? model.store.trialLength : nil))
-                                .font(Typo.captionBold).foregroundStyle(Palette.ink2)
-                        } else {
-                            Text(model.store.isLoading ? Copy.Paywall.loading : Copy.Paywall.storeUnavailable)
-                                .font(Typo.caption).foregroundStyle(Palette.ink2)
-                        }
-                    }
-                    // Only what exists today: the lock is listed once it ships.
-                    ForEach((FeatureFlags.lock ? [Copy.Paywall.benefitApps] : []) + [Copy.Paywall.benefitCircles, Copy.Paywall.benefitStats], id: \.self) { item in
-                        HStack(alignment: .top, spacing: 10) {
-                            ListCheck(kind: .chosen).padding(.top, 3)
-                            Text(item).font(Typo.body).foregroundStyle(Palette.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    // The trial's timeline is on the paywall, where the trial is taken.
-                }
-                .panel(padding: 14)
-            }
+        StepScaffold(title: Copy.Paywall.headline,
+                     primary: model.store.offersTrial ? Copy.Onboarding.tryPlus(model.store.trialLength) : Copy.Paywall.seeOptions,
+                     secondary: Copy.Onboarding.continueFree, onPrimary: { paywall = true }, onSecondary: done,
+                     footnote: Copy.Paywall.subtitle, primaryFill: Palette.lilacButton, glows: true) {
+            PlusPitch()
         }
         .task { await model.store.load() }
         .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }).paperSheet() }

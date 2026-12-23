@@ -7,7 +7,6 @@ import WirdCore
 /// is an `ActionRow` (its name in colour, red when it deletes). See design/CONSISTENCY.md.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    @State private var paywall = false
     @State private var cityPicker = false
     @State private var timesSheet = false
     @State private var goalSheet = false
@@ -27,12 +26,7 @@ struct SettingsView: View {
                 header
 
                 // Plus is one row (its name, the trial as the hint), so the settings come first.
-                if !model.isPremium {
-                    GroupCard {
-                        PlusRow(title: Copy.Paywall.title,
-                                subtitle: model.store.offersTrial ? Copy.Paywall.trialBadge(model.store.trialLength) : Copy.Paywall.noTrial) { paywall = true }
-                    }
-                }
+                if !model.isPremium { YearCard(line: Copy.Year.inRecord, surface: Metrics.heroRadius) }
 
                 // Short groups by what you came to change: the reading, the reminders, the times,
                 // the look. They were two, the second of thirteen rows, each under a line that only
@@ -234,7 +228,6 @@ struct SettingsView: View {
         .sheet(isPresented: $widgets) { WidgetsSheet().paperSheet() }
         .sheet(isPresented: $faceSheet) { FaceSheet().paperSheet() }
         .sheet(isPresented: $pagesSheet) { PagesSheet().paperSheet() }
-        .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
         .sheet(isPresented: $timesSheet) { CalculationSheet().paperSheet() }
         .sheet(isPresented: $cityPicker) {
             CityPicker(current: model.settings.location?.cityName, here: { fix in

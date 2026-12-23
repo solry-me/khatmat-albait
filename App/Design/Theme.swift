@@ -111,20 +111,23 @@ enum Palette {
     /// Deepened from 6F5A9E, which measured 4.3–4.6:1 as a small name on the warm washes of
     /// Settings and the record (r31); this holds about 5.5:1 there and is still Plus's lilac.
     static let lilacInk = Color(light: 0x5E4A8E, dark: 0xB3A3D0)
+    /// Plus's own button: its lilac, light enough for dark words (6:1).
+    static let lilacButton = Color(light: 0xA893D6, dark: 0xBBA9E0)
     static let sky = Color(light: 0x9CC3D2, dark: 0x93B5C3)
     /// The milk in a frosted card. As little as keeps every line readable: the light on the ground
     /// (`GroundPools`) has to be seen moving through the cards, since they cover most of it. Solved,
     /// not guessed: at 30% by day and 36% at night the small grey text holds 4.6:1 at every hour,
     /// however the phone is tilted (GLASS.md). Raise it and the light disappears; lower it and the
     /// sunset fails first.
-    static let frost = Color(light: 0xFFFCF5, 0.30, dark: 0x2A2624, 0.36)
+    /// By day 48% since 23 Dec 2026, so a card stands off the page where the light has fallen away.
+    static let frost = Color(light: 0xFFFFFF, 0.48, dark: 0x2A2624, 0.36)
     /// The bright rim along a frosted card's top edge, fading down its sides.
     static let rimTop = Color(light: 0xFFFFFF, 0.9, dark: 0xFFFFFF, 0.22)
-    static let rimBottom = Color(light: 0xFFFFFF, 0.25, dark: 0xFFFFFF, 0.05)
+    static let rimBottom = Color(light: 0xFFFFFF, 0.5, dark: 0xFFFFFF, 0.05)
     /// A second action's glass on the plain page and its cards: warm sand by day, a lifted ink at
     /// night. Clear glass vanished on a white card (owner, 21 Dec 2026: "buttons are a bit hard to
     /// see"); over a painted screen's sky they stay clear.
-    static let control = Color(light: 0xE9DFCE, dark: 0x37322E)
+    static let control = Color(light: 0xD2C5AD, dark: 0x37322E)
     /// A small well inside a frosted card (a neutral icon tile, an empty tick, a quiet day).
     static let well = Color(light: 0x5A4220, 0.08, dark: 0xFFFFFF, 0.10)
     /// Opaque marks against frost and the calm page, or the reader and lock's teal cards.
@@ -140,8 +143,6 @@ enum Palette {
     static let amber = Color(light: 0xA05E00, dark: 0xF2C36B)
     /// Text drawn on saturated fills (always dark, in both themes).
     static let onAccent = Color(hex: 0x141414)
-    /// Counts on a saffron-soft fill: ink by day, saffron at night (it glows on the dark amber).
-    static let onSaffronSoft = Color(light: 0x141414, dark: 0xEDBC73)
     /// Deep teal for header cards (the reader's sura card).
     static let teal = Color(light: 0x2F5E58, dark: 0x24403C)
 
@@ -154,7 +155,10 @@ enum Palette {
     static let night = Color(hex: nightHex)
     /// The plain page and its opaque cards, every screen without a painting (`PlainPage`): warm
     /// paper by day, the night's ink after Maghrib.
-    static let pageHex: UInt32 = 0xF4EFE7
+    /// By day a step darker than its cards, about as far as Revolut keeps the two apart (owner, 23 Dec 2026:
+    /// "its very hard to tell where the card is on top of the white background"; at F4EFE7 the glass on it
+    /// came out the page's own colour).
+    static let pageHex: UInt32 = 0xE5DCCD
     static let plainPage = Color(hex: pageHex)
     static let plainCardNight = Color(hex: 0x1E1B1A)
     static let onNight = Color(hex: 0xFFF6E3)
