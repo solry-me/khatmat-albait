@@ -32,7 +32,8 @@ struct ReaderView: View {
         .modifier(StaysAwake(activity: [model.readerPage, model.readerMarks.count, model.readerJump]))
         .plainPage(dark: night)
         .sheet(isPresented: $showSettings) { ReaderSettingsSheet(suras: suras).paperSheet() }
-        .task { if ["reader-settings", "reader-verses"].contains(ScreenshotMode.screen) { showSettings = true } }
+        .onChange(of: Smoothness.Hand.shared.readerSettings) { _, open in showSettings = open }
+        .task { if let screen = ScreenshotMode.screen, screen.hasPrefix("reader-settings") || screen == "reader-verses" { showSettings = true } }
     }
 
     private func openSettings(_ suras: [Int]) {

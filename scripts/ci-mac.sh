@@ -2,7 +2,8 @@
 # Everything on one fast Mac: compiles the app once, then presses, swipes and shoots on several simulators side by
 # side. What to do comes from ask.env, which scripts/ask-mac.sh writes: SCREENS (groups as in ios.yml), TESTS (a
 # regular expression, or `none`), PHONE=1 for a copy to put on a phone, SMOOTH=1 to measure smoothness (on its own,
-# last, or it would measure the others) and PROFILES="pages tabs" to record where the time goes. Leaves everything in out/.
+# last, or it would measure the others) PROFILES="pages tabs" to record where
+# the time goes, TOUR for another tour than the usual one. Leaves everything in out/.
 set -o pipefail
 ROOT=$PWD; mkdir -p out
 [ -f ask.env ] && . ./ask.env
@@ -23,6 +24,11 @@ small=[n for n in names if "SE (3rd" in n] or [n for n in names if "mini" in n]
 print((small if os.environ["WANT"]=="small" else pro)[-1])'
 }
 phone() { xcrun simctl create "$1" "$(kind "$2")" "$RUNTIME"; }
+CODE=0
+if [ "${TESTS:-}" = none ] && [ -z "${SCREENS:-}" ]; then
+  # Only the phone's copy or a measurement: one simulator, and no build with the robot finger in it.
+  CAMERA=$(phone camera pro)
+else
 # A new simulator's first start takes over two minutes: they start while the app compiles.
 FINGERS=3
 ( for name in $(seq -f 'finger%g' $FINGERS) camera; do phone "$name" pro > "out/$name.udid"; xcrun simctl boot "$(cat "out/$name.udid")"; done
@@ -40,7 +46,7 @@ stage "waiting for the simulators"; wait $BOOTING
 for n in $(seq $FINGERS); do F[$n]=$(cat "out/finger$n.udid"); done
 CAMERA=$(cat out/camera.udid)
 stage "press, swipe, shoot"
-CODE=0; JOBS=()
+JOBS=()
 # Each has a folder of its own to work in: the scripts write beside themselves.
 room() { mkdir -p "rooms/$1"; ln -sfn "$ROOT/scripts" "rooms/$1/scripts"; ln -sfn "$ROOT/Tests" "rooms/$1/Tests"; ln -sfn "$ROOT/app.tgz" "rooms/$1/app.tgz"; }
 if [ "${TESTS:-}" != none ]; then
@@ -76,6 +82,7 @@ done
 [ -d rooms/camera/shots ] && tar -czf out/shots.tgz -C rooms/camera shots
 cat out/finger*/test.log 2>/dev/null | grep -E "Test Case .*(passed|failed)|error: -" | sort -u | tee out/tests.txt | tail -90
 xcrun simctl shutdown all
+fi
 
 # The phone's copy compiles beside the smoothness build, and is done before anything is measured.
 if [ "${PHONE:-}" = 1 ]; then
@@ -84,7 +91,7 @@ if [ "${PHONE:-}" = 1 ]; then
 fi
 if [ "${SMOOTH:-}" = 1 ]; then
   stage smooth
-  UDID=$CAMERA AFTER=${COPYING:-} PROFILES=${PROFILES:-} bash scripts/ci-smooth.sh || CODE=1
+  UDID=$CAMERA AFTER=${COPYING:-} PROFILES=${PROFILES:-} TOUR=${TOUR:-smooth} bash scripts/ci-smooth.sh || CODE=1
   mv smooth out/smooth
 fi
 [ -z "${COPYING:-}" ] || wait "$COPYING" || CODE=1

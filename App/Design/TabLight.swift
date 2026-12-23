@@ -20,9 +20,15 @@ extension AppModel {
     }
 }
 
-/// The status bar, the tab bar and sheets take the light of the tab in front: a white clock after Maghrib. The
-/// lock was once left to the system, so at night its tab bar kept the day's deep amber on a dark pill, about 2:1
-/// (owner, 21 Dec 2026: "serious accessibility issues").
+/// The status bar, the tab bar, sheets and menus take the light of the tab in front: a white clock after Maghrib.
+/// The lock was once left to the system, so at night its tab bar kept the day's deep amber on a dark pill, about
+/// 2:1 (owner, 21 Dec 2026: "serious accessibility issues").
+///
+/// Turning the window makes SwiftUI go through everything in it again, about 45 ms on an M4: three or four frames
+/// lost in the middle of the switch's own movement (owner, 24 Dec 2026: "changing the theme causes very high drop
+/// frames"). So when the mushaf's theme changes, what is in sight turns at once, each by itself (the page, the tab
+/// bar, the sheet it is chosen in: 10 ms, no frame lost), and the window follows when nothing moves any more.
+/// (Measured side by side; Home hidden behind the mushaf, the first suspect, made no difference.)
 ///
 /// A view of its own, showing nothing: read in the root, the mushaf's theme and the minute ran the root again,
 /// and with it every tab.
@@ -30,24 +36,60 @@ struct WindowLight: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var colorScheme
     let tab: AppTab
+    /// The tab the window was last turned for.
+    @State private var turnedFor: AppTab?
+    @State private var following: Task<Void, Never>?
 
     var body: some View {
         let style = model.light(of: tab)
         let dark = style == .dark || (style == .unspecified && colorScheme == .dark)
         Color.clear
-            .onChange(of: style, initial: true) { _, style in Self.set(style) }
+            .onChange(of: style, initial: true) { _, style in
+                following?.cancel()
+                Self.turnWhatShows(style)
+                // Another tab, or the first look: at once, or its clock would be white on paper for a moment.
+                guard turnedFor == tab else { return Self.turnWindows(style) }
+                following = Task {
+                    try? await Task.sleep(for: .seconds(0.6))
+                    if !Task.isCancelled, ScreenshotMode.screen?.hasSuffix("-held") != true { Self.turnWindows(style) }
+                }
+            }
+            .onChange(of: tab, initial: true) { _, tab in turnedFor = tab }
             .onChange(of: dark, initial: true) { _, dark in
                 if BarLight.shared.dark != dark { BarLight.shared.dark = dark }
             }
-            .onDisappear { Self.set(.unspecified) }
+            .onDisappear {
+                following?.cancel()
+                Self.turnWhatShows(.unspecified)
+                Self.turnWindows(.unspecified)
+            }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 
-    private static func set(_ style: UIUserInterfaceStyle) {
-        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-            for window in scene.windows where window.overrideUserInterfaceStyle != style { window.overrideUserInterfaceStyle = style }
+    private static var windows: [UIWindow] {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+    }
+
+    /// The tab bar and an open sheet. The page has its own light (`KeepsItsLight`).
+    private static func turnWhatShows(_ style: UIUserInterfaceStyle) {
+        for window in windows {
+            guard let root = window.rootViewController else { continue }
+            if let bar = tabs(in: root)?.tabBar, bar.overrideUserInterfaceStyle != style { bar.overrideUserInterfaceStyle = style }
+            var sheet = root.presentedViewController
+            while let open = sheet {
+                if open.overrideUserInterfaceStyle != style { open.overrideUserInterfaceStyle = style }
+                sheet = open.presentedViewController
+            }
         }
+    }
+
+    private static func turnWindows(_ style: UIUserInterfaceStyle) {
+        for window in windows where window.overrideUserInterfaceStyle != style { window.overrideUserInterfaceStyle = style }
+    }
+
+    private static func tabs(in controller: UIViewController) -> UITabBarController? {
+        (controller as? UITabBarController) ?? controller.children.lazy.compactMap { tabs(in: $0) }.first
     }
 }
 
@@ -59,15 +101,12 @@ final class BarLight {
     var dark = false
 }
 
-/// A tab keeps its own light whatever the window around it takes from the tab in front. Without it a new theme
-/// in the mushaf redrew Home as well, hidden behind it, every word measured again and three times over: most of
-/// the freeze the owner felt ("changing the theme causes very high drop frames"; seen in a profile, 24 Dec 2026).
+/// The mushaf keeps the light of its own page, before the window follows (`WindowLight`).
 struct KeepsItsLight: ViewModifier {
     @Environment(AppModel.self) private var model
-    let tab: AppTab
 
     func body(content: Content) -> some View {
-        content.background { LightKeeper(style: model.light(of: tab)).allowsHitTesting(false).accessibilityHidden(true) }
+        content.background { LightKeeper(style: model.light(of: .mushaf)).allowsHitTesting(false).accessibilityHidden(true) }
     }
 }
 

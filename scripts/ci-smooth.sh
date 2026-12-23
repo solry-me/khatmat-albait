@@ -25,7 +25,7 @@ drive() {
   xcrun simctl terminate "$UDID" app.khatmatalbait.ios > /dev/null 2>&1 || true
 }
 stage warm; drive smooth-warm smooth/warm.txt 40            # the first launch on a build machine is slow
-stage numbers; drive smooth smooth/numbers.txt 240
+stage numbers; drive "${TOUR:-smooth}" smooth/numbers.txt 240
 grep SMOOTH smooth/numbers.txt || { echo "::error::the app said nothing"; exit 1; }
 for what in ${PROFILES-verses pages sky scroll tabs}; do
   stage "profile $what"

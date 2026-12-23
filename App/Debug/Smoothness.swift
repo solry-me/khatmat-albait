@@ -14,6 +14,12 @@ import WirdCore
 final class Smoothness: NSObject {
     nonisolated static var isOn: Bool { ScreenshotMode.screen?.hasPrefix("smooth") == true }
 
+    /// Opens what the measurement can't press.
+    @MainActor @Observable final class Hand {
+        static let shared = Hand()
+        var readerSettings = false
+    }
+
     private let model: AppModel
     private let go: (AppTab) -> Void
     private var link: CADisplayLink?
@@ -41,6 +47,8 @@ final class Smoothness: NSObject {
             model.openPersonalReader(at: 10)
             model.look.layout = ScreenshotMode.screen == "smooth-pages" ? .pages : .verses
             go(.mushaf)
+            await rest(1)
+            Hand.shared.readerSettings = true
             await rest(1)
             while !Task.isCancelled {
                 await step("theme to night", 0.6) { model.look.theme = .night }
@@ -88,9 +96,16 @@ final class Smoothness: NSObject {
         model.openPersonalReader(at: 10)        // al-Baqara, the longest sura
         await step("\(name): layout") { model.look.layout = layout }
         await step("\(name): open the tab") { go(.mushaf) }
-        for (theme, word) in [(AppSettings.ReaderTheme.night, "night"), (.paper, "paper"), (.auto, "auto"), (.night, "night again"), (.paper, "paper again")] {
-            await step("\(name): theme to \(word)") { model.look.theme = theme }
+        // As a person does it: with the settings open, on whose switch it is chosen. First what shows, then the
+        // window, half a second later when nothing moves (`WindowLight`).
+        Hand.shared.readerSettings = true
+        await rest(1)
+        for (theme, word) in [(AppSettings.ReaderTheme.night, "night"), (.paper, "paper"), (.night, "night again"), (.paper, "paper again")] {
+            await step("\(name): theme to \(word)", 0.5) { model.look.theme = theme }
+            await step("\(name): the window follows", 0.6) {}
         }
+        Hand.shared.readerSettings = false
+        await rest(0.8)
         let size = model.look.fontSize
         for more in [1.0, 2, 3] { await step("\(name): text size +\(Int(more))", 0.5) { model.look.fontSize = size + more } }
         model.look.fontSize = size
@@ -176,7 +191,7 @@ final class Smoothness: NSObject {
         act()
         await rest(seconds)
         report(name)
-        await rest(0.3)
+        if seconds > 0.55 { await rest(0.3) }
     }
 
     private func begin() {

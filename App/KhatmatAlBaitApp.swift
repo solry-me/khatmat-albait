@@ -207,17 +207,14 @@ struct RootView: View {
             HomeView(showReader: { tab = .mushaf },
                      openSettings: { showSettings = true },
                      openFamily: { tab = .circle })
-                .modifier(KeepsItsLight(tab: .today))
                 .tabItem { TabLabel(tab: .today, selected: tab == .today) }
                 .tag(AppTab.today)
             if FeatureFlags.lock {
                 LockView(openReader: { model.openReaderAtBookmark(); tab = .mushaf })
-                    .modifier(KeepsItsLight(tab: .lock))
                     .tabItem { TabLabel(tab: .lock, selected: tab == .lock) }
                     .tag(AppTab.lock)
             }
             CircleView(pendingJoinCode: $joinCode, openReaderAt: { page in model.openReader(at: page); tab = .mushaf })
-                .modifier(KeepsItsLight(tab: .circle))
                 .tabItem { TabLabel(tab: .circle, selected: tab == .circle) }
                 .tag(AppTab.circle)
             ReaderView(openFamily: {
@@ -226,7 +223,7 @@ struct RootView: View {
                 if let id = model.readerPart?.circleID { model.circles.select(model.circles.resolvedID(id)) }
                 tab = .circle
             })
-                .modifier(KeepsItsLight(tab: .mushaf))
+                .modifier(KeepsItsLight())
                 .tabItem { TabLabel(tab: .mushaf, selected: tab == .mushaf) }
                 .tag(AppTab.mushaf)
         }
@@ -274,8 +271,9 @@ struct RootView: View {
         case "reader-suradone": model.openReader(at: 1); tab = .mushaf      // al-Fatiha, read
         case let s where s.hasPrefix("smooth"):
             Task { await Smoothness(model: model) { tab = $0 }.run() }
-        case "reader-turned", "reader-pages-turned":
-            // The theme changed while the mushaf is up: the same words, in the night's ink.
+        case let s where s.contains("-turned"):
+            // The theme changed while the mushaf is up ("reader-turned", "reader-pages-turned", or with its settings
+            // open, "reader-settings-turned"); "-held": the moment before the window follows (`WindowLight`).
             model.look.theme = .paper
             model.openReaderAtBookmark(); tab = .mushaf
             presentLater { model.look.theme = .night }
