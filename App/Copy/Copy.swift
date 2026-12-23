@@ -298,7 +298,7 @@ enum Copy {
         static let markVerseVoiceOverHint = "تُسجَّل قراءتها بإجراء «قرأتُها»."
         static let markVerse = "قرأتُها"
         /// Under the verse being read, the first few times.
-        static let swipeHow = "بعد قراءتها، تُسحب الآية إلى أيّ جانب"
+        static let swipeHow = "بعد قراءة الآية، يمكن سحبها يمينًا أو يسارًا"
         static let unmarkVerse = "تراجُع"
         static let nextSura = "السورة التالية"
         /// The verse's menu (held down). The words between the brackets are the mushaf's own.
@@ -394,7 +394,7 @@ enum Copy {
         static let allMineDone = "أتممت أجزاءك، ما شاء الله"
         static let helpBody = "بقيت للأهل أجزاء، والمساعدة بجزء تُقرّبنا من الختمة."
         static let helpButton = "أساعد"
-        static let privacy = "يرى أهل البيت اسمك وأجزاءك وصفحاتك اليوم. صلاتك تبقى لك."  // the same pages and target go to each of your houses (zero on a paused day)
+        static let privacy = "يرى أهل البيت اسمك وأجزاءك وصفحات قراءتك لهذا اليوم. صلاتك تبقى لك."  // the same pages and target go to each of your houses (zero on a paused day)
         static let houses = "بيوتي"
         static let newHouse = "إنشاء بيت جديد"
         /// Under «بيوتي» on the free plan, once its one house exists.
@@ -566,7 +566,7 @@ enum Copy {
         static let future = "يوم قادم"
         static func today(_ state: String) -> String { "اليوم، \(state)" }
         static let longest = "أطول فترة مواظبة"
-        static let daysDone = "أيام مكتملة"
+        static let daysDone = "أيام إتمام القراءة"
         static let pages = "صفحات قرأتها"
         static let khatmahs = "ختمات"
         static let unlock = "سجلّك الكامل مع بلس"
@@ -924,7 +924,7 @@ extension Copy.Onboarding {
     static let planWhenSubtitle = "الضغط على صلاة يضيف القراءة بعدها أو يلغيها، وتتوزّع الصفحات من جديد."
 
     static let tryTitle = "تجربة سريعة"
-    static let trySubtitle = "سورة العصر آيةً آيةً. بعد قراءة كل آية، تُسحب إلى أيّ جانب."
+    static let trySubtitle = "سورة العصر آيةً آيةً. بعد قراءة كل آية، يمكن سحبها يمينًا أو يسارًا."
     static let tryWait = "يُتاح «التالي» بعد قراءة السورة"
     static let tryDone = "هكذا كل يوم: تتمّ القراءة، فيُفتح الباب."
 
