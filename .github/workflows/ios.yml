@@ -15,7 +15,7 @@ on:
         type: boolean
         default: false
       gestures:
-        description: "Also run the robot finger (Tests/Gestures) and film it; the frames come in the `gestures` artifact"
+        description: "Also run the robot finger (Tests/Gestures) and film it; the frames come in the `gestures-0` and `gestures-1` artifacts"
         type: boolean
         default: false
       phone:
@@ -197,12 +197,19 @@ jobs:
   gestures:
     if: ${{ inputs.gestures }}
     needs: build
+    name: gestures ${{ matrix.half }}
     runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [0, 1]
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: scripts
+          sparse-checkout: |
+            scripts
+            Tests
 
       - name: Select Xcode
         run: |
@@ -223,13 +230,19 @@ jobs:
       - name: Swipe, flick, scroll
         env:
           UDID: ${{ steps.sim.outputs.udid }}
+          HALF: ${{ matrix.half }}
         run: |
           mkdir -p products gestures/frames
           tar -xzf app.tgz -C products
-          ( while :; do xcrun simctl io "$UDID" screenshot --type=jpeg "gestures/frames/$(python3 -c 'import time; print(int(time.time()*1000))').jpg" > /dev/null 2>&1; done ) &
+          # Every other test, read from the file itself, so a new one is always in one half or the other.
+          ONLY=$(grep -oE 'func test[A-Za-z0-9]+' Tests/Gestures/GestureTests.swift | awk -v h="$HALF" 'NR % 2 == h {print "-only-testing:GestureTests/GestureTests/" $2}')
+          [ -n "$ONLY" ] || { echo "no tests found"; exit 1; }
+          echo "$ONLY"
+          # Two frames a second: filmed without a pause, the camera slowed the finger it was filming.
+          ( while :; do xcrun simctl io "$UDID" screenshot --type=jpeg "gestures/frames/$(date +%s)-$RANDOM.jpg" > /dev/null 2>&1; sleep 0.5; done ) &
           FILM=$!
           set +e
-          xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$UDID" > gestures/test.log 2>&1
+          xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$UDID" $ONLY > gestures/test.log 2>&1
           CODE=$?
           kill $FILM
           grep -E "Test Case .*(started|passed|failed)|error:|Executed" gestures/test.log | tail -60
@@ -238,7 +251,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: gestures
+          name: gestures-${{ matrix.half }}
           path: gestures/
           retention-days: 7
 

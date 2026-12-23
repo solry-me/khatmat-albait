@@ -2,9 +2,8 @@ import StoreKit
 import SwiftUI
 import WirdCore
 
-/// «ختمة البيت بلس»: the year of light large, what else Plus brings, the two plans, and the button in Plus's
-/// own colour with its terms. (It was a painting of the house over three small icons.) Tools only; worship is
-/// always free. Never forced: the sheet always closes
+/// «ختمة البيت بلس»: the lit street and what Plus brings (`PlusStage`), the two plans, and the button in Plus's
+/// own colour with its terms. Tools only; worship is always free. Never forced: the sheet always closes
 /// with its handle, and «لا أستطيع الدفع الآن» gives Plus for free. Shows the price, the period,
 /// the trial and what follows it, auto-renewal, how to cancel, restore and the links, as Apple
 /// requires (guideline 3.1.2).
@@ -18,7 +17,6 @@ struct PaywallView: View {
     @State private var purchasing = false
     @State private var showCantAfford = false
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.colorScheme) private var scheme
 
     private var demo: Bool { StoreService.showsDemoPrices }
     private var yearlyPrice: String { model.store.yearly?.displayPrice ?? (demo ? "٩٩ ر.س" : "") }
@@ -43,31 +41,13 @@ struct PaywallView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 14) {
-                VStack(spacing: 2) {
-                    plusNamed(Copy.Paywall.title).font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
-                    Text(Copy.Paywall.headline).font(Typo.display(31)).foregroundStyle(Palette.ink)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                }
+        PlusStage(tallFoot: true) {
+            // The sheet's name, over the sky: «ختمة البيت بلس».
+            plusNamed(Copy.Paywall.title).font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
                 .padding(.top, 26)
-                PlusPitch()
-                if typeSize.isAccessibilitySize { purchaseSection.padding(.horizontal, -Metrics.gutter) }
-            }
-            .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 20)
+        } foot: {
+            purchaseSection
         }
-        .scrollIndicators(.hidden)
-        // Apple's soft scroll edge under the controls on iOS 26, as Home's floating action: the custom
-        // frosted foot ended in a hard line over the plans (owner, 20 Dec 2026).
-        .floatingAction {
-            if !typeSize.isAccessibilitySize { dock }
-        }
-        .background { PlusGlow() }
-        .plainPage()
-        .environment(\.layoutDirection, .rightToLeft)
         .sheet(isPresented: $showCantAfford) {
             CantAffordSheet { finish() }.paperSheet()
         }
@@ -182,23 +162,9 @@ struct PaywallView: View {
             .font(Typo.ui(12, .bold)).foregroundStyle(Palette.ink)
         }
         .padding(.horizontal, Metrics.gutter)
-        .padding(.top, typeSize.isAccessibilitySize ? 18 : 34)
+        .padding(.top, 6)
+        .padding(.bottom, 4)
     }
-
-    /// Only standard sizes pin the controls above scrolling content.
-    private var dock: some View {
-        purchaseSection
-            .background {
-                // The page itself, faded in: words scrolling behind showed between the plans and the button.
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [page.opacity(0), page], startPoint: .top, endPoint: .bottom).frame(height: 34)
-                    page
-                }
-                .ignoresSafeArea(edges: .bottom)
-            }
-    }
-
-    private var page: Color { scheme == .dark ? Palette.night : Palette.plainPage }
 
     /// The two plans side by side, the price largest. A plan is a choice like any other: the chosen one
     /// fills, in Plus's colour. The saving is plain text, never a pill (owner, 18 Dec 2026).

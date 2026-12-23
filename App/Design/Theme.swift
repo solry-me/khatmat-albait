@@ -243,6 +243,8 @@ enum Art {
         "scene-house-\(frame.rawValue)" + (open ? "-open" : "")
     }
     static let houseSky = "scene-house-sky"
+    /// Plus's own painting: the house's street at night, every door open and lit (gpt v29).
+    static let street = "scene-street"
     static let sun = "sprite-sun"
     static let moon = "sprite-moon"
 

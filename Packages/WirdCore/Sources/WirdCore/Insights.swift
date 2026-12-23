@@ -19,6 +19,22 @@ public enum Insights {
             self.year = year; self.month = month; self.days = days
         }
         public var lit: Int { days.filter { $0 == .lit }.count }
+
+        // Each month has a door. Five days in six open it, so a day missed doesn't spoil the month, and a
+        // month begun halfway asks only for the days that were left. Paused days count neither way.
+
+        /// The days this month could be lit in: not before the record began, and not paused.
+        public var counted: Int { days.filter { $0 != .none && $0 != .paused }.count }
+        public var needed: Int { Int((Double(counted) * 5 / 6).rounded(.up)) }
+        public var isOpen: Bool { counted > 0 && lit >= needed }
+        /// Lit days still to go before it opens.
+        public var left: Int { max(0, needed - lit) }
+        /// Whether the days ahead are enough to open it.
+        public var canOpen: Bool { isOpen || (counted > 0 && lit + days.filter { $0 == .ahead }.count >= needed) }
+        /// How near the door is, 0 to 1.
+        public var progress: Double { needed > 0 ? min(1, Double(lit) / Double(needed)) : 0 }
+        /// Reading reached this month at all.
+        public var begun: Bool { days.contains { $0 != .none && $0 != .ahead } || lit > 0 }
     }
 
     /// Twelve Hijri months: from the month reading began while that is less than a year ago (so the year
@@ -42,6 +58,13 @@ public enum Insights {
             opening = opening.adding(days: length)
             return Month(year: h.year, month: h.month, days: days)
         }
+    }
+
+    /// This Hijri month.
+    public static func month(of state: WirdState, today: DayKey, hijri: HijriCalendar) -> Month {
+        let h = hijri.date(for: today), first = today.adding(days: 1 - h.day)
+        let length = hijri.monthLength(year: h.year, month: h.month)
+        return Month(year: h.year, month: h.month, days: (0..<length).map { light(first.adding(days: $0), in: state, today: today) })
     }
 
     public static func light(_ day: DayKey, in state: WirdState, today: DayKey) -> Light {

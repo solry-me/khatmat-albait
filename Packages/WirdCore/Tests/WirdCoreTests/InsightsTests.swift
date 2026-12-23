@@ -72,4 +72,37 @@ final class InsightsTests: XCTestCase {
         XCTAssertNil(Insights.lostRun(of: state([12: 5, 11: 5, 10: 5, 9: 0, 1: 0]), today: today), "long gone")
         XCTAssertNil(Insights.lostRun(of: state([4: 5, 3: 5, 2: 0, 0: 5]), today: today), "a new one has begun")
     }
+
+    // MARK: The month's door
+
+    private func month(_ lit: Int, missed: Int = 0, paused: Int = 0, before: Int = 0, ahead: Int = 0) -> Insights.Month {
+        Insights.Month(year: 1448, month: 9, days: Array(repeating: .none, count: before) + Array(repeating: .lit, count: lit)
+                       + Array(repeating: .missed, count: missed) + Array(repeating: .paused, count: paused) + Array(repeating: .ahead, count: ahead))
+    }
+
+    func testFiveDaysInSixOpenTheDoor() {
+        XCTAssertEqual(month(0, ahead: 30).needed, 25)
+        XCTAssertEqual(month(0, ahead: 29).needed, 25)
+        XCTAssertFalse(month(24, missed: 5).isOpen)
+        XCTAssertTrue(month(25, missed: 4).isOpen)
+        XCTAssertEqual(month(12, ahead: 17).left, 13)
+        XCTAssertTrue(month(12, missed: 3, ahead: 14).canOpen)
+        XCTAssertFalse(month(5, missed: 10, ahead: 14).canOpen)
+    }
+
+    func testAMonthBegunLateOrPausedAsksOnlyForItsOwnDays() {
+        XCTAssertEqual(month(3, before: 19, ahead: 8).needed, 10)
+        XCTAssertEqual(month(10, missed: 0, paused: 8, ahead: 11).needed, 18, "eight paused days leave twenty-one")
+        XCTAssertFalse(month(0, before: 30).isOpen, "a month before the record has no door to open")
+        XCTAssertFalse(month(0, before: 30).begun)
+    }
+
+    func testThisMonth() {
+        let m = Insights.month(of: state([1: 5, 0: 5]), today: today, hijri: hijri)
+        XCTAssertEqual(m.month, 9)
+        XCTAssertEqual(m.lit, 2)
+        XCTAssertEqual(m.days[9], .none, "10 Ramadan, before the record")
+        XCTAssertEqual(m.days[12], .ahead)
+        XCTAssertEqual(m, Insights.year(of: state([1: 5, 0: 5]), today: today, hijri: hijri).first)
+    }
 }

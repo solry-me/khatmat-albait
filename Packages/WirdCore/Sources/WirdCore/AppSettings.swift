@@ -11,7 +11,7 @@ public struct AppSettings: Codable, Equatable {
         case resetRule, readerFontSize, readerTheme, readerLayoutChoice, followSky, nightReminders, nightReminderMinute
         case pauseLength, activePause, pauseDeadline, pendingPause, lockEnabled, emergencyUnlocksUsed
         case cantAffordGranted, trialEndsAt, onboardingAnswers, pendingIntent
-        case prayerShares, plusCardShown, plusCardHidden
+        case prayerShares
     }
 
     /// Every field on its own: a value this version can't read (an unknown case, a changed type)
@@ -52,8 +52,6 @@ public struct AppSettings: Codable, Equatable {
         onboardingAnswers = c.optional(.onboardingAnswers)
         pendingIntent = c.optional(.pendingIntent)
         prayerShares = c.optional(.prayerShares)
-        plusCardShown = c.optional(.plusCardShown)
-        plusCardHidden = c.optional(.plusCardHidden)
     }
 
     public enum ResetRule: String, Codable, CaseIterable { case afterFajr, midnight }
@@ -88,9 +86,6 @@ public struct AppSettings: Codable, Equatable {
     /// The prayers the person reads after (nil = all five). Pages are split over these.
     public var readingPrayers: Set<PrayerSlot>?
     public var readingSlots: Set<PrayerSlot> { readingPrayers ?? Set(PrayerSlot.obligatory) }
-    /// When Home last showed its card about Plus, and when it was sent away.
-    public var plusCardShown: DayKey?
-    public var plusCardHidden: DayKey?
     /// The pages set by hand for each prayer, by its name (nil = shared out evenly).
     public var prayerShares: [String: Int]?
     public var shares: [PrayerSlot: Int]? {

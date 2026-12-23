@@ -51,13 +51,6 @@ struct HomeView: View {
                                 }
                                 DayCard(openReader: openReader, openLastTen: { showLastTen = true }, zoom: zoom)
                                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dayCardHeight = $0 }
-                                // After a finished day, the year it belongs to.
-                                if model.plusCardDue {
-                                    YearCard(line: Copy.Year.afterDay, dismiss: {
-                                        withAnimation(.easeOut(duration: 0.25)) { model.settings.plusCardHidden = model.today }
-                                    })
-                                    .modifier(WhenSeen { if ScreenshotMode.screen == nil { model.settings.plusCardShown = model.today } })
-                                }
                                 if model.settings.effectiveLocation.needsRefresh(in: deviceZone) {
                                     Button(Copy.Settings.locationChanged, action: openSettings)
                                         .buttonStyle(SecondaryButtonStyle())
@@ -78,6 +71,8 @@ struct HomeView: View {
                                 // house of one the only face would be your own, which the day card
                                 // already shows (inviting lives on the Family tab).
                                 HomeKhatmahCard(showReader: showReader)
+                                // The month's door: what a day read brings nearer.
+                                if model.thisMonth.counted > 0 { MonthDoorCard() }
                                 if let circle = model.circles.primary, circle.members.count > 1 {
                                     // Opens the house this card shows, whichever the family tab last showed.
                                     HomeFamilyCard(circle: circle, myID: model.circles.myID,

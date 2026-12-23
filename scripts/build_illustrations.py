@@ -208,18 +208,18 @@ def texture(name, size=1024):
         imageset(name, center_square(Image.open(g).convert("RGB")).resize((size, size), Image.LANCZOS), fmt="jpg")
 
 def app_icon():
-    """v27 (17 Dec 2026): one of Home's towers at Maghrib, the iftar hour, under the young Ramadan
-    crescent (gpt-brief-v27-app-icon.md), replacing the Dec 7 painted door, which promised a
-    different house from Home's. Dark appearance: the same tower at Isha with its vents lit.
-    Tinted: a greyscale of the dark one, levels stretched so the tower reads light on a dark sky."""
+    """v30 (23 Dec 2026): the house's door tower drawn flat, with hard, simple edges: five shapes (sky, tower,
+    vents, door, its light on the ground), so it reads at the size of a thumbnail. It replaced v27, a cut from
+    Home's own painting ("it seems to be using the high fidelity painting ... make it a bit more simple edged",
+    owner). Light: clay at dusk. Dark appearance: the same tower at Isha. Tinted: a greyscale of the dark one,
+    levels stretched so the lit door leads."""
     icon_dir = os.path.join(ROOT, "App", "Resources", "Assets.xcassets", "AppIcon.appiconset")
-    light, dark = os.path.join(GPT, "v27", "icon-c2.png"), os.path.join(GPT, "v27", "icon-dark.png")
+    light, dark = os.path.join(GPT, "v30", "raw", "icon2-clay.png"), os.path.join(GPT, "v30", "raw", "icon2-night.png")
     if os.path.exists(light) and os.path.exists(dark):
         g = light
         night = Image.open(dark).convert("RGB").resize((1024, 1024), Image.LANCZOS)
         night.save(os.path.join(icon_dir, "AppIcon-dark.png"), "PNG", optimize=True)
-        # Fine plaster texture smoothed away (it embossed harshly once stretched), levels stretched,
-        # and a gamma that sinks the sky's cloud streaks so the tower stands light on dark.
+        # Levels stretched, and a gamma that sinks the sky so the tower stands light on dark.
         grey = night.convert("L").filter(ImageFilter.MedianFilter(5))
         hist, total = grey.histogram(), 1024 * 1024
         cum = [sum(hist[:i + 1]) for i in range(256)]
@@ -234,6 +234,15 @@ def app_icon():
     img = center_square(Image.open(g).convert("RGB")).resize((1024, 1024), Image.LANCZOS)
     img.save(os.path.join(icon_dir, "AppIcon.png"), "PNG", optimize=True)
     img.resize((1024, 1024)).save(os.path.join(ROOT, "design", "icon-1024.png"), "PNG", optimize=True)
+    # The locked apps' screen wears the night one.
+    if os.path.exists(dark):
+        shield = os.path.join(ROOT, "Extensions", "LockScreen", "Assets.xcassets", "ShieldIcon.imageset")
+        for scale, side in ((2, 120), (3, 180)):
+            mask = Image.new("L", (side * 4, side * 4), 0)
+            ImageDraw.Draw(mask).rounded_rectangle((0, 0, side * 4 - 1, side * 4 - 1), radius=side * 0.9, fill=255)
+            face = Image.open(dark).convert("RGB").resize((side, side), Image.LANCZOS)
+            face.putalpha(mask.resize((side, side), Image.LANCZOS))
+            face.save(os.path.join(shield, f"shield-icon@{scale}x.png"), "PNG", optimize=True)
     imageset("AppIconPreview", img.resize((120, 120), Image.LANCZOS))
 
 def house_scene():
@@ -392,6 +401,12 @@ def majlis_scene():
 MAJLIS_FLOOR_CUT = 910
 
 
+def street_scene():
+    """v29: the house's street at night with every door open (Plus's page). One house is free; the street is Plus."""
+    p = os.path.join(GPT, "v29", "raw", "street.png")
+    if os.path.exists(p):
+        imageset("scene-street", Image.open(p), fmt="jpg", quality=88)
+
 def main():
     os.makedirs(ASSETS, exist_ok=True)
     json.dump({"info": {"author": "xcode", "version": 1}, "properties": {"provides-namespace": False}},
@@ -402,6 +417,7 @@ def main():
     house_scene()
     lastten_scene()
     majlis_scene()
+    street_scene()
     # Retired pictures (the doors, the cut-outs, the cartoon icons, the old scenes) are no longer
     # built: no screen draws them, and they were half the app's size (23 Dec 2026). Their sources
     # stay in design/illustrations.

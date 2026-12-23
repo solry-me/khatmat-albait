@@ -86,6 +86,13 @@ struct OnboardingFlow: View {
             if code != nil, step == .welcome, model.settings.pendingIntent != "joined" { joining = true }
         }
         .animation(.easeInOut(duration: 0.3), value: step)
+        // The last step is a night page whatever the theme: a white clock over it. (Once setup is done the
+        // tabs set the window's style themselves.)
+        .onChange(of: step) { _, now in
+            for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+                for window in scene.windows { window.overrideUserInterfaceStyle = now == .plus ? .dark : .unspecified }
+            }
+        }
         .onAppear {
             step = startStep
             if model.ramadanWindow == nil { choice = .daily(5) }
@@ -224,9 +231,6 @@ private struct StepScaffold<Content: View>: View {
     /// is used, which centred itself again at every change (owner, 23 Dec 2026: "swping makes the top
     /// verse go down and the bottom ones go up").
     var fromTop = false
-    var primaryFill: Color = Palette.saffron
-    /// Plus's light over the page.
-    var glows = false
     @ViewBuilder var content: Content
     @State private var room: CGFloat = 0
     /// An SE: steps are drawn tighter there, so all of them show.
@@ -302,7 +306,7 @@ private struct StepScaffold<Content: View>: View {
                     // Waiting reads as waiting the app's one way: the main button fades (CONSISTENCY).
                     // What it waits for is said above it in full ink (`waiting`), not on the faded
                     // glass.
-                    .buttonStyle(PrimaryButtonStyle(fill: primaryFill))
+                    .buttonStyle(PrimaryButtonStyle())
                     .disabled(primaryDisabled)
                     .animation(.easeInOut(duration: 0.2), value: primaryDisabled)
             }
@@ -315,7 +319,6 @@ private struct StepScaffold<Content: View>: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 10)
-        .background { if glows { PlusGlow() } }
         .plainPage()
     }
 }
@@ -1021,8 +1024,8 @@ private struct LockScreenPreview: View {
     }
 }
 
-/// The last step sells, plainly: one promise, the year of light coming on, what else Plus brings, and a way
-/// on that costs nothing, in sight. (It was two small grey cards and «البدء مجانًا»; owner, 23 Dec 2026:
+/// The last step sells, plainly: one promise, the street lit up, what Plus brings, and a way on that costs
+/// nothing, in sight. (It was two small grey cards and «البدء مجانًا»; owner, 23 Dec 2026:
 /// "you make the screen look the most underwhelming".)
 private struct PlusStep: View {
     @Environment(AppModel.self) private var model
@@ -1030,11 +1033,22 @@ private struct PlusStep: View {
     @State private var paywall = false
 
     var body: some View {
-        StepScaffold(title: Copy.Paywall.headline,
-                     primary: model.store.offersTrial ? Copy.Onboarding.tryPlus(model.store.trialLength) : Copy.Paywall.seeOptions,
-                     secondary: Copy.Onboarding.continueFree, onPrimary: { paywall = true }, onSecondary: done,
-                     footnote: Copy.Paywall.subtitle, primaryFill: Palette.lilacButton, glows: true) {
-            PlusPitch()
+        PlusStage {
+            OnboardingHeader().padding(.top, 8).padding(.horizontal, 20)
+        } foot: {
+            VStack(spacing: 0) {
+                Text(Copy.Paywall.subtitle).font(Typo.caption).foregroundStyle(Palette.inkSoft)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 12)
+                Button(model.store.offersTrial ? Copy.Onboarding.tryPlus(model.store.trialLength) : Copy.Paywall.seeOptions) { paywall = true }
+                    .buttonStyle(PrimaryButtonStyle(fill: Palette.lilacButton))
+                Button(Copy.Onboarding.continueFree, action: done)
+                    .buttonStyle(QuietButtonStyle())
+                    .padding(.top, 2)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 10)
         }
         .task { await model.store.load() }
         .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }).paperSheet() }

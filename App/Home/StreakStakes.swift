@@ -19,16 +19,6 @@ extension AppModel {
         guard !isWirdDone, targetToday > 0, !isPausedToday else { return nil }
         return Insights.lostRun(of: state, today: today)
     }
-
-    /// Home's one uninvited word about Plus: after a finished day, at most once a week, and not for a month
-    /// after «ليس الآن». Never over reading, prayer, the family or a run in trouble.
-    var plusCardDue: Bool {
-        if ScreenshotMode.screen == "home-plus" { return true }
-        guard !isPremium, isWirdDone, celebration == nil else { return false }
-        if let hidden = settings.plusCardHidden, today.days(since: hidden) < 30 { return false }
-        guard let shown = settings.plusCardShown else { return true }
-        return shown == today || today.days(since: shown) >= 7
-    }
 }
 
 /// «انطفأت مواظبة ١١ يومًا»: the star that was lit, out, and the way to light it again.
@@ -70,21 +60,5 @@ struct Fading: ViewModifier {
             .opacity(on ? (moves ? (low ? 0.25 : 0.95) : 0.45) : 1)
             .animation(moves ? .easeInOut(duration: 1.6).repeatForever(autoreverses: true) : .default, value: low)
             .task(id: moves) { low = moves }
-    }
-}
-
-/// Runs once most of the view is on screen, not when a page merely lays it out further down. (Before iOS 18
-/// there is no telling the two apart.)
-struct WhenSeen: ViewModifier {
-    let action: () -> Void
-
-    init(_ action: @escaping () -> Void) { self.action = action }
-
-    func body(content: Content) -> some View {
-        if #available(iOS 18.0, *) {
-            content.onScrollVisibilityChange(threshold: 0.5) { seen in if seen { action() } }
-        } else {
-            content.onAppear(perform: action)
-        }
     }
 }
