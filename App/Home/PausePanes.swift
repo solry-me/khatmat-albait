@@ -96,6 +96,9 @@ struct PausePanes: View {
                 }
             }
         }
+        // Only a picture. It is a piece of the whole house, a hundred points taller than what shows, and that
+        // unseen part lay over the header: the back button never felt a press (owner, 24 Dec 2026).
+        .allowsHitTesting(false)
         // Painting coordinates: the steps run right to left by hand, and the house is never mirrored.
         .environment(\.layoutDirection, .leftToRight)
         .modifier(CardShadow())

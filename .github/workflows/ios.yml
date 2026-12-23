@@ -30,6 +30,10 @@ on:
         description: "Also build an unsigned copy for a real iPhone (scripts/ci-phone.sh), to be signed and installed from a Mac"
         type: boolean
         default: false
+      smooth:
+        description: "Also measure how smooth the app is (scripts/ci-smooth.sh): an optimised build that drives itself; numbers and a profile come in the `smooth` artifact"
+        type: boolean
+        default: false
       compile_cache:
         description: "Reuse compiled pieces from earlier runs (Xcode 26's compilation cache). GitHub only finds them on the same branch or main, so keep one branch for builds"
         type: boolean
@@ -302,3 +306,40 @@ jobs:
           name: phone
           path: phone/
           retention-days: 3
+
+  # How long each thing a person does holds the main thread, in an optimised build.
+  smooth:
+    if: ${{ inputs.smooth }}
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/design/
+          sparse-checkout-cone-mode: false
+
+      - name: Select Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
+          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+
+      - name: Pick a simulator
+        id: sim
+        env:
+          DEVICE: pro
+          TEXT_SIZE: default
+        run: bash scripts/ci-pick-sim.sh
+
+      - name: Measure
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: bash scripts/ci-smooth.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smooth
+          path: smooth/
+          retention-days: 7

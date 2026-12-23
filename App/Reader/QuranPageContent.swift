@@ -74,7 +74,7 @@ struct QuranVersesText: UIViewRepresentable {
         return CGSize(width: width, height: ceil(size.height))
     }
 
-    private func attributed() -> NSAttributedString {
+    func attributed() -> NSAttributedString {
         let font = UIFont(name: "AmiriQuran-Regular", size: style.fontSize) ?? .systemFont(ofSize: style.fontSize)
         let para = NSMutableParagraphStyle()
         para.alignment = .justified

@@ -70,6 +70,9 @@ struct SkyPainting: View {
             }
         }
         .frame(width: size.width, height: size.height)
+        // Touches end at the frame too. A picture that fills by its longer side is only cut to the eye:
+        // the part cut off still took every touch over it.
+        .contentShape(Rectangle())
         // Painting coordinates, not reading order: the sun crosses right to left, and an Arabic
         // (right-to-left) layout must not mirror its path.
         .environment(\.layoutDirection, .leftToRight)

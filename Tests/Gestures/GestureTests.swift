@@ -124,6 +124,32 @@ final class GestureTests: XCTestCase {
         XCTAssertTrue(verse("٧٣").exists)
     }
 
+    // MARK: The prayer pause
+
+    /// The way a person gets there and back: Home's big button, then the back button. The painting's unseen
+    /// part lay over it and took every press (owner, 24 Dec 2026).
+    func testThePauseCanBeLeft() {
+        open("home-t2130")       // Isha has come and isn't ticked, so the big button offers the pause
+        for _ in 1...2 {
+            let start = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "وقفة")).firstMatch
+            XCTAssertTrue(start.waitForExistence(timeout: 10))
+            start.tap()
+            let begin = app.buttons["بدء الوقفة"].firstMatch
+            XCTAssertTrue(begin.waitForExistence(timeout: 10), "the pause opens")
+            sleep(1)
+            app.buttons["رجوع"].firstMatch.tap()
+            XCTAssertTrue(gone(begin), "the back button goes back")
+        }
+        // The pause itself, running: the same picture under the same button.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "وقفة")).firstMatch.tap()
+        app.buttons["بدء الوقفة"].firstMatch.tap()
+        let done = app.buttons["أنهيتُ صلاتي"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        sleep(1)
+        app.buttons["رجوع"].firstMatch.tap()
+        XCTAssertTrue(gone(done), "the back button goes back while it runs")
+    }
+
     // MARK: Setup's trial: the same swipe
 
     func testTheTrialReadsThreeVerses() {

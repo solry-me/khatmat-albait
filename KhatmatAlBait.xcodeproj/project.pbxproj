@@ -92,6 +92,7 @@
 		F56B525A3D42FF2684361D17 /* PlusPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E2EB0104D98E2CB436EAF09 /* PlusPage.swift */; };
 		F7D2BB9FCD5697EC469C1830 /* Copy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69788A0DED9B0A032B615658 /* Copy.swift */; };
 		F9A9B4DF6C1991969EEF6FBD /* KhatmatAlBaitApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD768F6AD4362C201190873C /* KhatmatAlBaitApp.swift */; };
+		FE38243860590E1D960D4C30 /* Smoothness.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E67B3CACBAA5ADA2524F676 /* Smoothness.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -145,6 +146,7 @@
 		33967F315E5594DE4CCD3F0A /* GroundGlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroundGlow.swift; sourceTree = "<group>"; };
 		3A0C737D936FFE81A3983614 /* PrayerPause.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerPause.swift; sourceTree = "<group>"; };
 		3E2EB0104D98E2CB436EAF09 /* PlusPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlusPage.swift; sourceTree = "<group>"; };
+		3E67B3CACBAA5ADA2524F676 /* Smoothness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Smoothness.swift; sourceTree = "<group>"; };
 		3ECA279FD660820999C22C2E /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		40FF2D85E6C3F11BAE047B4B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		436059C79D67658AA3E9367D /* Amiri-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Amiri-Bold.ttf"; sourceTree = "<group>"; };
@@ -481,6 +483,7 @@
 			isa = PBXGroup;
 			children = (
 				3394C8D56C98AED1BB21B10D /* ScreenshotMode.swift */,
+				3E67B3CACBAA5ADA2524F676 /* Smoothness.swift */,
 			);
 			path = Debug;
 			sourceTree = "<group>";
@@ -690,6 +693,7 @@
 				1F4E3FBD97D8E28C80A3C6F9 /* Shortcuts.swift in Sources */,
 				E290B9EEFB024D25771834C9 /* SkyPainting.swift in Sources */,
 				BEC2FADC17414F6CD5331FF2 /* SkyScene.swift in Sources */,
+				FE38243860590E1D960D4C30 /* Smoothness.swift in Sources */,
 				E83D9DB4C5DF55BCED3F9B96 /* StarShape.swift in Sources */,
 				9686B8479781B165CD88B259 /* StaysAwake.swift in Sources */,
 				9AE9283B113747FCF908230B /* Storage.swift in Sources */,

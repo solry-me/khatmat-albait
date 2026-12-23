@@ -1,0 +1,220 @@
+import QuartzCore
+import SwiftUI
+import UIKit
+import WirdCore
+
+/// How smooth the app is, measured by the app itself (`-screenshot smooth`): it goes through what a person
+/// does, one thing at a time, and prints for each how long the main thread was held (a frame is 8 to 17 ms)
+/// and how many frames were missed. `scripts/ci-smooth.sh` runs it on a simulator with an optimised build and
+/// records where the time went; the same launch works on a phone (`devicectl … launch --console`).
+///
+/// Written after the owner found the theme change dropping frames on his phone (24 Dec 2026): no screenshot
+/// or swipe test could have shown it.
+@MainActor
+final class Smoothness: NSObject {
+    static var isOn: Bool { ScreenshotMode.screen?.hasPrefix("smooth") == true }
+
+    private let model: AppModel
+    private let go: (AppTab) -> Void
+    private var link: CADisplayLink?
+    private var observers: [CFRunLoopObserver] = []
+    private var woke = CACurrentMediaTime()
+    private var turns: [Double] = []
+    private var lastFrame: CFTimeInterval?
+    private var frames = 0, missed = 0
+    private var eachFrame: (() -> Void)?
+
+    init(model: AppModel, go: @escaping (AppTab) -> Void) {
+        self.model = model
+        self.go = go
+    }
+
+    func run() async {
+        await rest(3)
+        watch()
+        say("| step | longest hold ms | held in all ms | frames missed |")
+        // "smooth-theme": the theme alone, over and over, for a profiler to look at.
+        if ScreenshotMode.screen == "smooth-theme" {
+            for layout in [AppSettings.ReaderLayout.verses, .pages] {
+                model.openPersonalReader(at: 10)
+                model.settings.readerLayoutChoice = layout
+                go(.mushaf)
+                await rest(2)
+                for n in 0..<16 { await step("\(layout): theme \(n)", 0.6) { model.settings.readerTheme = n % 2 == 0 ? .night : .paper } }
+            }
+            return finish()
+        }
+        for round in 1...2 {
+            // The second time round everything has been drawn once: what is left is what it costs every time.
+            say("round \(round)")
+            await mushaf(.verses)
+            await mushaf(.pages)
+            await screens()
+        }
+        timings()
+        finish()
+    }
+
+    private func finish() {
+        say("done")
+        link?.invalidate()
+        observers.forEach { CFRunLoopRemoveObserver(CFRunLoopGetMain(), $0, .commonModes) }
+    }
+
+    // MARK: What a person does
+
+    private func mushaf(_ layout: AppSettings.ReaderLayout) async {
+        let name = layout == .pages ? "pages" : "verses"
+        model.openPersonalReader(at: 10)        // al-Baqara, the longest sura
+        await step("\(name): layout") { model.settings.readerLayoutChoice = layout }
+        await step("\(name): open the tab") { go(.mushaf) }
+        for (theme, word) in [(AppSettings.ReaderTheme.night, "night"), (.paper, "paper"), (.auto, "auto"), (.night, "night again"), (.paper, "paper again")] {
+            await step("\(name): theme to \(word)") { model.settings.readerTheme = theme }
+        }
+        let size = model.settings.readerFontSize
+        for more in [1.0, 2, 3] { await step("\(name): text size +\(Int(more))", 0.5) { model.settings.readerFontSize = size + more } }
+        model.settings.readerFontSize = size
+        await rest(0.6)
+        await scroll("\(name): scroll down", 900)
+        await scroll("\(name): scroll up", -900)
+        if layout == .pages {
+            for page in 11...14 { await step("pages: turn to \(page)") { model.readerPage = page } }
+            await step("pages: mark one read") { model.markRead(page: model.readerPage) }
+        } else {
+            for ref in model.quran.verses(onPage: 12).prefix(3) {
+                await step("verses: mark \(ref.aya) read") { withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { model.toggleVerse(ref) } }
+            }
+        }
+    }
+
+    private func screens() async {
+        await step("to Home") { go(.today) }
+        await scroll("Home: scroll down", 500)
+        await scroll("Home: scroll up", -500)
+        await step("Home: left alone") {}
+        await step("Home: sky by the phone") { model.settings.skyFollowsTime = false }
+        await step("Home: sky by the hour") { model.settings.skyFollowsTime = true }
+        await step("to the family") { go(.circle) }
+        await scroll("family: scroll down", 700)
+        await scroll("family: scroll up", -700)
+        await step("to the mushaf") { go(.mushaf) }
+    }
+
+    /// Single pieces of work that happen on the main thread, on their own.
+    private func timings() {
+        time("page model") { _ = QuranPageModel(page: 10) }
+        let refs = model.quran.verses(onPage: 10)
+        let style = QuranTextStyle(fontSize: 25, ink: Palette.pageInk, marker: Palette.markerPaper)
+        let label = UILabel()
+        label.numberOfLines = 0
+        time("page text made") { label.attributedText = QuranVersesText(refs: refs, style: style).attributed() }
+        time("page text laid out") {
+            label.attributedText = QuranVersesText(refs: refs, style: style).attributed()
+            _ = label.sizeThatFits(CGSize(width: 330, height: CGFloat.greatestFiniteMagnitude))
+        }
+        time("sura 2 sorted into read and unread") { _ = ReaderSection(2, model: model) }
+        time("day refreshed") { model.refreshDay() }
+        time("widgets' picture of the day") { _ = model.widgetSnapshot }
+        time("settings saved") { model.storage.save(model.settings, as: "smooth-settings") }
+        time("record saved") { model.storage.save(model.state, as: "smooth-wird") }
+        let whole = Set((1...300).flatMap { model.quran.verses(onPage: $0) })
+        time("half a khatmah's verses saved") { model.storage.save(whole, as: "smooth-verses") }
+    }
+
+    // MARK: Measuring
+
+    private func watch() {
+        let start = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.afterWaiting.rawValue, true, Int.min) { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.woke = CACurrentMediaTime() }
+        }
+        // After Core Animation has committed, which it does as the loop is about to sleep.
+        let end = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, Int.max) { [weak self] _, _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.turns.append((CACurrentMediaTime() - self.woke) * 1000)
+            }
+        }
+        for observer in [start, end].compactMap({ $0 }) {
+            CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+            observers.append(observer)
+        }
+        let link = CADisplayLink(target: self, selector: #selector(frame))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    @objc private func frame(_ link: CADisplayLink) {
+        if let lastFrame, link.duration > 0 { missed += max(0, Int(((link.timestamp - lastFrame) / link.duration).rounded()) - 1) }
+        lastFrame = link.timestamp
+        frames += 1
+        eachFrame?()
+    }
+
+    private func step(_ name: String, _ seconds: Double = 0.9, _ act: () -> Void) async {
+        begin()
+        act()
+        await rest(seconds)
+        report(name)
+        await rest(0.3)
+    }
+
+    private func begin() {
+        turns = []
+        frames = 0
+        missed = 0
+        lastFrame = nil
+        woke = CACurrentMediaTime()
+    }
+
+    private func report(_ name: String) {
+        say(String(format: "| %@ | %.0f | %.0f | %d of %d |", name, turns.max() ?? 0, turns.reduce(0, +), missed, frames + missed))
+    }
+
+    /// The screen's own scroll view, moved a little every frame, as a finger would.
+    private func scroll(_ name: String, _ points: CGFloat) async {
+        guard let view = longest() else { return say("| \(name) | nothing to scroll | | |") }
+        let top = -view.adjustedContentInset.top
+        let bottom = max(top, view.contentSize.height + view.adjustedContentInset.bottom - view.bounds.height)
+        let from = view.contentOffset.y, count = 60
+        var n = 0
+        begin()
+        eachFrame = {
+            guard n < count else { return }
+            n += 1
+            view.contentOffset.y = min(bottom, max(top, from + points * CGFloat(n) / CGFloat(count)))
+        }
+        let until = CACurrentMediaTime() + 8
+        while n < count, CACurrentMediaTime() < until { await rest(0.05) }
+        eachFrame = nil
+        report(name)
+        await rest(0.4)
+    }
+
+    private func longest() -> UIScrollView? {
+        let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+        guard let window = windows.first else { return nil }
+        var found: [UIScrollView] = []
+        func look(_ view: UIView) {
+            guard !view.isHidden, view.alpha > 0.01 else { return }
+            if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height + 40,
+               window.bounds.contains(scroll.convert(CGPoint(x: scroll.bounds.midX, y: scroll.bounds.midY), to: window)) { found.append(scroll) }
+            view.subviews.forEach(look)
+        }
+        look(window)
+        return found.max { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height }
+    }
+
+    private func time(_ name: String, _ work: () -> Void) {
+        let start = CACurrentMediaTime()
+        for _ in 0..<10 { work() }
+        say(String(format: "| %@ | %.1f | | |", name, (CACurrentMediaTime() - start) * 100))
+    }
+
+    private func rest(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
+
+    private func say(_ line: String) {
+        print("SMOOTH \(line)")
+        fflush(stdout)
+    }
+}

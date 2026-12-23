@@ -294,6 +294,8 @@ struct RootView: View {
             }
         case "reader-sura": model.openReader(at: 562); tab = .mushaf      // start of Al-Mulk, nothing read yet
         case "reader-suradone": model.openReader(at: 1); tab = .mushaf      // al-Fatiha, read
+        case let s where s.hasPrefix("smooth"):
+            Task { await Smoothness(model: model) { tab = $0 }.run() }
         case "home-moved": model.moveFinishAWeekLater()
         case "ramadan-last-evening", "ramadan-moon-chosen", "ramadan-day-30", "eid-after-30": tab = .today
         case let s where s.hasPrefix("circle") || s.hasPrefix("juz"): tab = .circle
