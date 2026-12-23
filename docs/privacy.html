@@ -60,7 +60,7 @@
 
 <h2>البيت (المجموعة العائلية)</h2>
 <p>هذا الجزء وحده يتصل بخادمنا. عند محاولة إنشاء بيت أو الانضمام إليه يُنشأ حساب مجهول لدى Supabase، مزوّد الاستضافة (في فرانكفورت، ألمانيا)، أو يُستأنف الحساب السابق: معرّف عشوائي دون بريد أو رقم. يُحفظ المعرّف وبيانات الدخول في سلسلة المفاتيح على الجوال، ويستمرّ التحديث ما دام الحساب قائمًا.</p>
-<p>يُرسَل إلى الخادم عند استخدام البيوت: الاسم والصورة الرمزية المختاران، ويوم القراءة، وعدد صفحات اليوم والهدف اليومي، واكتمال الأجزاء المسندة، وإعدادات البيت. ويصل العدد والهدف نفسهما إلى كل بيت يُنضمّ إليه. وفي يوم الإيقاف يُرسَل الهدف صفرًا، فقد يُفهم منه أن ذلك اليوم يوم إيقاف، ولا يُرسَل السبب ولا الصلوات.</p>
+<p>يُرسَل إلى الخادم عند استخدام البيوت: الاسم والصورة الرمزية المختاران، ويوم القراءة، وعدد صفحات اليوم والهدف اليومي، واكتمال الأجزاء المسندة، وإعدادات البيت. ويُرسَل أيضًا وقت انتهاء يوم القراءة مقرّبًا إلى الساعة، ليظهر تقدّمك لأهلك في البلدان الأخرى حتى ينتهي يومك؛ وقد يكون هذا الوقت قريبًا من الفجر، ولا يظهر لأهل البيت. ويصل العدد والهدف نفسهما إلى كل بيت يُنضمّ إليه. وفي يوم الإيقاف يُرسَل الهدف صفرًا، فقد يُفهم منه أن ذلك اليوم يوم إيقاف، ولا يُرسَل السبب ولا الصلوات.</p>
 <p>يُحفظ على الخادم:</p>
 <ul>
   <li>اسم البيت، والإهداء إن كُتب، ورمز الدعوة، وعدد الختمات المكتملة، ومعرّفه، ومن يملكه، ووقت إنشائه، وسعته.</li>
@@ -68,7 +68,7 @@
   <li>توزيع الأجزاء الثلاثين وحالة اكتمال كل جزء.</li>
   <li>معرّف الحساب ووقت كل محاولة انضمام بالرمز وكل إنشاء بيت، للحدّ من التخمين والإساءة. لا يُعتدّ إلا بآخر ساعة منها، وتُحذف الأقدم عند محاولة لاحقة أو عند حذف الحساب، ولا يراها أحد من أفراد البيوت.</li>
 </ul>
-<p>لا يرى بيانات البيت إلا أفراده، ويفرض الخادم ذلك. يستطيع مالك البيت تغيير رمز الدعوة وإخراج أي فرد، فتبطل الرموز السابقة. وتنتقل الملكية إلى فرد آخر إذا غادر المالك. ويلزم للانضمام رمز صالح ومكان في البيت ومحاولات متبقية. وقد يبقى لدى الأفراد ما نزل على جوالاتهم من قبل. ولا نطّلع على بيانات البيوت إلا لتشغيل الخدمة وإصلاح أعطالها. ويرى الخادم، كأي خدمة على الإنترنت، عنوان الاتصال (IP) وأوقات الطلبات.</p>
+<p>لا يرى بيانات البيت إلا أفراده، ويفرض الخادم ذلك. يستطيع مالك البيت تغيير رمز الدعوة وإخراج أي فرد، فتبطل الرموز السابقة. وتنتقل الملكية إلى فرد آخر إذا غادر المالك، أو إذا مضى ٣٠ يومًا دون أن يصل منه تحديث. ويلزم للانضمام رمز صالح ومكان في البيت ومحاولات متبقية. وقد يبقى لدى الأفراد ما نزل على جوالاتهم من قبل. ولا نطّلع على بيانات البيوت إلا لتشغيل الخدمة وإصلاح أعطالها. ويرى الخادم، كأي خدمة على الإنترنت، عنوان الاتصال (IP) وأوقات الطلبات.</p>
 <p>أوقات الصلاة والموقع لا تُرسَل إلى البيت.</p>
 <p><strong>المشاركة:</strong> يستطيع أي فرد نسخ رمز الدعوة أو مشاركته. وتعرض بطاقة الدعوة اسم البيت والإهداء والرمز وتقدّم الختمة. ويحتفظ التطبيق المختار للمشاركة ومن تصلهم بما يُرسَل، وقد يعيدون إرساله. وكذلك صورة الختمة المكتملة إن شُوركت، وفيها تاريخ إتمامها، واسم البيت إن كانت ختمته المشتركة.</p>
 
@@ -115,7 +115,7 @@
 
 <h2>Houses (family groups)</h2>
 <p>This is the only part that talks to our server. When you try to create or join a house, Supabase, our hosting provider (in Frankfurt, Germany), creates a pseudonymous account or resumes your earlier one: a random identifier with no email or phone number. Your phone's keychain stores the identifier and its sign-in credentials, and syncing continues while the account exists.</p>
-<p>When you use houses, we receive: the name and avatar you chose, your reading day, today's page count and daily target, which of your assigned parts are finished, and the house's settings. The same page count and target go to every house you are in. On a paused day the target is sent as zero, so members may infer that you paused; the reason and your prayers are never sent.</p>
+<p>When you use houses, we receive: the name and avatar you chose, your reading day, today's page count and daily target, which of your assigned parts are finished, and the house's settings. We also receive the time your reading day ends, rounded to the hour, so relatives in other countries see your progress until your day is over; it may be close to Fajr, and house members never see it. The same page count and target go to every house you are in. On a paused day the target is sent as zero, so members may infer that you paused; the reason and your prayers are never sent.</p>
 <p>Stored on the server:</p>
 <ul>
   <li>The house's name, its dedication if one was written, its invite code, how many khatmahs it has completed, its identifier, its owner, when it was created and its capacity.</li>
@@ -123,7 +123,7 @@
   <li>How the 30 parts are assigned and whether each is finished.</li>
   <li>The account identifier and time of each attempt to join with a code and each house created, to limit guessing and abuse. Only the last hour counts; older entries are deleted on a later attempt or when the account is deleted, and no house member can see them.</li>
 </ul>
-<p>Only a house's members can see its data, and the server enforces it. The house's owner can change the invite code and remove members, which makes earlier codes stop working. Ownership passes to another member when the owner leaves. Joining needs a valid code, room in the house and remaining attempts. Members may keep copies already downloaded to their phones. We access house data only to run the service and fix problems. Like any internet service, the server sees your connection's IP address and the times of requests.</p>
+<p>Only a house's members can see its data, and the server enforces it. The house's owner can change the invite code and remove members, which makes earlier codes stop working. Ownership passes to another member when the owner leaves, or after 30 days without any update from them. Joining needs a valid code, room in the house and remaining attempts. Members may keep copies already downloaded to their phones. We access house data only to run the service and fix problems. Like any internet service, the server sees your connection's IP address and the times of requests.</p>
 <p>Prayer times and location are never sent to a house.</p>
 <p><strong>Sharing:</strong> any member can copy or share the invite code. The invite card shows the house's name, its dedication, the code and the khatmah's progress. The app you share through and the people you send it to can keep or forward it. The same applies to the picture of a finished khatmah if you share it: it carries the date it was finished and, for a shared khatmah, the house's name.</p>
 
