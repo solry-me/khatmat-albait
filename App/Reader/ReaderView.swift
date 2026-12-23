@@ -9,14 +9,16 @@ struct ReaderView: View {
     /// «العودة إلى العائلة»: the house this part belongs to.
     var openFamily: () -> Void = {}
     @State private var showSettings = false
+    /// The suras open in the reader when its settings were opened: their read verses are the ones listed.
+    @State private var suras: [Int] = []
 
     private var night: Bool { model.settings.readerIsNight(system: colorScheme) }
 
     var body: some View {
         Group {
             switch model.settings.readerLayout {
-            case .verses: VerseReader(night: night, openFamily: openFamily) { showSettings = true }
-            case .pages: PageReader(night: night, openFamily: openFamily) { showSettings = true }
+            case .verses: VerseReader(night: night, openFamily: openFamily, openSettings: openSettings)
+            case .pages: PageReader(night: night, openFamily: openFamily, openSettings: openSettings)
             }
         }
         // The tab bar stays where it is, as on every tab: it stepped aside after a verse and came back
@@ -29,8 +31,13 @@ struct ReaderView: View {
         .id(model.readerPart)
         .modifier(StaysAwake(activity: [model.readerPage, model.readerMarks.count, model.readerJump]))
         .plainPage(dark: night)
-        .sheet(isPresented: $showSettings) { ReaderSettingsSheet().paperSheet() }
+        .sheet(isPresented: $showSettings) { ReaderSettingsSheet(suras: suras).paperSheet() }
         .task { if ["reader-settings", "reader-verses"].contains(ScreenshotMode.screen) { showSettings = true } }
+    }
+
+    private func openSettings(_ suras: [Int]) {
+        self.suras = suras
+        showSettings = true
     }
 }
 
@@ -42,7 +49,7 @@ struct PageReader: View {
     @Environment(AppModel.self) private var model
     let night: Bool
     var openFamily: () -> Void = {}
-    var openSettings: () -> Void
+    var openSettings: ([Int]) -> Void
     @State private var visiblePage: Int?
     @State private var arrivedAt = Date()
     @State private var showIndex = false
@@ -62,7 +69,8 @@ struct PageReader: View {
         let page = visiblePage ?? model.readerPage
         VStack(spacing: 0) {
             ReaderHeader(at: model.readerVerses(onPage: page).first ?? model.quran.firstVerse(onPage: page), night: night,
-                         openFamily: openFamily, openIndex: { showIndex = true }, openSettings: openSettings,
+                         openFamily: openFamily, openIndex: { showIndex = true },
+                         openSettings: { openSettings(Set(model.readerVerses(onPage: model.readerPage).map(\.sura)).sorted()) },
                          undo: marks.isEmpty || model.readerPartChange != nil ? nil : undoLast, turned: turned)
                 .scrollIfTooTall()
                 .layoutPriority(1)
@@ -154,10 +162,10 @@ struct PageReader: View {
     }
 
     private func markRead(_ page: Int) {
-        if let mark = model.marking(model.readerVerses(onPage: page), on: page, { model.markRead(page: page) }) {
-            marks.append(mark)
-        } else {
-            marks = []
+        switch model.marking(model.readerVerses(onPage: page), on: page, { model.markRead(page: page) }) {
+        case .mark(let mark): marks.append(mark)
+        case .nothing: break
+        case .khatmah: marks = []
         }
     }
 
@@ -281,6 +289,13 @@ private struct PageFoot: View {
     let ink: Color
     let finish: () -> Void
 
+    /// Pulling past the foot is read from iOS 18's scroll views; before them the foot is pressed.
+    private func hint(_ next: Int) -> String {
+        let only = isRead || !canMark
+        if #available(iOS 18.0, *) { return only ? Copy.Reader.pullUp : Copy.Reader.pullUpTo(next) }
+        return only ? Copy.Reader.press : Copy.Reader.pressTo(next)
+    }
+
     var body: some View {
         let ready = pull >= 1
         if next != nil || (canMark && !isRead) {
@@ -302,7 +317,7 @@ private struct PageFoot: View {
                         Text(isRead || !canMark ? next.map(Copy.Reader.page) ?? "" : Copy.Reader.markPage(page))
                             .font(Typo.display(19)).foregroundStyle(ink)
                         if let next {
-                            Text(isRead || !canMark ? Copy.Reader.pullUp : Copy.Reader.pullUpTo(next))
+                            Text(hint(next))
                                 .font(Typo.caption).foregroundStyle(ink.opacity(0.75))
                         }
                     }
@@ -406,6 +421,7 @@ struct SuraHeader: View {
 
 struct ReaderSettingsSheet: View {
     @Environment(AppModel.self) private var model
+    let suras: [Int]
     @State private var history = false
     @State private var height: CGFloat = 520
 
@@ -456,7 +472,8 @@ struct ReaderSettingsSheet: View {
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.height(height)])
         .sheet(isPresented: $history) {
-            ReadVersesSheet(sura: (model.readerVerses(onPage: model.readerPage).first ?? VerseRef(1, 1)).sura)
+            // The page's first sura stood for the one being read, and seventeen suras never begin a page.
+            ReadVersesSheet(suras: suras.isEmpty ? [(model.readerVerses(onPage: model.readerPage).first ?? VerseRef(1, 1)).sura] : suras)
                 .presentationDetents([.medium, .large])
                 .paperSheet()
         }

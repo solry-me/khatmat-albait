@@ -66,7 +66,10 @@ struct PaywallView: View {
 
     var body: some View {
         let price = fromSetup || onward
-        PlusPage(headline: !price ? Copy.Paywall.headline : trial ? Copy.Paywall.nothingToday : Copy.Paywall.allFromToday,
+        // Until the App Store has answered there is no price to state and no trial to promise: what Plus brings
+        // stands there instead, over the loading line or «إعادة المحاولة».
+        let priced = price && selectedAvailable
+        PlusPage(headline: !priced ? Copy.Paywall.headline : trial ? Copy.Paywall.nothingToday : Copy.Paywall.allFromToday,
                  headlineSize: price ? 38 : 46) {
             HStack {
                 if onward && !fromSetup { BackTile { withAnimation(.smooth(duration: 0.4)) { onward = false } } }
@@ -76,7 +79,7 @@ struct PaywallView: View {
             .padding(.horizontal, Metrics.gutter)
             .padding(.top, 18)
         } card: { row in
-            if price { PlusSteps(steps: steps, row: row) } else { PlusBenefits(row: row) }
+            if priced { PlusSteps(steps: steps, row: row) } else { PlusBenefits(row: row) }
         } foot: {
             if price { purchaseSection } else {
                 Button(trialOffered ? Copy.Paywall.freeFor(model.store.trialLength) : Copy.Paywall.seeOptions) {

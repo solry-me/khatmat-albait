@@ -13,7 +13,8 @@ struct VerseReader: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let night: Bool
     var openFamily: () -> Void = {}
-    var openSettings: () -> Void
+    /// Given the suras open here, for the list of their read verses.
+    var openSettings: ([Int]) -> Void
 
     @State private var sura = 1
     /// Reading starts here (the page you opened); the first unread verse from here is current.
@@ -114,7 +115,7 @@ struct VerseReader: View {
         let focus = basmalaCurrent ? nil : section.current(from: anchor)
         VStack(spacing: 0) {
             ReaderHeader(at: focus ?? anchor, night: night, openFamily: openFamily,
-                         openIndex: { showIndex = true }, openSettings: openSettings,
+                         openIndex: { showIndex = true }, openSettings: { openSettings([sura]) },
                          undo: marks.isEmpty || model.readerPartChange != nil ? nil : undoLast)
                 .scrollIfTooTall()
                 .layoutPriority(1)
@@ -274,8 +275,12 @@ struct VerseReader: View {
         }
     }
 
-    private func keep(_ mark: AppModel.ReadingMark?) {
-        if let mark { marks.append(mark) } else { marks = [] }
+    private func keep(_ marked: AppModel.Marked) {
+        switch marked {
+        case .mark(let mark): marks.append(mark)
+        case .nothing: break
+        case .khatmah: marks = []
+        }
     }
 
     /// A card marked read leaves the list, and VoiceOver's place left with it, at every verse. It goes on to the
@@ -302,12 +307,16 @@ struct VerseReader: View {
     /// Takes back the last verse marked here (or the whole page marked at once) and returns to it.
     private func undoLast() {
         guard model.readerPartChange == nil, let last = marks.popLast(), let first = last.verses.first else { return }
+        var stays = false
         withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85)) {
             model.undo(last)
+            // A verse swiped ahead of the place goes back ahead of it: the place itself stays (it jumped to
+            // that verse and left the ones before it unread).
+            stays = first.sura == sura && anchor < first
             if first.sura != sura { sura = first.sura }
-            anchor = first
+            if !stays { anchor = first }
         }
-        scrollTarget = "v\(first.sura):\(first.aya)"
+        if !stays { scrollTarget = "v\(first.sura):\(first.aya)" }
         land(on: .verse(first))
     }
 
@@ -603,19 +612,20 @@ struct NextSuraRow: View {
     }
 }
 
-/// The verses of this sura already read; swipe one, or press its arrow, to put it back.
+/// The verses already read of the sura open in the reader (a mushaf page can hold several); swipe one, or press
+/// its arrow, to put it back.
 struct ReadVersesSheet: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     /// The verse VoiceOver goes on to when a row leaves.
     @AccessibilityFocusState private var heard: VerseRef?
-    let sura: Int
+    let suras: [Int]
 
     var body: some View {
         let quran = model.quran
-        let section = ReaderSection(sura, model: model)
-        let refs = section.read
+        let sections = suras.map { ReaderSection($0, model: model) }
+        let any = sections.contains { !$0.read.isEmpty }
         VStack(alignment: .leading, spacing: 0) {
             ScreenHeader(title: Copy.Reader.readTitle, subtitle: typeSize.isAccessibilitySize ? nil : Copy.Reader.readHint)
                 .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 8)
@@ -623,45 +633,28 @@ struct ReadVersesSheet: View {
                 if typeSize.isAccessibilitySize {
                     // Scroll the summary with the verses so it can't crowd out the undo actions.
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(section.summary)
-                            .font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                        if !refs.isEmpty {
+                        ForEach(sections, id: \.sura) { section in
+                            Text(section.summary).font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                        }
+                        if any {
                             Text(Copy.Reader.readHint).font(Typo.caption).foregroundStyle(Palette.inkSoft)
                         }
                     }
                     .listRowBackground(Color.clear)
                 }
-                ForEach(refs, id: \.self) { ref in
-                    let words = quran.displayParts(ref).body
-                    HStack(spacing: 12) {
-                        Text(words)
-                            .font(Typo.quran(20))
-                            .foregroundStyle(Palette.ink)
-                            .lineLimit(2)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityLabel(Text(verbatim: Copy.Reader.spokenVerse(ref.aya, words)))
-                            .accessibilityFocused($heard, equals: ref)
-                        Text(ref.aya.ar)
-                            .font(Typo.display(12))
-                            .lineLimit(1).minimumScaleFactor(0.5)      // a fixed 30 pt disc
-                            .foregroundStyle(Palette.ink)       // soft fills carry ink (cream at night)
-                            .frame(width: 30, height: 30)
-                            .background(Circle().fill(Palette.palmSoft))
-                            .accessibilityHidden(true)      // said with its verse
-                        // Not every hand can swipe, and a verse read before the mushaf was opened has no other
-                        // way back.
-                        Button { takeBack(ref) } label: {
-                            Image(systemName: "arrow.uturn.backward").font(.system(size: 15, weight: .semibold))
-                        }
-                        .buttonStyle(QuietButtonStyle(color: Palette.ink2))
-                        .disabled(model.readerPartChange != nil)
-                        .opacity(model.readerPartChange == nil ? 1 : 0.45)
-                        .padding(.trailing, -12)        // its glyph on the margin, not its 44 pt
-                        .accessibilityLabel(Copy.Reader.unmarkAya(ref.aya))
+                ForEach(sections, id: \.sura) { section in
+                    // One sura needs no name over it: it is the one being read.
+                    if sections.count > 1, !section.read.isEmpty {
+                        Text(Copy.Reader.sura(quran.sura(section.sura).name)).font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                            .listRowBackground(Color.clear)
+                            .accessibilityAddTraits(.isHeader)
                     }
-                    .listRowBackground(Color.clear)
-                    .swipeActions(edge: .leading, allowsFullSwipe: true) { undo(ref) }
-                    .swipeActions(edge: .trailing, allowsFullSwipe: true) { undo(ref) }
+                    ForEach(section.read, id: \.self) { ref in
+                        row(ref)
+                            .listRowBackground(Color.clear)
+                            .swipeActions(edge: .leading, allowsFullSwipe: true) { undo(ref) }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) { undo(ref) }
+                    }
                 }
             }
             .listStyle(.plain)
@@ -670,8 +663,37 @@ struct ReadVersesSheet: View {
         .environment(\.layoutDirection, .rightToLeft)
     }
 
+    private func row(_ ref: VerseRef) -> some View {
+        let words = model.quran.displayParts(ref).body
+        return HStack(spacing: 12) {
+            Text(words)
+                .font(Typo.quran(20))
+                .foregroundStyle(Palette.ink)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(Text(verbatim: Copy.Reader.spokenVerse(ref.aya, words)))
+                .accessibilityFocused($heard, equals: ref)
+            Text(ref.aya.ar)
+                .font(Typo.display(12))
+                .lineLimit(1).minimumScaleFactor(0.5)      // a fixed 30 pt disc
+                .foregroundStyle(Palette.ink)       // soft fills carry ink (cream at night)
+                .frame(width: 30, height: 30)
+                .background(Circle().fill(Palette.palmSoft))
+                .accessibilityHidden(true)      // said with its verse
+            // Not every hand can swipe, and a verse read before the mushaf was opened has no other way back.
+            Button { takeBack(ref) } label: {
+                Image(systemName: "arrow.uturn.backward").font(.system(size: 15, weight: .semibold))
+            }
+            .buttonStyle(QuietButtonStyle(color: Palette.ink2))
+            .disabled(model.readerPartChange != nil)
+            .opacity(model.readerPartChange == nil ? 1 : 0.45)
+            .padding(.trailing, -12)        // its glyph on the margin, not its 44 pt
+            .accessibilityLabel(Copy.Reader.unmarkAya(ref.aya))
+        }
+    }
+
     private func takeBack(_ ref: VerseRef) {
-        let rest = ReaderSection(sura, model: model).read.filter { $0 != ref }
+        let rest = suras.flatMap { ReaderSection($0, model: model).read }.filter { $0 != ref }
         let next = rest.first { $0 > ref } ?? rest.last
         withAnimation { model.toggleVerse(ref) }
         VoiceOver.later { heard = next }

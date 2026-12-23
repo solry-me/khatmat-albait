@@ -145,6 +145,8 @@ struct RootView: View {
                     await model.rescheduleNotifications()
                 }
                 Task { await model.circles.refresh() }
+                // A subscription can end, or begin on another phone, while the app is away.
+                Task { await model.store.refreshEntitlements() }
             }
         }
         .task { await model.updateNotificationPermission() }

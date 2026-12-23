@@ -310,6 +310,8 @@ enum Copy {
         /// At a mushaf page's foot: what pulling up past it does.
         static let pullUp = "السحب للأعلى ينقل إليها"
         static func pullUpTo(_ next: Int) -> String { "السحب للأعلى ينقل إلى \(page(next))" }
+        static let press = "الضغط هنا ينقل إليها"
+        static func pressTo(_ next: Int) -> String { "الضغط هنا ينقل إلى \(page(next))" }
         /// VoiceOver: what pressing there does, without the pulling.
         static func turnsTo(_ next: Int) -> String { "الانتقال إلى \(page(next))" }
         /// VoiceOver, on the page's number once the page counts.
