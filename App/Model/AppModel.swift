@@ -177,6 +177,7 @@ final class AppModel {
         self.lock = LockController(live: FeatureFlags.lockEntitled && demo == nil)
         self.now = start
         self.today = DayKey(start)
+        readerPage = stateValue.nextPage
         if demo == nil {
             // Repair old saved dates before the first activation check.
             if case .khatmah(_, _, _, nil) = state.goal {
@@ -605,7 +606,8 @@ final class AppModel {
     enum Place: String { case reader = "read", today }
     var requestedPlace: Place?
 
-    /// The page the reader shows. Set before switching to the Mushaf tab.
+    /// The page the reader shows. Set before switching to the Mushaf tab, and at launch to the bookmark: whoever
+    /// pressed the tab itself, and not Home's button, found al-Fatiha there every time.
     var readerPage: Int = 1
     /// Bumped whenever something outside the reader asks it to open at `readerPage`, so the
     /// verse list jumps there even if the page number didn't change.
@@ -878,6 +880,7 @@ final class AppModel {
         lookValue = settingsValue.readerLook
         stateValue = state ?? AppModel.defaultState()
         readVersesValue = verses ?? []
+        readerPage = stateValue.nextPage
         storageLocked = false
         // The clock had stood still since the launch, perhaps the evening before: a Fajr ticked on the lock
         // screen since then looked like tomorrow's, and was refused.

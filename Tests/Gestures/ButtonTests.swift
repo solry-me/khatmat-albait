@@ -203,6 +203,17 @@ final class ButtonTests: XCTestCase {
         goes(button("الفهرس"), "the mushaf makes way for Home")
     }
 
+    /// The tab itself, not Home's button: after every launch it opened at al-Fatiha.
+    func testPressingTheMushafsTabOpensWhereReadingStopped() throws {
+        open("home")
+        let card = anything(saying: "المتابعة من ")
+        appears(card, "Home says where the reading carries on")
+        let sura = try XCTUnwrap(card.label.components(separatedBy: "المتابعة من ").last)
+        goTo("المصحف", place: 2)
+        goes(card, "the mushaf takes Home's place")
+        appears(anything(saying: sura), "the mushaf's tab opens at \(sura)")
+    }
+
     func testPressingTheGear() {
         open("home")
         let inside = button(starting: "الهدف")
