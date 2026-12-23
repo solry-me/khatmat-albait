@@ -41,7 +41,8 @@ public enum Insights {
     /// to come is seen waiting), then the twelve that end with this one.
     public static func year(of state: WirdState, today: DayKey, hijri: HijriCalendar) -> [Month] {
         let now = hijri.date(for: today)
-        let first = state.days.keys.min().map { hijri.date(for: $0) } ?? now
+        let firstDay = state.days.keys.min()
+        let first = firstDay.map { hijri.date(for: $0) } ?? now
         func index(_ year: Int, _ month: Int) -> Int { year * 12 + month - 1 }
         let start = max(index(first.year, first.month), index(now.year, now.month) - 11)
         // The first day of this month, then a month at a time either way.
@@ -54,7 +55,7 @@ public enum Insights {
         }
         return (0..<12).map { _ in
             let h = hijri.date(for: opening), length = hijri.monthLength(year: h.year, month: h.month)
-            let days = (0..<length).map { light(opening.adding(days: $0), in: state, today: today) }
+            let days = (0..<length).map { light(opening.adding(days: $0), in: state, today: today, first: firstDay) }
             opening = opening.adding(days: length)
             return Month(year: h.year, month: h.month, days: days)
         }
@@ -63,15 +64,23 @@ public enum Insights {
     /// This Hijri month.
     public static func month(of state: WirdState, today: DayKey, hijri: HijriCalendar) -> Month {
         let h = hijri.date(for: today), first = today.adding(days: 1 - h.day)
-        let length = hijri.monthLength(year: h.year, month: h.month)
-        return Month(year: h.year, month: h.month, days: (0..<length).map { light(first.adding(days: $0), in: state, today: today) })
+        let length = hijri.monthLength(year: h.year, month: h.month), began = state.days.keys.min()
+        return Month(year: h.year, month: h.month, days: (0..<length).map { light(first.adding(days: $0), in: state, today: today, first: began) })
     }
 
     public static func light(_ day: DayKey, in state: WirdState, today: DayKey) -> Light {
+        light(day, in: state, today: today, first: state.days.keys.min())
+    }
+
+    /// `first`: the record's first day, found once for a whole month or year.
+    private static func light(_ day: DayKey, in state: WirdState, today: DayKey, first: DayKey?) -> Light {
         if state.days[day]?.isComplete == true { return .lit }
-        if day >= today { return .ahead }
         if state.pausedDays.contains(day) { return .paused }
-        guard let record = state.days[day], record.target > 0 else { return .none }
+        if day >= today { return .ahead }
+        if let record = state.days[day] { return record.target > 0 ? .missed : .none }
+        // A day the app stayed closed has no record: missed all the same once reading had begun, as it is
+        // for the run (`WirdState.streak`), unless no goal stood then.
+        guard let first, day > first, !state.isGoalFreeGap(day) else { return .none }
         return .missed
     }
 
@@ -100,9 +109,10 @@ public enum Insights {
     /// over the last twelve weeks before today. Paused days are left out.
     public static func weekdays(of state: WirdState, today: DayKey) -> [(done: Int, of: Int)] {
         var out = Array(repeating: (done: 0, of: 0), count: 7)
+        let first = state.days.keys.min()
         for back in 0..<84 {
             let day = today.adding(days: -back)
-            switch light(day, in: state, today: today) {
+            switch light(day, in: state, today: today, first: first) {
             case .lit: out[day.weekday].done += 1; out[day.weekday].of += 1
             case .missed: out[day.weekday].of += 1
             default: break

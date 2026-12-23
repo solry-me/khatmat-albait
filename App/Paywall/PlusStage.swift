@@ -21,28 +21,32 @@ struct PlusStage<Top: View, Foot: View>: View {
     var body: some View {
         GeometryReader { geo in
             let full = geo.size.height + geo.safeAreaInsets.top
-            let large = typeSize.isAccessibilitySize
-            let hero = large ? 250 : max(190, full - wordsHeight - footHeight + 40)
+            // Words and terms are never squeezed: what doesn't fit under the least of the painting scrolls.
+            let scrolls = typeSize.isAccessibilitySize || wordsHeight + footHeight + 150 > full
+            let hero = scrolls ? 250 : full - wordsHeight - footHeight + 40
+            let dense = tallFoot && full < 720 && !typeSize.isAccessibilitySize
             ZStack(alignment: .top) {
-                street(width: geo.size.width, height: hero).offset(y: -geo.safeAreaInsets.top)
-                if large {
+                if scrolls {
                     ScrollView {
-                        VStack(spacing: 20) {
-                            Color.clear.frame(height: hero - geo.safeAreaInsets.top - 34)
-                            words(dense: false)
-                            foot
+                        VStack(spacing: 0) {
+                            // The painting and the page's name go up with the rest, so no words cross them.
+                            top.padding(.top, geo.safeAreaInsets.top)
+                                .frame(maxWidth: .infinity, minHeight: hero - 34, alignment: .top)
+                            measured(dense: dense)
                         }
                         .padding(.bottom, 16)
+                        .background(alignment: .top) { street(width: geo.size.width, height: hero) }
                     }
                     .scrollIndicators(.hidden)
+                    .ignoresSafeArea(edges: .top)
                 } else {
+                    street(width: geo.size.width, height: hero).offset(y: -geo.safeAreaInsets.top)
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
-                        words(dense: tallFoot && full < 720).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wordsHeight = $0 }
-                        foot.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footHeight = $0 }
+                        measured(dense: dense)
                     }
+                    top
                 }
-                top
             }
         }
         .plainPage(dark: true)
@@ -52,6 +56,14 @@ struct PlusStage<Top: View, Foot: View>: View {
             guard ScreenshotMode.screen == nil else { lit = true; return }
             withAnimation(.easeInOut(duration: reduceMotion ? 0.3 : 1.9).delay(0.35)) { lit = true }
         }
+    }
+
+    /// The words and the foot at their own full height, whatever room is offered.
+    @ViewBuilder private func measured(dense: Bool) -> some View {
+        words(dense: dense).fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wordsHeight = $0 }
+        foot.fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footHeight = $0 }
     }
 
     private func words(dense: Bool) -> some View {
@@ -99,6 +111,11 @@ struct PlusStage<Top: View, Foot: View>: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+}
+
+extension View {
+    /// A sheet that is always at night, its handle and what opens over it included.
+    func nightSheet() -> some View { paperSheet(Palette.night).preferredColorScheme(.dark) }
 }
 
 /// What Plus brings, a coloured icon to each.

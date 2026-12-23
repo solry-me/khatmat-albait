@@ -594,8 +594,10 @@ enum Copy {
         static func opens(in days: Int) -> String { "يُفتح بعد \(Common.ofDays(days)) من القراءة" }
         static let stands = "مفتوح، تقبّل الله"
         /// Too few days are left for it.
-        static let next = "كل يوم مضيء محفوظ، والباب القادم قريب"
+        static let next = "أيامك المضيئة محفوظة في سجلّك"
         static func lit(_ n: Int, of needed: Int) -> String { "أضاء \(n.ar) من \(Common.ofDays(needed))" }
+        /// Once it is open the count stands alone: «٣٠ من ٢٥» says nothing.
+        static func lit(_ n: Int) -> String { "أضاء \(Common.days(n))" }
         static func summary(_ open: Int, days: Int) -> String {
             let doors: String
             switch open {

@@ -1051,6 +1051,6 @@ private struct PlusStep: View {
             .padding(.bottom, 10)
         }
         .task { await model.store.load() }
-        .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }).paperSheet() }
+        .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }).nightSheet() }
     }
 }

@@ -49,7 +49,7 @@ struct PaywallView: View {
             purchaseSection
         }
         .sheet(isPresented: $showCantAfford) {
-            CantAffordSheet { finish() }.paperSheet()
+            CantAffordSheet { finish() }.nightSheet()
         }
         .task {
             if ScreenshotMode.screen == "paywall-cantafford" { showCantAfford = true }
@@ -169,19 +169,25 @@ struct PaywallView: View {
     /// The two plans side by side, the price largest. A plan is a choice like any other: the chosen one
     /// fills, in Plus's colour. The saving is plain text, never a pill (owner, 18 Dec 2026).
     private func planCard(_ p: Plan, title: String, note: String?, price: String, equivalent: String?) -> some View {
-        let selected = plan == p
+        let selected = plan == p, large = typeSize.isAccessibilitySize
         return Button { plan = p } label: {
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
+                if large {
                     Text(title).font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
-                    Spacer(minLength: 4)
                     if let note { Text(note).font(Typo.captionBold).foregroundStyle(Palette.lilacInk) }
+                } else {
+                    HStack(spacing: 6) {
+                        Text(title).font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
+                        Spacer(minLength: 4)
+                        if let note { Text(note).font(Typo.captionBold).foregroundStyle(Palette.lilacInk) }
+                    }
                 }
                 Text(price).font(Typo.display(27)).foregroundStyle(Palette.ink)
                 if let equivalent { Text(equivalent).font(Typo.caption).foregroundStyle(Palette.ink2) }
                 Spacer(minLength: 0)
             }
-            .lineLimit(1).minimumScaleFactor(0.65)
+            .lineLimit(large ? nil : 1).minimumScaleFactor(large ? 1 : 0.65)
+            .multilineTextAlignment(.leading)
             .padding(.horizontal, 16).padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .frosted(radius: 24, tint: selected ? Palette.lilac.opacity(0.3) : nil)

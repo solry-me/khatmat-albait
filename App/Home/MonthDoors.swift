@@ -72,7 +72,7 @@ struct MonthDoorCard: View {
                     Text(line(month)).font(Typo.ui(14)).foregroundStyle(Palette.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                     KhatmahBar(fraction: month.progress).padding(.top, 10)
-                    Text(Copy.Doors.lit(month.lit, of: month.needed)).font(Typo.captionBold).foregroundStyle(Palette.ink)
+                    Text(month.isOpen ? Copy.Doors.lit(month.lit) : Copy.Doors.lit(month.lit, of: month.needed)).font(Typo.captionBold).foregroundStyle(Palette.ink)
                         .padding(.top, 8)
                 }
                 .multilineTextAlignment(.leading)
@@ -143,7 +143,7 @@ struct PlusRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatPressStyle())
-        .sheet(isPresented: $open) { PaywallView().paperSheet() }
+        .sheet(isPresented: $open) { PaywallView().nightSheet() }
     }
 }
 
@@ -193,7 +193,7 @@ struct YearSheet: View {
         .scrollIndicators(.hidden)
         .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
-        .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
+        .sheet(isPresented: $paywall) { PaywallView().nightSheet() }
     }
 
     /// Seven bars from Sunday: how much of each weekday's readings were completed.
@@ -265,7 +265,7 @@ struct ForecastRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(FlatPressStyle())
-                .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
+                .sheet(isPresented: $paywall) { PaywallView().nightSheet() }
             }
         } else if model.isPremium {
             Text(Copy.Doors.forecastSoon).font(Typo.caption).foregroundStyle(Palette.ink2)

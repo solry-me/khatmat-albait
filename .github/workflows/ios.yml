@@ -234,8 +234,9 @@ jobs:
         run: |
           mkdir -p products gestures/frames
           tar -xzf app.tgz -C products
-          # Every other test, read from the file itself, so a new one is always in one half or the other.
-          ONLY=$(grep -oE 'func test[A-Za-z0-9]+' Tests/Gestures/GestureTests.swift | awk -v h="$HALF" 'NR % 2 == h {print "-only-testing:GestureTests/GestureTests/" $2}')
+          # Every other test, read from the files themselves, so a new one is always in one half or the other.
+          ONLY=$(cat Tests/Gestures/*.swift | grep -oE 'class [A-Za-z0-9]+: XCTestCase|func test[A-Za-z0-9_]+' | awk -v h="$HALF" \
+            '$1 == "class" {c = $2; sub(":", "", c); next} n++ % 2 == h {print "-only-testing:GestureTests/" c "/" $2}')
           [ -n "$ONLY" ] || { echo "no tests found"; exit 1; }
           echo "$ONLY"
           # Two frames a second: filmed without a pause, the camera slowed the finger it was filming.
@@ -245,6 +246,8 @@ jobs:
           xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$UDID" $ONLY > gestures/test.log 2>&1
           CODE=$?
           kill $FILM
+          RAN=$(grep -cE "Test Case .*started" gestures/test.log); WANT=$(echo "$ONLY" | wc -l)
+          [ "$RAN" -ge "$WANT" ] || { echo "::error::only $RAN of $WANT tests ran"; CODE=1; }
           grep -E "Test Case .*(started|passed|failed)|error:|Executed" gestures/test.log | tail -60
           exit $CODE
 

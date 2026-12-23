@@ -97,6 +97,25 @@ final class InsightsTests: XCTestCase {
         XCTAssertFalse(month(0, before: 30).begun)
     }
 
+    func testDaysTheAppStayedClosedAreMissed() {
+        // Read ten and nine days ago, and today; nothing recorded between.
+        let m = Insights.month(of: state([10: 5, 9: 5, 0: 5]), today: today, hijri: hijri)
+        XCTAssertEqual(m.days[0], .none, "before the record")
+        XCTAssertEqual(m.days[2], .lit)
+        XCTAssertEqual(m.days[3], .missed)
+        XCTAssertEqual(m.days.filter { $0 == .missed }.count, 8)
+        XCTAssertEqual(m.counted, m.days.count - 1)
+    }
+
+    func testPausingTodayAsksForADayLessAtOnce() {
+        var s = state([1: 5])
+        let before = Insights.month(of: s, today: today, hijri: hijri).counted
+        s.pausedDays.insert(today)
+        let after = Insights.month(of: s, today: today, hijri: hijri)
+        XCTAssertEqual(after.counted, before - 1)
+        XCTAssertEqual(after.days[11], .paused)
+    }
+
     func testThisMonth() {
         let m = Insights.month(of: state([1: 5, 0: 5]), today: today, hijri: hijri)
         XCTAssertEqual(m.month, 9)

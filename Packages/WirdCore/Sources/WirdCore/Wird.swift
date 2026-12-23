@@ -438,7 +438,7 @@ public struct WirdState: Codable, Equatable, Sendable {
     /// A day the app wasn't opened after the khatmah plan was finished: there was no goal to miss,
     /// so it bridges the streak like a day with no target. Skipping a day of Eid wiped the streak,
     /// while opening the app kept it (r33). Under a live goal a missing day still breaks it.
-    private func isGoalFreeGap(_ day: DayKey) -> Bool {
+    func isGoalFreeGap(_ day: DayKey) -> Bool {
         guard days[day] == nil, let finished = finishedGoalDay else { return false }
         return day > finished
     }

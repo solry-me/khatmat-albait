@@ -1268,7 +1268,7 @@ struct JoinCircleSheet: View {
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.large])
         .interactiveDismissDisabled(joining)
-        .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
+        .sheet(isPresented: $paywall) { PaywallView().nightSheet() }
         .onChange(of: pendingJoinCode, initial: true) { _, incoming in
             guard let incoming else { return }
             code = normalizedCode(incoming)
@@ -1346,7 +1346,7 @@ struct HouseSettingsSheet: View {
         .environment(\.layoutDirection, .rightToLeft)
         // Half height: «بيوتي» comes first, then this house's own rows.
         .presentationDetents(ScreenshotMode.screen?.hasPrefix("circle-houses") == true ? [.large] : [.medium, .large])
-        .sheet(isPresented: $paywall) { PaywallView().paperSheet() }
+        .sheet(isPresented: $paywall) { PaywallView().nightSheet() }
         .confirmationDialog(Copy.Circle.leaveConfirm, isPresented: $leaving, titleVisibility: .visible) {
             Button(Copy.Circle.leave, role: .destructive) {
                 if model.circles.leave(circleID) { dismiss() }
