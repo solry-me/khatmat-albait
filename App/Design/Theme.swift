@@ -192,14 +192,21 @@ enum Typo {
     /// Baloo Bhaijaan 2: a round, heavy, friendly Arabic display face for headlines and numbers
     /// (OFL; static ExtraBold and SemiBold cut from the variable font).
     static func display(_ size: CGFloat, bold: Bool = true) -> Font {
-        .custom(bold ? "BalooBhaijaan2-ExtraBold" : "BalooBhaijaan2-SemiBold", size: size, relativeTo: .title)
+        .custom(bold || boldText ? "BalooBhaijaan2-ExtraBold" : "BalooBhaijaan2-SemiBold", size: size, relativeTo: .title)
     }
     static func quran(_ size: CGFloat) -> Font { .custom("AmiriQuran-Regular", size: size, relativeTo: .body) }
     /// Amiri for du'a lines (classical naskh).
     static func naskh(_ size: CGFloat) -> Font { .custom("Amiri-Bold", size: size, relativeTo: .title) }
     // IBM Plex Sans Arabic for UI text.
     static func ui(_ size: CGFloat, _ weight: Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom(weight.fontName, size: size, relativeTo: style)
+        let cut = boldText ? Weight.bold : weight
+        return .custom(cut.fontName, size: size, relativeTo: style)
+    }
+    /// iOS's Bold Text. It thickens the system's own face, never one asked for by name, so ours go to their boldest
+    /// cut. Read as a view is drawn: switched while the app is open, a screen follows when it is next drawn.
+    static var boldText: Bool {
+        // UIKit answers on the main thread only, and a widget may be drawn on another.
+        Thread.isMainThread && MainActor.assumeIsolated { UIAccessibility.isBoldTextEnabled }
     }
     enum Weight {
         case regular, medium, bold
@@ -213,12 +220,13 @@ enum Typo {
     }
     /// Every screen's title (through ScreenHeader), one size across the app.
     static let screenTitle = display(28)
+    // Asked anew each time, for Bold Text.
     static let title = ui(17, .bold, relativeTo: .headline)
-    static let body = ui(15)
+    static var body: Font { ui(15) }
     static let bodyBold = ui(15, .bold)
-    static let caption = ui(12.5, relativeTo: .caption)
+    static var caption: Font { ui(12.5, relativeTo: .caption) }
     static let captionBold = ui(12.5, .bold, relativeTo: .caption)
-    static let small = ui(11, .medium, relativeTo: .caption2)
+    static var small: Font { ui(11, .medium, relativeTo: .caption2) }
     static let smallBold = ui(11, .bold, relativeTo: .caption2)
 
     /// Navigation bars use the same faces.
