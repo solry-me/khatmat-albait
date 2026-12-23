@@ -167,43 +167,26 @@ struct HomeView: View {
 
     /// The day's main action, floating above the tab bar (GLASS.md).
     @ViewBuilder private var mainAction: some View {
-        // The one big button follows the day, as the plan does (pray, then read
-        // that prayer's pages): at a prayer's time, a pause for it (after
-        // Sukoon's pray button); once it's ticked, or between sunrise and Dhuhr,
-        // back to the reading while pages are left. Words only: the old hands
-        // glyph read as clapping. The hourglass stays while a pause runs.
-        let pending = model.settings.pendingPause
-        let pausing = model.settings.activePause != nil || pending != nil
-        let slot = model.currentPrayer.flatMap { model.prayersPrayed.contains($0) ? nil : $0 }
-        let paused = model.isPausedToday
-        // A finished plan with no prayer due: the reading, not a pause for no prayer (r36 #8).
-        let finished = model.targetToday == 0 && !paused && model.state.isKhatmahGoalFinished
-        let readNext = !pausing && slot == nil && !paused
-            && ((model.targetToday > 0 && !model.isWirdDone) || finished)
-        if model.lightWirdLeads {
-            // A finished plan with nothing due: the next step is the light wird, so it is the
-            // day's one big button (a vague «متابعة القراءة» led, the real step sat small; r41 #3).
+        // Words only: the old hands glyph read as clapping. The hourglass stays while a pause runs.
+        let action = model.homeAction
+        if action == .lightWird {
             Button(Copy.Home.lightWird) {
                 withAnimation(.spring(response: 0.4)) { model.startLightWird() }
             }
             .buttonStyle(PrimaryButtonStyle())
             .zoomSource("pause", in: zoom)
         } else {
-        Button { if readNext { openReader() } else { showPause = true } } label: {
-            if let slot = pending?.slot {
-                Label(Copy.Pause.confirm(slot), systemImage: "checkmark.circle")
-            } else if pausing {
-                Label(Copy.Pause.running, systemImage: "hourglass")
-            } else if readNext {
-                Text(Copy.Reader.keepReading)
-            } else {
-                // Named for the prayer whose time it is, until it's ticked.
-                Text(Copy.Pause.button(slot))
+            Button { if action == .read { openReader() } else { showPause = true } } label: {
+                switch action {
+                case .confirm(let slot): Label(Copy.Pause.confirm(slot), systemImage: "checkmark.circle")
+                case .pauseRunning: Label(Copy.Pause.running, systemImage: "hourglass")
+                case .pause(let slot): Text(Copy.Pause.button(slot))
+                case .read, .lightWird: Text(Copy.Reader.keepReading)
+                }
             }
-        }
-        .buttonStyle(PrimaryButtonStyle())
-        .zoomSource("pause", in: zoom)
-        .accessibilityHint(readNext && !finished ? Copy.Home.pagesLeft(model.pagesLeftToday) : "")
+            .buttonStyle(PrimaryButtonStyle())
+            .zoomSource("pause", in: zoom)
+            .accessibilityHint(action == .read ? Copy.Home.pagesLeft(model.pagesLeftToday) : "")
         }
     }
 
@@ -394,7 +377,7 @@ struct DayCard: View {
             .buttonStyle(.plain)
             .accessibilityValue(none || paused ? "" : Copy.Home.progress(model.pagesReadToday, model.targetToday))
             .accessibilityHint(Copy.Home.continueReading)
-            if finished && !model.lightWirdLeads {
+            if finished && model.homeAction != .lightWird {
                 // While a prayer is due the big button is its pause, so the light wird waits here.
                 Button(Copy.Home.lightWird) {
                     withAnimation(.spring(response: 0.4)) { model.startLightWird() }
@@ -876,12 +859,8 @@ struct PrayerStep: View {
 }
 
 extension AppModel {
-    /// A finished plan, no pages set, and no prayer or pause due: Home's big button starts the
-    /// light wird rather than offering to read on (r41 #3).
-    var lightWirdLeads: Bool {
-        let pausing = settings.activePause != nil || settings.pendingPause != nil
-        let slot = currentPrayer.flatMap { prayersPrayed.contains($0) ? nil : $0 }
-        return !pausing && slot == nil && !isPausedToday
-            && targetToday == 0 && state.isKhatmahGoalFinished
+    var homeAction: HomeAction {
+        HomeAction.next(state: state, today: today, record: todayRecord, current: currentPrayer, prayed: prayersPrayed,
+                        active: settings.activePause, pending: settings.pendingPause)
     }
 }
