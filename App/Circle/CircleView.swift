@@ -1011,6 +1011,8 @@ struct FaceGrid: View {
                 }
             }
         }
+        // Its own height: offered less by setup's page, the names shrank instead of the space around them.
+        .fixedSize(horizontal: false, vertical: true)
         .sensoryFeedback(.selection, trigger: selection)
     }
 
