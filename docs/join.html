@@ -88,6 +88,7 @@
   html:not(.invited) .if-invited, .invited .if-not, html:not(.unclear) .if-unclear, .unclear .if-clear,
   .iphone .if-other, .android .open, .android .get, #stuck:empty { display:none; }
   .get:has(.store[href$="/id"]) { display:none; }
+  #stuck:not(:empty) + .get h2 { display:none; }   /* it has just said the same */
   @media (min-width:600px) {
     main { padding-top:32px; background:none; }
     .house { border-radius:28px; overflow:hidden; }

@@ -51,7 +51,7 @@ The owner proofreads all Arabic text and has all religious text checked.
    - **ShieldAction extension:** iOS doesn't let the lock screen open your app directly, so tapping the button sends a notification that opens the reader. Check this behaviour on a real device.
    - **Emergency unlock:** «فتح مؤقت لـ ٥ دقائق», 2 times a day. The count goes up by 1 with Plus.
 3. **Sign in with Apple** (optional), to keep house membership across phones.
-4. **Associated domains / universal links** for nicer invite links, if there's time. Not required for launch.
+4. **Associated domains / universal links** for nicer invite links, if there's time. Not required for launch. What they need: INVITES.md.
 
 **15 January decision:** if the distribution entitlement hasn't arrived, ship without the lock (the reader, plan, prayers, houses and streak work on their own) and add it in an update (LOCK.md says how to switch it on).
 
