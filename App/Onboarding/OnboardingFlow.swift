@@ -196,7 +196,7 @@ private struct OnboardingHeader: View {
                 .environment(\.layoutDirection, .rightToLeft)
             .animation(.spring(response: 0.5, dampingFraction: 0.8), value: nav.index)
             .accessibilityElement()
-            .accessibilityLabel(Copy.Home.progress(nav.index, nav.total))
+            .accessibilityLabel(Copy.Onboarding.step(nav.index, of: nav.total))
         }
         .frame(height: 53)
     }
@@ -215,6 +215,8 @@ extension EnvironmentValues {
 /// bottom. No picture for its own sake: each step's content is its picture.
 private struct StepScaffold<Content: View>: View {
     let title: String
+    /// Said instead of a title that teaches a gesture VoiceOver has for itself.
+    var spokenTitle: String?
     var subtitle: String?
     var primary: String?
     var primaryDisabled = false
@@ -235,6 +237,8 @@ private struct StepScaffold<Content: View>: View {
     var fromTop = false
     @ViewBuilder var content: Content
     @State private var room: CGFloat = 0
+    /// A new step replaces the last under VoiceOver without a word: it starts at the question.
+    @AccessibilityFocusState private var atTitle: Bool
     /// An SE: steps are drawn tighter there, so all of them show.
     private var short: Bool { room > 0 && room < 480 }
 
@@ -248,6 +252,9 @@ private struct StepScaffold<Content: View>: View {
                     Text(title).font(Typo.display(30)).foregroundStyle(Palette.ink)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel(spokenTitle ?? title)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($atTitle)
                         .padding(.top, short ? 20 : 40)
                     if let subtitle {
                         Text(subtitle).font(Typo.ui(16, .medium)).foregroundStyle(Palette.inkSoft)
@@ -322,6 +329,7 @@ private struct StepScaffold<Content: View>: View {
         .padding(.horizontal, 20)
         .padding(.bottom, 10)
         .plainPage()
+        .onAppear { VoiceOver.later { atTitle = true } }
     }
 }
 
@@ -371,6 +379,7 @@ private struct WelcomeStep: View {
                                 .multilineTextAlignment(.center)
                                 .lineSpacing(2)
                                 .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityAddTraits(.isHeader)
                             Text(FeatureFlags.lock ? Copy.Onboarding.welcomeBodyWithLock : Copy.Onboarding.welcomeBody)
                                 .font(Typo.body)
                                 .foregroundStyle(Palette.inkSoft)
@@ -545,7 +554,8 @@ private struct NameStep: View {
         }
         .onAppear {
             name = model.settings.displayName
-            if ScreenshotMode.screen == nil { focused = name.isEmpty }
+            // With VoiceOver the question is read first, and the keyboard comes when it is asked for.
+            if ScreenshotMode.screen == nil { focused = name.isEmpty && !UIAccessibility.isVoiceOverRunning }
         }
     }
 
@@ -621,6 +631,8 @@ private struct TryItStep: View {
     @AppStorage(VerseCard.learnedKey) private var marked = 0
     @State private var read: Set<Int> = []
     @State private var focus = 1
+    /// The verse VoiceOver goes on to once the one it was on has left, as in the mushaf; 0 at the end.
+    @AccessibilityFocusState private var heard: Int?
 
     private let sura = 103
 
@@ -628,7 +640,7 @@ private struct TryItStep: View {
         let quran = model.quran
         let count = quran.sura(sura).ayas
         let done = read.count == count
-        StepScaffold(title: Copy.Onboarding.tryTitle,
+        StepScaffold(title: Copy.Onboarding.tryTitle, spokenTitle: Copy.Onboarding.tryTitleSpoken,
                      primary: Copy.Common.next, primaryDisabled: !done,
                      // Never a compulsory puzzle: the trial can be passed over.
                      secondary: done ? nil : Copy.Common.skip, onPrimary: next, onSecondary: done ? nil : next,
@@ -655,6 +667,7 @@ private struct TryItStep: View {
                             .background(Palette.palm, in: Circle())
                             .accessibilityHidden(true)
                         Text(Copy.Onboarding.tryDone).font(Typo.display(27)).foregroundStyle(Palette.ink)
+                            .accessibilityFocused($heard, equals: 0)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.top, 70)
@@ -668,11 +681,14 @@ private struct TryItStep: View {
                                     focus = (1...count).first { !read.contains($0) } ?? count
                                 }
                                 marked += 1
+                                VoiceOver.later { heard = read.count == count ? 0 : focus }
                             }
                             VerseCard(number: aya, text: quran.displayParts(VerseRef(sura, aya)).body,
                                       current: focus == aya, night: scheme == .dark, fontSize: 25,
                                       teaches: focus == aya && read.isEmpty, saysHow: false,
-                                      select: { focus = aya }, markRead: focus == aya ? mark : nil, swipe: mark)
+                                      select: { focus = aya; VoiceOver.later { heard = aya } },
+                                      markRead: focus == aya ? mark : nil, swipe: mark)
+                                .accessibilityFocused($heard, equals: aya)
                                 .transition(.opacity)
                         }
                     }
@@ -1051,6 +1067,7 @@ private struct PlusStep: View {
             .padding(.bottom, 10)
         }
         .task { await model.store.load() }
+        .onAppear { VoiceOver.screenChanged() }
         .sheet(isPresented: $paywall) { PaywallView(onFinish: { paywall = false; done() }, fromSetup: true).plusSheet() }
     }
 }

@@ -52,6 +52,8 @@ struct PageReader: View {
     @State private var turning: Task<Void, Never>?
     /// Pages marked here since the mushaf opened, latest last.
     @State private var marks: [AppModel.ReadingMark] = []
+    /// Pages turned by a press, for VoiceOver (`ReaderHeader.turned`).
+    @State private var turned = 0
     @Environment(\.scenePhase) private var scenePhase
 
     static let autoReadSeconds: TimeInterval = 20
@@ -61,7 +63,7 @@ struct PageReader: View {
         VStack(spacing: 0) {
             ReaderHeader(at: model.readerVerses(onPage: page).first ?? model.quran.firstVerse(onPage: page), night: night,
                          openFamily: openFamily, openIndex: { showIndex = true }, openSettings: openSettings,
-                         undo: marks.isEmpty || model.readerPartChange != nil ? nil : undoLast)
+                         undo: marks.isEmpty || model.readerPartChange != nil ? nil : undoLast, turned: turned)
                 .scrollIfTooTall()
                 .layoutPriority(1)
             ScrollView(.horizontal) {
@@ -93,6 +95,7 @@ struct PageReader: View {
                 case .sura(let s): model.readerPage = model.readerVerses(inSura: s).first.map(model.quran.page(of:)) ?? page
                 case .juz(let j): model.readerPage = model.quran.page(of: model.quran.firstVerse(ofJuz: j))
                 }
+                turned += 1
             }
             .presentationDetents([.large])
             .paperSheet()
@@ -127,8 +130,9 @@ struct PageReader: View {
         // One turn at a time, and only from the page in view.
         guard turning == nil, page == model.readerPage else { return }
         if model.readerPartChange == nil, !model.isReaderPageRead(page) { markRead(page) }
-        guard page < model.readerPages.upperBound else { return }
-        guard !reduceMotion else { model.readerPage = page + 1; return }
+        // The last page has no next: its button goes once it's read.
+        guard page < model.readerPages.upperBound else { turned += 1; return }
+        guard !reduceMotion else { model.readerPage = page + 1; turned += 1; return }
         withAnimation(.easeIn(duration: 0.17)) { lift = -80; shown = 0 }
         turning = Task {
             defer { turning = nil }
@@ -143,6 +147,7 @@ struct PageReader: View {
                     lift = 90
                 }
                 try? await Task.sleep(for: .milliseconds(40))
+                turned += 1
             }
             withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { lift = 0; shown = 1 }
         }
@@ -161,6 +166,7 @@ struct PageReader: View {
         guard let last = marks.popLast() else { return }
         model.undo(last)
         model.readerPage = last.page
+        turned += 1
     }
 }
 
@@ -251,6 +257,7 @@ struct MushafPage: View {
                 Text(page.ar).font(Typo.display(15)).foregroundStyle(Color(style.ink).opacity(0.7))
                     .padding(.top, 6)
                     .accessibilityLabel(Copy.Reader.page(page))
+                    .accessibilityValue(isRead ? Copy.Reader.pageRead : "")
             }
             .padding(.horizontal, 18)
             .padding(.top, 18)
@@ -308,7 +315,15 @@ private struct PageFoot: View {
             }
             .buttonStyle(FlatPressStyle())
             .sensoryFeedback(.impact(weight: .medium), trigger: ready) { _, now in now }
+            .accessibilityLabel(spoken)
+            .accessibilityHint(next.map(Copy.Reader.turnsTo) ?? "")
         }
+    }
+
+    /// The press alone: the words under it speak of pulling, and the arrow was read out as well.
+    private var spoken: String {
+        if canMark && !isRead { return Copy.Reader.markPage(page) }
+        return next.map(Copy.Reader.page) ?? ""
     }
 }
 

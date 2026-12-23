@@ -30,6 +30,8 @@ struct VerseReader: View {
     @State private var marks: [AppModel.ReadingMark] = []
     /// Bumped when a whole page is marked, for its tap of success.
     @State private var pagesMarked = 0
+    /// The row VoiceOver is sent to (`land`).
+    @AccessibilityFocusState private var heard: String?
 
     private enum Item: Identifiable {
         case basmala(Int)
@@ -163,6 +165,7 @@ struct VerseReader: View {
                     model.readerPage = p
                     jump(to: p)
                 }
+                land()
             }
             .presentationDetents([.large])
             .paperSheet()
@@ -186,6 +189,7 @@ struct VerseReader: View {
             readingRow(number: nil, text: model.quran.displayParts(first).basmala ?? "",
                        current: basmalaCurrent, start: first) {
                 _ = basmalaRead.insert(s)
+                land()
             }
         case .page(let p):
             PageDivider(page: p, night: night)
@@ -197,7 +201,7 @@ struct VerseReader: View {
                 guard model.readerPart == part, !model.readerMarks.contains(ref) else { return }
                 keep(model.marking([ref], on: model.quran.page(of: ref)) { model.toggleVerse(ref) })
                 // One further down leaves the reading where it was.
-                if sura == ref.sura, reading { anchor = ref }
+                if sura == ref.sura, reading { anchor = ref; land() }
             }
         case .pageEnd(let end):
             Button { markPageEnd(end) } label: {
@@ -216,6 +220,7 @@ struct VerseReader: View {
                     Text(text).font(Typo.display(18)).foregroundStyle(ink)
                 }
                 .accessibilityElement(children: .combine)
+                .accessibilityFocused($heard, equals: item.id)
                 // Read verses leave the list, so a finished sura had no words left to read.
                 if model.readerPart == nil {
                     Button(Copy.Reader.readAgain) {
@@ -224,6 +229,7 @@ struct VerseReader: View {
                             model.readAgain(sura: s)
                         }
                         goToSura(s)
+                        land()
                     }
                     .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
                 }
@@ -231,7 +237,7 @@ struct VerseReader: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 18)
         case .next(let s):
-            NextSuraRow(name: model.quran.sura(s).name, night: night) { goToSura(s) }
+            NextSuraRow(name: model.quran.sura(s).name, night: night) { goToSura(s); land() }
         }
     }
 
@@ -252,6 +258,7 @@ struct VerseReader: View {
                 if number == 1 { basmalaRead.insert(start.sura) }
                 anchor = start
             }
+            land()
         }
         let card = VerseCard(number: number, text: text, current: current, night: night,
                              fontSize: model.settings.readerFontSize,
@@ -260,14 +267,36 @@ struct VerseReader: View {
                              markRead: current && model.readerPartChange == nil ? markRead : nil,
                              swipe: model.readerPartChange == nil ? markRead : nil)
         if number == nil {
-            card
+            card.accessibilityFocused($heard, equals: Item.basmala(start.sura).id)
         } else {
-            card.contextMenu { VerseMenu(ref: start, sura: model.quran.sura(start.sura).name, text: text) }
+            card.accessibilityFocused($heard, equals: Item.verse(start).id)
+                .contextMenu { VerseMenu(ref: start, sura: model.quran.sura(start.sura).name, text: text) }
         }
     }
 
     private func keep(_ mark: AppModel.ReadingMark?) {
         if let mark { marks.append(mark) } else { marks = [] }
+    }
+
+    /// A card marked read leaves the list, and VoiceOver's place left with it, at every verse. It goes on to the
+    /// card that has come forward, to the sura's end, or to `row` (what «تراجُع» brought back).
+    private func land(on row: Item? = nil) {
+        VoiceOver.later {
+            // The day's end has a screen of its own, which takes the focus itself.
+            guard model.celebration == nil else { return }
+            let section = ReaderSection(sura, model: model)
+            let next: Item
+            if let row {
+                next = row
+            } else if showsBasmala(section), anchor.aya == 1 {
+                next = .basmala(sura)
+            } else if let ref = section.current(from: anchor) {
+                next = .verse(ref)
+            } else {
+                next = .done(sura, section.doneText)
+            }
+            heard = next.id
+        }
     }
 
     /// Takes back the last verse marked here (or the whole page marked at once) and returns to it.
@@ -279,6 +308,7 @@ struct VerseReader: View {
             anchor = first
         }
         scrollTarget = "v\(first.sura):\(first.aya)"
+        land(on: .verse(first))
     }
 
     /// The whole page at once: its cards go and the next page's first verse comes to the top.
@@ -294,6 +324,7 @@ struct VerseReader: View {
         pagesMarked += 1
         let section = ReaderSection(sura, model: model)
         scrollTarget = section.current(from: last).map { "v\($0.sura):\($0.aya)" } ?? "d\(sura)"
+        land()
     }
 
     // MARK: Navigation
@@ -397,8 +428,6 @@ struct VerseCard: View {
     let swipe: (() -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    var actionTitle: String { number == nil ? Copy.Reader.continueBasmala : Copy.Reader.markVerse }
-
     var body: some View {
         VStack(spacing: 8) {
             touchable
@@ -409,6 +438,8 @@ struct VerseCard: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .transition(.opacity)
+                    // The swipe it teaches is VoiceOver's own; the card says what a double tap does.
+                    .accessibilityHidden(true)
             }
         }
     }
@@ -419,8 +450,11 @@ struct VerseCard: View {
             Group {
                 if number == nil { face.onTapGesture(perform: markRead) } else { face }
             }
-            .accessibilityAction(named: Text(actionTitle), markRead)
-            .accessibilityHint(number == nil ? Copy.Reader.basmalaHint : Copy.Reader.markVerseVoiceOverHint)
+            // The card's own action, so a double tap marks it; it was one of the rotor's, a flick and a double
+            // tap more at every verse. A finger still has the swipe and the number.
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, markRead)
+            .accessibilityHint(number == nil ? Copy.Reader.basmalaHint : Copy.Reader.markVerseHint)
         } else if current {
             // Still readable after reassignment, with no invitation to mark it.
             face
@@ -474,6 +508,7 @@ struct VerseCard: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: number.map { Copy.Reader.spokenVerse($0, text) } ?? text))
         .accessibilityValue(current && number != nil ? Copy.Reader.currentVerse : "")
+        .accessibilityInputLabels(Copy.Reader.voiceNames(number, reading: markRead != nil))
     }
 
     /// The current verse's number marks it read when pressed, for a thumb that would rather not swipe.

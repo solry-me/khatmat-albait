@@ -79,6 +79,8 @@ enum Copy {
         static let planTitle = "كم صفحة بعد كل صلاة؟"
         static let inADay = "في اليوم"
         static let noPages = "بلا قراءة"
+        /// VoiceOver: how far along setup is.
+        static func step(_ n: Int, of total: Int) -> String { "الخطوة \(n.ar) من \(total.ar)" }
         static let goalSubtitleFamily = "لقراءتك أنت، غير الختمة المشتركة."
         static let goalOneKhatmah = "ختمة واحدة في رمضان"
         static let goalTwoKhatmahs = "ختمتان"
@@ -266,7 +268,8 @@ enum Copy {
         static let currentVerse = "الآية الحالية"
         static let startHere = "تبدأ القراءة من هذه الآية."
         static let continueBasmala = "متابعة"
-        static let basmalaHint = "يُنتقل إلى أول آية بإجراء «متابعة»."
+        /// VoiceOver: what a double tap on a card does.
+        static let basmalaHint = "الانتقال إلى أول آية"
         static func page(_ n: Int) -> String { "صفحة \(n.ar)" }
         static func juz(_ n: Int) -> String { "الجزء \(n.ar)" }
         /// «ختمة البيت» is the app's name; the house's khatmah is «الختمة المشتركة» (r30).
@@ -303,6 +306,10 @@ enum Copy {
         /// At a mushaf page's foot: what pulling up past it does.
         static let pullUp = "السحب للأعلى ينقل إليها"
         static func pullUpTo(_ next: Int) -> String { "السحب للأعلى ينقل إلى \(page(next))" }
+        /// VoiceOver: what pressing there does, without the pulling.
+        static func turnsTo(_ next: Int) -> String { "الانتقال إلى \(page(next))" }
+        /// VoiceOver, on the page's number once the page counts.
+        static let pageRead = "مقروءة"
         /// Under the bar while reading for the house: the part's own pages.
         static func partPages(_ read: Int, _ total: Int) -> String {
             read == 0 ? "\(Common.pages(total)) في هذا الجزء" : "\(read.ar) من \(Common.pages(total, afterPreposition: true))"
@@ -312,9 +319,14 @@ enum Copy {
         static func suraProgress(_ read: Int, _ total: Int) -> String { "\(read.ar) من \(ayas(total, afterPreposition: true))" }
         static let suraDone = "تمّت السورة"
         static let readAgain = "قراءة السورة من جديد"
-        /// VoiceOver: a sideways swipe moves focus there, so the hint names the action instead.
-        static let markVerseVoiceOverHint = "تُسجَّل قراءتها بإجراء «قرأتُها»."
-        static let markVerse = "قرأتُها"
+        /// VoiceOver: a sideways swipe moves its focus, so there a double tap marks the verse.
+        static let markVerseHint = "تسجيل قراءتها والانتقال إلى الآية التالية"
+        /// Names short enough to say to Voice Control, unvowelled as speech is written down: a card's spoken
+        /// label is the whole verse. The verse being read also answers to «قرأتها».
+        static func voiceNames(_ n: Int?, reading: Bool) -> [String] {
+            guard let n else { return [continueBasmala] }
+            return reading ? ["قرأتها", "الآية \(n.ar)"] : ["الآية \(n.ar)"]
+        }
         /// Under the verse being read, the first few times.
         static let swipeHow = "بعد قراءة الآية، يمكن سحبها يمينًا أو يسارًا"
         static let unmarkVerse = "تراجُع"
@@ -959,6 +971,8 @@ extension Copy.Onboarding {
     static let planRamadanNote = "وقبل رمضان: ٥ صفحات في اليوم للتهيئة."
 
     static let tryTitle = "سحبة جانبية بعد كل آية"
+    /// The same for VoiceOver, whose own gesture that swipe is.
+    static let tryTitleSpoken = "تسجيل كل آية بعد قراءتها"
     static let tryDone = "تمّت سورة العصر"
 
     static let notifyNoAds = "لا نرسل عروضًا أو إعلانات، ولا نستخدم بياناتك لتتبّعك."

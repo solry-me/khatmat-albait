@@ -88,6 +88,7 @@ struct PaywallView: View {
         .sheet(isPresented: $showCantAfford) {
             CantAffordSheet { finish() }.plusSheet()
         }
+        .onChange(of: onward) { _, _ in VoiceOver.screenChanged() }
         .task {
             if ScreenshotMode.screen == "paywall-cantafford" { showCantAfford = true }
             Analytics.track(.paywallShown); await model.store.load()

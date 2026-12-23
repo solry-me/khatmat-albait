@@ -20,6 +20,10 @@ struct ReaderHeader: View {
     let openSettings: () -> Void
     /// Set while there is a verse to take back.
     var undo: (() -> Void)?
+    /// Changes when the page under the card was turned by a press: the button pressed went with its page, so
+    /// VoiceOver comes up here, where the new page is named.
+    var turned = 0
+    @AccessibilityFocusState private var atPlace: Bool
 
     private let cream = Color(hex: 0xFFF6E3)
 
@@ -76,6 +80,7 @@ struct ReaderHeader: View {
         .padding(.top, 6)
         .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: model.pagesReadToday)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: undo == nil)
+        .onChange(of: turned) { _, _ in VoiceOver.later { atPlace = true } }
     }
 
     private var place: some View {
@@ -91,6 +96,7 @@ struct ReaderHeader: View {
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+        .accessibilityFocused($atPlace)
     }
 
     /// What the bar measures, and its words.
