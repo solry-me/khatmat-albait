@@ -1,10 +1,12 @@
-# The invitation's page: built, not published
+# The invitation's page: published, the app's link still off
 
 Someone invited to a house gets a WhatsApp message. Today its link is `khatmatalbait://join/CODE`, which does nothing on a phone without the app. The page `docs/join.html` gives the message an ordinary https link instead: it shows the code, opens the app, offers the App Store, and says what to do on Android.
 
-**Nothing is live.** GitHub Pages is off, and `FeatureFlags.invitePage` is `false`, so the app sends the message it always has. Publishing is the owner's decision.
+**Live since 24 December 2026** (the owner said yes): https://solry-me.github.io/khatmat-albait/join.html, served by GitHub Pages from `main`'s `docs/` folder, with `privacy.html` beside it. A change to either goes public when `main` is pushed. `FeatureFlags.invitePage` is still `false`, so the app sends the message it always has until step 6 is done.
 
-## Publishing it, in this order
+## What was done, and what is left
+
+Steps 1 to 4 are done.
 
 1. **Bring this branch into `main`.** Pages will serve `main`'s `docs/` folder, all of it: `privacy.html` goes public at the same moment.
 2. **Say so on the privacy page.** Add to «المشاركة» in `docs/privacy.html`, and move the date at its top:
