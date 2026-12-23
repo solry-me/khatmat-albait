@@ -379,10 +379,9 @@ private struct PullToTurn<Page: View, Foot: View>: View {
         if #available(iOS 18.0, *) {
             scroll
                 .scrollBounceBehavior(.always, axes: .vertical)
-                // 58 pt past the end counts, after the scroll view's own resistance.
+                // 48 pt past the end counts: about 95 of the finger's, after the scroll view's own resistance.
                 .onScrollGeometryChange(for: CGFloat.self) { g in
-                    let past: CGFloat = g.visibleRect.maxY - max(g.contentSize.height, g.visibleRect.height)
-                    let part: CGFloat = min(1, max(0, past / 58))
+                    let part: CGFloat = min(1, max(0, Self.beyondEnd(g) / 48))
                     return (part * 40).rounded() / 40
                 } action: { _, now in
                     if now != past { past = now }
@@ -390,8 +389,7 @@ private struct PullToTurn<Page: View, Foot: View>: View {
                 .onScrollPhaseChange { old, new, context in
                     let held = new == .tracking || new == .interacting
                     if held, old != .tracking, old != .interacting {
-                        let g = context.geometry
-                        fromFoot = g.visibleRect.maxY >= max(g.contentSize.height, g.visibleRect.height) - 16
+                        fromFoot = Self.beyondEnd(context.geometry) >= -16
                     }
                     // Let go (not still under the finger) past the mark.
                     if old == .interacting, !held {
@@ -402,6 +400,15 @@ private struct PullToTurn<Page: View, Foot: View>: View {
         } else {
             scroll
         }
+    }
+
+    /// How far the page has been pulled past where it comes to rest; below zero, how much is left to scroll. What
+    /// is visible runs on under the tab bar, so at rest it already ends the bar's height (83 pt) below the
+    /// content. Left out, that alone was more than a full pull: any touch at a page's foot turned the page and
+    /// counted it (measured on the simulator, 24 Dec 2026).
+    @available(iOS 18.0, *)
+    private nonisolated static func beyondEnd(_ g: ScrollGeometry) -> CGFloat {
+        g.visibleRect.maxY - max(g.contentSize.height + g.contentInsets.bottom, g.visibleRect.height - g.contentInsets.top)
     }
 }
 

@@ -147,9 +147,9 @@ final class GestureTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "، صفحة \(n)")).firstMatch.waitForExistence(timeout: s)
     }
 
-    /// Down to the page's foot, and no further: one more swipe from there is the pull that turns the page (it did,
-    /// and the foot being looked for went with it, 24 Dec 2026). The last stretch goes in short drags, held at
-    /// the end, too short to count as that pull.
+    /// Down to the page's foot, and no further: one more swipe from there is the pull that turns the page. The last
+    /// stretch goes in short drags, held at the end, too short to count as that pull. (When one of them did turn
+    /// the page, 24 Dec 2026, the app was at fault, not this.)
     private func toFoot(of n: String) -> XCUIElement {
         let foot = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "قرأتُ صفحة \(n)")).firstMatch
         let bar = app.tabBars.firstMatch.frame.minY
@@ -179,6 +179,20 @@ final class GestureTests: XCTestCase {
         XCTAssertTrue(onPage("٢٤٤", within: 10))
         app.scrollViews.firstMatch.swipeUp(velocity: .fast)
         sleep(2)
+        XCTAssertTrue(onPage("٢٤٤"), "still on the page")
+        XCTAssertTrue(today("١٢").exists, "and nothing counted")
+    }
+
+    /// Resting a thumb at the foot, or nudging it, is not a pull.
+    func testANudgeAtTheFootTurnsNothing() {
+        open("reader-pages")
+        XCTAssertTrue(onPage("٢٤٤", within: 10))
+        _ = toFoot(of: "٢٤٤")
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        for dy in [CGFloat(-12), -30, -50] {
+            low.press(forDuration: 0.05, thenDragTo: low.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: 150, thenHoldForDuration: 0.3)
+            sleep(1)
+        }
         XCTAssertTrue(onPage("٢٤٤"), "still on the page")
         XCTAssertTrue(today("١٢").exists, "and nothing counted")
     }
