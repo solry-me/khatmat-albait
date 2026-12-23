@@ -749,6 +749,7 @@ private struct LocationStep: View {
                 Group {
                     if busy { ProgressView().tint(ink) } else {
                         Image(systemName: symbol).font(.system(size: 23, weight: .bold)).foregroundStyle(ink)
+                            .accessibilityHidden(true)
                     }
                 }
                 .frame(width: 56, height: 56)
@@ -761,6 +762,7 @@ private struct LocationStep: View {
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.forward").font(.system(size: 15, weight: .bold)).foregroundStyle(ink.opacity(0.8))
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 18).padding(.vertical, 20)
             .background {
@@ -841,6 +843,7 @@ struct CityPicker: View {
             }
         }
         .onDisappear { locator.cancel() }
+        .speaks(unknown ? Copy.Onboarding.locationUnknown : nil)
         .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
     }
@@ -880,6 +883,7 @@ private struct LockStep: View {
             }
         }
         .familyActivityPicker(isPresented: $picking, selection: $draft)
+        .speaks(selectionIssue ?? model.lock.lastError)
         .onChange(of: picking) { _, open in
             guard !open else { return }
             guard model.lock.choose(draft, premium: model.isPremium) else {

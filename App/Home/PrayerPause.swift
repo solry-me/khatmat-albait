@@ -142,6 +142,9 @@ private struct PauseRunning: View {
                     Button {
                         model.confirmPrayer(of: pause)
                         withAnimation(.spring(response: 0.45)) { prayed = true }
+                        // Only once it's confirmed: at the end of the time the phone stays silent, someone
+                        // may still be praying.
+                        VoiceOver.say(Copy.Pause.logged(pause.slot))
                     } label: {
                         Text(Copy.Pause.finish)      // no tick: it comes once this is pressed
                     }
@@ -211,7 +214,9 @@ private struct PauseRunning: View {
             .animation(.default, value: time)
             .transition(.opacity)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(done ? Copy.Pause.askPrayed : "\(Copy.Pause.untilEnd) \(time)")
+            .accessibilityLabel(done ? Copy.Pause.askPrayed : Copy.Pause.untilEnd)
+            .accessibilityValue(done ? "" : Copy.Pause.spokenLeft(left))
+            .accessibilityAddTraits(.updatesFrequently)
         }
     }
 

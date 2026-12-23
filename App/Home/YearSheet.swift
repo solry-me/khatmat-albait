@@ -122,6 +122,7 @@ struct YearSheet: View {
         let best = days.map { $0.of > 0 ? Double($0.done) / Double($0.of) : 0 }.max() ?? 0
         return VStack(alignment: .leading, spacing: 14) {
             Text(Copy.Year.weekdays).font(Typo.display(18)).foregroundStyle(Palette.ink)
+                .accessibilityAddTraits(.isHeader)
             HStack(alignment: .bottom, spacing: 10) {
                 ForEach(0..<7, id: \.self) { i in
                     let part = days[i].of > 0 ? Double(days[i].done) / Double(days[i].of) : 0

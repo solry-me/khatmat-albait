@@ -224,6 +224,10 @@ enum Copy {
         static let begin = "بدء الوقفة"
         static let activeTitle = "وقفتك"
         static let untilEnd = "حتى تنتهي الوقفة"
+        /// VoiceOver: the clock in words; its digits alone sound like a time of day.
+        static func spokenLeft(_ seconds: TimeInterval) -> String {
+            seconds < 60 ? "أقلّ من دقيقة" : minutes(Int((seconds / 60).rounded(.up)))
+        }
         static let steps = ["هدوء", "وضوء", "صلاة"]
         /// VoiceOver: which of the three steps the pause is at.
         static func stepNow(_ step: String) -> String { "الآن: \(step)" }
@@ -448,6 +452,8 @@ enum Copy {
         static let leaveConfirm = "مغادرة البيت؟"
         static let leaveBody = "تنتقل أجزاؤك إلى بقية أهل البيت. يلزم الرمز للعودة."
         static let remove = "إزالة من البيت"
+        /// VoiceOver: the same button stands beside every name.
+        static func removeNamed(_ name: String) -> String { "إزالة \(name) من البيت" }
         static func removeConfirm(_ name: String) -> String { "إزالة \(name) من البيت؟" }
         static let removeBody = "يتغيّر رمز البيت وتُلغى الدعوات السابقة."
         static let rotateCode = "تغيير رمز البيت"

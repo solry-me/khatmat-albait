@@ -95,7 +95,11 @@ struct LastTenView: View {
                         // In a card like every other list row (it lay bare on the dunes; r41 #10).
                         GroupCard { NightReminderControl() }.padding(.top, 20)
                         if model.remindersDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
-                            Link(Copy.Settings.notificationSettings, destination: url).font(Typo.caption)
+                            Link(destination: url) {
+                                Text(Copy.Settings.notificationSettings).font(Typo.caption)
+                                    // 44 pt to press in the room of its one line.
+                                    .contentShape(Rectangle().inset(by: -13))
+                            }
                         }
                     }
                     .padding(.horizontal, Metrics.gutter)
@@ -154,6 +158,7 @@ struct LastTenView: View {
                                 .padding(.horizontal, 8).padding(.vertical, 2)
                                 .background(Palette.night.opacity(0.72), in: Capsule())
                                 .fixedSize()
+                                .accessibilityHidden(true)      // the night itself says it
                                 .position(x: stop.x * side + (toRight ? 1 : -1) * (size / 2 + 35), y: stop.y * side)
                         }
                     }
@@ -164,6 +169,9 @@ struct LastTenView: View {
                     .padding(.top, 24)      // clear of the sheet's handle
                     .frame(width: side, alignment: .top)
                     .environment(\.layoutDirection, .rightToLeft)   // the header reads right to left
+                    // Drawn over the nights, but read before them.
+                    .accessibilityElement(children: .contain)
+                    .accessibilitySortPriority(1)
             }
             .environment(\.layoutDirection, .leftToRight)      // positions are the painting's own
             .frame(width: side, height: side)
@@ -205,6 +213,7 @@ struct LastTenView: View {
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(Copy.LastTen.deedsTitle).font(Typo.display(19)).foregroundStyle(Palette.ink)
+                    .accessibilityAddTraits(.isHeader)
                 if !open { Text(Copy.LastTen.deedsAfterMaghrib).font(Typo.small).foregroundStyle(Palette.inkSoft) }
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0, alignment: .top),
@@ -500,6 +509,7 @@ struct ShawwalCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .sticker(padding: 16)
         .sensoryFeedback(.selection, trigger: kept)
+        .speaks(kept > 0 ? Copy.Shawwal.kept(kept) : nil)
     }
 
     /// Marks the lowest fast not yet kept (older saves may hold any of the six indices).

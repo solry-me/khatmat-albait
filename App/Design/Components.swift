@@ -241,6 +241,11 @@ struct ScreenHeader: View {
     var subtitle: String? = nil
     var tile: Tile = .none
 
+    private var hasTile: Bool {
+        if case .back = tile { return true }
+        return false
+    }
+
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
             if case let .back(action) = tile {
@@ -249,6 +254,7 @@ struct ScreenHeader: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(Typo.screenTitle).foregroundStyle(Palette.ink)
                     .accessibilityAddTraits(.isHeader)
+                    .modifier(ClosesSheet(offered: !hasTile))
                 if let subtitle {
                     // Ink, a little softened: grey ink2 sinks into a coloured sky.
                     Text(subtitle).font(Typo.ui(14, .medium)).foregroundStyle(Palette.inkSoft)
@@ -932,6 +938,24 @@ extension View {
     /// that was pressed, and to someone who can't see it the press did nothing.
     func speaks(_ message: String?) -> some View {
         onChange(of: message) { _, words in VoiceOver.say(words) }
+    }
+}
+
+/// A sheet closes with its handle and has no ✕, so nothing in it was called «إغلاق»: its title offers that as an
+/// action, for VoiceOver and Switch Control. Nothing shows. On a page that isn't a sheet, or while a sheet is
+/// busy, there is no action.
+struct ClosesSheet: ViewModifier {
+    var offered = true
+    @Environment(\.isPresented) private var isPresented
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        content.accessibilityActions {
+            if offered && isPresented && isEnabled {
+                Button(Copy.Common.close) { dismiss() }
+            }
+        }
     }
 }
 

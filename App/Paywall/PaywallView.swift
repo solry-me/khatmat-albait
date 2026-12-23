@@ -89,6 +89,8 @@ struct PaywallView: View {
             CantAffordSheet { finish() }.plusSheet()
         }
         .onChange(of: onward) { _, _ in VoiceOver.screenChanged() }
+        // Said where it is shown: under the button.
+        .speaks(price && !demo ? model.store.lastError : nil)
         .task {
             if ScreenshotMode.screen == "paywall-cantafford" { showCantAfford = true }
             Analytics.track(.paywallShown); await model.store.load()
@@ -282,6 +284,7 @@ struct CantAffordSheet: View {
         }
         .padding(24)
         .scrollIfTooTall()
+        .speaks(granted ? Copy.Paywall.cantAffordThanks : nil)
         .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.height(340)])

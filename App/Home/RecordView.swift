@@ -130,8 +130,9 @@ private struct RecordPage: View {
                 return MonthGrid.Day(
                     number: i + 1, mark: state, today: today, later: later,
                     progress: today && model.targetToday > 0 ? model.todayRecord.progress : nil,
-                    // The month genitive after a day number: «١ ذي القعدة» (r38, r42).
-                    label: "\((i + 1).ar) \(ArabicDate.monthName(month, genitive: true))",
+                    // The weekday is the column, which only the eye sees. The month genitive after a day
+                    // number: «١ ذي القعدة» (r38, r42).
+                    label: "\(Copy.Record.weekdayNames[day.weekday]) \((i + 1).ar) \(ArabicDate.monthName(month, genitive: true))",
                     value: dayValue(state, today: today, later: later, hadGoal: (model.state.days[day]?.target ?? 0) > 0))
             })
         }

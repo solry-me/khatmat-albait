@@ -8,6 +8,8 @@ struct CircleView: View {
     var openReaderAt: (Int) -> Void = { _ in }
     @State private var creating = false
     @State private var joining = false
+    /// On screen: a sync can fail while another tab is open.
+    @State private var shown = false
 
     var body: some View {
         let phase = model.skyPhase(system: systemScheme)
@@ -32,7 +34,13 @@ struct CircleView: View {
                 if ScreenshotMode.screen == "circle-create" { creating = true }
                 if ScreenshotMode.screen == "circle-join" { joining = true }
             }
+            // An error stands among the cards, under whatever sheet asked for the change. (Joining says its own.)
+            .onChange(of: model.circles.lastError) { _, error in
+                if shown && !joining { VoiceOver.say(error) }
+            }
+            .onDisappear { shown = false }
             .onAppear {
+                shown = true
                 // Straight from onboarding: build the house, or join one with a code.
                 let intent = model.settings.pendingIntent
                 model.settings.pendingIntent = nil
@@ -367,6 +375,7 @@ struct KhatmahCard: View {
         let finished = circle.juzDoneCount == 0 && circle.khatmahsCompleted > 0
         VStack(alignment: .leading, spacing: 0) {
             Text(Copy.Circle.khatmahTitle).font(Typo.display(19)).foregroundStyle(Palette.ink)
+                .accessibilityAddTraits(.isHeader)
             if let d = circle.dedication, !d.isEmpty {
                 Text(d).font(Typo.caption).foregroundStyle(Palette.ink2).padding(.top, 2)
             }
@@ -411,6 +420,7 @@ struct FamilyToday: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text(Copy.Circle.familyToday).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 Button(action: openDetails) {
                     HStack(spacing: 6) {
@@ -658,12 +668,15 @@ struct FamilyDetailsSheet: View {
         .buttonStyle(.plain)
         .environment(\.layoutDirection, .leftToRight)
         .sensoryFeedback(.success, trigger: copied) { _, new in new }
-        .accessibilityLabel("\(Copy.Circle.codeLabel) \(circle.code)")
+        .speaks(copied ? Copy.Circle.codeCopied : nil)
+        .accessibilityLabel(Copy.Circle.codeLabel)
+        // Letter by letter: read as a word it can't be passed on.
+        .accessibilityValue(Text(verbatim: circle.code).speechSpellsOutCharacters())
         .accessibilityHint(Copy.Circle.copyHint)
     }
 }
 
-/// Give the shared bar the family's count for VoiceOver.
+/// The family's khatmah as the shared bar. Silent: the words under it say the count (it was read twice).
 struct JuzBar: View {
     let circle: ReadingCircle
     let myID: String
@@ -672,8 +685,7 @@ struct JuzBar: View {
 
     var body: some View {
         KhatmahBar(fraction: showsFinished ? 1 : Double(circle.juzDoneCount) / Double(Quran.juzCount))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(showsFinished ? Copy.Circle.completed : Copy.Circle.juzDone(circle.juzDoneCount))
+            .accessibilityHidden(true)
     }
 }
 
@@ -1234,7 +1246,12 @@ struct JoinCircleSheet: View {
                 Button {
                     // A new house past the plan's limit: Free offers Plus; Plus at ten says so.
                     if model.circles.house(withCode: code) == nil && !model.circles.canAddHouse(premium: model.isPremium) {
-                        if model.isPremium { message = Copy.Circle.houseLimit } else { paywall = true }
+                        if model.isPremium {
+                            message = Copy.Circle.houseLimit
+                            VoiceOver.say(message)
+                        } else {
+                            paywall = true
+                        }
                         return
                     }
                     joining = true
@@ -1252,6 +1269,8 @@ struct JoinCircleSheet: View {
                             dismiss()
                         } else {
                             message = model.circles.lastError
+                            // Each time: the same code tried again fails with the same words.
+                            VoiceOver.say(message)
                         }
                     }
                 } label: {
@@ -1264,6 +1283,7 @@ struct JoinCircleSheet: View {
             .padding(24)
             .disabled(joining)
         }
+        .speaks(unreadablePaste ? Copy.Circle.codeUnreadable : nil)
         .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.large])
@@ -1325,6 +1345,7 @@ struct HouseSettingsSheet: View {
                                         // Red words: it removes someone (and asks first).
                                         Button(Copy.Circle.remove, role: .destructive) { removing = member }
                                             .buttonStyle(QuietButtonStyle(color: Palette.redInk))
+                                            .accessibilityLabel(Copy.Circle.removeNamed(member.name))
                                     }
                                 }
                             }

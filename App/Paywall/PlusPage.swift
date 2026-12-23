@@ -93,6 +93,7 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
                     .lineLimit(large ? nil : 1).minimumScaleFactor(large ? 1 : 0.6)
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
+                    .modifier(ClosesSheet())
             }
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, Metrics.gutter)
