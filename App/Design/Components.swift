@@ -1004,6 +1004,19 @@ struct ClosesSheet: ViewModifier {
 /// A flat tile holding an SF Symbol, beside a row's name. Neutral (plaster, ink glyph) unless its
 /// colour means something by the app's colour meanings (lilac: Plus): a colour that means nothing
 /// is noise. Content, so flat and unoutlined.
+/// The app's icon as iOS shows it beside a name.
+struct AppIconTile: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image("AppIconPreview").resizable().scaledToFill()
+            .frame(width: size, height: size)
+            .background(Palette.night)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.235, style: .continuous))
+            .accessibilityHidden(true)      // VoiceOver read the asset's name
+    }
+}
+
 struct IconTile: View {
     let symbol: String
     var color: Color? = nil

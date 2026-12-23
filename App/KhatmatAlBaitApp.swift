@@ -138,7 +138,8 @@ struct RootView: View {
         // could be touched, which is what VoiceOver asks (24 Dec 2026).
         .overlay {
             if model.khatmahJustDone {
-                KhatmahDoneView(dismiss: { model.closeKhatmahDone() }, goHome: { tab = .today })
+                KhatmahDoneView(dismiss: { model.closeKhatmahDone() }, goHome: { tab = .today },
+                                beginAgain: { tab = .mushaf })
                     .background { Color.clear.contentShape(Rectangle()).onTapGesture {}.accessibilityHidden(true) }
                     .transition(.opacity)
                     .onDisappear {

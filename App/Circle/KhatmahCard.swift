@@ -1,6 +1,11 @@
 import SwiftUI
 import WirdCore
 
+extension ReadingCircle {
+    /// A khatmah was finished here and nothing of the next has been read.
+    var hasJustFinished: Bool { juzDoneCount == 0 && khatmahsCompleted > 0 }
+}
+
 /// The shared khatmah, a display: its name and dedication, one bar of how much is read, and under it
 /// how many parts are read and which are yours. (Thirty pills, yours outlined in saffron, were too
 /// many marks to read: the owner, 17 Dec 2026. Who holds which part is in the details.)
@@ -14,7 +19,7 @@ struct KhatmahCard: View {
         // is read, the card keeps the khatmah just finished: a full bar and «تمّت الختمة». Thirty
         // read here but not yet accepted is only a count: the server may still refuse the last
         // tick, and a finish is never announced before it agrees (r37 #3).
-        let finished = circle.juzDoneCount == 0 && circle.khatmahsCompleted > 0
+        let finished = circle.hasJustFinished
         VStack(alignment: .leading, spacing: 0) {
             Text(Copy.Circle.khatmahTitle).font(Typo.display(19)).foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)

@@ -107,11 +107,7 @@ private struct LockScreenPreview: View {
     /// light glass whatever the page's theme.
     private func banner(title: String, body: String, time: String) -> some View {
         HStack(spacing: 10) {
-            Image("AppIconPreview").resizable().scaledToFill()
-                .frame(width: 38, height: 38)
-                .background(Palette.night)
-                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                .accessibilityHidden(true)      // VoiceOver read the asset's name
+            AppIconTile(size: 38)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(title).font(Typo.ui(15, .bold))

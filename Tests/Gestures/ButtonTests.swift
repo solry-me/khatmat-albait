@@ -318,7 +318,7 @@ final class ButtonTests: XCTestCase {
 
     func testPressingTheLaterFinish() {
         open("home-behind")
-        let later = button(starting: "إتمام الختمة في"), undo = button("تراجُع")
+        let later = button(starting: "تأجيل الختمة إلى"), undo = button("تراجُع")
         let main = button("متابعة القراءة")
         appears(main, "Home's big button is not on the screen")
         bring(later, above: main.frame.minY, "the offer of a later finish")
@@ -330,7 +330,7 @@ final class ButtonTests: XCTestCase {
 
     /// It lies over the whole app, and what is under it answers no touch until it has gone.
     func testPressingTheWaysOnFromAFinishedKhatmah() {
-        for way in ["العودة إلى الرئيسية", "متابعة القراءة"] {
+        for way in ["العودة إلى الرئيسية", "بدء ختمة جديدة"] {
             open("completion-khatmah")
             let title = text("تمّت الختمة، تقبّل الله")
             appears(title, "the finished khatmah's page is not on the screen")
@@ -342,8 +342,13 @@ final class ButtonTests: XCTestCase {
             XCTAssertTrue(title.exists, "a touch on the page doesn't close it")
             press(button(way), "«\(way)» on the finished khatmah's page")
             goes(title, "«\(way)» leaves the finished khatmah's page")
-            press(button("الإعدادات"), "the gear on Home, after «\(way)»")
-            appears(button(starting: "الهدف"), "Home answers again after «\(way)»")
+            if way == "بدء ختمة جديدة" {
+                appears(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "، صفحة ١")).firstMatch,
+                        "the mushaf opens at its first page")
+            } else {
+                press(button("الإعدادات"), "the gear on Home, after «\(way)»")
+                appears(button(starting: "الهدف"), "Home answers again after «\(way)»")
+            }
         }
     }
 
@@ -827,7 +832,7 @@ final class ButtonTests: XCTestCase {
         reaches(Step.reminders)
         press(button("لاحقًا"), "«لاحقًا» under the reminders")
         reaches(Step.plus)
-        press(button("متابعة مجانًا"), "«متابعة مجانًا»")
+        press(button("متابعة بالنسخة المجانية"), "«متابعة بالنسخة المجانية»")
         appears(button("الإعدادات"), "setup ends on Home")
     }
 
@@ -853,7 +858,7 @@ final class ButtonTests: XCTestCase {
         reaches(Step.reminders)
         press(button("تفعيل التذكير"), "«تفعيل التذكير»")
         reaches(Step.plus)
-        press(button("متابعة مجانًا"), "«متابعة مجانًا»")
+        press(button("متابعة بالنسخة المجانية"), "«متابعة بالنسخة المجانية»")
         appears(button("إعدادات البيت"), "setup with the family ends on the family tab")
     }
 
@@ -897,7 +902,7 @@ final class ButtonTests: XCTestCase {
         press(plusPage, "the button about Plus in setup")
         appears(trial, "the trial and the price open")
         pullDown("لا يُخصم شيء اليوم", trial, "the page with the price")
-        press(button("متابعة مجانًا"), "«متابعة مجانًا», after the page with the price")
+        press(button("متابعة بالنسخة المجانية"), "«متابعة بالنسخة المجانية», after the page with the price")
         appears(button("إعدادات البيت"), "setup ends")
     }
 
@@ -920,8 +925,8 @@ final class ButtonTests: XCTestCase {
 
     func testPressingTheEidMoon() {
         open("ramadan-last-evening")
-        let unseen = button("لم تثبت الرؤية: رمضان ٣٠ يومًا")
-        press(unseen, "«لم تثبت الرؤية» on Home")
+        let unseen = button("ضبط رمضان على ٣٠ يومًا")
+        press(unseen, "«ضبط رمضان على ٣٠ يومًا» on Home")
         hurry(button("تراجُع"), "«تراجُع» after the moon's answer")
         appears(unseen, "«تراجُع» asks about the moon again")
     }

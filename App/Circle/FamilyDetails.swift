@@ -190,7 +190,6 @@ struct MemberRow: View {
                     if isMe { Text(verbatim: "(\(Copy.Circle.you))").font(Typo.caption).foregroundStyle(Palette.ink2) }
                 }
                 Text(Copy.Circle.memberParts(parts.map(\.juz))).font(Typo.caption).foregroundStyle(Palette.ink2)
-                    .accessibilityLabel(Copy.Circle.memberPartsSpoken(parts.map(\.juz)))
                 if !parts.isEmpty {
                     HStack(spacing: 2) {
                         // Each part's own state: the first N lit whenever N were done (r31).

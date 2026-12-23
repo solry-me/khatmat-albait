@@ -76,9 +76,13 @@ struct WhoStep: View {
                                  @ViewBuilder art: () -> Art) -> some View {
         Button(action: action) {
             VStack(spacing: 0) {
-                art().frame(height: 142).accessibilityHidden(true)
+                // Smaller at large text, so the second choice shows its name on the first screen.
+                let large = typeSize.isAccessibilitySize
+                art().frame(height: 142)
+                    .scaleEffect(large ? 0.6 : 1).frame(height: large ? 88 : 142)
+                    .accessibilityHidden(true)
                 Text(title).font(Typo.display(24)).foregroundStyle(Palette.ink)
-                    .padding(.top, 16)
+                    .padding(.top, large ? 6 : 16)
                 Text(line).font(Typo.ui(14)).foregroundStyle(Palette.ink2)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 2)
@@ -86,7 +90,7 @@ struct WhoStep: View {
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
-            .padding(.top, 22).padding(.bottom, 20)
+            .padding(.top, typeSize.isAccessibilitySize ? 6 : 22).padding(.bottom, typeSize.isAccessibilitySize ? 6 : 20)
             .panel(padding: 14)       // a route to choose: flat (only the main button is raised)
             .contentShape(Rectangle())
         }

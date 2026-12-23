@@ -58,7 +58,7 @@ enum Copy {
         static let welcomeTitle = "القرآن أولًا،\nثم جوالك"
         /// Until the lock ships, the welcome promises only what the app does.
         static let welcomeTitleNoLock = "قرآنك كل يوم،\nبعد كل صلاة"
-        static let welcomeBody = "صفحات قليلة بعد كل صلاة، وتذكير لطيف، وختمة تجمع أهل البيت."
+        static let welcomeBody = "ختمة كاملة في رمضان وبعده، وحدك أو مع أهل البيت."
         static let welcomeBodyWithLock = "تطبيقاتك المُلهية تنتظر حتى تكتمل قراءة اليوم. بعدها يعود جوالك كما كان."
         static let welcomeFree = "المصحف والتذكير وبيت العائلة مجانًا. وبلس اشتراك اختياري لأدوات إضافية."
 
@@ -100,7 +100,7 @@ enum Copy {
 
         static let notifyTitle = "تذكير لطيف"
         static let notifyBody = "عند كل صلاة، ومرة في المساء إن بقيت صفحات."
-        static let continueFree = "متابعة مجانًا"
+        static let continueFree = "متابعة بالنسخة المجانية"
         static let notifyAllow = "تفعيل التذكير"
     }
 
@@ -117,7 +117,7 @@ enum Copy {
             "وزّعنا ما فات على الأيام الباقية: \(Common.pages(perDay)) يوميًا حتى \(until)."
         }
         static func finishMoved(until: String) -> String { "موعد الختمة الآن \(until)." }
-        static func catchUpLighter(_ perDay: Int, until: String) -> String { "إتمام الختمة في \(until): \(Common.pages(perDay)) يوميًا" }
+        static func catchUpLighter(_ perDay: Int, until: String) -> String { "تأجيل الختمة إلى \(until): \(Common.pages(perDay)) يوميًا" }
         static func pagesLeft(_ n: Int) -> String { "المتبقّي: \(Common.pages(n))" }
         /// The phone is full and what was read isn't on it yet. It's saved by itself once there is room.
         static let notSaved = "تعذّر حفظ القراءة. يُرجى إخلاء بعض المساحة على الجوال لتُحفظ تلقائيًا."
@@ -254,10 +254,11 @@ enum Copy {
         static func eid(_ day: Int) -> String { "عيدكم مبارك" }
         static let eidBody = "تقبّل الله منا ومنكم"
         /// The evening of 29 Ramadan: tomorrow is Eid or the 30th, as the moon is sighted.
-        static let eidMoon = "ليلة العيد إن ثبتت رؤية الهلال"
-        static let possibleEid = "قد يكون العيد غدًا إن ثبتت رؤية الهلال"
-        static let moonNotSeen = "لم تثبت الرؤية: رمضان ٣٠ يومًا"
-        static let moonSeen = "ثبتت الرؤية: العيد غدًا"
+        static let eidMoon = "ليلة العيد إن ثبتت رؤية الهلال في بلدك"
+        static let possibleEid = "قد يكون العيد غدًا إن ثبتت رؤية الهلال في بلدك"
+        /// What the button does, not the news: «لم تثبت الرؤية» on it read as an announcement.
+        static let moonNotSeen = "ضبط رمضان على ٣٠ يومًا"
+        static let moonSeen = "ضبط رمضان على ٢٩ يومًا"
         static let eidTomorrow = "غدًا عيد الفطر"
         static let ramadanTomorrow = "غدًا ٣٠ رمضان"
         static let eidToday = "اليوم عيد الفطر"
@@ -290,6 +291,7 @@ enum Copy {
         static let backHome = "العودة"
         static let khatmahDone = "تمّت الختمة، تقبّل الله"
         static let khatmahBody = "ما أجمل البدء بختمة جديدة."
+        static let newKhatmah = "بدء ختمة جديدة"
         static let fontSize = "حجم الخط"
         static let theme = "المظهر"
         static let themeAuto = "تلقائي"
@@ -308,7 +310,7 @@ enum Copy {
         /// sura or the part when it stops mid-page.
         static func markPage(_ n: Int) -> String { "قرأتُ \(page(n))" }
         /// On the next page's edge, under this one: how it comes up, and once pulled far enough, what letting go does.
-        static func pullUpAfter(_ page: Int) -> String { "السحب للأعلى بعد قراءة \(self.page(page))" }
+        static func pullUpAfter(_ page: Int) -> String { "السحب للأعلى يسجّل قراءة \(self.page(page))" }
         static let pullUp = "السحب للأعلى يفتحها"
         static func letGoAfter(_ page: Int) -> String { "الإفلات يفتحها، وتُحسب \(self.page(page))" }
         static let letGo = "الإفلات يفتحها"
@@ -495,7 +497,7 @@ enum Copy {
         static func completedBefore(_ n: Int) -> String {
             "أتمّ البيت " + Common.counted(n, one: "ختمة", two: "ختمتين", plural: "ختمات", singular: "ختمة") + " من قبل"
         }
-        /// A member's parts: a range when they run on («الأجزاء ٧–١٢»), else a list; then how many are read.
+        /// A member's parts: a range when they run on («الأجزاء من ٧ إلى ١٢»), else a list; then how many are read.
         /// Under how many more there are, in a row of faces: «٤ / آخرون». VoiceOver hears `othersSpoken`:
         /// read as one phrase, «١١ آخرون» is wrong.
         static func others(_ n: Int) -> String { n == 1 ? "آخر" : n == 2 ? "آخران" : "آخرون" }
@@ -505,15 +507,8 @@ enum Copy {
             guard let first = parts.first, let last = parts.last else { return "لا أجزاء بعد" }
             if parts.count == 1 { return "الجزء \(first.ar)" }
             if parts.count == 2 { return "الجزءان \(first.ar) و\(last.ar)" }
-            if last - first + 1 == parts.count { return "الأجزاء \(first.ar)–\(last.ar)" }
+            if last - first + 1 == parts.count { return "الأجزاء من \(first.ar) إلى \(last.ar)" }
             return "الأجزاء " + parts.map(\.ar).joined(separator: "، ")
-        }
-        /// VoiceOver: the same with the range in words; the dash between its two numbers was skipped or read out.
-        static func memberPartsSpoken(_ parts: [Int]) -> String {
-            guard let first = parts.first, let last = parts.last, parts.count > 2, last - first + 1 == parts.count else {
-                return memberParts(parts)
-            }
-            return "الأجزاء من \(first.ar) إلى \(last.ar)"
         }
         /// The total already describes an empty or fully read assignment. Speak ranges
         /// with «إلى» so they remain clear even when punctuation isn't announced.
@@ -621,7 +616,7 @@ enum Copy {
             return (String(whole[..<gap]), String(whole[whole.index(after: gap)...]))
         }
         /// Under the month's bar: the days still to come, today included until it's done.
-        static func left(_ days: Int) -> String { "المتبقّي: \(Common.days(days))" }
+        static func left(_ days: Int) -> String { "المتبقّي من الشهر: \(Common.days(days))" }
         /// The heads of the calendar's columns, from Sunday, as printed calendars shorten them.
         static let weekdays = ["ح", "ن", "ث", "ر", "خ", "ج", "س"]
         static let weekdayNames = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"]

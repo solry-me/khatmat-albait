@@ -258,7 +258,9 @@ struct CircleDetail: View {
                             .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared) })
                     } else if let next {
                         Button { selected = next } label: {
-                            Label(Copy.Circle.readJuzN(next.juz), systemImage: "book.closed.fill")
+                            // Under a full bar and «تمّت الختمة», «قراءة الجزء ١» read as if the first part were lost.
+                            Label(circle.hasJustFinished ? Copy.Reader.newKhatmah : Copy.Circle.readJuzN(next.juz),
+                                  systemImage: "book.closed.fill")
                         }
                         .buttonStyle(PrimaryButtonStyle())
                     }

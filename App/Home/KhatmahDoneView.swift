@@ -11,6 +11,8 @@ struct KhatmahDoneView: View {
     var dismiss: () -> Void
     /// Go to Home, where the door now stands open.
     var goHome: () -> Void = {}
+    /// On to the mushaf, at al-Fatiha.
+    var beginAgain: () -> Void = {}
 
     @AccessibilityFocusState private var headingFocused: Bool
     @State private var opened = false
@@ -112,7 +114,10 @@ struct KhatmahDoneView: View {
             KhatmahShareButton(title: Copy.Circle.cardTitle, line: Copy.Circle.cardLine)
                 .buttonStyle(SecondaryButtonStyle())
                 .padding(.top, 10)
-            Button(Copy.Reader.keepReading, action: dismiss)
+            Button(Copy.Reader.newKhatmah) {
+                beginAgain()
+                dismiss()
+            }
                 .buttonStyle(QuietButtonStyle())
                 .padding(.top, 4)
         }
