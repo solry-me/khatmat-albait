@@ -36,10 +36,9 @@ enum AppTab: Hashable, CaseIterable, Identifiable {
 struct TabLabel: View {
     let tab: AppTab
     let selected: Bool
-    let dark: Bool
 
     var body: some View {
-        Image(uiImage: TabPicture.image(tab, selected: selected, dark: dark))
+        Image(uiImage: TabPicture.image(tab, selected: selected, dark: BarLight.shared.dark))
             .accessibilityLabel(tab.title)
     }
 }

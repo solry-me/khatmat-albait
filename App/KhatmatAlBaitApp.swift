@@ -91,8 +91,6 @@ struct KhatmatAlBaitApp: App {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
-    /// Told by `WindowLight`.
-    @State private var barIsDark = false
     @State private var tab: AppTab = .today
     @State private var paywall = false
     @State private var showSettings = false
@@ -209,15 +207,18 @@ struct RootView: View {
             HomeView(showReader: { tab = .mushaf },
                      openSettings: { showSettings = true },
                      openFamily: { tab = .circle })
-                .tabItem { TabLabel(tab: .today, selected: tab == .today, dark: barIsDark) }
+                .modifier(KeepsItsLight(tab: .today))
+                .tabItem { TabLabel(tab: .today, selected: tab == .today) }
                 .tag(AppTab.today)
             if FeatureFlags.lock {
                 LockView(openReader: { model.openReaderAtBookmark(); tab = .mushaf })
-                    .tabItem { TabLabel(tab: .lock, selected: tab == .lock, dark: barIsDark) }
+                    .modifier(KeepsItsLight(tab: .lock))
+                    .tabItem { TabLabel(tab: .lock, selected: tab == .lock) }
                     .tag(AppTab.lock)
             }
             CircleView(pendingJoinCode: $joinCode, openReaderAt: { page in model.openReader(at: page); tab = .mushaf })
-                .tabItem { TabLabel(tab: .circle, selected: tab == .circle, dark: barIsDark) }
+                .modifier(KeepsItsLight(tab: .circle))
+                .tabItem { TabLabel(tab: .circle, selected: tab == .circle) }
                 .tag(AppTab.circle)
             ReaderView(openFamily: {
                 // Back to the house the open part belongs to; leaving the mushaf closes the part.
@@ -225,7 +226,8 @@ struct RootView: View {
                 if let id = model.readerPart?.circleID { model.circles.select(model.circles.resolvedID(id)) }
                 tab = .circle
             })
-                .tabItem { TabLabel(tab: .mushaf, selected: tab == .mushaf, dark: barIsDark) }
+                .modifier(KeepsItsLight(tab: .mushaf))
+                .tabItem { TabLabel(tab: .mushaf, selected: tab == .mushaf) }
                 .tag(AppTab.mushaf)
         }
         .tint(Palette.ink)
@@ -234,7 +236,7 @@ struct RootView: View {
         .onChange(of: tab) { previous, _ in
             if previous == .mushaf, model.readerPart != nil { model.openReaderAtBookmark() }
         }
-        .background { WindowLight(tab: tab, barIsDark: $barIsDark) }
+        .background { WindowLight(tab: tab) }
     }
 
     /// Screenshot mode only: a sheet asked for during the first layout (Home measures its cards
@@ -296,53 +298,6 @@ struct RootView: View {
         Task {
             try? await Task.sleep(for: .milliseconds(3000))
             ScreenshotMode.markReady()
-        }
-    }
-}
-
-/// The status bar, the tab bar and sheets take the light of the screen: white clock after
-/// Maghrib on Today, the lock and in the house (each turns to the night theme with the hour),
-/// the mushaf's own page theme. Only settings and the hour decide this, never the current
-/// appearance, so it can't feed back on itself; otherwise the system decides. The lock was left
-/// to the system, so at night its tab bar kept the day's deep amber on a dark pill, about 2:1
-/// (owner, 21 Dec 2026: "serious accessibility issues").
-///
-/// A view of its own, showing nothing: read in the root, the mushaf's theme and the minute ran the root again,
-/// and with it every tab (24 Dec 2026).
-private struct WindowLight: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.colorScheme) private var colorScheme
-    let tab: AppTab
-    @Binding var barIsDark: Bool
-
-    var body: some View {
-        let style = self.style
-        let dark = style == .dark || (style == .unspecified && colorScheme == .dark)
-        Color.clear
-            .onChange(of: style, initial: true) { _, style in Self.set(style) }
-            .onChange(of: dark, initial: true) { _, dark in barIsDark = dark }
-            .onDisappear { Self.set(.unspecified) }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-
-    private static func set(_ style: UIUserInterfaceStyle) {
-        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-            for window in scene.windows where window.overrideUserInterfaceStyle != style { window.overrideUserInterfaceStyle = style }
-        }
-    }
-
-    private var style: UIUserInterfaceStyle {
-        switch tab {
-        case .today, .circle, .lock:
-            guard let phase = model.timedSkyPhase else { return .unspecified }
-            return phase.isDark ? .dark : .light
-        case .mushaf:
-            switch model.look.theme {
-            case .night: return .dark
-            case .paper: return .light
-            case .auto: return .unspecified
-            }
         }
     }
 }
