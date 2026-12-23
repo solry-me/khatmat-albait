@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Families mostly receive the code inside the WhatsApp invitation
 /// (`Copy.Circle.inviteMessage`), so the field accepts the bare code (any case, grouped with a
-/// space or hyphen, typed with Arabic-Indic digits), the app's join link, or the whole message.
+/// space or hyphen, typed with Arabic-Indic digits), either of the app's links, or the whole message.
 /// Anything ambiguous reads as no code at all, never as a guess (r37).
 public enum InviteCode {
     /// The server's alphabet (`new_circle_code` in supabase/schema.sql): no I, L, O, 0 or 1.
@@ -23,7 +23,10 @@ public enum InviteCode {
         // The invitation names its code twice: after «الرمز» and in the link. Both must agree,
         // so a forwarded message with another house's link can't join that house (r37 #1).
         var found: [String?] = []
-        if let link = text.range(of: "JOIN/") { found.append(code(in: text[link.upperBound...], grouped: false)) }
+        // The link is khatmatalbait://join/K7Q2MXAF, or the page's …/join.html#K7Q2MXAF (docs/join.html).
+        for start in ["JOIN/", "JOIN.HTML#"] {
+            if let link = text.range(of: start) { found.append(code(in: text[link.upperBound...], grouped: false)) }
+        }
         if let label = text.range(of: "الرمز") { found.append(code(in: text[label.upperBound...], grouped: true)) }
         if !found.isEmpty {
             let codes = Set(found.compactMap { $0 })
