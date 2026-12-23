@@ -237,8 +237,10 @@ struct DemoScenario {
         let pauseSlots: [String: PrayerSlot] = ["pause": .asr, "pause-done": .asr, "pause-late": .asr, "pause-prayed": .asr, "pause-night": .isha, "pause-day": .dhuhr,
                                                 "pause-fajr": .fajr, "pause-maghrib": .maghrib]
         if let slot = pauseSlots[screen] {
-            settings.activePause = PrayerPause(slot: slot,
-                                               start: now.addingTimeInterval(screen == "pause-done" ? -21 * 60 : screen == "pause-late" ? -14 * 60 : -(6 * 60 + 17)),
+            var gone: TimeInterval = 6 * 60 + 17
+            if screen == "pause-done" { gone = 21 * 60 }
+            if screen == "pause-late" { gone = 14 * 60 }
+            settings.activePause = PrayerPause(slot: slot, start: now.addingTimeInterval(-gone),
                                                minutes: 20, locks: true, day: day)
         }
 
