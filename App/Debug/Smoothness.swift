@@ -33,19 +33,37 @@ final class Smoothness: NSObject {
         await rest(3)
         watch()
         say("| step | longest hold ms | held in all ms | frames missed |")
-        // "smooth-theme": the theme alone, over and over, for a profiler to look at.
-        if ScreenshotMode.screen == "smooth-theme" {
+        // One thing over and over, for a profiler to look at.
+        switch ScreenshotMode.screen {
+        case "smooth-warm": return finish()
+        case "smooth-theme":
             for layout in [AppSettings.ReaderLayout.verses, .pages] {
                 model.openPersonalReader(at: 10)
                 model.look.layout = layout
                 go(.mushaf)
-                await rest(2)
-                for n in 0..<16 { await step("\(layout): theme \(n)", 0.6) { model.look.theme = n % 2 == 0 ? .night : .paper } }
+                await rest(1)
+                for n in 0..<8 { await step("\(layout): theme \(n)", 0.6) { model.look.theme = n % 2 == 0 ? .night : .paper } }
             }
             return finish()
+        case "smooth-home":
+            for n in 0..<3 {
+                await step("Home: sky by the phone \(n)", 1.6) { model.settings.followSky = false }
+                await step("Home: sky by the hour \(n)", 1.6) { model.settings.followSky = true }
+                await scroll("Home: scroll down \(n)", 500)
+                await scroll("Home: scroll up \(n)", -500)
+            }
+            return finish()
+        case "smooth-tabs":
+            for n in 0..<5 {
+                await step("to the family \(n)", 1) { go(.circle) }
+                await step("to the mushaf \(n)", 1) { go(.mushaf) }
+                await step("to Home \(n)", 1) { go(.today) }
+            }
+            return finish()
+        default: break
         }
+        // The second time round everything has been drawn once: what is left is what it costs every time.
         for round in 1...2 {
-            // The second time round everything has been drawn once: what is left is what it costs every time.
             say("round \(round)")
             await mushaf(.verses)
             await mushaf(.pages)
@@ -93,7 +111,7 @@ final class Smoothness: NSObject {
         await scroll("Home: scroll up", -500)
         await step("Home: left alone") {}
         await step("Home: sky by the phone") { model.settings.followSky = false }
-        await step("Home: sky by the hour") { model.settings.followSky = true }
+        await step("Home: sky by the hour", 1.7) { model.settings.followSky = true }
         await step("to the family") { go(.circle) }
         await scroll("family: scroll down", 700)
         await scroll("family: scroll up", -700)

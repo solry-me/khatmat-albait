@@ -91,7 +91,8 @@ struct KhatmatAlBaitApp: App {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.colorScheme) private var colorScheme
+    /// Told by `WindowLight`.
+    @State private var barIsDark = false
     @State private var tab: AppTab = .today
     @State private var paywall = false
     @State private var showSettings = false
@@ -125,9 +126,9 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.35), value: model.khatmahJustDone)
         .overlay {
             // "khatmah-card", "khatmah-card-night": the picture «مشاركة الختمة» sends, on its own.
-            if ScreenshotMode.screen?.hasPrefix("khatmah-card") == true {
+            if let screen = ScreenshotMode.screen, screen.hasPrefix("khatmah-card") {
                 KhatmahShareCard(title: Copy.Circle.cardTitle, line: Copy.Circle.cardLine, date: "٢٧ رمضان ١٤٤٨",
-                                 moment: model.skyMoment(system: colorScheme))
+                                 moment: model.skyMoment(system: screen.hasSuffix("-night") ? .dark : .light))
                     .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.gray)
             }
         }
@@ -233,38 +234,7 @@ struct RootView: View {
         .onChange(of: tab) { previous, _ in
             if previous == .mushaf, model.readerPart != nil { model.openReaderAtBookmark() }
         }
-        .onChange(of: windowStyle, initial: true) { _, style in
-            for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-                for window in scene.windows { window.overrideUserInterfaceStyle = style }
-            }
-        }
-        .onDisappear {
-            for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-                for window in scene.windows { window.overrideUserInterfaceStyle = .unspecified }
-            }
-        }
-    }
-
-    private var barIsDark: Bool { windowStyle == .dark || (windowStyle == .unspecified && colorScheme == .dark) }
-
-    /// The status bar, the tab bar and sheets take the light of the screen: white clock after
-    /// Maghrib on Today, the lock and in the house (each turns to the night theme with the hour),
-    /// the mushaf's own page theme. Only settings and the hour decide this, never the current
-    /// appearance, so it can't feed back on itself; otherwise the system decides. The lock was left
-    /// to the system, so at night its tab bar kept the day's deep amber on a dark pill, about 2:1
-    /// (owner, 21 Dec 2026: "serious accessibility issues").
-    private var windowStyle: UIUserInterfaceStyle {
-        switch tab {
-        case .today, .circle, .lock:
-            guard let phase = model.timedSkyPhase else { return .unspecified }
-            return phase.isDark ? .dark : .light
-        case .mushaf:
-            switch model.look.theme {
-            case .night: return .dark
-            case .paper: return .light
-            case .auto: return .unspecified
-            }
-        }
+        .background { WindowLight(tab: tab, barIsDark: $barIsDark) }
     }
 
     /// Screenshot mode only: a sheet asked for during the first layout (Home measures its cards
@@ -296,6 +266,7 @@ struct RootView: View {
                 }
             }
         case "reader-sura": model.openReader(at: 562); tab = .mushaf      // start of Al-Mulk, nothing read yet
+        case "reader-long": model.openReader(at: 48); tab = .mushaf      // 2:282, the longest verse of all
         case "reader-suradone": model.openReader(at: 1); tab = .mushaf      // al-Fatiha, read
         case let s where s.hasPrefix("smooth"):
             Task { await Smoothness(model: model) { tab = $0 }.run() }
@@ -323,6 +294,53 @@ struct RootView: View {
         Task {
             try? await Task.sleep(for: .milliseconds(3000))
             ScreenshotMode.markReady()
+        }
+    }
+}
+
+/// The status bar, the tab bar and sheets take the light of the screen: white clock after
+/// Maghrib on Today, the lock and in the house (each turns to the night theme with the hour),
+/// the mushaf's own page theme. Only settings and the hour decide this, never the current
+/// appearance, so it can't feed back on itself; otherwise the system decides. The lock was left
+/// to the system, so at night its tab bar kept the day's deep amber on a dark pill, about 2:1
+/// (owner, 21 Dec 2026: "serious accessibility issues").
+///
+/// A view of its own, showing nothing: read in the root, the mushaf's theme and the minute ran the root again,
+/// and with it every tab (24 Dec 2026).
+private struct WindowLight: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.colorScheme) private var colorScheme
+    let tab: AppTab
+    @Binding var barIsDark: Bool
+
+    var body: some View {
+        let style = self.style
+        let dark = style == .dark || (style == .unspecified && colorScheme == .dark)
+        Color.clear
+            .onChange(of: style, initial: true) { _, style in Self.set(style) }
+            .onChange(of: dark, initial: true) { _, dark in barIsDark = dark }
+            .onDisappear { Self.set(.unspecified) }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private static func set(_ style: UIUserInterfaceStyle) {
+        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+            for window in scene.windows where window.overrideUserInterfaceStyle != style { window.overrideUserInterfaceStyle = style }
+        }
+    }
+
+    private var style: UIUserInterfaceStyle {
+        switch tab {
+        case .today, .circle, .lock:
+            guard let phase = model.timedSkyPhase else { return .unspecified }
+            return phase.isDark ? .dark : .light
+        case .mushaf:
+            switch model.look.theme {
+            case .night: return .dark
+            case .paper: return .light
+            case .auto: return .unspecified
+            }
         }
     }
 }

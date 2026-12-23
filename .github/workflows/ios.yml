@@ -365,6 +365,13 @@ jobs:
           TEXT_SIZE: default
         run: bash scripts/ci-pick-sim.sh
 
+      - name: Compiled pieces from earlier runs
+        uses: actions/cache@v4
+        with:
+          path: cas
+          key: cas-smooth-${{ inputs.runner || 'macos-15' }}-${{ github.run_id }}
+          restore-keys: cas-smooth-${{ inputs.runner || 'macos-15' }}-
+
       - name: Measure
         env:
           UDID: ${{ steps.sim.outputs.udid }}
