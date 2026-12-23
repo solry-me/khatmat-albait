@@ -283,7 +283,7 @@ final class AppModel {
             return
         }
         _ = state.record(for: today) // fixes today's target
-        circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
+        reportToHouses()
         syncLock()
         syncWidgets()
     }
@@ -328,7 +328,7 @@ final class AppModel {
         // A day with no target shields nothing anyway, and the days of Eid are passed to the
         // extension as quiet intervals.
         lock.sync(day: today, pagesRead: isWirdDone ? max(pagesReadToday, targetToday) : pagesReadToday,
-                  target: targetToday, on: settings.lockEnabled, paused: state.pausedDays.contains(today),
+                  target: targetToday, on: settings.lockEnabled, paused: isPausedToday,
                   quiet: eidQuiet, upcoming: upcomingTargets, emergencyPerDay: isPremium ? 3 : 2,
                   resetLocal: resetOnDeviceClock)
     }
@@ -384,8 +384,8 @@ final class AppModel {
 
     var pagesReadToday: Int { todayRecord.pages.count }
     var targetToday: Int { todayRecord.target }
-    /// The goal the reader shows: none on a paused day, which Home already calls a rest (r31).
-    var shownTargetToday: Int { state.pausedDays.contains(today) ? 0 : targetToday }
+    /// The goal the reader shows and the family sees: none on a paused day, which Home already calls a rest (r31).
+    var shownTargetToday: Int { isPausedToday ? 0 : targetToday }
     var isPausedToday: Bool { state.pausedDays.contains(today) }
     var pagesLeftToday: Int { max(0, targetToday - pagesReadToday) }
     var isWirdDone: Bool { todayRecord.isComplete }
@@ -405,7 +405,7 @@ final class AppModel {
 
     /// Set when a khatmah has fallen behind (the plan already spread the missed pages).
     var catchUp: CatchUp? {
-        guard !state.pausedDays.contains(today) else { return nil }
+        guard !isPausedToday else { return nil }
         // After Ramadan the leftover has its own offer («إكمال ختمة رمضان»); accepting its pace
         // set off «وزّعنا ما فات…» at once against the old even pace (r34).
         switch season {
@@ -580,7 +580,7 @@ final class AppModel {
 
     /// Before Fajr with a midnight reset, the row still belongs to last night's reading day.
     var livePrayerSplit: [Int] {
-        guard settings.splitAfterPrayers, prayerDay == today, !state.pausedDays.contains(today) else {
+        guard settings.splitAfterPrayers, prayerDay == today, !isPausedToday else {
             return Array(repeating: 0, count: PrayerSlot.obligatory.count)
         }
         let left = isWirdDone ? 0 : pagesLeftToday
@@ -648,7 +648,7 @@ final class AppModel {
             state.toggleNightDeed(.quran, day: nightDay)
         }
         handleReading(result)
-        circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
+        reportToHouses()
         syncLock()
         syncWidgets()
     }
@@ -888,7 +888,7 @@ final class AppModel {
         updated.takeBack(receipt)
         if let night = mark.night, updated.days[night]?.night.contains(.quran) == true { updated.toggleNightDeed(.quran, day: night) }
         state = updated
-        circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
+        reportToHouses()
         syncLock()
         syncWidgets()
         Task { await rescheduleNotifications() }
@@ -1157,13 +1157,18 @@ final class AppModel {
         let shown = today
         syncClock()
         guard today == shown else { return }
-        if state.pausedDays.contains(today) { state.pausedDays.remove(today) } else { state.pausedDays.insert(today) }
+        if isPausedToday { state.pausedDays.remove(today) } else { state.pausedDays.insert(today) }
         readingPlanChanged()
+    }
+
+    /// Tells the family's houses how today's reading stands: nothing is due on a paused day.
+    func reportToHouses() {
+        circles.reportProgress(day: today, pages: pagesReadToday, target: shownTargetToday)
     }
 
     /// Goal edits can change completion without a page being read or a setting changing.
     private func readingPlanChanged() {
-        circles.reportProgress(day: today, pages: pagesReadToday, target: state.pausedDays.contains(today) ? 0 : targetToday, streak: 0)
+        reportToHouses()
         syncLock()
         syncWidgets()
         Task { await rescheduleNotifications() }

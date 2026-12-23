@@ -871,7 +871,7 @@ final class CircleService {
         save()
     }
 
-    func reportProgress(day: DayKey, pages: Int, target: Int, streak: Int) {
+    func reportProgress(day: DayKey, pages: Int, target: Int) {
         show(Report(day: day.description, pages: pages, target: target))
         guard remote != nil, !circles.isEmpty || !pending.isEmpty else { return }
         Task { await refresh() }

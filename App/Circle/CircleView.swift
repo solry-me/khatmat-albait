@@ -1172,7 +1172,7 @@ struct CreateCircleSheet: View {
                                          dedication: dedication.isEmpty ? nil : dedication,
                                          premium: model.isPremium)
                     model.chooseFace(avatar)
-                    model.circles.reportProgress(day: model.today, pages: model.pagesReadToday, target: model.state.pausedDays.contains(model.today) ? 0 : model.targetToday, streak: 0)
+                    model.reportToHouses()
                     dismiss()
                 }
                 .buttonStyle(PrimaryButtonStyle())
@@ -1295,8 +1295,7 @@ struct JoinCircleSheet: View {
                         if ok {
                             model.settings.displayName = name
                             model.chooseFace(avatar)
-                            model.circles.reportProgress(day: model.today, pages: model.pagesReadToday,
-                                                         target: model.state.pausedDays.contains(model.today) ? 0 : model.targetToday, streak: 0)
+                            model.reportToHouses()
                             onJoined()
                             dismiss()
                         } else {

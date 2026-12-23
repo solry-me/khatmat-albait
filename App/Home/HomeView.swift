@@ -175,7 +175,7 @@ struct HomeView: View {
         let pending = model.settings.pendingPause
         let pausing = model.settings.activePause != nil || pending != nil
         let slot = model.currentPrayer.flatMap { model.prayersPrayed.contains($0) ? nil : $0 }
-        let paused = model.state.pausedDays.contains(model.today)
+        let paused = model.isPausedToday
         // A finished plan with no prayer due: the reading, not a pause for no prayer (r36 #8).
         let finished = model.targetToday == 0 && !paused && model.state.isKhatmahGoalFinished
         let readNext = !pausing && slot == nil && !paused
@@ -348,7 +348,7 @@ struct DayCard: View {
     var body: some View {
         // A day with no pages set is neither unfinished nor done: it says so, with no count.
         let none = model.targetToday == 0
-        let paused = model.state.pausedDays.contains(model.today)
+        let paused = model.isPausedToday
         let done = model.isWirdDone && !none
         // The plan is a finished khatmah: say so, and offer a light wird to keep the habit (r33).
         let finished = none && !paused && model.state.isKhatmahGoalFinished
@@ -726,7 +726,7 @@ struct PrayerStrip: View {
     private var title: String {
         // No pages to split today (a finished plan, a rest day): the prayers alone (r36 #8).
         guard model.settings.splitAfterPrayers, model.targetToday > 0,
-              !model.state.pausedDays.contains(model.today) else { return Copy.Home.prayersTitle }
+              !model.isPausedToday else { return Copy.Home.prayersTitle }
         let selected = model.settings.readingSlots.intersection(PrayerSlot.obligatory)
         return selected.isEmpty || selected.count == PrayerSlot.obligatory.count
             ? Copy.Home.afterEachPrayer : Copy.Home.afterSelectedPrayers
@@ -881,7 +881,7 @@ extension AppModel {
     var lightWirdLeads: Bool {
         let pausing = settings.activePause != nil || settings.pendingPause != nil
         let slot = currentPrayer.flatMap { prayersPrayed.contains($0) ? nil : $0 }
-        return !pausing && slot == nil && !state.pausedDays.contains(today)
+        return !pausing && slot == nil && !isPausedToday
             && targetToday == 0 && state.isKhatmahGoalFinished
     }
 }
