@@ -190,6 +190,18 @@ final class ButtonTests: XCTestCase {
     private var plusPage: XCUIElement { button(saying: "أيام مجانًا") }
     private let plusTitle = "لتكتمل ختمتك"
 
+    /// An invitation pressed in WhatsApp while something was left open here: the form comes, with the code in it.
+    func testPressingAnInvitationWithTheRecordOpen() {
+        open("home")
+        let year = button(starting: "سنتك شهرًا بشهر"), code = app.textFields["رمز البيت"].firstMatch
+        press(button(saying: "متتال"), "the streak on Home")
+        appears(year, "the streak opens the record")
+        app.open(URL(string: "khatmatalbait://join/K7Q2MXAF")!)
+        appears(code, "the invitation opens the form")
+        becomes(code, "K7Q2 MXAF", "with its code")
+        goes(year, "and the record is gone")
+    }
+
     // MARK: Home
 
     func testPressingEveryTab() {
