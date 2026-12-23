@@ -30,6 +30,14 @@ struct ReaderView: View {
         .onChange(of: model.readerPartChange) { _, change in if change != nil { focus.show() } }
         .onChange(of: model.look.layout) { _, _ in focus.show() }
         .onChange(of: voiceOver) { _, on in if on { focus.show() } }
+        // Today's reading done is felt, said and shown on the card, and nothing stands in the way of reading on.
+        // Not on a day of rest, which has no goal to have reached.
+        .sensoryFeedback(.success, trigger: model.isWirdDone && !model.isPausedToday) { _, now in now }
+        .onChange(of: model.isWirdDone && !model.isPausedToday) { _, now in
+            guard now else { return }
+            focus.dayDone()
+            VoiceOver.say(Copy.Home.wirdDone, first: true)
+        }
         .onDisappear { focus.show() }
         // A sync may move the open part to someone else or finish the household's khatmah. The
         // page stays where it is (it used to jump to the personal bookmark, an unrelated passage:
@@ -85,7 +93,7 @@ struct PageReader: View {
             ReaderHeader(at: model.readerVerses(onPage: page).first ?? model.quran.firstVerse(onPage: page), night: night,
                          openFamily: openFamily, openIndex: { showIndex = true },
                          openSettings: { openSettings(Set(model.readerVerses(onPage: model.readerPage).map(\.sura)).sorted()) },
-                         undo: model.canUndo(marks) ? undoLast : nil, turned: turned)
+                         undo: model.canUndo(marks) ? undoLast : nil, turned: turned, light: focus.light)
         } words: {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {

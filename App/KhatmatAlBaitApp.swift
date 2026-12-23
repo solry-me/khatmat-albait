@@ -251,7 +251,7 @@ struct RootView: View {
         guard let screen = ScreenshotMode.screen else { return }
         switch screen {
         case "reader", "reader-teach", "reader-dark", "reader-dark-pages-foot", "reader-settings", "reader-verses", "reader-done",
-             "reader-index", "reader-index-juz", "reader-index-search", "reader-pages", "reader-pages-index", "reader-pages-foot", "reader-pageend":
+             "reader-index", "reader-index-juz", "reader-index-search", "reader-pages", "reader-pages-index", "reader-pages-foot", "reader-pages-last", "reader-pageend":
             model.openReaderAtBookmark(); tab = .mushaf
         case "reader-family", "reader-family-moved", "reader-family-finished":
             if let house = model.circles.circles.first {

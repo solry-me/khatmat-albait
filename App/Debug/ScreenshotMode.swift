@@ -65,6 +65,7 @@ struct DemoScenario {
         case "home-done", "reader-done", "completion-khatmah":
             readToday = 21
         // The Today screen through the day (Riyadh, 12 Ramadan).
+        case "reader-pages-last": readToday = 20                   // the day's last page
         case "home-dawn": hour = 5; minute = 40; readToday = 3
         case "home-day": hour = 10; minute = 0; readToday = 6
         case "home-golden": hour = 16; minute = 40; readToday = 9

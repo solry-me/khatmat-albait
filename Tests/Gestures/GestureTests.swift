@@ -328,6 +328,23 @@ final class GestureTests: XCTestCase {
         XCTAssertTrue(today("١٣").exists, "the page counts")
     }
 
+    /// The day's last page: the card comes back by itself this once, to say so, and reading on sends it away again.
+    func testTheDayDoneIsSaidOnTheCard() {
+        open("reader-pages-last")
+        XCTAssertTrue(onPage("٢٥٢", within: 10))
+        _ = toFoot(of: "٢٥٢")
+        if index.exists { tapThePage() }
+        bars(false, "the words alone on the day's last page")
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+        low.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)),
+                  withVelocity: 500, thenHoldForDuration: 0.8)
+        bars(true, "the day done, the card comes back")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "اكتملت قراءة اليوم")).firstMatch
+            .waitForExistence(timeout: 5), "and says so")
+        scroll(-180)
+        bars(false, "reading on, it goes")
+    }
+
     /// «تراجُع» after a page marked by mistake: back on that page, and it isn't counted.
     func testTakingBackAPage() {
         open("reader-pages")

@@ -146,7 +146,7 @@ struct VerseReader: View {
         ReaderStage(focus: focus) {
             ReaderHeader(at: reading ?? anchor, night: night, openFamily: openFamily,
                          openIndex: { showIndex = true }, openSettings: { openSettings([sura]) },
-                         undo: model.canUndo(marks) ? undoLast : nil)
+                         undo: model.canUndo(marks) ? undoLast : nil, light: focus.light)
         } words: {
             ScrollViewReader { proxy in
                 List {

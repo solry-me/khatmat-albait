@@ -23,6 +23,8 @@ struct ReaderHeader: View {
     /// Changes when the page under the card was turned by a press: the button pressed went with its page, so
     /// VoiceOver comes up here, where the new page is named.
     var turned = 0
+    /// Goes up when the day's reading is done (`ReadingFocus.dayDone`).
+    var light = 0
     @AccessibilityFocusState private var atPlace: Bool
 
     private let cream = Color(hex: 0xFFF6E3)
@@ -69,6 +71,7 @@ struct ReaderHeader: View {
             }
             .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 8)
             .frosted(radius: 26, tint: Palette.teal.opacity(0.94))
+            .overlay { PassingLight(trigger: light).clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous)) }
 
             // The family part open here is no longer this reader's: said under the card, and the page
             // stays where it is (r36 #4).
@@ -81,10 +84,6 @@ struct ReaderHeader: View {
         .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: model.pagesReadToday)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: undo == nil)
         .onChange(of: turned) { _, _ in VoiceOver.later { atPlace = true } }
-        // Today's reading done is felt and said here, and nothing stands in the way of reading on.
-        // Not on a day of rest, which has no goal to have reached.
-        .sensoryFeedback(.success, trigger: model.isWirdDone && !model.isPausedToday) { _, now in now }
-        .onChange(of: model.isWirdDone && !model.isPausedToday) { _, now in if now { VoiceOver.say(Copy.Home.wirdDone, first: true) } }
     }
 
     private var place: some View {

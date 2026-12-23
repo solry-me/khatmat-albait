@@ -13,10 +13,24 @@ final class ReadingFocus {
     fileprivate(set) var card: CGFloat = 150
     /// How much of the page's foot the tab bar covers.
     fileprivate(set) var bar: CGFloat = 83
+    /// Goes up when a light is to pass over the card.
+    private(set) var light = 0
     @ObservationIgnored private var motion = ReadingMotion()
 
     func toggle() { set(!on) }
     func show() { set(false) }
+
+    /// Today's reading is done: the card comes back to say so, a light passes over it, and reading on sends it away
+    /// again. (A page of its own stood in the way: owner, 24 Dec 2026, "if someone wants to keep reading let them".)
+    func dayDone() {
+        let wait = on ? 0.4 : 0.1
+        show()
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(wait))
+            light += 1
+        }
+    }
 
     fileprivate func moved(to y: Double, top: Double, end: Double) {
         if let hide = motion.moved(to: y, top: top, end: end, hidden: on) { set(hide) }
@@ -28,6 +42,33 @@ final class ReadingFocus {
         let hide = hide && !UIAccessibility.isVoiceOverRunning && !UIAccessibility.isSwitchControlRunning
         guard hide != on else { return }
         withAnimation(UIAccessibility.isReduceMotionEnabled ? .easeInOut(duration: 0.2) : .smooth(duration: 0.34)) { on = hide }
+    }
+}
+
+/// The light that passes over the card when the day's reading is done, the way its bar filled: right to left, once.
+struct PassingLight: View {
+    let trigger: Int
+
+    var body: some View {
+        Color.clear
+            .keyframeAnimator(initialValue: 0.0, trigger: trigger) { view, along in
+                view.overlay {
+                    GeometryReader { geo in
+                        let width = geo.size.width
+                        LinearGradient(colors: [.clear, Palette.saffronOnTeal.opacity(0.55), .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: width * 0.8)
+                            // From just past the right edge to just past the left.
+                            .offset(x: width - along * width * 1.8)
+                    }
+                }
+            } keyframes: { _ in
+                CubicKeyframe(1.0, duration: 1.3)
+            }
+            .blendMode(.plusLighter)
+            // Its left and right are the screen's.
+            .environment(\.layoutDirection, .leftToRight)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
