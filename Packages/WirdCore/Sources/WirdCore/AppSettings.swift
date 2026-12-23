@@ -133,6 +133,21 @@ public struct AppSettings: Codable, Equatable {
     /// Verse cards (swipe to mark read) or whole mushaf pages. nil = verses.
     public var readerLayoutChoice: ReaderLayout?
     public var readerLayout: ReaderLayout { readerLayoutChoice ?? .verses }
+    /// How the mushaf looks. Nothing about the day, the plan or the reminders hangs on it.
+    public struct ReaderLook: Equatable, Sendable {
+        public var theme: ReaderTheme
+        public var fontSize: Double
+        public var layout: ReaderLayout
+    }
+    public var readerLook: ReaderLook {
+        get { ReaderLook(theme: readerTheme, fontSize: readerFontSize, layout: readerLayout) }
+        set {
+            readerTheme = newValue.theme
+            readerFontSize = newValue.fontSize
+            // Not chosen stays not chosen.
+            if newValue.layout != readerLayout { readerLayoutChoice = newValue.layout }
+        }
+    }
     /// The Today screen follows the real time of day (dawn, day, Asr, sunset, night).
     public var followSky: Bool?
     public var skyFollowsTime: Bool { followSky ?? true }

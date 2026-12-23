@@ -37,10 +37,10 @@ final class Smoothness: NSObject {
         if ScreenshotMode.screen == "smooth-theme" {
             for layout in [AppSettings.ReaderLayout.verses, .pages] {
                 model.openPersonalReader(at: 10)
-                model.settings.readerLayoutChoice = layout
+                model.look.layout = layout
                 go(.mushaf)
                 await rest(2)
-                for n in 0..<16 { await step("\(layout): theme \(n)", 0.6) { model.settings.readerTheme = n % 2 == 0 ? .night : .paper } }
+                for n in 0..<16 { await step("\(layout): theme \(n)", 0.6) { model.look.theme = n % 2 == 0 ? .night : .paper } }
             }
             return finish()
         }
@@ -66,14 +66,14 @@ final class Smoothness: NSObject {
     private func mushaf(_ layout: AppSettings.ReaderLayout) async {
         let name = layout == .pages ? "pages" : "verses"
         model.openPersonalReader(at: 10)        // al-Baqara, the longest sura
-        await step("\(name): layout") { model.settings.readerLayoutChoice = layout }
+        await step("\(name): layout") { model.look.layout = layout }
         await step("\(name): open the tab") { go(.mushaf) }
         for (theme, word) in [(AppSettings.ReaderTheme.night, "night"), (.paper, "paper"), (.auto, "auto"), (.night, "night again"), (.paper, "paper again")] {
-            await step("\(name): theme to \(word)") { model.settings.readerTheme = theme }
+            await step("\(name): theme to \(word)") { model.look.theme = theme }
         }
-        let size = model.settings.readerFontSize
-        for more in [1.0, 2, 3] { await step("\(name): text size +\(Int(more))", 0.5) { model.settings.readerFontSize = size + more } }
-        model.settings.readerFontSize = size
+        let size = model.look.fontSize
+        for more in [1.0, 2, 3] { await step("\(name): text size +\(Int(more))", 0.5) { model.look.fontSize = size + more } }
+        model.look.fontSize = size
         await rest(0.6)
         await scroll("\(name): scroll down", 900)
         await scroll("\(name): scroll up", -900)

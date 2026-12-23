@@ -31,7 +31,7 @@ final class GroundGlow {
     }
 
     private var allowed: Bool {
-        ScreenshotMode.screen == nil && !UIAccessibility.isReduceMotionEnabled && !ProcessInfo.processInfo.isLowPowerModeEnabled
+        !ScreenshotMode.still && !UIAccessibility.isReduceMotionEnabled && !ProcessInfo.processInfo.isLowPowerModeEnabled
     }
 
     func start() {
@@ -63,7 +63,7 @@ final class GroundGlow {
 
     /// The light swells: a prayer ticked, a page read, a part of the family's khatmah done.
     func swell() {
-        guard ScreenshotMode.screen == nil, !UIAccessibility.isReduceMotionEnabled else { return }
+        guard !ScreenshotMode.still, !UIAccessibility.isReduceMotionEnabled else { return }
         swellStart = .now
         awake = true
         sleepTask?.cancel()

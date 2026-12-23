@@ -53,7 +53,7 @@ private struct Breathing: ViewModifier {
     private static let long: CGFloat = 1.24, short: CGFloat = 0.92
 
     func body(content: Content) -> some View {
-        let still = reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled || ScreenshotMode.screen != nil
+        let still = reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled || ScreenshotMode.still
         // "home-breath": the light at its longest, held for a screenshot.
         let held: CGFloat = ScreenshotMode.screen?.hasSuffix("-breath") == true ? Self.long : 1
         content

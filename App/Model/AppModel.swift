@@ -54,6 +54,7 @@ final class AppModel {
             let old = hijri
             settingsValue = newValue
             settingsValue.location = newValue.location?.roundedForStorage
+            if lookValue != newValue.readerLook { lookValue = newValue.readerLook }
             let calendarChanged = old.adjustment != hijri.adjustment || old.ramadanLength != hijri.ramadanLength
             let rebuild = trialChanged || oldOptions != newValue.reminderOptions || calendarChanged
             if rebuild { now = frozenNow ?? .now }
@@ -77,11 +78,41 @@ final class AppModel {
         }
     }
 
+    /// How the mushaf looks. Kept in the settings, but watched on its own: as one of them, a new theme or each
+    /// step of the text size worked out the prayer times, the plan and the widgets again, told the family's
+    /// server, wrote the files, and redrew every tab (owner, 24 Dec 2026: "changing the theme causes very high
+    /// drop frames").
+    private var lookValue: AppSettings.ReaderLook
+    var look: AppSettings.ReaderLook {
+        get { lookValue }
+        set {
+            guard newValue != lookValue else { return }
+            lookValue = newValue
+            // Written past the observation, on purpose: whoever watches the settings has nothing to do.
+            _settingsValue.readerLook = newValue
+            // Once the slider rests, not at every step; leaving the app saves at once (`retrySaves`).
+            lookSave?.cancel()
+            lookSave = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(600))
+                if !Task.isCancelled { self?.saveLook() }
+            }
+        }
+    }
+    @ObservationIgnored private var lookSave: Task<Void, Never>?
+
+    private func saveLook() {
+        lookSave?.cancel()
+        lookSave = nil
+        storage.save(settingsValue, as: "settings", after: "wird")
+        noteUnsaved()
+    }
+
     /// What was read or chosen couldn't be saved (the phone is full): Home says so until a retry works.
     private(set) var saveFailed = false
 
     /// Tries again what the disk refused: every tick, and when the app is left, as iOS may close it then.
     func retrySaves() {
+        if lookSave != nil { saveLook() }
         storage.retryUnsaved()
         noteUnsaved()
     }
@@ -114,6 +145,7 @@ final class AppModel {
             circles.circles = demo.circles
             self.stateValue = demo.state
             self.settingsValue = demo.settings
+            self.lookValue = demo.settings.readerLook
             self.frozenNow = demo.now
             // Demo: every page read so far, plus the first verses of the page being read now.
             let quran = Quran.shared
@@ -128,6 +160,7 @@ final class AppModel {
                 storage.save(saved, as: "settings")
             }
             self.settingsValue = saved
+            self.lookValue = saved.readerLook
             self.stateValue = storage.load(WirdState.self, from: "wird") ?? AppModel.defaultState()
             self.readVersesValue = storage.load(Set<VerseRef>.self, from: "verses") ?? []
             self.storageLocked = storage.hasBlocked
@@ -920,6 +953,7 @@ final class AppModel {
         let verses = storage.load(Set<VerseRef>.self, from: "verses")
         guard !storage.hasBlocked else { return }
         settingsValue = settings ?? AppSettings()
+        lookValue = settingsValue.readerLook
         stateValue = state ?? AppModel.defaultState()
         readVersesValue = verses ?? []
         storageLocked = false

@@ -12,11 +12,11 @@ struct ReaderView: View {
     /// The suras open in the reader when its settings were opened: their read verses are the ones listed.
     @State private var suras: [Int] = []
 
-    private var night: Bool { model.settings.readerIsNight(system: colorScheme) }
+    private var night: Bool { model.look.isNight(system: colorScheme) }
 
     var body: some View {
         Group {
-            switch model.settings.readerLayout {
+            switch model.look.layout {
             case .verses: VerseReader(night: night, openFamily: openFamily, openSettings: openSettings)
             case .pages: PageReader(night: night, openFamily: openFamily, openSettings: openSettings)
             }
@@ -77,7 +77,7 @@ struct PageReader: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(model.readerPages, id: \.self) { p in
-                        MushafPage(page: p, night: night, fontSize: model.settings.readerFontSize,
+                        MushafPage(page: p, night: night, fontSize: model.look.fontSize,
                                    isRead: model.isReaderPageRead(p), canMark: model.readerPartChange == nil,
                                    next: p < model.readerPages.upperBound ? p + 1 : nil) { finish(p) }
                         .containerRelativeFrame(.horizontal)
@@ -206,10 +206,10 @@ struct FamilyPartNotice: View {
     }
 }
 
-extension AppSettings {
+extension AppSettings.ReaderLook {
     /// Whether the mushaf shows its night page, given the system appearance.
-    func readerIsNight(system: ColorScheme) -> Bool {
-        switch readerTheme {
+    func isNight(system: ColorScheme) -> Bool {
+        switch theme {
         case .auto: return system == .dark
         case .paper: return false
         case .night: return true
@@ -441,7 +441,7 @@ struct ReaderSettingsSheet: View {
                 // «ع» small and large, like the reader's own size button (a bare alef read as «١»).
                 HStack(spacing: 14) {
                     Text("ع").font(Typo.quran(16)).accessibilityHidden(true)
-                    Slider(value: $model.settings.readerFontSize, in: 19...36, step: 1)
+                    Slider(value: $model.look.fontSize, in: 19...36, step: 1)
                         .accessibilityLabel(Copy.Reader.fontSize)
                     Text("ع").font(Typo.quran(30)).accessibilityHidden(true)
                 }
@@ -450,18 +450,17 @@ struct ReaderSettingsSheet: View {
                 Text(Copy.Reader.layout).font(Typo.bodyBold)
                 Segments(options: [(AppSettings.ReaderLayout.verses, Copy.Reader.layoutVerses),
                                    (.pages, Copy.Reader.layoutPages)],
-                         selection: Binding(get: { model.settings.readerLayout },
-                                            set: { model.settings.readerLayoutChoice = $0 }))
+                         selection: $model.look.layout)
             }
             VStack(alignment: .leading, spacing: 10) {
                 Text(Copy.Reader.theme).font(Typo.bodyBold)
                 Segments(options: [(AppSettings.ReaderTheme.auto, Copy.Reader.themeAuto),
                                    (.paper, Copy.Reader.themePaper), (.night, Copy.Reader.themeNight)],
-                         selection: $model.settings.readerTheme)
+                         selection: $model.look.theme)
             }
             // Verse by verse, what's read leaves the list: this is where all of it can be put back
             // («تراجُع» on the sura's card takes back the latest).
-            if model.settings.readerLayout == .verses {
+            if model.look.layout == .verses {
                 GroupCard {
                     Button { history = true } label: {
                         ListRow(symbol: "arrow.uturn.backward", title: Copy.Reader.readTitle) { Chevron() }

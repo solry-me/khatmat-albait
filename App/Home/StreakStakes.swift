@@ -55,7 +55,7 @@ struct Fading: ViewModifier {
     @State private var low = false
 
     func body(content: Content) -> some View {
-        let moves = on && !reduceMotion && ScreenshotMode.screen == nil
+        let moves = on && !reduceMotion && !ScreenshotMode.still
         content
             .opacity(on ? (moves ? (low ? 0.25 : 0.95) : 0.45) : 1)
             .animation(moves ? .easeInOut(duration: 1.6).repeatForever(autoreverses: true) : .default, value: low)

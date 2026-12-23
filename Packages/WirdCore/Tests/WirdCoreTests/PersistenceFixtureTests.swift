@@ -138,6 +138,21 @@ final class PersistenceFixtureTests: XCTestCase {
         XCTAssertEqual(w.nextPage, 1)
         XCTAssertTrue(w.days.isEmpty)
     }
+
+    /// The mushaf's look is written back without touching anything else, and a layout never chosen stays so.
+    func testTheMushafsLookIsOnlyItsLook() {
+        var s = AppSettings()
+        s.readerLook.theme = .night
+        s.readerLook.fontSize = 30
+        XCTAssertEqual(s.readerTheme, .night)
+        XCTAssertEqual(s.readerFontSize, 30)
+        XCTAssertNil(s.readerLayoutChoice)
+        s.readerLook.layout = .pages
+        XCTAssertEqual(s.readerLayoutChoice, .pages)
+        s.readerLook = AppSettings().readerLook
+        s.readerLayoutChoice = nil
+        XCTAssertEqual(s, AppSettings())
+    }
 }
 
 private extension AppSettings {

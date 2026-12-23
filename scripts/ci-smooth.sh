@@ -15,10 +15,10 @@ drive() {
   for _ in $(seq "$3"); do grep -q "SMOOTH done" "$2" 2>/dev/null && break; sleep 1; done
   xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
 }
-drive smooth smooth/warm.txt 20            # the first launch on a build machine is slow
-drive smooth smooth/numbers.txt 300
+drive smooth+ship smooth/warm.txt 20            # the first launch on a build machine is slow
+drive smooth+ship smooth/numbers.txt 300
 grep SMOOTH smooth/numbers.txt || { echo "::error::the app said nothing"; exit 1; }
-drive smooth-theme smooth/theme-numbers.txt 120 &
+drive smooth-theme+ship smooth/theme-numbers.txt 120 &
 sleep 6
 PID=$(pgrep -f 'KhatmatAlBait.app/KhatmatAlBait' | head -1)
 sample "$PID" 40 1 -mayDie -file smooth/theme.txt > /dev/null 2>&1 || echo "::warning::no profile"

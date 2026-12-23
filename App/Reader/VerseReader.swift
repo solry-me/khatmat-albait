@@ -262,7 +262,7 @@ struct VerseReader: View {
             land()
         }
         let card = VerseCard(ref: basmala ? nil : start, text: text, current: current, night: night,
-                             fontSize: model.settings.readerFontSize,
+                             fontSize: model.look.fontSize,
                              teaches: ScreenshotMode.screen.map { $0 == "reader-teach" } ?? (marked < VerseCard.learnedAfter),
                              select: select,
                              markRead: current && model.readerPartChange == nil ? markRead : nil,

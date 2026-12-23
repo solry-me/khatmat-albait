@@ -256,7 +256,7 @@ struct RootView: View {
             guard let phase = model.timedSkyPhase else { return .unspecified }
             return phase.isDark ? .dark : .light
         case .mushaf:
-            switch model.settings.readerTheme {
+            switch model.look.theme {
             case .night: return .dark
             case .paper: return .light
             case .auto: return .unspecified
@@ -298,9 +298,9 @@ struct RootView: View {
             Task { await Smoothness(model: model) { tab = $0 }.run() }
         case "reader-turned", "reader-pages-turned":
             // The theme changed while the mushaf is up: the same words, in the night's ink.
-            model.settings.readerTheme = .paper
+            model.look.theme = .paper
             model.openReaderAtBookmark(); tab = .mushaf
-            presentLater { model.settings.readerTheme = .night }
+            presentLater { model.look.theme = .night }
         case "home-moved": model.moveFinishAWeekLater()
         case "ramadan-last-evening", "ramadan-moon-chosen", "ramadan-day-30", "eid-after-30": tab = .today
         case let s where s.hasPrefix("circle") || s.hasPrefix("juz"): tab = .circle
