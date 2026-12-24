@@ -351,6 +351,7 @@ enum Copy {
         static func onTo(_ name: String) -> String { "\(nextSura): \(name)" }
         /// The verse's menu (held down). The words between the brackets are the mushaf's own.
         static let markVerse = "تمّت قراءتها"
+        static let readFromHere = "القراءة من هنا"
         static let copyVerse = "نسخ الآية"
         static let shareVerse = "مشاركة الآية"
         static func quote(_ text: String, sura: String, aya: Int) -> String { "﴿\(text)﴾ [\(sura): \(aya.ar)]" }

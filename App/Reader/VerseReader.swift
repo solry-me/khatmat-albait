@@ -41,7 +41,7 @@ struct VerseReader: View {
     private enum Step {
         case marked(AppModel.ReadingMark)
         case basmala(Int)
-        /// A press on a verse further down: the one left behind isn't read.
+        /// Reading went on from a verse further down: the one left behind isn't read.
         case left(VerseRef)
 
         var sura: Int? {
@@ -290,7 +290,9 @@ struct VerseReader: View {
             .accessibilityFocused($heard, equals: id)
             // Empty, there is no menu.
             .contextMenu {
-                if current, !basmala {
+                if !current {
+                    Button(action: select) { Label(Copy.Reader.readFromHere, systemImage: "book") }
+                } else if !basmala {
                     VerseMenu(ref: start, sura: model.quran.sura(start.sura).name, text: text,
                               markRead: model.readerPartChange == nil ? markRead : nil)
                 }
@@ -412,7 +414,7 @@ struct VerseReader: View {
 /// Where the card just read stood: what it was, and the press that brings it back (owner, 25 Dec 2026: "replace the
 /// swiped cards position with a placeholder that can be clicked to rereive that card"; it was a button in the green
 /// card, far from the thumb). Hollow, the page's own colour a shade deeper: a place left empty, not one more card. A
-/// press on a verse further down leaves one too, without the tick: the one left behind isn't read.
+/// verse passed over to read from a later one leaves one too, without the tick: it isn't read.
 struct BackSlot: View {
     let name: String
     /// For VoiceOver, all of it: what is taken back.
@@ -473,8 +475,8 @@ struct ReaderSection {
 }
 
 /// One verse on a card, set as on a page of the mushaf: the whole width, and its number in the mushaf's own
-/// marker after its last word. The one being read is clear; the ones after it are out of focus until their turn, and a
-/// press on one goes on to it. Marking one read is a swipe to either side (`SwipeToRead`), or its menu when held down. Until the swipe is
+/// marker after its last word. The one being read is clear; the ones after it are out of focus until their turn.
+/// Marking one read is a swipe to either side (`SwipeToRead`), or its menu when held down. Until the swipe is
 /// known a line under the current one says so, and the card slides a little now and then to show the tick.
 ///
 /// The number stood in a yellow disc in a column of its own, which left a strip empty from top to bottom and
@@ -499,9 +501,10 @@ struct VerseCard: View {
     var saysHow = true
     /// Brought back: it comes in from the side.
     var returns = false
-    /// A finger's tap on the verse being read: the page's own (`ReadingFocus`).
+    /// A finger's tap in the mushaf: the page's own (`ReadingFocus`), whichever card it lands on. (It went on to the
+    /// verse under it, and whoever only wanted the bars back had passed over two.) Nil (setup), it chooses a verse.
     var tap: (() -> Void)? = nil
-    /// A press on a verse still waiting: reading goes on from it.
+    /// Reading goes on from here: a waiting verse's menu, and VoiceOver's double tap on it.
     let select: () -> Void
     /// Set on the current verse only: the swipe, what VoiceOver's double tap does, and a press on the basmala.
     let markRead: (() -> Void)?
@@ -529,7 +532,7 @@ struct VerseCard: View {
         let marks = markRead != nil
         return face
             .onTapGesture {
-                if !current { select() } else if ref == nil, let markRead { markRead() } else { tap?() }
+                if ref == nil, let markRead { markRead() } else if let tap { tap() } else if !current { select() }
             }
             // The card's own action, so a double tap marks it; it was one of the rotor's, a flick and a double
             // tap more at every verse. A finger has the swipe, and the menu. Still readable after reassignment, with

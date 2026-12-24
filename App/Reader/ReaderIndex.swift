@@ -57,8 +57,11 @@ struct ReaderIndexSheet: View {
                     .scrollDismissesKeyboard(.immediately)
                     .contentMargins(.top, 10, for: .scrollContent)
                     // Out of sight softly under the switch, not cut off by it.
-                    .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.025), .init(color: .black, location: 1)],
-                                         startPoint: .top, endPoint: .bottom))
+                    .mask {
+                        LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.025), .init(color: .black, location: 1)],
+                                       startPoint: .top, endPoint: .bottom)
+                            .ignoresSafeArea(edges: .bottom)
+                    }
                     // Opens where you are, not at al-Fatiha: the one before yours at the top, so the
                     // current one sits second and no half-cut row hangs under the title (r67).
                     .onAppear { if !searching { showCurrent(proxy) } }
@@ -198,6 +201,7 @@ private struct IndexRow: View {
                     Text(verbatim: "\u{06DD}" + number.ar).font(.custom("AmiriQuran-Regular", fixedSize: 27))
                         .foregroundStyle(here ? Palette.amber : Color(UIColor { $0.userInterfaceStyle == .dark ? Palette.markerNight : Palette.markerPaper }))
                         .fixedSize()
+                        .offset(y: -4)      // the face leaves more room over it than under
                 } else {
                     Image(systemName: "book.pages").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.ink)
                 }
@@ -263,7 +267,8 @@ private struct ReadFill: View {
                 let length = (across ? geo.size.width : geo.size.height), reach = whole ? length : min(length, max(18, length * share) + 14)
                 LinearGradient(stops: [.init(color: Palette.palmFill, location: 0), .init(color: Palette.palmFill, location: whole ? 1 : max(0, (reach - 28) / reach)),
                                        .init(color: Palette.palmFill.opacity(whole ? 1 : 0), location: 1)],
-                               startPoint: across ? .leading : .bottom, endPoint: across ? .trailing : .top)
+                               // A gradient's leading is the left, whichever way the words run.
+                               startPoint: across ? .trailing : .bottom, endPoint: across ? .leading : .top)
                     .frame(width: across ? reach : nil, height: across ? nil : reach)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: from)
             }

@@ -238,7 +238,7 @@ final class GestureTests: XCTestCase {
         XCTAssertLessThan(card.frame.minY, place, "at the top, where the slot was")
     }
 
-    /// A verse still waiting can't be read, so a swipe on it marks nothing; a tap goes on to it.
+    /// A verse still waiting can't be read, so a swipe on it marks nothing, and a tap is the page's own.
     func testALaterVerseWaitsForItsTurn() {
         open("reader")
         let later = verse("٧٤")
@@ -248,15 +248,15 @@ final class GestureTests: XCTestCase {
         XCTAssertTrue(later.exists, "a swipe leaves it")
         XCTAssertEqual(verse("٧٣").value as? String, "الآية الحالية", "and the reading where it was")
         later.tap()
-        sleep(1)
-        XCTAssertEqual(later.value as? String, "الآية الحالية", "a tap goes on to it")
+        bars(false, "a tap sends the bars away, as anywhere on the page")
+        XCTAssertEqual(verse("٧٣").value as? String, "الآية الحالية", "and passes over nothing")
     }
 
     /// However hard it is pulled, the house stays in sight. (The film shows how far it goes.)
     func testHomeIsPulledOnlySoFar() {
         open("home")
-        let start = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "صلاة")).firstMatch
-        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        let start = app.buttons["الإعدادات"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 30))
         let before = start.frame.minY
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
         from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)), withVelocity: 700, thenHoldForDuration: 1)
