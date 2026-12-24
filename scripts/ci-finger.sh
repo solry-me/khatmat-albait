@@ -1,7 +1,7 @@
 #!/bin/bash
 # The robot finger on simulator $UDID, filmed frame by frame. Runs part $PART of $PARTS of the tests in $TESTS
 # (a file of Tests/Gestures; all of them if not said) whose names match $MATCH, each $TIMES times; or, with $PICK,
-# every test anywhere whose name matches it.
+# every test anywhere whose name or class matches it.
 # Leaves gestures/ with the log, the frames and what the app itself saw of each swipe.
 mkdir -p products gestures/frames
 tar -xzf app.tgz -C products
@@ -9,8 +9,18 @@ names() { grep -hoE 'class [A-Za-z0-9]+: XCTestCase|func test[A-Za-z0-9_]+' "$@"
 # Every PARTSth test, read from the file itself, so a new one is always in one part or another.
 ONLY=$(names Tests/Gestures/${TESTS:-*.swift} | awk -v h="$PART" -v p="$PARTS" -v m="${MATCH:-.}" \
   '$1 == "class" {c = $2; sub(":", "", c); next} $2 ~ m && n++ % p == h {print "-only-testing:GestureTests/" c "/" $2}')
-[ -z "$PICK" ] || ONLY=$(names Tests/Gestures/*.swift | awk -v p="$PICK" \
-  '$1 == "class" {c = $2; sub(":", "", c); next} $2 ~ p {print "-only-testing:GestureTests/" c "/" $2}')
+if [ -n "$PICK" ]; then
+  # By test or by class (`GestureTests`, `ButtonTests`).
+  picked() { names Tests/Gestures/*.swift | awk -v p="$1" \
+    '$1 == "class" {c = $2; sub(":", "", c); next} c "/" $2 ~ p {print "-only-testing:GestureTests/" c "/" $2}'; }
+  ONLY=$(picked "$PICK")
+  # A word that names nothing went unnoticed beside others that did, and a round without a single swipe looked passed
+  # (24 Dec 2026).
+  case "$PICK" in *[\(\[]*) ;; *)
+    IFS='|' read -ra WORDS <<< "$PICK"
+    for w in "${WORDS[@]}"; do [ -n "$(picked "$w")" ] || { echo "::error::no test is called $w"; exit 1; }; done ;;
+  esac
+fi
 [ -n "$ONLY" ] || { echo "no tests found"; exit 1; }
 echo "$ONLY"
 # xcodebuild refuses "once" as a number of repetitions.
