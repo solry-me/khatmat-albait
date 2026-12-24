@@ -302,12 +302,12 @@ enum Copy {
         static let suraIndex = "الفهرس"
         static let indexSuras = "السور"
         static let indexParts = "الأجزاء"
+        static let youAreHere = "أنت هنا"
         static let indexSearch = "اسم السورة أو رقمها أو رقم الصفحة"
         static let indexNothing = "لا نتائج. يمكن البحث باسم السورة أو رقمها، أو برقم الصفحة."
         /// Under a juz in the index: where it opens.
         static func juzOpens(_ sura: String, page n: Int) -> String { "من سورة \(sura)، \(page(n))" }
-        /// At a page's end in the verse reader: one tap for the whole page, or for what is left of the
-        /// sura or the part when it stops mid-page.
+        /// VoiceOver, on the next page's edge under this one, and the button under the mushaf's last page.
         static func markPage(_ n: Int) -> String { "قرأتُ \(page(n))" }
         /// On the next page's edge, under this one: how it comes up, and once pulled far enough, what letting go does.
         static func pullUpAfter(_ page: Int) -> String { "السحب للأعلى يسجّل قراءة \(self.page(page))" }
@@ -322,8 +322,6 @@ enum Copy {
         static func partPages(_ read: Int, _ total: Int) -> String {
             read == 0 ? "\(Common.pages(total)) في هذا الجزء" : "\(read.ar) من \(Common.pages(total, afterPreposition: true))"
         }
-        static let markToSuraEnd = "قرأتُ إلى آخر السورة"
-        static let markToHere = "قرأتُ إلى هنا"
         static func suraProgress(_ read: Int, _ total: Int) -> String { "\(read.ar) من \(ayas(total, afterPreposition: true))" }
         static let suraDone = "تمّت السورة"
         static let readAgain = "قراءة السورة من جديد"
@@ -338,6 +336,10 @@ enum Copy {
         /// Under the verse being read, the first few times.
         static let swipeHow = "بعد قراءة الآية، يمكن سحبها يمينًا أو يسارًا"
         static let unmarkVerse = "تراجُع"
+        /// In the slot a card leaves when it's read; the sura is named when another one is open.
+        static func aya(_ n: Int, of sura: String?) -> String { sura.map { "الآية \(n.ar) من \(self.sura($0))" } ?? "الآية \(n.ar)" }
+        static let basmala = "البسملة"
+        static let unmarkBasmala = "العودة إلى البسملة"
         /// VoiceOver: the same arrow stands beside every verse read.
         static func unmarkAya(_ n: Int) -> String { "تراجُع عن الآية \(n.ar)" }
         static let nextSura = "السورة التالية"
@@ -346,9 +348,7 @@ enum Copy {
         /// The button once a sura is done.
         static func onTo(_ name: String) -> String { "\(nextSura): \(name)" }
         /// The verse's menu (held down). The words between the brackets are the mushaf's own.
-        /// In a verse's menu, beside copying and sending it.
         static let markVerse = "تمّت قراءتها"
-        static let readFromHere = "القراءة من هنا"
         static let copyVerse = "نسخ الآية"
         static let shareVerse = "مشاركة الآية"
         static func quote(_ text: String, sura: String, aya: Int) -> String { "﴿\(text)﴾ [\(sura): \(aya.ar)]" }

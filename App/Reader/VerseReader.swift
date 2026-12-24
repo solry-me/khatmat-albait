@@ -1,12 +1,12 @@
 import SwiftUI
 import WirdCore
 
-/// The mushaf one verse per card, read in order. The current verse is in full ink; the ones after it
-/// wait, a little dimmed. Swiping a verse sends it off the screen (it's read) and the next one comes
-/// forward. The first few times the card shows the gesture itself (`VerseCard.teaches`): there is no
-/// button under it (owner, 23 Dec 2026: "i though we had a swipe gesture"). Read verses leave the list;
-/// «تراجُع» on the header takes back the latest, and the reader's settings list them all. A page
-/// counts toward today once all its verses are read.
+/// The mushaf one verse per card, read in order: the verse being read stands clear, and the few after it wait out of
+/// focus (owner, 25 Dec 2026: "you shouldnt be able to read the card your not on"). Swiping it sends it off the screen
+/// (it's read), the next one comes up, and a slot where it stood brings it back (`BackSlot`). The first few times the
+/// card shows the gesture itself (`VerseCard.teaches`): there is no button under it (owner, 23 Dec 2026: "i though we had
+/// a swipe gesture"). A page counts toward today once all its verses are read; whoever would rather scroll through
+/// whole pages has the other layout. The reader's settings list every verse read.
 struct VerseReader: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -19,10 +19,7 @@ struct VerseReader: View {
     @State private var sura = 1
     /// Reading starts here (the page you opened); the first unread verse from here is current.
     @State private var anchor = VerseRef(1, 1)
-    @State private var scrollTarget: String?
-    /// The verse last gone to, which has some room over it (`Item.start`).
-    @State private var opened: VerseRef?
-    @State private var sight = Sight()
+    @State private var hand = ScrollHand()
     @State private var showIndex = false
     @State private var didAppear = false
     /// Suras whose basmala card has been dismissed this session (it isn't a numbered verse,
@@ -30,137 +27,63 @@ struct VerseReader: View {
     @State private var basmalaRead: Set<Int> = []
     /// Verses marked with a swipe or a press so far, on this phone: after three the gesture is known.
     @AppStorage(VerseCard.learnedKey) private var marked = 0
-    /// What was marked here since the mushaf opened, latest last: «تراجُع» takes back one at a time.
+    /// What was marked here since the mushaf opened, latest last: the slot takes back one at a time.
     @State private var marks: [AppModel.ReadingMark] = []
-    /// Bumped when a whole page is marked, for its tap of success.
-    @State private var pagesMarked = 0
+    /// The card just brought back, which comes in from the side it left by.
+    @State private var returning: String?
     /// The row VoiceOver is sent to (`land`).
     @AccessibilityFocusState private var heard: String?
 
-    /// The rows on screen. Not observed: nothing is drawn from it.
-    private final class Sight {
-        private(set) var rows: Set<String> = []
-        private(set) var came: Set<String> = []
-        func comes(_ id: String) { rows.insert(id); came.insert(id) }
-        func goes(_ id: String) { rows.remove(id) }
-        /// Since the last jump.
-        var touched = false
-        func forget() { came = []; touched = false }
-        func showed(_ id: String) -> Bool { rows.contains(id) || came.contains(id) }
-    }
-
-    /// Scrolls to a row, and again until it has been seen: asked of a list that has just got its verses, one far
-    /// down was passed over in silence, and the mushaf opened at the top of al-Baqara with «صفحة ٤٨» over it
-    /// (24 Dec 2026). Once it has shown, the finger may take the page anywhere.
-    private func bring(_ id: String, with proxy: ScrollViewProxy) async {
-        // A list knows its top, its middle and its bottom, and takes any point between for the middle: «a little below
-        // the top» opened al-Baqara 282 halfway through (24 Dec 2026). `Item.start` leaves the gap instead. What else is
-        // gone to is a page's end, or the very top of the list (`Item.top`), which as a middle is the page at rest.
-        let place: UnitPoint = id.hasPrefix("s") ? .top : .center
-        let still = reduceMotion || sight.rows.isEmpty
-        sight.forget()
-        await Task.yield()
-        var transaction = Transaction(animation: still ? nil : .easeInOut(duration: 0.3))
-        transaction.disablesAnimations = still
-        withTransaction(transaction) { proxy.scrollTo(id, anchor: place) }
-        // Until then the list only guesses how tall its rows are: once more when it has shown, unless a finger has
-        // taken the page.
-        var shown = 0, wait = still ? 0.05 : 0.4
-        for _ in 0..<16 where shown < 2 {
-            try? await Task.sleep(for: .seconds(wait))
-            if Task.isCancelled || sight.touched { return }
-            proxy.scrollTo(id, anchor: place)
-            if sight.showed(id) { shown += 1 }
-            wait = 0.12
-        }
-    }
+    /// How many verses wait in sight under the one being read.
+    private static let waiting = 3
 
     private enum Item: Identifiable {
-        /// The head of every list, a point tall, for going to whatever comes first. The first verse itself, put in the
-        /// middle, opened partway through when it was taller than the page.
-        case top
         case basmala(Int)
-        /// Over the verse gone to, and scrolled to in its place: the room that keeps its first line clear of the soft
-        /// edge under the card.
-        case start(VerseRef)
         case page(Int)
         case verse(VerseRef)
-        case pageEnd(PageEnd)
         case done(Int, String)
         case next(Int)
 
         var id: String {
             switch self {
-            case .top: return "top"
             case .basmala(let s): return "b\(s)"
-            case .start(let r): return "s\(r.sura):\(r.aya)"
             case .page(let p): return "p\(p)"
             case .verse(let r): return "v\(r.sura):\(r.aya)"
-            case .pageEnd(let e): return "e\(e.page)"
             case .done(let s, _): return "d\(s)"
             case .next(let s): return "n\(s)"
             }
         }
-
-        /// Room only, with nothing in it.
-        var isMark: Bool {
-            switch self {
-            case .top, .start: return true
-            default: return false
-            }
-        }
-    }
-
-    /// Where a page (or the sura, or the part) ends here, with two or more verses of it still to
-    /// mark. A day of twenty pages is some two hundred verses: swiping each one suits a few pages,
-    /// so whoever reads on by scrolling marks the page with one tap at its end.
-    private struct PageEnd: Equatable {
-        let page: Int
-        let refs: [VerseRef]
-        let title: String
-    }
-
-    private func pageEnd(_ refs: [VerseRef], on page: Int) -> PageEnd? {
-        guard refs.count > 1, let last = refs.last, model.readerPartChange == nil else { return nil }
-        // «قرأتُ صفحة ١٠١» only when the tap does finish that page: page 604 holds three suras.
-        let marks = model.readerMarks
-        let rest = model.quran.verses(onPage: page).filter { !marks.contains($0) && !refs.contains($0) }
-        let title = rest.isEmpty ? Copy.Reader.markPage(page)
-            : (last.aya == model.quran.sura(last.sura).ayas ? Copy.Reader.markToSuraEnd : Copy.Reader.markToHere)
-        return PageEnd(page: page, refs: refs, title: title)
     }
 
     /// The basmala opens the sura as its own card (At-Tawba has none; Al-Fatiha's is verse 1),
     /// until it's dismissed or verse 1 is read.
     private func showsBasmala(_ section: ReaderSection) -> Bool {
-        guard let first = section.unread.first, first.aya == 1 else { return false }
+        guard anchor.aya == 1, let first = section.unread.first, first.aya == 1 else { return false }
         return !basmalaRead.contains(first.sura) && model.quran.displayParts(first).basmala != nil
     }
 
-    /// The sura's unread verses, limited to the assigned part when reading for the family.
+    /// The card being read and the few after it, limited to the assigned part when reading for the family. (The whole
+    /// sura was one list, which opened at its top and had to be scrolled to the verse: the card said page 16 over the
+    /// verses of page 11 until it got there; owner's recording, 25 Dec 2026.)
     private func items(for section: ReaderSection) -> [Item] {
         let s = section.sura
-        var out: [Item] = showsBasmala(section) ? [.top, .basmala(s)] : [.top]
-        var lastPage: Int?
-        var onPage: [VerseRef] = []
-        func closePage() {
-            if let lastPage, let end = pageEnd(onPage, on: lastPage) { out.append(.pageEnd(end)) }
-            onPage = []
-        }
-        for ref in section.unread {
-            let page = model.quran.page(of: ref)
-            if let last = lastPage, page != last {
-                closePage()
-                out.append(.page(page))
+        var out: [Item] = [], ends = section.unread.isEmpty
+        if ends {
+            out.append(.done(s, section.doneText))
+        } else if let reading = section.current(from: anchor) {
+            let basmala = showsBasmala(section), rest = section.unread.drop { $0 < reading }
+            if basmala { out.append(.basmala(s)) }
+            let shown = rest.prefix(basmala ? Self.waiting : Self.waiting + 1)
+            var page: Int?
+            for ref in shown {
+                let on = model.quran.page(of: ref)
+                if let page, page != on { out.append(.page(on)) }
+                page = on
+                out.append(.verse(ref))
             }
-            lastPage = page
-            onPage.append(ref)
-            if ref == opened { out.append(.start(ref)) }
-            out.append(.verse(ref))
+            ends = shown.count == rest.count
         }
-        closePage()
-        if section.unread.isEmpty { out.append(.done(s, section.doneText)) }
-        if s < model.readerSuras.upperBound { out.append(.next(s + 1)) }
+        if ends, s < model.readerSuras.upperBound { out.append(.next(s + 1)) }
         return out
     }
 
@@ -169,37 +92,29 @@ struct VerseReader: View {
     var body: some View {
         let section = ReaderSection(sura, model: model)
         // The basmala card is read first when reading starts at the top of the sura.
-        let basmalaCurrent = showsBasmala(section) && anchor.aya == 1
+        let basmalaCurrent = showsBasmala(section)
         let reading = basmalaCurrent ? nil : section.current(from: anchor)
         ReaderStage(focus: focus) {
             ReaderHeader(at: reading ?? anchor, night: night, openFamily: openFamily,
-                         openIndex: { showIndex = true }, openSettings: { openSettings([sura]) },
-                         undo: model.canUndo(marks) ? undoLast : nil, light: focus.light)
+                         openIndex: { showIndex = true }, openSettings: { openSettings([sura]) }, light: focus.light)
         } words: {
-            ScrollViewReader { proxy in
-                List {
+            ScrollView(.vertical) {
+                VStack(spacing: 12) {
+                    if let back = back(section) { BackSlot(name: back.name, label: back.label, night: night, act: back.act).transition(.opacity) }
                     ForEach(items(for: section)) { item in
-                        row(item, reading: reading, basmalaCurrent: basmalaCurrent)
-                            .onAppear { sight.comes(item.id) }
-                            .onDisappear { sight.goes(item.id) }
-                            .listRowInsets(item.isMark ? EdgeInsets() : EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
+                        row(item, reading: reading, basmalaCurrent: basmalaCurrent).transition(.opacity)
                     }
                 }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .scrollIndicators(.hidden)
-                .environment(\.defaultMinListRowHeight, 1)
-                .readsUnder(focus, night: night)
-                .onScrollPhaseChange { _, phase in if phase == .tracking || phase == .interacting { sight.touched = true } }
-                .task(id: scrollTarget) {
-                    guard let id = scrollTarget else { return }
-                    await bring(id, with: proxy)
-                    // Not one asked for as this one ended.
-                    if !Task.isCancelled, scrollTarget == id { scrollTarget = nil }
-                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
+                // Tall enough for a short verse to stand under the clock too, when the card is away.
+                .frame(minHeight: section.unread.isEmpty ? nil : max(0, focus.screen - 80), alignment: .top)
+                .background { Color.clear.contentShape(Rectangle()).onTapGesture(perform: focus.toggle).accessibilityHidden(true) }
+                .pullsNoFurther()
+                .background(alignment: .top) { ScrollFinder(hand: hand) }
             }
+            .scrollIndicators(.hidden)
+            .readsUnder(focus, hand: hand, night: night)
         }
         .onAppear {
             guard !didAppear else { return }
@@ -210,7 +125,7 @@ struct VerseReader: View {
         .onChange(of: reading) { _, new in
             if let new { model.readerPage = model.quran.page(of: new) }
         }
-        .sensoryFeedback(.success, trigger: pagesMarked)
+        .sensoryFeedback(.success, trigger: model.pagesReadToday) { old, new in new > old }
         .sheet(isPresented: $showIndex) {
             ReaderIndexSheet(sura: sura, page: model.readerPage) { place in
                 switch place {
@@ -225,13 +140,12 @@ struct VerseReader: View {
             .presentationDetents([.large])
             .paperSheet()
         }
+        .task { if ScreenshotMode.screen?.hasPrefix("reader-index") == true { showIndex = true } }
         .task {
-            if ScreenshotMode.screen?.hasPrefix("reader-index") == true { showIndex = true }
-            if ScreenshotMode.screen == "reader-pageend" {
-                // Down to where this page ends, once the opening scroll has settled.
-                try? await Task.sleep(for: .milliseconds(1200))
-                scrollTarget = "e\(model.readerPage)"
-            }
+            // "reader-back": a verse read a moment ago, its slot over the next one.
+            guard ScreenshotMode.screen?.hasPrefix("reader-back") == true else { return }
+            try? await Task.sleep(for: .milliseconds(1200))
+            if let ref = ReaderSection(sura, model: model).current(from: anchor) { markRead(ref) }
         }
     }
 
@@ -241,37 +155,23 @@ struct VerseReader: View {
         switch item {
         case .basmala(let s):
             let first = VerseRef(s, 1)
-            readingRow(basmala: true, text: model.quran.displayParts(first).basmala ?? "",
-                       current: basmalaCurrent, start: first) {
+            readingRow(id: item.id, basmala: true, text: model.quran.displayParts(first).basmala ?? "", current: true, start: first) {
                 _ = basmalaRead.insert(s)
                 land()
             }
-        case .top, .start:
-            Color.clear.frame(height: item.id == Item.top.id ? 1 : 24).accessibilityHidden(true)
         case .page(let p):
             PageDivider(page: p, night: night)
+                .padding(.vertical, 4)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: focus.toggle)
         case .verse(let ref):
-            let part = model.readerPart, isReading = ref == reading
-            readingRow(basmala: false, text: model.quran.displayParts(ref).body,
-                       current: isReading, start: ref) {
+            let part = model.readerPart
+            readingRow(id: item.id, basmala: false, text: model.quran.displayParts(ref).body, current: ref == reading, start: ref) {
                 // The card leaves before its verse is marked: by then the reader may be somewhere else.
-                guard model.readerPart == part, !model.readerMarks.contains(ref) else { return }
-                keep(model.marking([ref], on: model.quran.page(of: ref)) { model.toggleVerse(ref) })
-                // One further down leaves the reading where it was.
-                if sura == ref.sura, isReading { anchor = ref; land() }
+                if model.readerPart == part { markRead(ref) }
             }
-        case .pageEnd(let end):
-            Button { markPageEnd(end) } label: {
-                // No check on it: a tick says done, and this is still to press.
-                Text(end.title)
-            }
-            .buttonStyle(SecondaryButtonStyle(height: 48, fullWidth: false))
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 4)
         case .done(let s, let text):
-            // Read verses leave the list, so a finished sura has this page to itself: what is done, the way on, and
+            // Read verses are gone, so a finished sura has this page to itself: what is done, the way on, and
             // the way back into it.
             VStack(spacing: 22) {
                 SuraDone(text: text, ink: ink)
@@ -280,22 +180,24 @@ struct VerseReader: View {
                 if s >= model.readerSuras.upperBound { afterSura(s, next: nil) }
             }
             .frame(maxWidth: .infinity)
-            .padding(.top, 64).padding(.bottom, 22)
-            .contentShape(Rectangle())
-            .onTapGesture(perform: focus.toggle)        // the page is touched here, with no verse left to touch
+            .padding(.top, 58).padding(.bottom, 16)
         case .next(let s):
             if reading == nil, !basmalaCurrent {
-                VStack(spacing: 0) {
-                    afterSura(sura, next: s)
-                    // The rest of the page, for the same touch.
-                    Color.clear.frame(height: 200).contentShape(Rectangle())
-                        .onTapGesture(perform: focus.toggle)
-                        .accessibilityHidden(true)
-                }
+                afterSura(sura, next: s)
             } else {
                 NextSuraRow(name: model.quran.sura(s).name, night: night) { goToSura(s); land() }
             }
         }
+    }
+
+    private func markRead(_ ref: VerseRef) {
+        guard !model.readerMarks.contains(ref) else { return }
+        keep(model.marking([ref], on: model.quran.page(of: ref)) { model.toggleVerse(ref) })
+        guard sura == ref.sura else { return }
+        anchor = ref
+        // After a verse taller than the screen the page stands far down it.
+        focus.rest()
+        land()
     }
 
     /// The ways on from a finished sura: back to the khatmah if it was left for this one (al-Kahf on a Friday), else
@@ -331,38 +233,41 @@ struct VerseReader: View {
     }
 
     /// Recheck ownership at activation too: a sync can arrive during a swipe.
-    @ViewBuilder private func readingRow(basmala: Bool, text: String, current: Bool, start: VerseRef,
+    @ViewBuilder private func readingRow(id: String, basmala: Bool, text: String, current: Bool, start: VerseRef,
                                          mark: @escaping () -> Void) -> some View {
         let markRead: () -> Void = {
             guard model.readerPartChange == nil else { return }
             var transaction = Transaction(animation: reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85))
             transaction.disablesAnimations = reduceMotion
-            withTransaction(transaction, mark)
+            withTransaction(transaction) {
+                returning = nil
+                mark()
+            }
             marked += 1
         }
         let select: () -> Void = {
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
+            withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.9)) {
                 // The basmala and verse 1 share an anchor. Selecting verse 1 skips the
                 // introduction without recording a verse.
                 if !basmala, start.aya == 1 { basmalaRead.insert(start.sura) }
                 anchor = start
             }
+            focus.rest()
             land()
         }
         let card = VerseCard(ref: basmala ? nil : start, text: text, current: current, night: night,
                              fontSize: model.look.fontSize,
                              teaches: ScreenshotMode.screen.map { $0 == "reader-teach" } ?? (marked < VerseCard.learnedAfter),
-                             tap: focus.toggle, select: select,
-                             markRead: current && model.readerPartChange == nil ? markRead : nil,
-                             swipe: model.readerPartChange == nil ? markRead : nil)
-        if basmala {
-            card.accessibilityFocused($heard, equals: Item.basmala(start.sura).id)
+                             returns: returning == id, tap: focus.toggle, select: select,
+                             markRead: current && model.readerPartChange == nil ? markRead : nil)
+            .accessibilityFocused($heard, equals: id)
+        if basmala || !current {
+            card
         } else {
-            card.accessibilityFocused($heard, equals: Item.verse(start).id)
-                .contextMenu {
-                    VerseMenu(ref: start, sura: model.quran.sura(start.sura).name, text: text, start: current ? nil : select,
-                              markRead: model.readerPartChange == nil ? markRead : nil)
-                }
+            card.contextMenu {
+                VerseMenu(ref: start, sura: model.quran.sura(start.sura).name, text: text,
+                          markRead: model.readerPartChange == nil ? markRead : nil)
+            }
         }
     }
 
@@ -374,56 +279,54 @@ struct VerseReader: View {
         }
     }
 
-    /// A card marked read leaves the list, and VoiceOver's place left with it, at every verse. It goes on to the
-    /// card that has come forward, to the sura's end, or to `row` (what «تراجُع» brought back).
-    private func land(on row: Item? = nil) {
+    /// A card marked read leaves, and VoiceOver's place left with it, at every verse. It goes on to the card that has
+    /// come forward (the one just brought back, too), or to the sura's end.
+    private func land() {
         VoiceOver.later {
             // A finished khatmah has a page of its own, which takes the focus itself.
             guard !model.khatmahJustDone else { return }
             let section = ReaderSection(sura, model: model)
-            let next: Item
-            if let row {
-                next = row
-            } else if showsBasmala(section), anchor.aya == 1 {
-                next = .basmala(sura)
+            if showsBasmala(section) {
+                heard = Item.basmala(sura).id
             } else if let ref = section.current(from: anchor) {
-                next = .verse(ref)
+                heard = Item.verse(ref).id
             } else {
-                next = .done(sura, section.doneText)
+                heard = Item.done(sura, "").id
             }
-            heard = next.id
         }
     }
 
-    /// Takes back the last verse marked here (or the whole page marked at once) and returns to it.
+    // MARK: The way back
+
+    /// What the slot brings back: the last verse marked here, or the basmala when that was the last card to go.
+    private func back(_ section: ReaderSection) -> (name: String, label: String, act: () -> Void)? {
+        if anchor.aya == 1, basmalaRead.contains(sura), section.unread.first?.aya == 1, model.quran.displayParts(VerseRef(sura, 1)).basmala != nil {
+            return (Copy.Reader.basmala, Copy.Reader.unmarkBasmala, {
+                let s = sura
+                bringBack(Item.basmala(s).id) { _ = basmalaRead.remove(s) }
+            })
+        }
+        guard model.canUndo(marks), let ref = marks.last?.verses.first else { return nil }
+        let name = Copy.Reader.aya(ref.aya, of: ref.sura == sura ? nil : model.quran.sura(ref.sura).name)
+        return (name, Copy.Reader.unmarkAya(ref.aya), undoLast)
+    }
+
+    /// The last verse marked isn't read after all: its card comes back, to be read.
     private func undoLast() {
         guard model.canUndo(marks), let last = marks.popLast(), let first = last.verses.first else { return }
-        var stays = false
-        withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85)) {
+        bringBack(Item.verse(first).id) {
             model.undo(last)
-            // A verse swiped ahead of the place goes back ahead of it: the place itself stays (it jumped to
-            // that verse and left the ones before it unread).
-            stays = first.sura == sura && anchor < first
-            if first.sura != sura { sura = first.sura }
-            if !stays { anchor = first }
+            sura = first.sura
+            anchor = first
         }
-        if !stays { scroll(to: first) }
-        land(on: .verse(first))
     }
 
-    /// The whole page at once: its cards go and the next page's first verse comes to the top.
-    private func markPageEnd(_ end: PageEnd) {
-        guard model.readerPartChange == nil, let last = end.refs.last else { return }
-        var transaction = Transaction(animation: reduceMotion ? nil : .easeInOut(duration: 0.35))
-        transaction.disablesAnimations = reduceMotion
-        withTransaction(transaction) {
-            basmalaRead.insert(last.sura)
-            keep(model.marking(end.refs, on: end.page) { model.markVerses(end.refs, on: end.page) })
-            anchor = last
+    private func bringBack(_ id: String, _ change: () -> Void) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85)) {
+            returning = id
+            change()
         }
-        pagesMarked += 1
-        let section = ReaderSection(sura, model: model)
-        scroll(to: section.current(from: last))
+        focus.rest()
         land()
     }
 
@@ -443,37 +346,60 @@ struct VerseReader: View {
             let refs = quran.verses(onPage: page)
             start = refs.first { !model.readVerses.contains($0) } ?? quran.firstVerse(onPage: page)
         }
-        sura = start.sura
-        anchor = start
-        let section = ReaderSection(sura, model: model)
-        scroll(to: section.current(from: start))
+        open(start)
     }
 
     private func goToSura(_ s: Int) {
-        let section = ReaderSection(s, model: model)
-        guard let first = section.first else { return }
-        sura = s
-        anchor = first
+        guard let first = ReaderSection(s, model: model).first else { return }
         model.readerPage = model.quran.page(of: first)
-        scroll(to: nil)
+        open(first)
     }
 
     /// A verse to read from (a juz's opening), or the first unread one after it.
     private func go(to ref: VerseRef) {
         guard ref.aya > 1 else { return goToSura(ref.sura) }
-        sura = ref.sura
-        anchor = ref
         model.readerPage = model.quran.page(of: ref)
-        scroll(to: ReaderSection(ref.sura, model: model).current(from: ref))
+        open(ref)
     }
 
-    /// To a verse still to read, or to the top of its sura's page: for the first of them, with the basmala over it if it
-    /// has one, and for a sura with none left. The card, where the place is named, and the tab bar come along.
-    private func scroll(to verse: VerseRef?) {
+    /// Reading goes on from `ref`, at the top of the page, with the card, where the place is named, and the tab bar.
+    private func open(_ ref: VerseRef) {
+        returning = nil
+        sura = ref.sura
+        anchor = ref
         focus.show()
-        let further = verse.flatMap { ReaderSection($0.sura, model: model).unread.first == $0 ? nil : $0 }
-        opened = further
-        scrollTarget = (further.map(Item.start) ?? .top).id
+        focus.rest(animated: false)
+    }
+}
+
+/// Where the card just read stood: what it was, and the press that brings it back (owner, 25 Dec 2026: "replace the
+/// swiped cards position with a placeholder that can be clicked to rereive that card"; it was a button in the green
+/// card, far from the thumb). Hollow, the page's own colour a shade deeper: a place left empty, not one more card.
+struct BackSlot: View {
+    let name: String
+    /// For VoiceOver, all of it: what is taken back.
+    let label: String
+    let night: Bool
+    let act: () -> Void
+
+    var body: some View {
+        let ink = night ? Color(Palette.pageNightInk) : Palette.ink
+        Button(action: act) {
+            HStack(spacing: 8) {
+                ListCheck(kind: .done)
+                Text(name).font(Typo.ui(15)).foregroundStyle(ink.opacity(0.8)).contentTransition(.numericText())
+                Spacer(minLength: 12)
+                Image(systemName: "arrow.uturn.backward").font(.system(size: 14, weight: .bold)).foregroundStyle(ink)
+                Text(Copy.Reader.unmarkVerse).font(Typo.ui(15, .bold)).foregroundStyle(ink)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 46)
+            .background(Palette.well, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(FlatPressStyle())
+        .accessibilityLabel(label)
+        .accessibilityInputLabels([Copy.Reader.unmarkVerse])
     }
 }
 
@@ -508,8 +434,8 @@ struct ReaderSection {
 }
 
 /// One verse on a card, set as on a page of the mushaf: the whole width, and its number in the mushaf's own
-/// marker after its last word. The current verse is in full ink; the ones after it wait, a little dimmed.
-/// Marking one read is a swipe to either side (`SwipeToRead`), or its menu when held down. Until the swipe is
+/// marker after its last word. The one being read is clear; the ones after it are out of focus until their turn, and a
+/// press on one goes on to it. Marking one read is a swipe to either side (`SwipeToRead`), or its menu when held down. Until the swipe is
 /// known a line under the current one says so, and the card slides a little now and then to show the tick.
 ///
 /// The number stood in a yellow disc in a column of its own, which left a strip empty from top to bottom and
@@ -532,21 +458,20 @@ struct VerseCard: View {
     var teaches = false
     /// Say it in words too (onboarding's step already does, in its subtitle).
     var saysHow = true
-    /// A finger's tap in the mushaf: the page's own (`ReadingFocus`). Nil (setup), it chooses a verse still waiting.
+    /// Brought back: it comes in from the side.
+    var returns = false
+    /// A finger's tap on the verse being read: the page's own (`ReadingFocus`).
     var tap: (() -> Void)? = nil
-    /// Start reading here: VoiceOver's double tap on a verse still waiting, and its menu's.
+    /// A press on a verse still waiting: reading goes on from it.
     let select: () -> Void
-    /// Set on the current verse only: what VoiceOver's double tap does, and a press on the basmala.
+    /// Set on the current verse only: the swipe, what VoiceOver's double tap does, and a press on the basmala.
     let markRead: (() -> Void)?
-    /// Swiping, on any verse in sight: on one still waiting it only moved the reading there, and felt like a
-    /// swipe that hadn't worked (23 Dec 2026).
-    let swipe: (() -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 8) {
             touchable
-                .modifier(SwipeToRead(commit: swipe, teaches: teaches && markRead != nil))
+                .modifier(SwipeToRead(commit: markRead, teaches: teaches && markRead != nil, returns: returns))
             if teaches && saysHow && markRead != nil {
                 Text(Copy.Reader.swipeHow).font(Typo.captionBold)
                     .foregroundStyle((night ? Color(Palette.pageNightInk) : Palette.ink).opacity(0.75))
@@ -574,7 +499,7 @@ struct VerseCard: View {
             // Still readable after reassignment, with no invitation to mark it.
             face.onTapGesture { tap?() }
         } else {
-            face.onTapGesture(perform: tap ?? select)
+            face.onTapGesture(perform: select)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction(.default, select)
                 // The card's own action starts here; a named action said it twice (r42).
@@ -600,13 +525,15 @@ struct VerseCard: View {
                     .padding(.vertical, 4)
             }
         }
-        .opacity(current ? 1 : 0.84)
+        // Out of focus, its length can be seen and not its words.
+        .blur(radius: current ? 0 : 7)
+        .opacity(current ? 1 : 0.5)
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
         .frosted(radius: 22, tint: fill)
         // A solid card on the reader's own page, paper or night whatever the app's theme (its fill
         // is opaque so the night page never shows a white card under it): it holds the Quran.
-        // Read, not pressed; the current verse is told by its full ink, never a
+        // The current verse is told by its words standing clear, never by a
         // yellow outline (owner, 18 Dec 2026: "idk whats with you and the yellow outline on the cards").
         .contentShape(Rectangle())
         .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: current)
@@ -623,16 +550,11 @@ private struct VerseMenu: View {
     let ref: VerseRef
     let sura: String
     let text: String
-    /// Nil on the verse being read.
-    let start: (() -> Void)?
     let markRead: (() -> Void)?
 
     var body: some View {
         if let markRead {
             Button(action: markRead) { Label(Copy.Reader.markVerse, systemImage: "checkmark") }
-        }
-        if let start {
-            Button(action: start) { Label(Copy.Reader.readFromHere, systemImage: "book") }
         }
         let quote = Copy.Reader.quote(text, sura: sura, aya: ref.aya)
         Button { UIPasteboard.general.string = quote } label: {

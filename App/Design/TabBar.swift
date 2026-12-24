@@ -104,6 +104,10 @@ extension View {
 }
 
 /// A sheet as tall as what it says, no taller: an empty half read as unfinished. What doesn't fit the screen scrolls.
+///
+/// It takes the whole sheet, the home indicator's strip as well. Since iOS 27 a sheet asked for a height is that tall
+/// with the strip in it (before, the strip came on top), so everything came out 25 pt too tall for its own sheet, and a
+/// finger slid the title up under the handle (owner's recording, 25 Dec 2026).
 struct FittedSheet<Content: View>: View {
     /// How tall it opens, before it has been laid out; near enough that nobody sees it settle.
     let about: CGFloat
@@ -116,6 +120,7 @@ struct FittedSheet<Content: View>: View {
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
+        .ignoresSafeArea(.container, edges: .bottom)
         .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.height(height ?? about)])

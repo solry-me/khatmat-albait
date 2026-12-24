@@ -81,6 +81,7 @@ struct WelcomeStep: View {
                 }
                 // Fills the screen when it fits, so the actions rest at the foot.
                 .frame(minHeight: outer.size.height)
+                .pullsNoFurther()
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)

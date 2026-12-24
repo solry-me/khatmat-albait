@@ -16,14 +16,21 @@ struct SwipeToRead: ViewModifier {
     /// Nil when there is nothing to mark here (a verse still waiting, a part no longer yours).
     let commit: (() -> Void)?
     /// Slide aside now and then to show the gesture, until a finger tries it.
-    var teaches = false
+    private let teaches: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var x: CGFloat = 0
+    @State private var x: CGFloat
     @State private var width: CGFloat = 360
     @State private var armed = false
     @State private var leaving = false
     @State private var touched = false
+
+    /// `returns`: taken back, the card comes in from the side, as it went.
+    init(commit: (() -> Void)?, teaches: Bool = false, returns: Bool = false) {
+        self.commit = commit
+        self.teaches = teaches
+        _x = State(initialValue: returns ? -420 : 0)
+    }
 
     /// Far enough to count: about a fifth of the card.
     private var reach: CGFloat { min(84, width * 0.24) }
@@ -43,6 +50,7 @@ struct SwipeToRead: ViewModifier {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .gesture(SidewaysPan(enabled: commit != nil && !leaving, moved: moved, ended: ended))
             .sensoryFeedback(.impact(weight: .light), trigger: armed) { _, now in now }
+            .onAppear { if x != 0, !touched { withAnimation(reduceMotion ? nil : Self.back) { x = 0 } } }
             .task(id: teaches && !touched && commit != nil) { await teach() }
     }
 

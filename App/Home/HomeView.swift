@@ -24,10 +24,9 @@ struct HomeView: View {
     /// Sheets grow out of the control that opens them (GLASS.md).
     @Namespace private var zoom
 
-    @Environment(\.colorScheme) private var systemScheme
 
     var body: some View {
-        let moment = model.skyMoment(system: systemScheme)
+        let moment = model.skyMoment
         let phase = moment.phase
         NavigationStack {
             GeometryReader { geo in
@@ -94,6 +93,7 @@ struct HomeView: View {
                             .padding(.horizontal, Metrics.gutter)
                             .padding(.bottom, 24)
                         }
+                        .pullsNoFurther()
                     }
                     .ignoresSafeArea(edges: .top)
                     .scrollIndicators(.hidden)

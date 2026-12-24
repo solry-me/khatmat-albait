@@ -474,7 +474,7 @@ def majlis():
     tone = lambda v, at: np.median(v[at].reshape(-1, 3), 0)
     y, x = np.mgrid[0:SIDE, 0:SIDE].astype(np.float64)
     # Along the floor a step away from us is a short way up the picture.
-    lamp = 1 / (1 + ((x - LANTERN[0]) / 210) ** 2 + ((y - LANTERN[1]) / np.where(y > LANTERN[1], 105, 150)) ** 2) ** 1.25
+    lamp = 1 / (1 + ((x - LANTERN[0]) / 210) ** 2 + ((y - LANTERN[1]) / np.where(y > LANTERN[1], 215, 150)) ** 2) ** 1.25
     flame = np.exp(-(((x - LANTERN[0]) / 7) ** 2 + ((y - LANTERN[1]) / 13) ** 2))
     burning = {"fajr": .30, "maghrib": .22, "isha": 1.0}
     size = np.clip((y - EYE[1]) / DOWN, 1, None)

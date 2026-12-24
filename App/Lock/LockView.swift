@@ -8,7 +8,6 @@ import WirdCore
 /// explains it first (Apple asks twice).
 struct LockView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.colorScheme) private var systemScheme
     @Environment(\.dynamicTypeSize) private var typeSize
     var openReader: () -> Void
     @State private var picking = false
@@ -52,7 +51,7 @@ struct LockView: View {
         .speaks(model.lock.lastError)
         // Like Home and the family's house, the page follows the hour: after Maghrib it turns to
         // the night theme (it stayed on the noon sky and cream cards at Isha).
-        .environment(\.colorScheme, model.skyPhase(system: systemScheme).isDark ? .dark : .light)
+        .environment(\.colorScheme, model.skyPhase.isDark ? .dark : .light)
     }
 
     // MARK: Cards

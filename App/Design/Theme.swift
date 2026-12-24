@@ -113,6 +113,8 @@ enum Palette {
     static let redInk = Color(light: 0x9C3522, dark: 0xE8A08C)
     static let blue = Color(light: 0x4F8396, dark: 0x93B4C3)
     static let palm = Color(light: 0x5B9A72, dark: 0x86C79A)
+    /// The part of a card that is read (`ReadFill`), under ink.
+    static let palmFill = Color(light: 0xCFE3CF, dark: 0x24402F)
     static let palmSoft = Color(light: 0xDDEBDD, dark: 0x1E3227)
     /// Palm for small marks by day (a bar's fill, a ring, a list's check): day palm measured
     /// 2–2.8:1 against a track or a pale row, this holds 3.5:1 or more. Fills and buttons keep palm.

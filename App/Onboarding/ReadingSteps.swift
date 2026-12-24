@@ -67,6 +67,8 @@ struct TryItStep: View {
     @AppStorage(VerseCard.learnedKey) private var marked = 0
     @State private var read: Set<Int> = []
     @State private var focus = 1
+    /// The verse just brought back.
+    @State private var returning: Int?
     /// The verse VoiceOver goes on to once the one it was on has left, as in the mushaf; 0 at the end.
     @AccessibilityFocusState private var heard: Int?
 
@@ -109,10 +111,22 @@ struct TryItStep: View {
                     .padding(.top, 70)
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.7).combined(with: .opacity))
                 } else {
+                    if let last = read.max() {
+                        BackSlot(name: Copy.Reader.aya(last, of: nil), label: Copy.Reader.unmarkAya(last), night: scheme == .dark) {
+                            withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.86)) {
+                                returning = last
+                                read.remove(last)
+                                focus = last
+                            }
+                            VoiceOver.later { heard = last }
+                        }
+                        .transition(.opacity)
+                    }
                     ForEach(1...count, id: \.self) { aya in
                         if !read.contains(aya) {
                             let mark = {
                                 withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.86)) {
+                                    returning = nil
                                     _ = read.insert(aya)
                                     focus = (1...count).first { !read.contains($0) } ?? count
                                 }
@@ -121,9 +135,12 @@ struct TryItStep: View {
                             }
                             VerseCard(ref: VerseRef(sura, aya), text: quran.displayParts(VerseRef(sura, aya)).body,
                                       current: focus == aya, night: scheme == .dark, fontSize: 25,
-                                      teaches: focus == aya && read.isEmpty, saysHow: false,
-                                      select: { focus = aya; VoiceOver.later { heard = aya } },
-                                      markRead: focus == aya ? mark : nil, swipe: mark)
+                                      teaches: focus == aya && read.isEmpty, saysHow: false, returns: returning == aya,
+                                      select: {
+                                          withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { focus = aya }
+                                          VoiceOver.later { heard = aya }
+                                      },
+                                      markRead: focus == aya ? mark : nil)
                                 .accessibilityFocused($heard, equals: aya)
                                 .transition(.opacity)
                         }

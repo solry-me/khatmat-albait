@@ -7,17 +7,17 @@ import WirdCore
 // colour and the light or night theme.
 
 extension AppModel {
-    /// The phase the Today screen shows: the real sky, or day/night from the system appearance
+    /// The phase the Today screen shows: the real sky, or day/night from the phone's appearance
     /// when the person turned that off.
-    func skyPhase(system: ColorScheme) -> SkyPhase {
-        timedSkyPhase ?? (system == .dark ? .night : .day)
+    var skyPhase: SkyPhase {
+        timedSkyPhase ?? (phoneIsDark ? .night : .day)
     }
 
     /// Where the house painting is: the real sky, or a still day or night frame when the person
     /// turned that off.
-    func skyMoment(system: ColorScheme) -> SkyMoment {
+    var skyMoment: SkyMoment {
         if settings.skyFollowsTime, let times = prayerTimes { return SkyMoment.at(now, times: times) }
-        return .still(system == .dark ? .isha : .dhuhr)
+        return .still(phoneIsDark ? .isha : .dhuhr)
     }
 
     /// The phase from the real sky, or nil when Today follows the system appearance instead.

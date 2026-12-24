@@ -96,13 +96,11 @@ final class Smoothness: NSObject {
         model.openPersonalReader(at: 282)       // al-Isra, long and all of it still to read
         await step("\(name): layout") { model.look.layout = layout }
         await step("\(name): open the tab") { go(.mushaf) }
-        // As a person does it: with the settings open, on whose switch it is chosen. First what shows, then the
-        // window, half a second later when nothing moves (`WindowLight`).
+        // As a person does it: with the settings open, on whose switch it is chosen.
         Hand.shared.readerSettings = true
         await rest(1)
         for (theme, word) in [(AppSettings.ReaderTheme.night, "night"), (.paper, "paper"), (.night, "night again"), (.paper, "paper again")] {
-            await step("\(name): theme to \(word)", 0.5) { model.look.theme = theme }
-            await step("\(name): the window follows", 0.6) {}
+            await step("\(name): theme to \(word)", 1) { Dissolve.over { model.look.theme = theme } }
         }
         Hand.shared.readerSettings = false
         await rest(0.8)
@@ -233,7 +231,7 @@ final class Smoothness: NSObject {
         for _ in 0..<40 where found == nil && screen.hasPrefix("reader") { try? await Task.sleep(for: .milliseconds(250)); found = longest(over: 40) }
         guard let view = found ?? longest(over: -2000) else { return }
         let end = view.contentSize.height + view.adjustedContentInset.bottom - view.bounds.height
-        let y = screen.contains("-foot") ? end : screen.hasSuffix("-pulled") ? -view.adjustedContentInset.top - 190
+        let y = screen.contains("-foot") ? end : screen.hasSuffix("-pulled") ? -view.adjustedContentInset.top - 300      // as far as it goes
             : min(end, view.contentOffset.y + 210)
         view.setContentOffset(CGPoint(x: view.contentOffset.x, y: y), animated: false)
     }

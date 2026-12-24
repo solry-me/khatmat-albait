@@ -521,8 +521,6 @@ final class ButtonTests: XCTestCase {
         appears(anything(saying: "، صفحة \(n)"), said, file: file, line: line)
     }
 
-    private func today(_ n: String) -> XCUIElement { anything(saying: "اليوم \(n) من") }
-
     func testPressingASuraInTheIndex() {
         open("reader")
         let title = text("الفهرس")
@@ -594,12 +592,11 @@ final class ButtonTests: XCTestCase {
         appears(current, "the mushaf opens verse by verse")
         press(settings, "the mushaf's settings")
         press(app.segmentedControls.buttons["صفحات المصحف"].firstMatch, "«صفحات المصحف»")
-        goes(verses, "page by page there is no list of verses read")
+        XCTAssertTrue(verses.exists, "the list of verses read stays, and the sheet its height")
         pullDown("إعدادات القراءة", slider, "the mushaf's settings")
         goes(current, "the mushaf changes to whole pages")
         press(settings, "the mushaf's settings, over its pages")
         press(app.segmentedControls.buttons["آيةً آيةً"].firstMatch, "«آيةً آيةً»")
-        appears(verses, "verse by verse, the list of verses read is back")
         pullDown("إعدادات القراءة", slider, "the mushaf's settings, a second time")
         appears(current, "the mushaf goes back to its verses")
     }
@@ -625,8 +622,8 @@ final class ButtonTests: XCTestCase {
         card.press(forDuration: 1.3)
         press(mark, "«تمّت قراءتها» in the verse's menu")
         goes(card, "«تمّت قراءتها» marks the verse read")
-        press(button("تراجُع"), "«تراجُع» under the mushaf's bar")
-        appears(card, "«تراجُع» brings the verse back")
+        press(button("تراجُع عن الآية ٧٣"), "the slot the verse left")
+        appears(card, "the slot brings the verse back")
     }
 
     func testPressingALaterVerse() {
@@ -634,18 +631,9 @@ final class ButtonTests: XCTestCase {
         let later = verse("٧٤")
         becomes(verse("٧٣"), "الآية الحالية", "the reading starts at verse 73")
         appears(later, "a verse still waiting is not on the screen")
-        later.press(forDuration: 1.3)
-        press(button("القراءة من هنا"), "«القراءة من هنا» in a waiting verse's menu")
+        press(later, "a waiting verse")
         becomes(later, "الآية الحالية", "it moves the reading there")
-        XCTAssertTrue(verse("٧٣").exists, "and marks nothing")
-    }
-
-    func testPressingTheEndOfAPage() {
-        open("reader-pageend")
-        press(button("قرأتُ صفحة ٢٤٤"), "the button at the page's end")
-        appears(today("١٣"), "the page counts")
-        press(button("تراجُع"), "«تراجُع» under the mushaf's bar")
-        appears(today("١٢"), "«تراجُع» gives the page back")
+        XCTAssertFalse(button("تراجُع عن الآية ٧٣").exists, "and marks nothing")
     }
 
     func testPressingTheNextSuraAndReadingItAgain() {

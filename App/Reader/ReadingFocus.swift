@@ -4,8 +4,10 @@ import WirdCore
 /// The words alone, as in Books (owner, 24 Dec 2026: "the read focus thing … something like reading on a Books
 /// app"): reading on, the card and the tab bar slide away together; scrolling back a little brings both back, and a
 /// tap on the page does either. The same in both layouts. Whenever the app itself takes the reader somewhere (a page
-/// turned, the next sura, the same one again) both are there, and they never leave the card's place empty
+/// opened from the index, the next sura, the same one again) both are there, and they never leave the card's place empty
 /// (`ReadingMotion`): owner, 24 Dec 2026, of a black gap over al-Fatiha, "the card and tab should still be shown".
+/// So a page has two places to begin: under the card, and, with the card away, under the clock (`rest`). Going on to
+/// the next page or verse leaves the card as it was (owner, 25 Dec 2026: "when i swipe the green card shouldnt appear").
 @MainActor
 @Observable
 final class ReadingFocus {
@@ -24,9 +26,48 @@ final class ReadingFocus {
     /// Words stand where the card is, so it can go without leaving a gap.
     @ObservationIgnored private var filled = false
     @ObservationIgnored private var motion = ReadingMotion()
+    /// The page in view.
+    @ObservationIgnored fileprivate var hand: ScrollHand?
+    /// A page is on its way in: where it stands says nothing until it's there.
+    @ObservationIgnored var turning = false {
+        didSet {
+            guard oldValue, !turning, let view = hand?.view else { return }
+            filled = ReadingMotion.filled(at: view.contentOffset.y, top: -view.adjustedContentInset.top, room: card)
+            if on, !filled { show() }
+        }
+    }
 
-    func toggle() { if on || filled { set(!on) } }
+    /// A tap on the page. At its top, its first line goes up into the card's place, and comes down again with it.
+    func toggle() {
+        guard !on, !filled else { return set(!on) }
+        guard let hand, canStand(hand) else { return }
+        set(true)
+        rest()
+    }
     func show() { set(false) }
+
+    /// The page in view stands where it begins, whether the card is there or not.
+    func rest(animated: Bool = true) {
+        guard let hand else { return }
+        if on, !canStand(hand) { set(false) }
+        stand(hand, animated: animated)
+    }
+
+    /// Whether a page is long enough to begin under the clock.
+    func canStand(_ hand: ScrollHand) -> Bool {
+        guard let view = hand.view else { return false }
+        return view.contentSize.height + view.adjustedContentInset.bottom - view.bounds.height >= card - view.adjustedContentInset.top - 1
+    }
+
+    func stand(_ hand: ScrollHand, animated: Bool = false) {
+        guard let view = hand.view else { return }
+        let y = (on ? card : 0) - view.adjustedContentInset.top
+        guard abs(view.contentOffset.y - y) > 0.5 else { return }
+        let move = { view.setContentOffset(CGPoint(x: view.contentOffset.x, y: y), animated: false) }
+        guard animated, !UIAccessibility.isReduceMotionEnabled else { return move() }
+        UIView.animate(withDuration: 0.42, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0,
+                       options: [.allowUserInteraction, .beginFromCurrentState], animations: move)
+    }
 
     /// Today's reading is done: the card comes back to say so, a light passes over it, and reading on sends it away
     /// again. (A page of its own stood in the way: owner, 24 Dec 2026, "if someone wants to keep reading let them".)
@@ -43,10 +84,10 @@ final class ReadingFocus {
     fileprivate func moved(to y: Double, top: Double, end: Double, byHand: Bool) {
         filled = ReadingMotion.filled(at: y, top: top, room: card)
         if byHand {
-            if let hide = motion.moved(to: y, top: top, end: end, room: card, hidden: on) { set(hide) }
+            if let hide = motion.moved(to: y, top: top, end: end, room: card, hidden: on) { set(hide, byHand: true) }
         } else {
             motion.placed(at: y, top: top, end: end)
-            if on, !filled { show() }
+            if on, !filled, !turning { set(false, byHand: true) }
         }
     }
     fileprivate func rested() { motion.rested() }
@@ -57,10 +98,13 @@ final class ReadingFocus {
         max(-g.contentInsets.top, g.contentSize.height + g.contentInsets.bottom - screen)
     }
 
-    private func set(_ hide: Bool) {
+    private func set(_ hide: Bool, byHand: Bool = false) {
         let hide = hide && !VoiceOver.orSwitchControl
         guard hide != on else { return }
+        // It comes back over the page's first lines, so they make way for it; under a finger, the finger does that.
+        let begins = hand?.view.map { $0.contentOffset.y + $0.adjustedContentInset.top <= card + 24 } ?? false
         withAnimation(UIAccessibility.isReduceMotionEnabled ? .easeInOut(duration: 0.2) : .smooth(duration: 0.34)) { on = hide }
+        if !hide, !byHand, begins, let hand { stand(hand, animated: true) }
     }
 }
 
@@ -125,19 +169,22 @@ struct ReaderStage<Card: View, Words: View>: View {
 
 extension View {
     /// The mushaf's scroll, under its card and the tab bar: it goes out of sight softly at both ends, and tells the
-    /// focus how it is read. `inView`: false for a page on its way out, or waiting to come.
-    func readsUnder(_ focus: ReadingFocus, night: Bool, inView: Bool = true) -> some View {
-        modifier(ReadsUnder(focus: focus, night: night, inView: inView)).softEdges()
+    /// focus how it is read. `hand`: that scroll (`ScrollFinder` inside it). `inView`: false for a page on its way out,
+    /// or waiting to come.
+    func readsUnder(_ focus: ReadingFocus, hand: ScrollHand, night: Bool, inView: Bool = true) -> some View {
+        modifier(ReadsUnder(focus: focus, hand: hand, night: night, inView: inView)).softEdges()
     }
 }
 
 private struct ReadsUnder: ViewModifier {
     let focus: ReadingFocus
+    let hand: ScrollHand
     let night: Bool
     let inView: Bool
     @State private var reading = false
-    /// Something has gone under the card. At rest nothing has, and the first line's card stands whole.
-    @State private var under = false
+    /// What has gone by: nothing yet, something under the card, or something under the clock as well. At rest, in
+    /// either place, the first line's card stands whole.
+    @State private var gone = 0
     /// The card's room, held while the page is scrolled: a notice from the family makes the card taller, and the line
     /// being read would have jumped down by as much. Back at the top the page makes way for it.
     @State private var held: CGFloat?
@@ -150,7 +197,7 @@ private struct ReadsUnder: ViewModifier {
     private final class Stands { var place: Place? }
 
     func body(content: Content) -> some View {
-        let screen = focus.screen
+        let screen = focus.screen, card = focus.card, under = gone > (focus.on ? 1 : 0)
         return content
             .contentMargins(.top, ReadingFocus.over, for: .scrollContent)
             // The card's room stays when it goes: a change here moves the words by as much, wherever they were
@@ -158,7 +205,7 @@ private struct ReadsUnder: ViewModifier {
             // margin: a `safeAreaInset` lost 49 pt of it when the bar went, and the foot of a page then rested lower and
             // turned at no pull at all. Past the safe area iOS itself keeps no room here (measured on iOS 26, 25 Dec 2026).
             .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: max(1, held ?? focus.card)) }
-            .onChange(of: under) { _, now in held = now ? focus.card : nil }
+            .onChange(of: gone > 0) { _, now in held = now ? focus.card : nil }
             .contentMargins(.bottom, focus.bar, for: .scrollContent)
             .ignoresSafeArea(.container, edges: .bottom)
             .overlay(alignment: .top) {
@@ -178,12 +225,15 @@ private struct ReadsUnder: ViewModifier {
                 Place(y: g.contentOffset.y.rounded(), top: -g.contentInsets.top.rounded(),
                       end: ReadingFocus.end(g, screen: screen).rounded())
             } action: { _, now in
-                if under != (now.y > now.top + 8) { under.toggle() }
+                let by = now.y > now.top + card + 8 ? 2 : now.y > now.top + 8 ? 1 : 0
+                if gone != by { gone = by }
                 stands.place = now
                 if inView { focus.moved(to: now.y, top: now.top, end: now.end, byHand: reading) }
             }
-            .onChange(of: inView) { _, now in
-                guard now, let place = stands.place else { return }
+            .onChange(of: inView, initial: true) { _, now in
+                guard now else { return }
+                focus.hand = hand
+                guard let place = stands.place else { return }
                 focus.rested()
                 focus.moved(to: place.y, top: place.top, end: place.end, byHand: false)
             }

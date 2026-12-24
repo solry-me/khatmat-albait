@@ -4,7 +4,9 @@ import WirdCore
 /// The ground under a painting, carried on down the screen until it is the page (owner, 23 Dec 2026).
 /// It belongs to the picture: it starts where the painting's own foot melts away, in the colour the
 /// painting stands on, and scrolls with it. It replaced a wash fixed behind the whole screen, whose
-/// colours were its own, so the majlis floor stopped at a line and a paler peach began.
+/// colours were its own, so the majlis floor stopped at a line and a paler peach began. It starts in the painting's
+/// colours across its whole width (`GroundTone.ground`), so where the floor is lamplit the light goes on, and where it is
+/// dark it stays dark.
 struct GroundFall: View {
     let painting: GroundTone.Painting
     let moment: SkyMoment
@@ -16,7 +18,8 @@ struct GroundFall: View {
     var scrolled: CGFloat = 0
 
     var body: some View {
-        let dark = moment.dominant.isDark, ground = GroundTone.ground(painting, at: moment)
+        let dark = moment.dominant.isDark
+        let across = LinearGradient(colors: GroundTone.ground(painting, at: moment).map { Color($0) }, startPoint: .leading, endPoint: .trailing)
         // It leaves with the painting until its solid ground has gone by; then it stays at the top of
         // the screen, a little paler, so a scrolled page keeps the hour's light and never goes flat.
         let past = max(0, scrolled - from)
@@ -24,17 +27,27 @@ struct GroundFall: View {
         // ground would show alone where the picture is about to be.
         if from > 60 {
         VStack(spacing: 0) {
-            Color(ground).frame(height: max(0, from))
-            LinearGradient(from: ground, dark: dark)
+            across.frame(height: max(0, from))
+            across.mask(LinearGradient(stops: Self.fades(dark), startPoint: .top, endPoint: .bottom))
                 .overlay { GroundPools(painting: painting, moment: moment, scrolled: scrolled) }
                 .frame(height: reach)
                 .breathes()
         }
+        // The painting's left is left, in an Arabic layout too.
+        .environment(\.layoutDirection, .leftToRight)
         .overlay { (dark ? Palette.night : Palette.plainPage).opacity(0.4 * min(1, past / 260)) }
         .offset(y: past)
         .animation(.easeInOut(duration: 1.5), value: moment)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+        }
+    }
+
+    /// What is left of the ground on its way down, until it is all page.
+    private static func fades(_ dark: Bool) -> [Gradient.Stop] {
+        (0...15).map { i in
+            let t = Double(i) / 15
+            return .init(color: .black.opacity(1 - GroundTone.share(at: t, dark: dark)), location: t)
         }
     }
 }
@@ -47,8 +60,8 @@ struct GroundFall: View {
 /// drawn once more, turned over; a long pull ran out of it into black, and by then the clouds had plainly been turned
 /// over ("maybe a gradient will do").
 struct SkyAbove: View {
-    /// More than any finger can pull.
-    static let height: CGFloat = 1600
+    /// More than a page can be pulled (`pullsNoFurther`).
+    static let height: CGFloat = 400
     var painting: GroundTone.Painting = .house
     let moment: SkyMoment
     /// How far it comes down over the painting.

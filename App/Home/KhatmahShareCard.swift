@@ -51,7 +51,6 @@ struct KhatmahShareCard: View {
 /// «مشاركة الختمة»: the picture is drawn once, off the main path, and the button waits for it.
 struct KhatmahShareButton: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.colorScheme) private var systemScheme
     let title: String
     let line: String
     /// «مشاركة» alone, beside words that already say what was finished.
@@ -80,7 +79,7 @@ struct KhatmahShareButton: View {
             let h = model.hijriToday
             card = KhatmahShareCard.render(title: title, line: line,
                                            date: "\(h.day.ar) \(ArabicDate.monthName(h.month, genitive: true)) \(h.year.ar)",
-                                           moment: model.skyMoment(system: systemScheme))
+                                           moment: model.skyMoment)
         }
     }
 }

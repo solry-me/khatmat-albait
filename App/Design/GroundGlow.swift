@@ -98,7 +98,8 @@ struct GroundPools: View {
 
     var body: some View {
         let glow = GroundGlow.shared
-        let pools = GroundLight.pools(painting, at: moment), dark = moment.dominant.isDark
+        let pools = GroundLight.pools(painting, at: moment), places = GroundLight.places(painting), dark = moment.dominant.isDark
+        let strength = painting == .majlis ? 0.6 : dark ? 0.8 : 0.76
         GeometryReader { g in
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !glow.awake || scenePhase != .active)) { time in
                 let light = glow.light(at: time.date)
@@ -106,10 +107,10 @@ struct GroundPools: View {
                 let lag = min(scrolled * 0.12, 46)
                 ZStack {
                     // The far pool moves more than the near one, so the light has depth.
-                    pool(pools.left, width: w * 1.6, opacity: dark ? 0.8 : 0.78)
-                        .position(x: w * 0.10 + 150 * light.x, y: h * 0.30 + 80 * light.y + lag)
-                    pool(pools.right, width: w * 1.7, opacity: dark ? 0.8 : 0.74)
-                        .position(x: w * 0.92 + 210 * light.x, y: h * 0.40 + 110 * light.y + lag)
+                    pool(pools.left, width: w * places.left.width, opacity: strength)
+                        .position(x: w * places.left.x + 150 * light.x, y: h * places.left.y + 80 * light.y + lag)
+                    pool(pools.right, width: w * places.right.width, opacity: strength)
+                        .position(x: w * places.right.x + 210 * light.x, y: h * places.right.y + 110 * light.y + lag)
                     if light.swell > 0 {
                         // Deep lamplight at night: a paler one took the small grey text under 4.5:1 at
                         // the top of the swell, at every dark hour.

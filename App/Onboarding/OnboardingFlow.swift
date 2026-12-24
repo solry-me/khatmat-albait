@@ -91,7 +91,7 @@ struct OnboardingFlow: View {
         // the tabs set the window's style themselves.)
         .onChange(of: step) { _, now in
             var style = UIUserInterfaceStyle.unspecified
-            if now == .plus, let phase = model.timedSkyPhase { style = phase.isDark ? .dark : .light }
+            if now == .plus { style = model.skyPhase.isDark ? .dark : .light }
             for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
                 for window in scene.windows { window.overrideUserInterfaceStyle = style }
             }

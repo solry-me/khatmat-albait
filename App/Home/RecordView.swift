@@ -31,6 +31,7 @@ struct RecordView: View {
         ScrollView { RecordPage() }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
+            .ignoresSafeArea(.container, edges: .bottom)        // as in `FittedSheet`
             .plainPage()
             .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(height)])
             .environment(\.layoutDirection, .rightToLeft)
@@ -51,7 +52,7 @@ private struct RecordPage: View {
             YearRow()
         }
         .padding(.horizontal, Metrics.gutter)
-        .padding(.bottom, 12)       // the sheet adds the home indicator's room
+        .padding(.bottom, 24)
     }
 
     /// The month this card measures: this one, or through Shawwal the Ramadan just lived.

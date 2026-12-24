@@ -16,16 +16,19 @@ final class GroundToneTests: XCTestCase {
     func testTheFallStartsOnThePaintingAndEndsOnThePage() {
         for painting in GroundTone.Painting.allCases {
             for frame in SkyFrame.allCases {
-                let ground = GroundTone.ground(painting, frame), page = frame.isDark ? night : cream
-                let stops = GroundTone.fall(from: ground, to: page, dark: frame.isDark)
-                XCTAssertEqual(stops.first?.tone, ground)
-                XCTAssertEqual(stops.last?.tone, page)
-                XCTAssertEqual(stops.map(\.location), stops.map(\.location).sorted())
-                // One way only: it darkens all the way to the night, or lightens all the way to paper.
-                let light = stops.map { $0.tone.lab.l }
-                XCTAssertEqual(light, frame.isDark ? light.sorted(by: >) : light.sorted(), "\(painting) \(frame)")
-                // No visible step between neighbours.
-                for (a, b) in zip(light, light.dropFirst()) { XCTAssertLessThan(abs(a - b), 0.09, "\(painting) \(frame)") }
+                let page = frame.isDark ? night : cream
+                XCTAssertEqual(GroundTone.ground(painting, frame).count, 7)
+                for ground in GroundTone.ground(painting, frame) {
+                    let stops = GroundTone.fall(from: ground, to: page, dark: frame.isDark)
+                    XCTAssertEqual(stops.first?.tone, ground)
+                    XCTAssertEqual(stops.last?.tone, page)
+                    XCTAssertEqual(stops.map(\.location), stops.map(\.location).sorted())
+                    // One way only: it darkens all the way to the night, or lightens all the way to paper.
+                    let light = stops.map { $0.tone.lab.l }
+                    XCTAssertEqual(light, frame.isDark ? light.sorted(by: >) : light.sorted(), "\(painting) \(frame)")
+                    // No visible step between neighbours.
+                    for (a, b) in zip(light, light.dropFirst()) { XCTAssertLessThan(abs(a - b), 0.09, "\(painting) \(frame)") }
+                }
             }
         }
     }
@@ -36,6 +39,8 @@ final class GroundToneTests: XCTestCase {
         var half = asr
         half.to = .glow; half.mix = 0.5
         let a = GroundTone.ground(.house, .asr), b = GroundTone.ground(.house, .glow)
-        XCTAssertEqual(GroundTone.ground(.house, at: half).green, (a.green + b.green) / 2, accuracy: 0.0001)
+        for (now, ends) in zip(GroundTone.ground(.house, at: half), zip(a, b)) {
+            XCTAssertEqual(now.green, (ends.0.green + ends.1.green) / 2, accuracy: 0.0001)
+        }
     }
 }

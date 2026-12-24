@@ -14,11 +14,10 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
     @ViewBuilder let card: (_ row: CGFloat) -> Card
     @ViewBuilder let foot: Foot
     @Environment(AppModel.self) private var model
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let dark = model.skyPhase(system: scheme).isDark
+        let dark = model.skyPhase.isDark
         GeometryReader { geo in
             let width = geo.size.width
             // Scrolled, the prices are far enough down on a small phone without it.
@@ -56,7 +55,7 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
     }
 
     private func scrolling(_ page: some View) -> some View {
-        ScrollView { page }
+        ScrollView { page.pullsNoFurther() }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
     }
@@ -123,10 +122,9 @@ private struct PlusScene: View {
 /// The sheet that offers Plus is light or dark as the hour is, whatever the app's theme, its handle included.
 private struct PlusSheet: ViewModifier {
     @Environment(AppModel.self) private var model
-    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        let dark = model.skyPhase(system: scheme).isDark
+        let dark = model.skyPhase.isDark
         content.paperSheet(dark ? Palette.night : Palette.plainPage).preferredColorScheme(dark ? .dark : .light)
     }
 }

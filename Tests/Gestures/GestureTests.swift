@@ -129,7 +129,8 @@ final class GestureTests: XCTestCase {
 
     /// Reading on sends the card and the tab bar away, scrolling back a little brings them back; the same in both layouts.
     func testReadingOnLeavesTheWordsAlone() {
-        for screen in ["reader", "reader-pages"] {
+        // Verse by verse there is only as much to scroll as the verse is long: al-Baqara 282.
+        for screen in ["reader-long-next", "reader-pages"] {
             open(screen)
             bars(true, "\(screen) opens with them")
             scroll(-60, slowly: true)
@@ -161,42 +162,66 @@ final class GestureTests: XCTestCase {
         }
     }
 
-    /// At the top of a page there are no words behind the card: gone, it left a black gap (owner, 24 Dec 2026).
-    func testTheTopOfAPageKeepsThem() {
-        for screen in ["reader", "reader-pages", "reader-suradone"] {
+    /// At the top of a page there are no words behind the card: gone, it left a black gap (owner, 24 Dec 2026). So the
+    /// words go up into its place, and come down again with it.
+    func testTheTopOfAPageFillsTheCardsPlace() {
+        for screen in ["reader", "reader-pages"] {
             open(screen)
             bars(true, "\(screen) opens with them")
+            let word = verse(screen == "reader" ? "٧٣" : "٧٠")
+            XCTAssertTrue(word.waitForExistence(timeout: 10))
+            let before = word.frame.minY
             tapThePage()
+            bars(false, "\(screen): a tap sends them away")
             sleep(1)
-            bars(true, "\(screen): a tap leaves them")
+            XCTAssertLessThan(word.frame.minY, before - 90, "\(screen): and the words go up into the card's place")
+            tapThePage()
+            bars(true, "\(screen): another brings them back")
+            sleep(1)
+            XCTAssertEqual(word.frame.minY, before, accuracy: 1.5, "\(screen): and the words make way for the card")
         }
-    }
-
-    /// Wherever the app takes the reader, the card and the tab bar are there.
-    func testGoingSomewhereBringsThem() {
-        open("reader-pageend")
-        let end = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "قرأتُ")).firstMatch
-        XCTAssertTrue(end.waitForExistence(timeout: 10))
-        sleep(1)
+        // Nothing here to fill it with.
+        open("reader-suradone")
         tapThePage()
-        bars(false, "the words alone at the page's end")
-        end.tap()
-        bars(true, "the page marked and the next one opened, they are back")
+        sleep(1)
+        bars(true, "a tap leaves them where a sura is done")
     }
 
     /// Marking a verse isn't scrolling: whatever was there stays, away or not. (It once hid the tab bar, and nobody
-    /// could say when it would be back.)
+    /// could say when it would be back.) And the next verse stands where the last one stood.
     func testMarkingAVerseMovesNoBar() {
-        open("reader-mid")
+        open("reader")
         bars(true, "the mushaf opens with them")
-        drag(verse("٧٥"), dx: 120, velocity: 300, hold: 0.2)
-        XCTAssertTrue(gone(verse("٧٥")))
+        drag(verse("٧٣"), dx: 120, velocity: 300, hold: 0.2)
+        XCTAssertTrue(gone(verse("٧٣")))
         bars(true, "a verse marked, they stay")
         tapThePage()
         bars(false, "a tap sends them away")
-        drag(verse("٧٦"), dx: 120, velocity: 300, hold: 0.2)
-        XCTAssertTrue(gone(verse("٧٦")))
+        sleep(1)
+        let place = verse("٧٤").frame.minY
+        drag(verse("٧٤"), dx: 120, velocity: 300, hold: 0.2)
+        XCTAssertTrue(gone(verse("٧٤")))
         bars(false, "a verse marked, they stay away")
+        sleep(1)
+        XCTAssertEqual(verse("٧٥").frame.minY, place, accuracy: 1.5, "the next verse in the last one's place")
+    }
+
+    /// After a verse taller than the screen, read down to its end, the next one begins at the top.
+    func testTheVerseAfterALongOneBeginsAtTheTop() {
+        open("reader-long-next")
+        let long = verse("٢٨٢")
+        XCTAssertTrue(long.waitForExistence(timeout: 15))
+        for _ in 0..<2 { scroll(-420) }
+        bars(false, "reading on, they go")
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        from.press(forDuration: 0.02, thenDragTo: from.withOffset(CGVector(dx: 130, dy: 0)), withVelocity: 300, thenHoldForDuration: 0.2)
+        XCTAssertTrue(gone(long), "the long verse is read")
+        sleep(1)
+        bars(false, "and they stay away")
+        let next = verse("٢٨٣")
+        XCTAssertTrue(next.exists)
+        XCTAssertGreaterThan(next.frame.minY, 40, "its beginning is in sight")
+        XCTAssertLessThan(next.frame.minY, app.frame.height * 0.3, "at the top")
     }
 
     func testTakingBackTheLastVerse() {
@@ -205,18 +230,38 @@ final class GestureTests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         drag(card, dx: 120, velocity: 300, hold: 0.2)
         XCTAssertTrue(gone(card))
-        app.buttons["تراجُع"].firstMatch.tap()
+        let place = verse("٧٤").frame.minY
+        app.buttons["تراجُع عن الآية ٧٣"].firstMatch.tap()
         XCTAssertTrue(card.waitForExistence(timeout: 4))
+        sleep(1)
+        XCTAssertEqual(card.value as? String, "الآية الحالية", "it is the verse being read again")
+        XCTAssertLessThan(card.frame.minY, place, "at the top, where the slot was")
     }
 
-    /// Any verse in sight can be swiped, not only the one being read; the reading stays where it was.
-    func testSwipingALaterVerse() {
+    /// A verse still waiting can't be read, so a swipe on it marks nothing; a tap goes on to it.
+    func testALaterVerseWaitsForItsTurn() {
         open("reader")
         let later = verse("٧٤")
         XCTAssertTrue(later.waitForExistence(timeout: 10))
         drag(later, dx: 120, velocity: 300, hold: 0.2)
-        XCTAssertTrue(gone(later))
-        XCTAssertTrue(verse("٧٣").exists)
+        sleep(1)
+        XCTAssertTrue(later.exists, "a swipe leaves it")
+        XCTAssertEqual(verse("٧٣").value as? String, "الآية الحالية", "and the reading where it was")
+        later.tap()
+        sleep(1)
+        XCTAssertEqual(later.value as? String, "الآية الحالية", "a tap goes on to it")
+    }
+
+    /// However hard it is pulled, the house stays in sight. (The film shows how far it goes.)
+    func testHomeIsPulledOnlySoFar() {
+        open("home")
+        let start = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "صلاة")).firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        let before = start.frame.minY
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)), withVelocity: 700, thenHoldForDuration: 1)
+        sleep(2)
+        XCTAssertEqual(start.frame.minY, before, accuracy: 1.5, "let go, it is back in its place")
     }
 
     /// The mushaf opens where the reading is, however far down the sura (it stayed at the top; 24 Dec 2026).
@@ -380,7 +425,7 @@ final class GestureTests: XCTestCase {
         bars(false, "the words alone at the foot")
         pullPastTheFoot()
         sleep(2)
-        bars(true, "the next page begins with them")
+        bars(false, "the next page comes without them")
         XCTAssertTrue(onPage("٢٤٥"), "on the next page, and only the next")
         XCTAssertTrue(today("١٣").exists, "the page counts")
     }

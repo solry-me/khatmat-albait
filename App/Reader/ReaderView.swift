@@ -5,7 +5,6 @@ import WirdCore
 /// the reader settings.
 struct ReaderView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.colorScheme) private var colorScheme
     /// «العودة إلى العائلة»: the house this part belongs to.
     var openFamily: () -> Void = {}
     @State private var showSettings = false
@@ -15,7 +14,7 @@ struct ReaderView: View {
     @State private var focus = ReadingFocus()
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
-    private var night: Bool { model.look.isNight(system: colorScheme) }
+    private var night: Bool { model.isMushafNight }
 
     /// Not on a day of rest, which has no goal to have reached.
     private var dayDone: Bool { model.isWirdDone && !model.isPausedToday }
@@ -146,9 +145,8 @@ struct PageReader: View {
         }
         .onDisappear { settle() }
         .onChange(of: page) { _, now in
-            focus.show()
-            // Opened some other way (the index, a reminder, «تراجُع»), it stands there at once.
-            if now != heading { settle() }
+            // Opened some other way (the index, a reminder, «تراجُع»), it stands there at once, with the card.
+            if now != heading { settle(); focus.show() }
         }
     }
 
@@ -156,7 +154,10 @@ struct PageReader: View {
     private func finish(_ page: Int) {
         // One turn at a time, and only from the page in view.
         guard turning == nil, page == model.readerPage else { return }
+        let done = model.isWirdDone
         if model.readerPartChange == nil, !model.isReaderPageRead(page) { markRead(page) }
+        // The day's last page: the card comes to say so (`ReadingFocus.dayDone`), and the next page makes room for it.
+        if model.isWirdDone, !done { focus.show() }
         // Marking it may itself have opened another: Ramadan's khatmah begins at al-Fatiha.
         guard page == model.readerPage else { return }
         // The last page has no next: its button goes once it's read.
@@ -171,15 +172,29 @@ struct PageReader: View {
 
     /// The new page goes the rest of the way in one movement, and the old one goes with it, as if they were one long
     /// sheet: the next one from where its edge already shows under the finger, the one before from right over this one.
+    /// The card and the tab bar stay as they were: with them away, the new page comes to rest under the clock.
     /// (The old one faded out, and the new one faded in from somewhere else: owner, 24 Dec 2026, "jarring".)
     private func turn(from old: Int, to new: Int) {
+        let hand = feet.hand(of: new)
         guard !reduceMotion else {
+            focus.turning = true
+            heading = new
             withAnimation(.easeInOut(duration: 0.2)) { model.readerPage = new }
             turned += 1
+            turning = Task {
+                try? await Task.sleep(for: .milliseconds(60))
+                guard !Task.isCancelled else { return }
+                focus.rest(animated: false)
+                heading = nil
+                turning = nil
+                focus.turning = false
+            }
             return
         }
+        // A page too short to begin under the clock begins under the card. (One not laid out yet is asked below.)
+        if focus.on, hand.view != nil, !focus.canStand(hand) { focus.show() }
         /// Where a page's own top comes to rest.
-        let place = focus.card + ReadingFocus.over, next = new > old
+        let place = (focus.on ? 0 : focus.card) + ReadingFocus.over, next = new > old
         func start(_ from: CGFloat) {
             var still = Transaction()
             still.disablesAnimations = true
@@ -198,11 +213,23 @@ struct PageReader: View {
             return !Task.isCancelled
         }
         heading = new
+        focus.turning = true
+        focus.stand(hand)
         turning = Task {
             guard !Task.isCancelled else { return }
             start(next ? max(0, (feet.tops[old] ?? 600) - place) : -2000)
             // A frame to be laid out where it starts from; more if it wasn't waiting.
             guard await after(next && waiting == new ? 20 : 60) else { return }
+            if focus.on {
+                if focus.canStand(hand) {
+                    focus.stand(hand)
+                } else {
+                    // It has turned out short: the card comes, and the page goes that much less far.
+                    focus.show()
+                    left -= focus.card
+                    way -= focus.card
+                }
+            }
             if !next, let top = feet.tops[new] {
                 // As tall as it has turned out to be.
                 start(-max(200, top + 2000 - place))
@@ -216,6 +243,7 @@ struct PageReader: View {
             leaving = nil
             heading = nil
             turning = nil
+            focus.turning = false
         }
     }
 
@@ -224,6 +252,7 @@ struct PageReader: View {
         turning?.cancel()
         turning = nil
         heading = nil
+        focus.turning = false
         var still = Transaction()
         still.disablesAnimations = true
         withTransaction(still) { leaving = nil; left = 0; way = 0; coming = 1; going = 1 }
@@ -246,11 +275,21 @@ struct PageReader: View {
     }
 }
 
-/// Where the top edge of the next page shows at the foot of each one laid out. Not observed: it changes at every step
-/// of a scroll.
+/// Where the top edge of the next page shows at the foot of each one laid out, and each one's scroll. Not observed: it
+/// changes at every step of a scroll.
+@MainActor
 final class PageFeet {
-    static let space = "mushaf pages"
+    nonisolated static let space = "mushaf pages"
     var tops: [Int: CGFloat] = [:]
+    private var hands: [Int: ScrollHand] = [:]
+
+    func hand(of page: Int) -> ScrollHand {
+        if let hand = hands[page] { return hand }
+        hands = hands.filter { abs($0.key - page) < 3 }
+        let hand = ScrollHand()
+        hands[page] = hand
+        return hand
+    }
 }
 
 /// The family part open in the reader is no longer this reader's: one calm line saying why, and
@@ -281,17 +320,6 @@ struct FamilyPartNotice: View {
     }
 }
 
-extension AppSettings.ReaderLook {
-    /// Whether the mushaf shows its night page, given the system appearance.
-    func isNight(system: ColorScheme) -> Bool {
-        switch theme {
-        case .auto: return system == .dark
-        case .paper: return false
-        case .night: return true
-        }
-    }
-}
-
 /// One page of the mushaf on a card like the verses', with nothing drawn around it (it had a double gold
 /// rule and a shaded spine; owner, 23 Dec 2026: "Why does the page look like that with the yellow
 /// outline"). At its foot, one control turns the page.
@@ -319,7 +347,7 @@ struct MushafPage: View {
     var body: some View {
         let model = QuranPageModel(page: page)
         let ink = Color(night ? Palette.pageNightInk : Palette.pageInk), paper = night ? Palette.plainCardNight : Color(hex: 0xFFFCF5)
-        PullToTurn(on: next != nil, back: before != nil, focus: focus, night: night, inView: inView, shift: shift,
+        PullToTurn(on: next != nil, back: before != nil, focus: focus, hand: feet.hand(of: page), night: night, inView: inView, shift: shift,
                    turn: finish, goBack: back, footAt: { feet.tops[page] = $0 }) {
             VStack(spacing: 6) {
                 ForEach(model.blocks) { block in
@@ -468,6 +496,7 @@ private struct PageFoot: View {
 private struct PullToTurn<Page: View, Head: View, Foot: View>: View {
     private let on: Bool, back: Bool
     private let focus: ReadingFocus
+    private let hand: ScrollHand
     private let night: Bool
     private let inView: Bool
     private let shift: CGFloat
@@ -488,12 +517,13 @@ private struct PullToTurn<Page: View, Head: View, Foot: View>: View {
     @State private var fromFoot = false
     @State private var fromTop = false
 
-    init(on: Bool, back: Bool, focus: ReadingFocus, night: Bool, inView: Bool, shift: CGFloat, turn: @escaping () -> Void,
+    init(on: Bool, back: Bool, focus: ReadingFocus, hand: ScrollHand, night: Bool, inView: Bool, shift: CGFloat, turn: @escaping () -> Void,
          goBack: @escaping () -> Void, footAt: @escaping (CGFloat) -> Void, @ViewBuilder page: () -> Page,
          @ViewBuilder head: @escaping (CGFloat) -> Head, @ViewBuilder foot: @escaping (CGFloat) -> Foot) {
         self.on = on
         self.back = back
         self.focus = focus
+        self.hand = hand
         self.night = night
         self.inView = inView
         self.shift = shift
@@ -518,9 +548,12 @@ private struct PullToTurn<Page: View, Head: View, Foot: View>: View {
             // Turning, what is on the page moves and the scroll stays: moved itself, it would lose the room it keeps
             // for the card.
             .offset(y: shift)
+            .background(alignment: .top) { ScrollFinder(hand: hand) }
+            // Past the mark that turns it there is nothing more to see.
+            .pullsNoFurther(than: 104, free: 60)
         }
         .scrollIndicators(.hidden)
-        .readsUnder(focus, night: night, inView: inView)
+        .readsUnder(focus, hand: hand, night: night, inView: inView)
         .scrollBounceBehavior(.always, axes: .vertical)
         .onScrollGeometryChange(for: Pulled.self) { g in
             Pulled(end: Self.part(Self.beyondEnd(g, screen: screen)), top: Self.part(-g.contentOffset.y - g.contentInsets.top))
@@ -575,54 +608,57 @@ struct ReaderSettingsSheet: View {
     @Environment(AppModel.self) private var model
     let suras: [Int]
     @State private var history = false
-    @State private var height: CGFloat = 520
+    /// The theme pressed, until the page has turned to it.
+    @State private var chosen: AppSettings.ReaderTheme?
 
     var body: some View {
         @Bindable var model = model
-        VStack(alignment: .leading, spacing: 22) {
-            ScreenHeader(title: Copy.Reader.settings)
-            VStack(alignment: .leading, spacing: 10) {
-                Text(Copy.Reader.fontSize).font(Typo.bodyBold).accessibilityHidden(true)      // the slider says it
-                // «ع» small and large, like the reader's own size button (a bare alef read as «١»).
-                HStack(spacing: 14) {
-                    Text("ع").font(Typo.quran(16)).accessibilityHidden(true)
-                    Slider(value: $model.look.fontSize, in: 19...36, step: 1)
-                        .accessibilityLabel(Copy.Reader.fontSize)
-                        .accessibilityValue(Int(model.look.fontSize).ar)
-                    Text("ع").font(Typo.quran(30)).accessibilityHidden(true)
+        FittedSheet(about: 530) {
+            VStack(alignment: .leading, spacing: 22) {
+                ScreenHeader(title: Copy.Reader.settings)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(Copy.Reader.fontSize).font(Typo.bodyBold).accessibilityHidden(true)      // the slider says it
+                    // «ع» small and large, like the reader's own size button (a bare alef read as «١»).
+                    HStack(spacing: 14) {
+                        Text("ع").font(Typo.quran(16)).accessibilityHidden(true)
+                        Slider(value: $model.look.fontSize, in: 19...36, step: 1)
+                            .accessibilityLabel(Copy.Reader.fontSize)
+                            .accessibilityValue(Int(model.look.fontSize).ar)
+                        Text("ع").font(Typo.quran(30)).accessibilityHidden(true)
+                    }
                 }
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                Text(Copy.Reader.layout).font(Typo.bodyBold)
-                Segments(options: [(AppSettings.ReaderLayout.verses, Copy.Reader.layoutVerses),
-                                   (.pages, Copy.Reader.layoutPages)],
-                         selection: $model.look.layout)
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                Text(Copy.Reader.theme).font(Typo.bodyBold)
-                Segments(options: [(AppSettings.ReaderTheme.auto, Copy.Reader.themeAuto),
-                                   (.paper, Copy.Reader.themePaper), (.night, Copy.Reader.themeNight)],
-                         selection: $model.look.theme)
-            }
-            // Verse by verse, what's read leaves the list: this is where all of it can be put back
-            // («تراجُع» on the sura's card takes back the latest).
-            if model.look.layout == .verses {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(Copy.Reader.layout).font(Typo.bodyBold)
+                    Segments(options: [(AppSettings.ReaderLayout.verses, Copy.Reader.layoutVerses),
+                                       (.pages, Copy.Reader.layoutPages)],
+                             selection: $model.look.layout)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(Copy.Reader.theme).font(Typo.bodyBold)
+                    Segments(options: [(AppSettings.ReaderTheme.auto, Copy.Reader.themeAuto),
+                                       (.paper, Copy.Reader.themePaper), (.night, Copy.Reader.themeNight)],
+                             selection: Binding(get: { chosen ?? model.look.theme }, set: { chosen = $0 }))
+                }
+                // What's read leaves the screen: this is where all of it can be put back. In both layouts, so the sheet
+                // keeps its height when one is chosen (it jumped under the finger).
                 GroupCard {
                     Button { history = true } label: {
                         ListRow(symbol: "arrow.uturn.backward", title: Copy.Reader.readTitle) { Chevron() }
                     }
                     .buttonStyle(.plain)
                 }
+                Text(Copy.Reader.source).font(Typo.small).foregroundStyle(Palette.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Text(Copy.Reader.source).font(Typo.small).foregroundStyle(Palette.ink2)
-                .fixedSize(horizontal: false, vertical: true)
+            .padding(24)
         }
-        .padding(24)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-        .frame(maxHeight: .infinity, alignment: .top)
-        .scrollIfTooTall()
-        .environment(\.layoutDirection, .rightToLeft)
-        .presentationDetents([.height(height)])
+        .task(id: chosen) {
+            // Once the switch has slid across, everything turns together.
+            guard chosen != nil else { return }
+            try? await Task.sleep(for: .milliseconds(260))
+            if !Task.isCancelled { turn() }
+        }
+        .onDisappear(perform: turn)
         .sheet(isPresented: $history) {
             // The page's first sura stood for the one being read, and seventeen suras never begin a page.
             ReadVersesSheet(suras: suras.isEmpty ? [(model.readerVerses(onPage: model.readerPage).first ?? VerseRef(1, 1)).sura] : suras)
@@ -630,5 +666,12 @@ struct ReaderSettingsSheet: View {
                 .paperSheet()
         }
         .task { if ScreenshotMode.screen == "reader-verses" { history = true } }
+    }
+
+    private func turn() {
+        guard let theme = chosen else { return }
+        chosen = nil
+        guard theme != model.look.theme else { return }
+        Dissolve.over { model.look.theme = theme }
     }
 }

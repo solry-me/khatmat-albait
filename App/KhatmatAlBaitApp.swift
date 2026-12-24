@@ -133,6 +133,7 @@ struct RootView: View {
                                pendingJoinCode: $joinCode)
             }
         }
+        .background { PhoneLight().accessibilityHidden(true) }
         // It covers the app by itself: marked modal for VoiceOver, and its ground takes the touches. Switches here
         // (`accessibilityHidden(false)`, `allowsHitTesting(true)`) made iOS 27 answer that nothing in the whole app
         // could be touched, which is what VoiceOver asks (24 Dec 2026).
@@ -155,7 +156,7 @@ struct RootView: View {
             // "khatmah-card", "khatmah-card-night": the picture «مشاركة الختمة» sends, on its own.
             if let screen = ScreenshotMode.screen, screen.hasPrefix("khatmah-card") {
                 KhatmahShareCard(title: Copy.Circle.cardTitle, line: Copy.Circle.cardLine, date: "٢٧ رمضان ١٤٤٨",
-                                 moment: model.skyMoment(system: screen.hasSuffix("-night") ? .dark : .light))
+                                 moment: .still(screen.hasSuffix("-night") ? .isha : .dhuhr))
                     .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.gray)
             }
         }
@@ -256,14 +257,17 @@ struct RootView: View {
             HomeView(showReader: { tab = .mushaf },
                      openSettings: { showSettings = true },
                      openFamily: { tab = .circle })
+                .modifier(KeepsItsLight(tab: .today))
                 .tabItem { TabLabel(tab: .today, selected: tab == .today) }
                 .tag(AppTab.today)
             if FeatureFlags.lock {
                 LockView(openReader: { model.openReaderAtBookmark(); tab = .mushaf })
+                    .modifier(KeepsItsLight(tab: .lock))
                     .tabItem { TabLabel(tab: .lock, selected: tab == .lock) }
                     .tag(AppTab.lock)
             }
             CircleView(pendingJoinCode: $joinCode, openReaderAt: { page in model.openReader(at: page); tab = .mushaf })
+                .modifier(KeepsItsLight(tab: .circle))
                 .tabItem { TabLabel(tab: .circle, selected: tab == .circle) }
                 .tag(AppTab.circle)
             ReaderView(openFamily: {
@@ -272,7 +276,7 @@ struct RootView: View {
                 if let id = model.readerPart?.circleID { model.circles.select(model.circles.resolvedID(id)) }
                 tab = .circle
             })
-                .modifier(KeepsItsLight())
+                .modifier(KeepsItsLight(tab: .mushaf))
                 .tabItem { TabLabel(tab: .mushaf, selected: tab == .mushaf) }
                 .tag(AppTab.mushaf)
         }
@@ -324,10 +328,10 @@ struct RootView: View {
             Task { await Smoothness(model: model) { tab = $0 }.run() }
         case let s where s.contains("-turned"):
             // The theme changed while the mushaf is up ("reader-turned", "reader-pages-turned", or with its settings
-            // open, "reader-settings-turned"); "-held": the moment before the window follows (`WindowLight`).
+            // open, "reader-settings-turned").
             model.look.theme = .paper
             model.openReaderAtBookmark(); tab = .mushaf
-            presentLater { model.look.theme = .night }
+            presentLater { Dissolve.over { model.look.theme = .night } }
         // The others, at the bookmark. "reader-mid": the words halfway under the card; "-focus": without it.
         case let s where s.hasPrefix("reader"): model.openReaderAtBookmark(); tab = .mushaf
         case "home-moved": model.moveFinishAWeekLater()

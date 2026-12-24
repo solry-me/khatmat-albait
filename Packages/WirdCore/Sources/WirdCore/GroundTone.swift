@@ -48,31 +48,35 @@ public enum GroundTone {
     /// The lane stands on the pages that offer Plus: two pictures, the night's and the dusk's.
     public enum Painting: CaseIterable, Sendable { case house, majlis, lane }
 
-    /// Each painting's own ground at its foot, sampled by scripts/sample_ground.py. Run it again
-    /// after a painting changes.
-    static func ground(_ painting: Painting, _ frame: SkyFrame) -> Tone {
+    /// Each painting's own ground at its foot, in seven places from its left edge to its right, sampled by
+    /// scripts/sample_ground.py. Run it again after a painting changes. (One colour for the whole width drew a line
+    /// under the majlis at night, whose floor is lamplit in the middle and dark at its sides: owner, 25 Dec 2026.)
+    static func ground(_ painting: Painting, _ frame: SkyFrame) -> [Tone] {
+        func tones(_ hexes: UInt32...) -> [Tone] { hexes.map(Tone.init(hex:)) }
         switch (painting, frame) {
-        case (.house, .fajr): return Tone(hex: 0x59425B)
-        case (.house, .dhuhr): return Tone(hex: 0xF7D2A8)
-        case (.house, .afternoon): return Tone(hex: 0xE7B796)
-        case (.house, .asr): return Tone(hex: 0xD79C84)
-        case (.house, .glow): return Tone(hex: 0x9B6151)
-        case (.house, .maghrib): return Tone(hex: 0x622B24)
-        case (.house, .isha): return Tone(hex: 0x3B2417)
-        case (.majlis, .fajr): return Tone(hex: 0x6F4F59)
-        case (.majlis, .dhuhr): return Tone(hex: 0xE6C794)
-        case (.majlis, .afternoon): return Tone(hex: 0xDEAB78)
-        case (.majlis, .asr): return Tone(hex: 0xD78E5C)
-        case (.majlis, .glow): return Tone(hex: 0xC97E4D)
-        case (.majlis, .maghrib): return Tone(hex: 0xBD6F3E)
-        case (.majlis, .isha): return Tone(hex: 0x422211)
-        case (.lane, _): return Tone(hex: frame.isDark ? 0x623922 : 0xE1A97B)
+        case (.house, .fajr): return tones(0x5A425B, 0x59425B, 0x59425B, 0x5A425C, 0x59425B, 0x5A425B, 0x58415B)
+        case (.house, .dhuhr): return tones(0xF7D3A8, 0xF7D2A8, 0xF7D2A8, 0xF7D2A7, 0xF7D2A8, 0xF7D2A8, 0xF7D2A8)
+        case (.house, .afternoon): return tones(0xE8B796, 0xE7B796, 0xE7B796, 0xE7B796, 0xE7B796, 0xE7B796, 0xE7B796)
+        case (.house, .asr): return tones(0xD79C84, 0xD79C84, 0xD79C84, 0xD79C83, 0xD79C84, 0xD79C84, 0xD79C83)
+        case (.house, .glow): return tones(0x9B6151, 0x9B6152, 0x9B6152, 0x9B6151, 0x9B6152, 0x9B6152, 0x9B6152)
+        case (.house, .maghrib): return tones(0x622B24, 0x622B24, 0x622B24, 0x612B24, 0x612B25, 0x612B24, 0x612B25)
+        case (.house, .isha): return tones(0x3B2316, 0x3B2417, 0x3B2417, 0x3B2417, 0x3B2417, 0x3B2317, 0x3B2417)
+        case (.majlis, .fajr): return tones(0x674C5C, 0x6C4F5A, 0x7B575E, 0x8D5F5C, 0x8A5F60, 0x75545D, 0x694E5C)
+        case (.majlis, .dhuhr): return tones(0xE7CB9A, 0xE8CA97, 0xEACE99, 0xE5C490, 0xE7C997, 0xE8CC99, 0xE7CA9B)
+        case (.majlis, .afternoon): return tones(0xE0AE7E, 0xE1AE7B, 0xE2B17C, 0xDEA976, 0xE0AD7B, 0xE1B07D, 0xE0AD7E)
+        case (.majlis, .asr): return tones(0xD89161, 0xD9915E, 0xDB9460, 0xD68C5A, 0xD8905E, 0xD99360, 0xD79261)
+        case (.majlis, .glow): return tones(0xC77F4F, 0xC9804E, 0xCF8450, 0xCB7E4C, 0xCD814F, 0xCB8250, 0xC77F50)
+        case (.majlis, .maghrib): return tones(0xB86E3F, 0xBC703F, 0xCA7841, 0xD27A40, 0xD27C43, 0xC47541, 0xBA7040)
+        case (.majlis, .isha): return tones(0x25130C, 0x351C0F, 0x643417, 0xAB5823, 0x9E5222, 0x542C15, 0x311A0F)
+        case (.lane, _):
+            return frame.isDark ? tones(0x643A23, 0x623923, 0x633923, 0x693D24, 0x6E4024, 0x693D22, 0x633A23)
+                : tones(0xE1AA86, 0xDFA986, 0xE1A780, 0xE3A67C, 0xE7A878, 0xE3A477, 0xE1A77F)
         }
     }
 
     /// The ground at a moment: its two frames cross-faded, as the painting is.
-    public static func ground(_ painting: Painting, at moment: SkyMoment) -> Tone {
-        ground(painting, moment.from).faded(to: ground(painting, moment.to), moment.mix)
+    public static func ground(_ painting: Painting, at moment: SkyMoment) -> [Tone] {
+        zip(ground(painting, moment.from), ground(painting, moment.to)).map { $0.faded(to: $1, moment.mix) }
     }
 
     /// Each painting's own colour along its top edge (the open sky, the ceiling), sampled by the same script.
@@ -110,8 +114,11 @@ public enum GroundTone {
             let t = Double(i) / Double(steps - 1)
             if i == 0 { return (0, ground) }
             if i == steps - 1 { return (1, page) }
-            let e = dark ? 1 - pow(1 - t, 1.7) : t * t * (3 - 2 * t)
+            let e = share(at: t, dark: dark)
             return (t, Tone(lab: (a.l + (b.l - a.l) * e, a.a + (b.a - a.a) * e, a.b + (b.b - a.b) * e)))
         }
     }
+
+    /// How much of the page there is `t` of the way down the fall, 0 to 1.
+    public static func share(at t: Double, dark: Bool) -> Double { dark ? 1 - pow(1 - t, 1.7) : t * t * (3 - 2 * t) }
 }

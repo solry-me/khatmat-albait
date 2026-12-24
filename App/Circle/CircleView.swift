@@ -3,7 +3,6 @@ import WirdCore
 
 struct CircleView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.colorScheme) private var systemScheme
     @Binding var pendingJoinCode: String?
     var openReaderAt: (Int) -> Void = { _ in }
     @State private var creating = false
@@ -12,8 +11,8 @@ struct CircleView: View {
     @State private var shown = false
 
     var body: some View {
-        let phase = model.skyPhase(system: systemScheme)
-        let moment = model.skyMoment(system: systemScheme)
+        let phase = model.skyPhase
+        let moment = model.skyMoment
         NavigationStack {
             Group {
                 // The house chosen in «بيوتي», or opened from Home or the reader.
@@ -121,6 +120,7 @@ struct CircleView: View {
                     .padding(.top, 4)
                     .padding(.bottom, 24)
                 }
+                .pullsNoFurther()
             }
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
@@ -249,7 +249,7 @@ struct CircleDetail: View {
                 .coordinateSpace(.named("house"))
                 // This height includes any notices and offer to help, and is independent of card order.
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heightThroughCards = $0 }
-                Color.clear.frame(height: 24).accessibilityHidden(true)
+                Color.clear.frame(height: 24).accessibilityHidden(true).pullsNoFurther()
             }
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)

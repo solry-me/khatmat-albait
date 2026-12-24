@@ -22,7 +22,7 @@ public enum GroundLight {
         case (.majlis, .asr): return pair(0xC87A50, 0xF0B870)
         case (.majlis, .glow): return pair(0xB4683E, 0xE09A5C)
         case (.majlis, .maghrib): return pair(0x9E5434, 0xD0854A)
-        case (.majlis, .isha): return pair(0x2A1410, 0x7A4420)
+        case (.majlis, .isha): return pair(0x5E3014, 0x7A4420)
         case (.lane, _): return frame.isDark ? pair(0x43203A, 0x8A4E1C) : pair(0xD892A4, 0xF3B56C)
         }
     }
@@ -32,6 +32,14 @@ public enum GroundLight {
         let a = pools(painting, moment.from), b = pools(painting, moment.to)
         return (a.left.faded(to: b.left, moment.mix), a.right.faded(to: b.right, moment.mix))
     }
+
+    /// Where the two stand, across the ground and down it, and how wide they are, all parts of its width or height. In
+    /// the majlis the light is the lantern's, so it falls under the lantern; outdoors it comes from the sky's two sides.
+    public static func places(_ painting: GroundTone.Painting) -> (left: Place, right: Place) {
+        painting == .majlis ? (Place(x: 0.32, y: 0.14, width: 1.25), Place(x: 0.60, y: 0.16, width: 1.3))
+            : (Place(x: 0.10, y: 0.30, width: 1.6), Place(x: 0.92, y: 0.40, width: 1.7))
+    }
+    public struct Place: Sendable { public let x, y, width: Double }
 
     /// How long a swell lasts.
     public static let swellLength = 1.8

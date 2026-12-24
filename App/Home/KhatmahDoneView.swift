@@ -6,7 +6,6 @@ import WirdCore
 /// 24 Dec 2026: "its quite annoying, if someone wants to keep reading let them").
 struct KhatmahDoneView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.colorScheme) private var systemScheme
     /// Stay where you were (the reader).
     var dismiss: () -> Void
     /// Go to Home, where the door now stands open.
@@ -22,7 +21,7 @@ struct KhatmahDoneView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let moment = model.skyMoment(system: systemScheme)
+        let moment = model.skyMoment
         let dark = moment.dominant.isDark
         GeometryReader { geo in
             if typeSize.isAccessibilitySize {
@@ -34,6 +33,7 @@ struct KhatmahDoneView: View {
                         painting(moment, geo: geo, house: geo.size.width * 0.5)
                         words.padding(.top, 12)
                     }
+                    .pullsNoFurther()
                 }
                 .scrollClipDisabled()   // Let the sky reach behind the status bar.
             } else {

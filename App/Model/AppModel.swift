@@ -611,6 +611,8 @@ final class AppModel {
     /// The page the reader shows. Set before switching to the Mushaf tab, and at launch to the bookmark, for whoever
     /// presses the tab itself and not Home's button.
     var readerPage: Int = 1
+    /// Whether the phone itself is in Dark Mode, whatever light the page in front has (`PhoneLight` keeps it).
+    var phoneIsDark = UIScreen.main.traitCollection.userInterfaceStyle == .dark
     /// Bumped whenever something outside the reader asks it to open at `readerPage`, so the
     /// verse list jumps there even if the page number didn't change.
     private(set) var readerJump = 0
