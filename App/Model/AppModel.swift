@@ -794,7 +794,11 @@ final class AppModel {
     func marking(_ refs: [VerseRef], on page: Int, _ mark: () -> Void) -> Marked {
         // The page that finished the khatmah, pressed twice: the second press isn't the next one's first page.
         guard !khatmahJustDone else { return .nothing }
+        // Ramadan's khatmah may begin at this very press, and the mushaf open at al-Fatiha for it: the warm-up's page
+        // pressed isn't one of its own.
+        let jump = readerJump
         syncClock()
+        guard readerJump == jump else { return .nothing }
         let before = state, personal = readVerses, shown = readerMarks
         credits = []
         mark()

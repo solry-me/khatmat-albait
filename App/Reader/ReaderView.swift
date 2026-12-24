@@ -87,10 +87,13 @@ struct PageReader: View {
     /// How far the new page still is from its place (below it, or above it when going back), out of the whole `way`.
     @State private var left: CGFloat = 0
     @State private var way: CGFloat = 0
-    /// How much the new page shows, and the old.
+    /// How much the new page's words show (its paper is there from the start, over the edge that was pulled up), and
+    /// how much of the old page.
     @State private var coming = 1.0
     @State private var going = 1.0
     @State private var turning: Task<Void, Never>?
+    /// The page being turned to. Any other that opens meanwhile wins.
+    @State private var heading: Int?
     @State private var feet = PageFeet()
     /// Pages marked here since the mushaf opened, latest last.
     @State private var marks: [AppModel.ReadingMark] = []
@@ -111,9 +114,10 @@ struct PageReader: View {
                                isRead: model.isReaderPageRead(p), canMark: model.readerPartChange == nil,
                                next: p < model.readerPages.upperBound ? p + 1 : nil,
                                before: p > model.readerPages.lowerBound ? p - 1 : nil,
-                               focus: focus, inView: p == page, shift: p == page ? left : p == leaving ? left - way : 0,
+                               focus: focus, inView: p == page, words: p == page ? coming : 1,
+                               shift: p == page ? left : p == leaving ? left - way : 0,
                                feet: feet, finish: { finish(p) }, back: { goBack(from: p) })
-                        .opacity(p == page ? coming : p == leaving ? going : 0)
+                        .opacity(p == page ? 1 : p == leaving ? going : 0)
                         // The later page over the foot of the one before it, whichever way they go.
                         .zIndex(Double(p))
                         .allowsHitTesting(p == page)
@@ -141,10 +145,10 @@ struct PageReader: View {
             if !Task.isCancelled { waiting = page < model.readerPages.upperBound ? page + 1 : nil }
         }
         .onDisappear { settle() }
-        .onChange(of: page) { _, _ in
+        .onChange(of: page) { _, now in
             focus.show()
-            // Somewhere else was opened (the index, a reminder), not turned to: it stands there at once.
-            if turning == nil { settle() }
+            // Opened some other way (the index, a reminder, «تراجُع»), it stands there at once.
+            if now != heading { settle() }
         }
     }
 
@@ -153,6 +157,8 @@ struct PageReader: View {
         // One turn at a time, and only from the page in view.
         guard turning == nil, page == model.readerPage else { return }
         if model.readerPartChange == nil, !model.isReaderPageRead(page) { markRead(page) }
+        // Marking it may itself have opened another: Ramadan's khatmah begins at al-Fatiha.
+        guard page == model.readerPage else { return }
         // The last page has no next: its button goes once it's read.
         guard page < model.readerPages.upperBound else { turned += 1; return }
         turn(from: page, to: page + 1)
@@ -186,28 +192,38 @@ struct PageReader: View {
                 model.readerPage = new
             }
         }
+        /// False once something else has been opened: this turn is over, and nothing here is its to move.
+        func after(_ ms: Int) async -> Bool {
+            try? await Task.sleep(for: .milliseconds(ms))
+            return !Task.isCancelled
+        }
+        heading = new
         turning = Task {
-            defer { turning = nil }
-            start(next ? max(120, (feet.tops[old] ?? 600) - place) : -2000)
+            guard !Task.isCancelled else { return }
+            start(next ? max(0, (feet.tops[old] ?? 600) - place) : -2000)
             // A frame to be laid out where it starts from; more if it wasn't waiting.
-            try? await Task.sleep(for: .milliseconds(next && waiting == new ? 20 : 60))
+            guard await after(next && waiting == new ? 20 : 60) else { return }
             if !next, let top = feet.tops[new] {
                 // As tall as it has turned out to be.
                 start(-max(200, top + 2000 - place))
-                try? await Task.sleep(for: .milliseconds(20))
+                guard await after(20) else { return }
             }
-            withAnimation(.easeOut(duration: next ? 0.14 : 0.08)) { coming = 1 }
+            withAnimation(.easeOut(duration: next ? 0.2 : 0.08)) { coming = 1 }
             withAnimation(.spring(response: next ? 0.5 : 0.58, dampingFraction: 0.9)) { left = 0 }
             withAnimation(.easeIn(duration: 0.34)) { going = 0 }
             turned += 1
-            try? await Task.sleep(for: .milliseconds(next ? 480 : 560))
+            guard await after(next ? 480 : 560) else { return }
             leaving = nil
+            heading = nil
+            turning = nil
         }
     }
 
     /// Every page in its place, with nothing on its way.
     private func settle() {
         turning?.cancel()
+        turning = nil
+        heading = nil
         var still = Transaction()
         still.disablesAnimations = true
         withTransaction(still) { leaving = nil; left = 0; way = 0; coming = 1; going = 1 }
@@ -293,7 +309,8 @@ struct MushafPage: View {
     let focus: ReadingFocus
     /// The page being read, not one leaving or waiting.
     let inView: Bool
-    /// How far from its place the page stands, while turning.
+    /// How much its words show, and how far from its place the page stands, while turning.
+    let words: Double
     let shift: CGFloat
     let feet: PageFeet
     let finish: () -> Void
@@ -334,6 +351,7 @@ struct MushafPage: View {
                     .accessibilityValue(isRead ? Copy.Reader.pageRead : "")
                     .modifier(GoesBack(to: before, back: back))
             }
+            .opacity(words)
             .padding(.horizontal, 18)
             .padding(.top, 18)
             .padding(.bottom, 12)

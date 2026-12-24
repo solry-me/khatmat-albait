@@ -123,10 +123,13 @@ private struct ReadsUnder: ViewModifier {
     /// The card's room, held while the page is scrolled: a notice from the family makes the card taller, and the line
     /// being read would have jumped down by as much. Back at the top the page makes way for it.
     @State private var held: CGFloat?
+    /// Where the page stands, kept for when it comes into view: laid out ahead, it told the focus nothing.
+    @State private var stands = Stands()
 
     private struct Place: Equatable {
         var y, top, end: Double
     }
+    private final class Stands { var place: Place? }
 
     func body(content: Content) -> some View {
         content
@@ -160,7 +163,13 @@ private struct ReadsUnder: ViewModifier {
                       end: (g.contentSize.height + g.contentInsets.bottom - g.visibleRect.height).rounded())
             } action: { _, now in
                 if under != (now.y > now.top + 8) { under.toggle() }
+                stands.place = now
                 if inView { focus.moved(to: now.y, top: now.top, end: now.end, byHand: reading) }
+            }
+            .onChange(of: inView) { _, now in
+                guard now, let place = stands.place else { return }
+                focus.rested()
+                focus.moved(to: place.y, top: place.top, end: place.end, byHand: false)
             }
     }
 }

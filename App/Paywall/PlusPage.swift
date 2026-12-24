@@ -21,9 +21,11 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
         let dark = model.skyPhase(system: scheme).isDark
         GeometryReader { geo in
             let width = geo.size.width
+            // Scrolled, the prices are far enough down on a small phone without it.
+            let scrolled = page(dark, width, shown: geo.size.height > 740 ? 0.66 : 0, row: 68)
             Group {
                 if typeSize.isAccessibilitySize {
-                    scrolling(dark, width)
+                    scrolling(scrolled)
                 } else {
                     // As much of the painting and as tall rows as the phone has room for, so the page is full on every
                     // one of them; the prices and the terms are never squeezed. A small phone's price page does without
@@ -38,7 +40,7 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
                         page(dark, width, shown: 0.66, row: 48)
                         page(dark, width, shown: 0, row: 58)
                         page(dark, width, shown: 0, row: 48)
-                        scrolling(dark, width)
+                        scrolling(scrolled)
                     }
                 }
             }
@@ -49,8 +51,8 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
         .environment(\.layoutDirection, .rightToLeft)
     }
 
-    private func scrolling(_ dark: Bool, _ width: CGFloat) -> some View {
-        ScrollView { page(dark, width, shown: 0.66, row: 68) }
+    private func scrolling(_ page: some View) -> some View {
+        ScrollView { page }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
     }

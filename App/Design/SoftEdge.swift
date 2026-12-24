@@ -60,6 +60,8 @@ private struct SystemEdge: UIViewRepresentable {
         private let edge: VerticalEdge
         /// The effect takes the shape of the labels and controls it finds, so there is one, with nothing to see.
         private let label = UILabel()
+        /// Times left to look again for a page that wasn't laid out yet.
+        private var looks = 6
 
         init(edge: VerticalEdge) {
             self.edge = edge
@@ -82,18 +84,27 @@ private struct SystemEdge: UIViewRepresentable {
             super.layoutSubviews()
             label.frame = bounds
             guard window != nil, request.scrollView?.window == nil || !lies(over: request.scrollView) else { return }
-            request.scrollView = scrollUnder()
+            guard let page = scrollUnder(), lies(over: page) else {
+                if looks > 0 {
+                    looks -= 1
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.setNeedsLayout() }
+                }
+                return
+            }
+            looks = 6
+            request.scrollView = page
             if edge == .top { request.scrollView?.topEdgeEffect.style = .soft } else { request.scrollView?.bottomEdgeEffect.style = .soft }
         }
 
-        /// The page this lies over: of the nearest views that scroll up and down in the same place, the one right
-        /// under this. (The mushaf's next page waits unseen over the one being read.)
+        /// The page this lies over: the nearest view that scrolls up and down, right under this. Never the next best
+        /// one if that isn't in its place yet: the mushaf's next page waits unseen over the one being read, and this
+        /// would have held on to the wrong one.
         private func scrollUnder() -> UIScrollView? {
             var around = superview
             while let view = around {
                 var found: [UIScrollView] = []
                 _ = collect(in: view, &found)
-                if let own = found.last(where: lies(over:)) { return own }
+                if let own = found.last { return own }
                 around = view.superview
             }
             return nil
