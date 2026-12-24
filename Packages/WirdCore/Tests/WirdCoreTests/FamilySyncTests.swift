@@ -53,9 +53,9 @@ final class FamilySyncTests: XCTestCase {
 
     private func house(round: Int = 0, holder: String?, done: Bool = false) -> String {
         """
-        [{"id":"house","name":"one","code":"K7Q2MXAF","khatmahs_completed":\(round),"my_member_id":"mine","created_by":"other",
+        {"stamp":"\(UUID())","houses":[{"id":"house","name":"one","code":"K7Q2MXAF","khatmahs_completed":\(round),"my_member_id":"mine","created_by":"other",
           "members":[{"id":"mine","name":"a","today_pages":0,"today_target":0},{"id":"other","name":"b","today_pages":0,"today_target":0}],
-          "juz":[{"juz":25,"user_id":\(holder.map { "\"\($0)\"" } ?? "null"),"done":\(done)}]}]
+          "juz":[{"juz":25,"user_id":\(holder.map { "\"\($0)\"" } ?? "null"),"done":\(done)}]}]}
         """
     }
 
@@ -66,7 +66,7 @@ final class FamilySyncTests: XCTestCase {
         let ticked = try await client().reclaimJuz(circleID: "house", juz: 25, khatmah: 0)
         XCTAssertTrue(ticked)
         let seen = ScriptedHTTP.seen()
-        XCTAssertEqual(seen.map(\.path), ["my_circles", "take_juz", "set_juz_done"])
+        XCTAssertEqual(seen.map(\.path), ["my_circles_since", "take_juz", "set_juz_done"])
         XCTAssertEqual(seen[1].body["expected"] as? String, "other", "from the holder on the server now")
         XCTAssertEqual(seen[1].body["expected_khatmah"] as? Int, 0)
         XCTAssertEqual(seen[2].body["d"] as? Bool, true)
@@ -81,15 +81,15 @@ final class FamilySyncTests: XCTestCase {
         ScriptedHTTP.reset([(200, house(holder: "mine")), (200, "true")])
         let mine = try await client().reclaimJuz(circleID: "house", juz: 25, khatmah: 0)
         XCTAssertTrue(mine)
-        XCTAssertEqual(ScriptedHTTP.seen().map(\.path), ["my_circles", "set_juz_done"])
+        XCTAssertEqual(ScriptedHTTP.seen().map(\.path), ["my_circles_since", "set_juz_done"])
     }
 
     func testNothingIsTakenOnceTheRoundMovedOrARelativeReadIt() async throws {
-        for reply in [house(round: 1, holder: "other"), house(holder: "other", done: true), "[]"] {
+        for reply in [house(round: 1, holder: "other"), house(holder: "other", done: true), #"{"stamp":"none","houses":[]}"#] {
             ScriptedHTTP.reset([(200, reply)])
             let ticked = try await client().reclaimJuz(circleID: "house", juz: 25, khatmah: 0)
             XCTAssertFalse(ticked)
-            XCTAssertEqual(ScriptedHTTP.seen().map(\.path), ["my_circles"], "a look, never a take")
+            XCTAssertEqual(ScriptedHTTP.seen().map(\.path), ["my_circles_since"], "a look, never a take")
         }
     }
 
@@ -100,7 +100,7 @@ final class FamilySyncTests: XCTestCase {
         let ticked = try await client().reclaimJuz(circleID: "house", juz: 25, khatmah: 0)
         XCTAssertTrue(ticked)
         XCTAssertEqual(ScriptedHTTP.seen().map(\.path),
-                       ["my_circles", "take_juz", "my_circles", "take_juz", "set_juz_done", "my_circles", "set_juz_done"])
+                       ["my_circles_since", "take_juz", "my_circles_since", "take_juz", "set_juz_done", "my_circles_since", "set_juz_done"])
         // Never for ever.
         ScriptedHTTP.reset(Array(repeating: [(200, house(holder: "other")), (200, "false")], count: 9).flatMap { $0 })
         let never = try await client().reclaimJuz(circleID: "house", juz: 25, khatmah: 0)
@@ -161,16 +161,119 @@ final class FamilySyncTests: XCTestCase {
 
     // MARK: Looking again, and saying what happened
 
+    func testAnUnchangedAnswerKeepsTheHousesItHad() async throws {
+        let remote = client()
+        func answer(_ stamp: String, _ pages: Int) -> String {
+            """
+            {"stamp":"\(stamp)","houses":[{"id":"house","name":"one","code":"K7Q2MXAF","khatmahs_completed":2,"my_member_id":"mine",
+              "created_by":"other","members":[{"id":"other","name":"b","today_pages":\(pages),"today_target":20},
+              {"id":"mine","name":"a","today_pages":0,"today_target":0}],"parts":"0+ 1 - 1+"}]}
+            """
+        }
+        ScriptedHTTP.reset([(200, answer("one", 3)), (200, #"{"stamp":"one"}"#), (200, answer("two", 4)), (200, #"{"stamp":"one"}"#)])
+        let first = try await remote.myCircles(today: "2027-02-19")
+        XCTAssertEqual(first.first?.khatmah.map(\.memberID), ["other", "me", nil, "me"])
+        XCTAssertEqual(first.first?.khatmah.map(\.done), [true, false, false, true])
+        let same = try await remote.myCircles(today: "2027-02-19")
+        XCTAssertEqual(same, first)
+        let changed = try await remote.myCircles(today: "2027-02-19")
+        XCTAssertEqual(changed.first?.members.first?.todayPages, 4)
+        // «Unchanged» about an answer this phone no longer has is no answer.
+        do { _ = try await remote.myCircles(today: "2027-02-19"); XCTFail("taken for the houses") }
+        catch { XCTAssertEqual(error as? SupabaseCircles.Failure, .decoding) }
+        XCTAssertEqual(ScriptedHTTP.seen().map { $0.body["known"] as? String }, [nil, "one", "one", "two"])
+    }
+
+    func testAPartHeldByNoOneInTheHouseIsRefused() async throws {
+        for parts in ["2", "x", "-1", "+"] {
+            ScriptedHTTP.reset([(200, """
+            {"stamp":"s","houses":[{"id":"house","name":"one","code":"K7Q2MXAF","khatmahs_completed":0,"my_member_id":"mine",
+              "created_by":"mine","members":[{"id":"mine","name":"a","today_pages":0,"today_target":0}],"parts":"0 \(parts)"}]}
+            """)])
+            do { _ = try await client().myCircles(); XCTFail(parts) }
+            catch { XCTAssertEqual(error as? SupabaseCircles.Failure, .decoding, parts) }
+        }
+    }
+
     func testTheFamilyScreenAsksLessOftenOnlyWhileTheServerFails() {
-        var pace = SyncPace()
-        XCTAssertEqual(pace.pause, 20)
+        let now = Date(timeIntervalSince1970: 1_803_000_000)
+        var pace = SyncPace(share: 1)
+        XCTAssertEqual(pace.pause, 30)
         var pauses: [TimeInterval] = []
-        for _ in 0..<6 { pace.looked(failing: true); pauses.append(pace.pause) }
-        XCTAssertEqual(pauses, [40, 80, 160, 300, 300, 300])
-        for _ in 0..<2_000 { pace.looked(failing: true) }
+        for _ in 0..<6 { pace.looked(failing: true, at: now); pauses.append(pace.pause) }
+        XCTAssertEqual(pauses, [60, 120, 240, 300, 300, 300])
+        for _ in 0..<2_000 { pace.looked(failing: true, at: now) }
         XCTAssertEqual(pace.pause, 300)
-        pace.looked(failing: false)
-        XCTAssertEqual(pace.pause, 20)
+        XCTAssertTrue(pace.failing)
+        pace.looked(failing: false, at: now)
+        XCTAssertEqual(pace.pause, 30)
+        XCTAssertFalse(pace.failing)
+    }
+
+    func testPhonesTurnedAwayTogetherComeBackApart() {
+        let now = Date(timeIntervalSince1970: 1_803_000_000)
+        var first = SyncPace(share: 0), last = SyncPace(share: 1)
+        for _ in 0..<3 { first.looked(failing: true, at: now); last.looked(failing: true, at: now) }
+        XCTAssertEqual(first.pause, 120)
+        XCTAssertEqual(last.pause, 240)
+        for _ in 0..<200 {
+            var pace = SyncPace()
+            pace.looked(failing: true, at: now)
+            XCTAssertTrue((30...60).contains(pace.pause), "\(pace.pause)")
+        }
+        // While all is well everyone looks every half minute.
+        first.looked(failing: false, at: now)
+        XCTAssertEqual(first.pause, 30)
+    }
+
+    func testALookIsDueAfterItsPauseAndAfterTheClockIsPutBack() {
+        let now = Date(timeIntervalSince1970: 1_803_000_000)
+        var pace = SyncPace(share: 1)
+        XCTAssertTrue(pace.isDue(at: now), "never looked")
+        pace.looked(failing: false, at: now)
+        XCTAssertFalse(pace.isDue(at: now.addingTimeInterval(29)))
+        XCTAssertTrue(pace.isDue(at: now.addingTimeInterval(30)))
+        pace.looked(failing: true, at: now)
+        XCTAssertFalse(pace.isDue(at: now.addingTimeInterval(59)))
+        XCTAssertTrue(pace.isDue(at: now.addingTimeInterval(60)))
+        XCTAssertTrue(pace.isDue(at: now.addingTimeInterval(-3600)))
+    }
+
+    /// Only an answer of «not now» is the server's own: anything else may be the phone's connection.
+    func testAServerThatSaysNotNowIsNotAConnectionFault() {
+        for status in [402, 429, 500, 503, 504, 540] {
+            XCTAssertTrue(SupabaseCircles.isUnavailable(SupabaseCircles.Failure.http(status, "")), "\(status)")
+        }
+        for error: Error in [SupabaseCircles.Failure.http(400, ""), SupabaseCircles.Failure.http(404, ""), SupabaseCircles.Failure.decoding,
+                             SupabaseCircles.Failure.authLost, URLError(.timedOut), URLError(.notConnectedToInternet)] {
+            XCTAssertFalse(SupabaseCircles.isUnavailable(error), "\(error)")
+        }
+    }
+
+    func testTooManyWrongCodesIsNotAWrongCode() async throws {
+        ScriptedHTTP.reset([(400, #"{"code":"P0001","message":"join rate limit"}"#)])
+        do { _ = try await client().join(code: "K7Q2MXAF", memberName: "me"); XCTFail("joined") }
+        catch {
+            XCTAssertEqual((error as? SupabaseCircles.Failure)?.isJoinLimit, true)
+            XCTAssertNotEqual(error as? SupabaseCircles.Failure, .codeNotFound)
+        }
+    }
+
+    /// A shared address that has used up its sign-ins or its refreshes: this phone keeps its account and asks once.
+    func testARateLimitedSignInKeepsTheAccountAndDoesNotLoop() async throws {
+        let busy = #"{"code":429,"error_code":"over_request_rate_limit","msg":"Request rate limit reached"}"#
+        ScriptedHTTP.reset([(429, busy), (429, busy), (429, busy)])
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [ScriptedHTTP.self]
+        let remote = SupabaseCircles(baseURL: URL(string: "https://circles.invalid")!, anonKey: "anon",
+                                     session: .init(accessToken: "a", refreshToken: "r", userID: "me", expiresAt: .distantPast),
+                                     urlSession: URLSession(configuration: config)) { _ in }
+        do { _ = try await remote.userID(); XCTFail("signed in") }
+        catch { XCTAssertTrue(SupabaseCircles.isUnavailable(error)) }
+        XCTAssertEqual(ScriptedHTTP.seen().count, 1)
+        let kept = await remote.session?.refreshToken, lost = await remote.sessionLost
+        XCTAssertEqual(kept, "r")
+        XCTAssertFalse(lost)
     }
 
     func testAPhoneWithoutAConnectionIsNotAFailingServer() {

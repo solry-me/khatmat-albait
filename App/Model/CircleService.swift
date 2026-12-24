@@ -46,6 +46,15 @@ final class CircleService {
     /// Set when something changed while a sync was running, so it runs once more.
     @ObservationIgnored private var syncAgain = false
     @ObservationIgnored private var pace = SyncPace()
+    /// The running sync, or the next pass of it, was asked for the houses too, not only to tell them a page.
+    @ObservationIgnored private var wantsLook = false
+    /// When this run last had the houses from the server, and for which reading day.
+    @ObservationIgnored private var lastLook: (at: Date, day: String?)?
+    /// While someone reads, how old the houses may grow before a page read asks for them again: a part being read for
+    /// the family can change hands.
+    private static let looksLast: TimeInterval = 300
+    /// The last sync left something unsent or unanswered.
+    @ObservationIgnored private var behind = false
     /// Kept in a file until the family tab has shown it: the sync that opens the app, on Home, is the one that learns a
     /// house's owner has removed this member, and the app can be closed before that tab is opened.
     @ObservationIgnored private var notice = SyncNotice() {
@@ -294,9 +303,33 @@ final class CircleService {
     /// One sync at a time: flush the outbox, fetch, then overlay anything still unsent.
     /// A change made while a sync runs (a juz finished, a page read) gets another pass, since
     /// the running one may already be past its outbox and report steps. At most three passes.
-    func refresh() async {
+    func refresh() async { await sync(looking: true) }
+
+    /// Home shows the family again: asks, unless it has just been asked.
+    func refreshIfOld() async {
+        if !lookIsNewer(than: 60) { await refresh() }
+    }
+
+    /// From the app's half-minute tick: what a failed sync left waiting goes again wherever the reader is, not only
+    /// on the family tab, and no sooner than the pace allows.
+    func retryWaiting() {
+        guard behind, lookIsDue else { return }
+        Task { await refresh() }
+    }
+
+    /// Whether it's time to ask again; not while an answer is still on its way.
+    var lookIsDue: Bool { syncing == nil && pace.isDue(at: .now) }
+
+    private func lookIsNewer(than age: TimeInterval) -> Bool {
+        guard let lastLook, lastLook.day == today else { return false }
+        let gone = Date.now.timeIntervalSince(lastLook.at)
+        return gone >= 0 && gone < age
+    }
+
+    private func sync(looking: Bool) async {
         guard !unavailable, !deleting else { return }
         if writeFailed && !save() { return }
+        if looking { wantsLook = true }
         if let syncing { syncAgain = true; await syncing.value; return }
         guard let remote, !circles.isEmpty || !myID.isEmpty || !pending.isEmpty else { return }
         let task = Task {
@@ -304,15 +337,18 @@ final class CircleService {
             repeat {
                 syncAgain = false
                 passes += 1
-                await synchronize(remote)
-            } while syncAgain && !unavailable && !writeFailed && passes < 3
+                let looking = wantsLook
+                wantsLook = false
+                await synchronize(remote, looking: looking)
+                // A failing server isn't asked again at once: `retryWaiting` does, in its time.
+            } while syncAgain && !unavailable && !writeFailed && !pace.failing && passes < 3
         }
         syncing = task
         await task.value
         syncing = nil
         // Changed after the last pass had read the outbox, with no pass left to send it: it waited for
         // the next poll or tap, and there may be none.
-        if syncAgain && !unavailable && !writeFailed {
+        if syncAgain && !unavailable && !writeFailed && !pace.failing {
             Task {
                 try? await Task.sleep(for: .seconds(2))
                 if syncAgain { await refresh() }
@@ -347,12 +383,11 @@ final class CircleService {
         juzLedger = [:]
         desiredReport = nil
         lastReported = [:]
+        lastLook = nil
+        behind = false
         sharing = [:]
         notice.clear()
     }
-
-    /// How long the family screen waits before it looks again.
-    var pollPause: TimeInterval { pace.pause }
 
     /// The family screen shows `lastError` now, so a notice in it has begun to be read.
     func noticeSeen() { notice.seen(lastError, at: .now) }
@@ -363,8 +398,23 @@ final class CircleService {
         lastError = notice.standing(at: .now)
     }
 
-    private func synchronize(_ remote: SupabaseCircles) async {
-        var failed = false
+    /// What to say when the server couldn't be asked. One that answers «not now» isn't the phone's connection.
+    private static func words(for error: Error) -> String {
+        SupabaseCircles.isUnavailable(error) ? Copy.Circle.unavailable : Copy.Circle.offline
+    }
+
+    private func synchronize(_ remote: SupabaseCircles, looking: Bool) async {
+        // A page read, with no one looking at the family: the page is told, and nothing is asked. Every page used to
+        // fetch every house whole (25 Dec 2026).
+        if !looking, pending.isEmpty, lookIsNewer(than: Self.looksLast) {
+            guard let error = await tell(circles.filter { !$0.code.isEmpty }, remote) else { return }
+            pace.looked(failing: SupabaseCircles.serverIsFailing(error), at: .now)
+            behind = true
+            lastError = writeFailed ? writeError : notice.standing(at: .now) ?? Self.words(for: error)
+            return
+        }
+        var failure: Error?
+        var signedIn = false
         var rejected = false
         var houseLimit = false
         var removedFrom: [String] = []
@@ -374,6 +424,7 @@ final class CircleService {
         var waiting: Set<String> = []
         do {
             let account = try await remote.userID()
+            signedIn = true
             guard myID.isEmpty || myID == account else {
                 unavailable = true
                 lastError = Copy.Circle.storageFailed
@@ -388,7 +439,7 @@ final class CircleService {
                 // Queued part completions also disclose reading. A failed lookup must
                 // leave the action queued, even when the lookup returned a 4xx.
                 if action.kind == "set", memberships == nil {
-                    memberships = Set(try await remote.myCircles().map(\.id))
+                    memberships = Set(try await remote.myCircles(today: today).map(\.id))
                 }
                 sendingID = action.id
                 defer { sendingID = nil }
@@ -497,21 +548,28 @@ final class CircleService {
                 save()
             }
         } catch {
-            failed = true
+            failure = error
             if myID.isEmpty {
-                pace.looked(failing: SupabaseCircles.serverIsFailing(error))
-                lastError = writeFailed ? writeError : Copy.Circle.offline
+                pace.looked(failing: SupabaseCircles.serverIsFailing(error), at: .now)
+                behind = true
+                lastError = writeFailed ? writeError : Self.words(for: error)
                 return
             }
         }
         leaveRejected = !refusedLeaves.isEmpty
         do {
+            // Not signed in, the houses would only ask to be, once more.
+            if !signedIn, let failure { throw failure }
             let previous = Set(sharing.keys)
             let shown = circles.filter { !$0.code.isEmpty }
             let requestedDay = today
             let fetched = try await remote.myCircles(today: requestedDay)
-            pace.looked(failing: false)
-            guard requestedDay == today else { syncAgain = true; return }
+            guard requestedDay == today else {
+                pace.looked(failing: false, at: .now)
+                syncAgain = true; wantsLook = true
+                return
+            }
+            lastLook = (.now, today)
             // Forget removed memberships, preserving joins that finished during the fetch.
             for id in previous.subtracting(fetched.map(\.id)) {
                 sharing[id] = nil
@@ -537,27 +595,16 @@ final class CircleService {
             for house in removedFrom { notice.raise(Copy.Circle.membershipEnded(house), again: true) }
             save()
 
-            // Only this fresh response can confirm membership. Recheck consent after
-            // every await, since leave() may run during the fetch or another PATCH.
-            for circle in fetched {
-                guard !deleting, sharesProgress(circle.id), let wanted = desiredReport else { continue }
-                let ends = DayKey(string: wanted.day).flatMap { dayEnds?($0) }
-                let report = Report(day: wanted.day, pages: wanted.pages, target: wanted.target, ends: ends)
-                guard lastReported[circle.id] != report else { continue }
-                // Unanswered, it may have arrived all the same: then the one before it is news again.
-                lastReported[circle.id] = nil
-                do {
-                    try await sendProgress(to: circle.id) {
-                        try await remote.reportProgress(circleID: circle.id, day: report.day, pages: report.pages,
-                                                        target: report.target, streak: 0, dayEnds: report.ends)
-                    }
-                    if sharesProgress(circle.id) { lastReported[circle.id] = report }
-                } catch { failed = true }
-            }
+            let untold = await tell(fetched, remote)
+            if let untold { failure = untold }
+            // Once for the whole sync: a change or a page the server won't take yet is offered less and less often,
+            // like anything asked of a server that fails.
+            pace.looked(failing: !waiting.isEmpty || untold.map { SupabaseCircles.serverIsFailing($0) } == true, at: .now)
         } catch {
-            failed = true
-            pace.looked(failing: SupabaseCircles.serverIsFailing(error))
+            failure = error
+            pace.looked(failing: SupabaseCircles.serverIsFailing(error), at: .now)
         }
+        behind = failure != nil || pending.contains { !refusedLeaves.contains($0.id) }
         let changedOwner = contested.contains { action in
             guard let change = action.part, let house = house(action.circleID) else { return false }
             return house.isWithRelative(change, me: myID)
@@ -569,7 +616,38 @@ final class CircleService {
         if removedFrom.isEmpty, let event { notice.raise(event) }
         lastError = writeFailed ? writeError
             : notice.standing(at: .now)
-            ?? (failed ? Copy.Circle.offline : waiting.isEmpty ? nil : Copy.Circle.notAccepted)
+            ?? failure.map { Self.words(for: $0) } ?? (waiting.isEmpty ? nil : Copy.Circle.notAccepted)
+    }
+
+    /// Tells these houses today's pages, where they haven't heard them; the error if one couldn't be told. The server
+    /// writes only on this member's own row: a house they have been removed from meanwhile hears nothing.
+    private func tell(_ houses: [ReadingCircle], _ remote: SupabaseCircles) async -> Error? {
+        var failure: Error?
+        for house in houses {
+            // Asked again for each: leave() may run while another is being told.
+            guard !deleting, let report = unheard(by: house.id) else { continue }
+            // Unanswered, it may have arrived all the same: then the one before it is news again.
+            lastReported[house.id] = nil
+            do {
+                try await sendProgress(to: house.id) {
+                    try await remote.reportProgress(circleID: house.id, day: report.day, pages: report.pages,
+                                                    target: report.target, streak: 0, dayEnds: report.ends)
+                }
+                if sharesProgress(house.id) { lastReported[house.id] = report }
+            } catch {
+                failure = error
+                if SupabaseCircles.serverIsFailing(error) { break }
+            }
+        }
+        return failure
+    }
+
+    /// Today's pages, if this house shares them and hasn't been told.
+    private func unheard(by id: String) -> Report? {
+        guard sharesProgress(id), let wanted = desiredReport else { return nil }
+        let ends = DayKey(string: wanted.day).flatMap { dayEnds?($0) }
+        let report = Report(day: wanted.day, pages: wanted.pages, target: wanted.target, ends: ends)
+        return lastReported[id] == report ? nil : report
     }
 
     private func sendProgress<T: Sendable>(to id: String, _ work: @escaping @MainActor () async throws -> T) async throws -> T {
@@ -695,14 +773,16 @@ final class CircleService {
         guard let remote else { lastError = Copy.Circle.joinSoon; return false }
         guard !deleting else { lastError = Copy.Circle.connectionFailed; return false }
         do {
-            let account = try await remote.userID()
+            let account = try await patiently { try await remote.userID() }
             guard !deleting else { return false }
             if myID.isEmpty {
                 adoptAccount(account)
                 guard save() else { return false }
             }
-            let id = try await remote.join(code: code.trimmingCharacters(in: .whitespacesAndNewlines),
-                                           memberName: myName.clipped(toScalars: 40))
+            let id = try await patiently {
+                try await remote.join(code: code.trimmingCharacters(in: .whitespacesAndNewlines),
+                                      memberName: myName.clipped(toScalars: 40))
+            }
             guard !deleting else { lastError = Copy.Circle.connectionFailed; return false }
             guard !isLeaving(id) else { lastError = Copy.Circle.leaving; return false }
             sharing[id] = myID
@@ -724,8 +804,25 @@ final class CircleService {
             // Forget the lost account first; joining again starts a new one (r44 #1).
             forgetLostAccount()
             await remote.startOver()
-        } catch { lastError = Copy.Circle.connectionFailed }
+        } catch let failure as SupabaseCircles.Failure where failure.isJoinLimit {
+            lastError = Copy.Circle.tooManyTries
+        } catch { lastError = Self.wordsForAsking(error) }
         return false
+    }
+
+    /// Something asked for on the spot, which isn't kept and must be asked for again.
+    private static func wordsForAsking(_ error: Error) -> String {
+        SupabaseCircles.isUnavailable(error) ? Copy.Circle.tryLater : Copy.Circle.connectionFailed
+    }
+
+    /// Asks a server that says «not now» twice more before giving up, each phone after a wait of its own: a family
+    /// joins within minutes of each other from one address, and what the server counts, it counts by address.
+    private func patiently<T: Sendable>(_ work: @MainActor () async throws -> T) async throws -> T {
+        for wait in [2.0, 5.0] {
+            do { return try await work() } catch where SupabaseCircles.isUnavailable(error) {}
+            try? await Task.sleep(for: .seconds(wait * .random(in: 0.5...1.5)))
+        }
+        return try await work()
     }
 
     /// Your face in every house you're in. The latest choice replaces one still waiting to be sent.
@@ -893,7 +990,11 @@ final class CircleService {
     func reportProgress(day: DayKey, pages: Int, target: Int) {
         show(Report(day: day.description, pages: pages, target: target))
         guard remote != nil, !circles.isEmpty || !pending.isEmpty else { return }
-        Task { await refresh() }
+        // With the server failing or the phone offline, it goes with the next try, not with each page.
+        guard !behind else { return retryWaiting() }
+        guard !pending.isEmpty || !lookIsNewer(than: Self.looksLast)
+                || circles.contains(where: { !$0.code.isEmpty && unheard(by: $0.id) != nil }) else { return }
+        Task { await sync(looking: false) }
     }
 
     private func show(_ report: Report) {
@@ -1031,7 +1132,7 @@ final class CircleService {
             announce(Copy.Circle.ownerChanged)
             await refresh()
         } catch {
-            announce(Copy.Circle.connectionFailed)
+            announce(Self.wordsForAsking(error))
         }
     }
 

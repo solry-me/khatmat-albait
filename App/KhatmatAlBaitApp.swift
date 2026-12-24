@@ -289,8 +289,10 @@ struct RootView: View {
         .tint(Palette.ink)
         .sensoryFeedback(.selection, trigger: tab)
         .sheet(isPresented: $showSettings) { SettingsView().paperSheet() }
-        .onChange(of: tab) { previous, _ in
+        .onChange(of: tab) { previous, now in
             if previous == .mushaf, model.readerPart != nil { model.openReaderAtBookmark() }
+            // Its family card: while reading, the houses aren't asked for at each page.
+            if now == .today { Task { await model.circles.refreshIfOld() } }
         }
         // The finished khatmah's page has Home's light, whatever the mushaf's under it: over a paper mushaf at night the
         // clock stood dark on its night sky.

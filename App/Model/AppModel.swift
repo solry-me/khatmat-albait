@@ -226,6 +226,7 @@ final class AppModel {
         if !syncClock(), let until = lock.progress.emergencyUntil, until <= now { syncLock() }
         // Timeout opens the apps; only "I've prayed" ticks the prayer.
         expirePauseIfNeeded()
+        circles.retryWaiting()
     }
 
     /// Brings `now`, and the day, prayer and season that hang on it, up to the real time. Every

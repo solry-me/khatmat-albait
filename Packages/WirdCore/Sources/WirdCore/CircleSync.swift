@@ -1,19 +1,38 @@
 import Foundation
 
-/// How long the family screen waits between looks at the server: every 20 seconds, and gently longer
-/// while the server keeps failing (up to five minutes), so a struggling server isn't asked harder by
-/// every open phone. Opening the app or changing something still asks at once.
+/// How long the app waits between looks at the server: every 30 seconds while the family shows, and gently longer
+/// while the server keeps failing (up to five minutes), so a struggling server isn't asked harder by every open
+/// phone. Opening the app or changing something still asks at once.
 public struct SyncPace: Sendable, Equatable {
-    public static let usual: TimeInterval = 20
+    public static let usual: TimeInterval = 30
     public static let longest: TimeInterval = 300
+    /// Where this phone's waits fall between half of each and the whole: phones turned away in the same minute (all
+    /// reminded at Maghrib, one address between them) must not all come back in the same minute.
+    private let share: Double
     private var failures = 0
-    public init() {}
+    private var last: Date?
+    public init(share: Double = .random(in: 0...1)) { self.share = min(max(share, 0), 1) }
 
     /// One look ended. `failing` is the server's fault only: a phone without a connection costs the
     /// server nothing, and should see the family soon after it's back.
-    public mutating func looked(failing: Bool) { failures = failing ? failures + 1 : 0 }
+    public mutating func looked(failing: Bool, at now: Date) {
+        failures = failing ? failures + 1 : 0
+        last = now
+    }
 
-    public var pause: TimeInterval { min(Self.longest, Self.usual * pow(2, Double(min(failures, 10)))) }
+    public var failing: Bool { failures > 0 }
+
+    public var pause: TimeInterval {
+        guard failing else { return Self.usual }
+        return min(Self.longest, Self.usual * pow(2, Double(min(failures, 10)))) * (1 + share) / 2
+    }
+
+    /// Whether it's time to look again. A clock set back since must not hold it up for hours.
+    public func isDue(at now: Date) -> Bool {
+        guard let last else { return true }
+        let gone = now.timeIntervalSince(last)
+        return gone < 0 || gone >= pause
+    }
 }
 
 /// Something that happened to a person's change or place in a house (their part went to a relative,

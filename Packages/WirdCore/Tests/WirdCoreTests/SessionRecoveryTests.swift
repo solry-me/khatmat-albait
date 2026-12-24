@@ -90,11 +90,11 @@ final class SessionRecoveryTests: XCTestCase {
     }
 
     func testRefusedTokenRefreshesOnceAndRetries() async throws {
-        QueuedHTTP.reset([.http(401, "jwt expired"), .http(200, token), .http(200, "null")])
+        QueuedHTTP.reset([.http(401, "jwt expired"), .http(200, token), .http(200, #"{"stamp":"a","houses":[]}"#)])
         let remote = client(expired: false)
         let circles = try await remote.myCircles()
         XCTAssertTrue(circles.isEmpty)
-        XCTAssertEqual(QueuedHTTP.seen(), ["/rest/v1/rpc/my_circles", "/auth/v1/token", "/rest/v1/rpc/my_circles"])
+        XCTAssertEqual(QueuedHTTP.seen(), ["/rest/v1/rpc/my_circles_since", "/auth/v1/token", "/rest/v1/rpc/my_circles_since"])
     }
 
     func testEndsSessionReadsTheAuthErrors() {

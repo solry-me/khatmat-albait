@@ -94,10 +94,19 @@ commit;
 select pg_temp.assert(join_circle(:'code',repeat('a',41)) is null,'long name counted as miss');
 select pg_temp.assert(join_circle(:'code',null) is null,'null name counted as miss');
 do $$ declare i int; begin for i in 1..8 loop perform pg_temp.assert(join_circle('MISSING','ج') is null,'miss null'); end loop; end $$;
-select pg_temp.assert(join_circle(:'code','ج') is null,'10 per hour even for correct code');
+select set_config('test.code', :'code', false);
+do $$ begin
+  perform join_circle(current_setting('test.code'),'ج'); raise exception 'an eleventh try went through';
+exception when raise_exception then
+  if sqlerrm <> 'join rate limit' then raise; end if;      -- 10 per hour even for a correct code, and said as that
+end $$;
 select pg_temp.assert(count(*)=10,'miss attempts survive') from circle_join_attempts where user_id=auth.uid();
 update circle_join_attempts set attempted_at=now()-interval '2 hours' where user_id=auth.uid();
 select pg_temp.assert(join_circle(:'code','ج') = :'cid','rate window expires');
+do $$ begin for i in 1..12 loop
+  perform pg_temp.assert(join_circle(current_setting('test.code'),'ج') is not null,'a right code is never a used-up try');
+end loop; end $$;
+select pg_temp.assert(count(*)=0,'a right code leaves no attempt') from circle_join_attempts where user_id=auth.uid();
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 select pg_temp.assert(rotate_code(:'cid') <> :'code','owner rotation');
 select pg_temp.assert(my_circles()->0->>'created_by'=:'owner_member','owner in payload');
@@ -308,6 +317,38 @@ select pg_temp.assert(pg_temp.sees(current_date,'h') = '0/0', 'gone once their d
 select pg_temp.assert(pg_temp.sees(current_date-1,'h') = '20/20', 'the same date still shows, as before');
 update circle_members set day_ends=now()+interval '40 days' where user_id='88888888-8888-8888-8888-888888888888' and circle_id=:'rh';
 select pg_temp.assert(pg_temp.sees(current_date,'h') = '0/0', 'a wrong clock cannot keep a report on show');
+-- `my_circles_since`: the same houses in fewer bytes, and nothing but the stamp when it is the one already known.
+create function pg_temp.whole(viewer date) returns jsonb language sql as $$
+  select jsonb_agg((h - 'parts') || jsonb_build_object('juz', (
+      select jsonb_agg(jsonb_build_object('juz', n, 'done', p like '%+',
+        'user_id', case when p like '-%' then null else h->'members'->(rtrim(p,'+')::int)->'id' end) order by n)
+      from unnest(string_to_array(h->>'parts',' ')) with ordinality u(p, n))) order by k)
+  from json_array_elements(public.my_circles_since(viewer, null)->'houses') with ordinality x(j, k), lateral (select j::jsonb as h) y $$;
+update circle_juz set user_id=null, done=false where circle_id=:'rh' and juz in (3,30);
+update circle_juz set done=true where circle_id=:'rh' and juz in (1,29);
+set role authenticated;
+select create_circle('second','g') as second \gset
+select pg_temp.assert(json_array_length(my_circles(current_date)) = 2 and pg_temp.whole(current_date) = my_circles(current_date)::jsonb, 'the short answer says the same');
+select pg_temp.assert(length(my_circles_since(current_date, null)::text) < length(my_circles(current_date)::text) / 2, 'in less than half the bytes');
+select my_circles_since(current_date, null)->>'stamp' as stamp \gset
+select pg_temp.assert(my_circles_since(current_date, :'stamp')::jsonb = jsonb_build_object('stamp', :'stamp'), 'unchanged: the stamp alone');
+select pg_temp.assert(my_circles_since(current_date, 'another')->'houses' is not null, 'another stamp: the houses');
+select leave_circle(:'second');
+select pg_temp.assert(my_circles_since(current_date, :'stamp')->'houses' is not null, 'changed: the houses');
+reset role;
+select my_circles_since(current_date, null)->>'stamp' as stamp \gset
+update circle_members set today_pages=21 where user_id='88888888-8888-8888-8888-888888888888' and circle_id=:'rh';
+select pg_temp.assert(my_circles_since(current_date, :'stamp')->'houses' is null, 'a report no longer shown changes nothing');
+update circle_members set day_ends=now()+interval '3 hours' where user_id='88888888-8888-8888-8888-888888888888' and circle_id=:'rh';
+select pg_temp.assert(my_circles_since(current_date, :'stamp')->'houses' is not null, 'a relative''s page is news');
+set request.jwt.claim.sub='66666666-0000-0000-0000-000000000000';
+select pg_temp.assert(my_circles_since(current_date, null)::jsonb->'houses' = '[]', 'an outsider has no houses');
+select pg_temp.assert(not has_function_privilege('anon','public.my_circles_since(date,text)','execute'),'anon denied the short answer');
+set request.jwt.claim.sub='77777777-7777-7777-7777-777777777777';
+-- A clean-up of old anonymous users can't take a member out of their house.
+do $$ begin
+  delete from auth.users where id = '88888888-8888-8888-8888-888888888888'; raise exception 'a member was deleted from under the house';
+exception when foreign_key_violation then null; end $$;
 update circle_members set day_ends=now()+interval '3 hours', today_target=0 where user_id='88888888-8888-8888-8888-888888888888' and circle_id=:'rh';
 select pg_temp.assert(pg_temp.sees(current_date,'h') = '0/0', 'a paused day hides its pages across dates too');
 delete from circles where id = :'rh';
