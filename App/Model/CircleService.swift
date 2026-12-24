@@ -733,7 +733,7 @@ final class CircleService {
     }
 
     func setJuzDone(_ juz: Int, in circleID: String, done: Bool) {
-        guard let circle = house(circleID),
+        guard !unavailable, !deleting, let circle = house(circleID),
               let slot = circle.khatmah.first(where: { $0.juz == juz }), slot.memberID == myID, slot.done != done else { return }
         withdraw(juz, in: circleID, round: circle.khatmahsCompleted)
         enqueue(Action(kind: "set", circleID: circleID, juz: juz, done: done, round: circle.khatmahsCompleted))
