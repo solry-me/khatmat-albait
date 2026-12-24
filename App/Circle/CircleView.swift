@@ -253,7 +253,6 @@ struct CircleDetail: View {
                             Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { errorRoom = $0 + 12 }
-                                .onDisappear { errorRoom = 0 }
                         }
                         if !familyFirst { family }
                     }
@@ -290,6 +289,7 @@ struct CircleDetail: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionHeight = $0 }
             }
         }
+        .onChange(of: model.circles.lastError == nil) { _, gone in if gone { errorRoom = 0 } }
         .sensoryFeedback(.success, trigger: circle.juzDoneCount)
         .onChange(of: circle.juzDoneCount) { old, new in if new > old { GroundGlow.shared.swell() } }
         .sheet(isPresented: $settingsOpen, onDismiss: {

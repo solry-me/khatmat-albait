@@ -171,7 +171,7 @@ struct PaywallView: View {
         .padding(.top, 12)
     }
 
-    private func terms(of p: Plan) -> String {
+    private func smallPrint(of p: Plan) -> String {
         p == .monthly ? Copy.Paywall.smallPrint(monthlyPrice, period: Copy.Paywall.monthlyPeriod)
             : trialOffered ? Copy.Paywall.smallPrintTrial(yearlyPrice, duration: model.store.trialLength)
             : Copy.Paywall.smallPrint(yearlyPrice, period: Copy.Paywall.yearlyPeriod)
@@ -181,8 +181,8 @@ struct PaywallView: View {
         if selectedAvailable {
             // As tall as the longer of the two, whichever is chosen: a line more or less moved the plans under the finger.
             ZStack(alignment: .top) {
-                if !yearlyPrice.isEmpty { Text(terms(of: .yearly)).opacity(plan == .yearly ? 1 : 0).accessibilityHidden(plan != .yearly) }
-                if !monthlyPrice.isEmpty { Text(terms(of: .monthly)).opacity(plan == .monthly ? 1 : 0).accessibilityHidden(plan != .monthly) }
+                if !yearlyPrice.isEmpty { Text(smallPrint(of: .yearly)).opacity(plan == .yearly ? 1 : 0).accessibilityHidden(plan != .yearly) }
+                if !monthlyPrice.isEmpty { Text(smallPrint(of: .monthly)).opacity(plan == .monthly ? 1 : 0).accessibilityHidden(plan != .monthly) }
             }
             // The terms are what Apple reads first: ink 2 held only 4.6:1 on this thin foot
             // over the Asr wash, and less over a deeper hour.

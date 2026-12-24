@@ -91,7 +91,7 @@ struct OnboardingFlow: View {
         // The last step is light or dark as the hour is, whatever the theme: the clock over it follows, at Maghrib too.
         // (Once setup is done the tabs set the window's style themselves.)
         .onChange(of: plusIsDark) { _, dark in
-            let style: UIUserInterfaceStyle = dark.map { $0 ? .dark : .light } ?? .unspecified
+            let style: UIUserInterfaceStyle = dark.map { $0 ? UIUserInterfaceStyle.dark : .light } ?? .unspecified
             for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
                 for window in scene.windows { window.overrideUserInterfaceStyle = style }
             }
