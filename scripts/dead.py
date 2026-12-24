@@ -4,6 +4,7 @@ look before removing one: entry points (the app, widgets, extensions, shortcuts)
 
     python3 -I scripts/dead.py
 """
+import collections
 import glob
 import os
 import re
@@ -15,18 +16,19 @@ allsrc='\n'.join(src.values())
 def strip(t): return re.sub(r'//.*','',t)
 code=strip(allsrc)
 copy=strip(src[R+'App/Copy/Copy.swift'])
+# Every word counted once: searching all of the code again for each name took 16 seconds.
+times=collections.Counter(re.findall(r'\w+',code)); made=collections.Counter(re.findall(r'static (?:let|func|var) (\w+)',code))
 print('== Copy members used nowhere')
 for m in sorted(set(re.findall(r'static (?:let|func|var) (\w+)',copy))):
-    n=len(re.findall(r'\b'+m+r'\b',code))
-    if n<=len(re.findall(r'static (?:let|func|var) '+m+r'\b',code)): print(' ',m)
+    if times[m]<=made[m]: print(' ',m)
 print('== types used nowhere')
 for f,t in src.items():
     for m in re.findall(r'(?:struct|enum|class) (\w+)',strip(t)):
-        if len(re.findall(r'\b'+m+r'\b',code))==1: print(' ',m,os.path.basename(f))
+        if times[m]==1: print(' ',m,os.path.basename(f))
 print('== static members (Palette, Art, Metrics, Typo) used nowhere')
 theme=strip(src[R+'App/Design/Theme.swift'])
 for m in sorted(set(re.findall(r'static (?:let|func|var) (\w+)',theme))):
-    if len(re.findall(r'\b'+m+r'\b',code))==1: print(' ',m)
+    if times[m]==1: print(' ',m)
 print('== assets never named')
 for d in sorted(glob.glob(R+'App/Resources/Assets.xcassets/Illustrations/*.imageset')):
     n=os.path.basename(d)[:-9]
