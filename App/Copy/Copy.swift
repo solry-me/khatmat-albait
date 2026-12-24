@@ -810,6 +810,8 @@ enum Copy {
         static let cantAffordBody = "إن كان الاشتراك صعبًا الآن، فبلس مجاني على هذا الجوال، بلا دفع ولا موعد انتهاء. لا نسأل عن السبب ولا نطلب إثباتًا."
         static let cantAffordButton = "تفعيل بلس مجانًا"
         static let cantAffordThanks = "تمّ التفعيل. نسأل الله أن ينفع به."
+        /// Under it, for whoever has an older subscription whose payment failed.
+        static let stillCharging = "بقي اشتراك سابق لم يكتمل دفعه، وقد يحاول App Store خصمه من جديد. يمكن إلغاؤه من «إدارة الاشتراك» في الإعدادات."
     }
 
     enum Settings {

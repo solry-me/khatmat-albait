@@ -299,6 +299,8 @@ struct CantAffordSheet: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     var done: () -> Void
     @State private var granted = false
+    /// «بلا دفع» isn't the whole truth for them: the payment that failed can still be taken.
+    @State private var charging = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -306,6 +308,9 @@ struct CantAffordSheet: View {
             ScreenHeader(title: granted ? Copy.Paywall.cantAffordThanks : Copy.Paywall.cantAffordTitle)
             if !granted {
                 Text(Copy.Paywall.cantAffordBody).font(Typo.body).foregroundStyle(Palette.inkSoft)
+                    .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+            } else if charging {
+                Text(Copy.Paywall.stillCharging).font(Typo.body).foregroundStyle(Palette.inkSoft)
                     .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
@@ -321,6 +326,7 @@ struct CantAffordSheet: View {
         .padding(24)
         .scrollIfTooTall()
         .speaks(granted ? Copy.Paywall.cantAffordThanks : nil)
+        .task { charging = await model.store.isStillTryingToCharge() }
         .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(340)])

@@ -171,6 +171,13 @@ final class StoreService {
         }
     }
 
+    /// A subscription that ended for want of a payment, which the App Store goes on trying to take for up to 60 days.
+    func isStillTryingToCharge() async -> Bool {
+        guard let group = (yearly ?? monthly)?.subscription?.subscriptionGroupID,
+              let statuses = try? await Product.SubscriptionInfo.status(for: group) else { return false }
+        return statuses.contains { $0.state == .inBillingRetryPeriod }
+    }
+
     /// Our words: the system's are for developers («Unable to Complete Request»). None when it was called off.
     private static func words(for error: Error) -> String? {
         if let error = error as? StoreKitError {
