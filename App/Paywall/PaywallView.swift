@@ -71,7 +71,9 @@ struct PaywallView: View {
         // stands there instead, over the loading line or «إعادة المحاولة».
         let priced = price && selectedAvailable
         PlusPage(headline: !priced ? Copy.Paywall.headline : trial ? Copy.Paywall.nothingToday : Copy.Paywall.allFromToday,
-                 headlineSize: price ? 38 : 46) {
+                 // Smaller than the prices: App Review can refuse a page where the free week is louder than what
+                 // will be charged after it.
+                 headlineSize: price ? 28 : 46) {
             HStack {
                 if onward && !fromSetup { BackTile { withAnimation(.smooth(duration: 0.4)) { onward = false } } }
                 Spacer(minLength: 0)
@@ -250,7 +252,7 @@ struct PaywallView: View {
                         if let note { Text(note).font(Typo.captionBold).foregroundStyle(small) }
                     }
                 }
-                Text(price).font(Typo.display(27)).foregroundStyle(Palette.ink)
+                Text(price).font(Typo.display(34)).foregroundStyle(Palette.ink)
                 if let equivalent { Text(equivalent).font(Typo.caption).foregroundStyle(small) }
                 Spacer(minLength: 0)
             }
