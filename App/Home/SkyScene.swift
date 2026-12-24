@@ -68,7 +68,8 @@ struct HouseScene: View {
                     .overlay(alignment: .top) { SkyAbove(moment: moment) }
                     .animation(.easeInOut(duration: 1.5), value: moment)
                     .animation(.easeInOut(duration: 1.2), value: doorOpen)
-                    .farAway(dark: moment.dominant.isDark, lag: lag)
+                    .farAway(lag: lag)
+                GivesWay(dark: moment.dominant.isDark, from: g.size.height * Self.foot, lag: lag)
             }
         }
         .allowsHitTesting(false)
@@ -112,7 +113,8 @@ struct MajlisScene: View {
                 }
                 .animation(.easeInOut(duration: 1.5), value: moment)
                 .frame(width: g.size.width, height: g.size.height, alignment: .top)
-                .farAway(dark: moment.dominant.isDark, lag: lag)
+                .farAway(lag: lag)
+                GivesWay(dark: moment.dominant.isDark, from: Self.foot(height: g.size.height, lift: lift), lag: lag)
             }
         }
         .allowsHitTesting(false)

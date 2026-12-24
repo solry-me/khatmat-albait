@@ -60,7 +60,7 @@ struct GroundFall: View {
     }
 
     /// What is left of the ground on its way down, until it is all page.
-    private static func fades(_ dark: Bool) -> [Gradient.Stop] {
+    static func fades(_ dark: Bool) -> [Gradient.Stop] {
         (0...15).map { i in
             let t = Double(i) / 15
             return .init(color: .black.opacity(1 - GroundTone.share(at: t, dark: dark)), location: t)
@@ -74,8 +74,6 @@ struct GroundFall: View {
 enum Depth {
     /// How much of a scroll the painting stays behind by.
     static let lag: CGFloat = 0.36
-    /// The part of a scroll that moves the painting off the screen.
-    static let leaves: CGFloat = 1 - lag
 
     /// How far the screen has been scrolled, for a view that stands at its very top.
     static func scrolled(_ place: GeometryProxy) -> CGFloat { max(0, -place.frame(in: .scrollView).minY) }
@@ -88,14 +86,37 @@ enum Depth {
     }
 }
 
-extension View {
-    /// A painting at the top of a scrolling screen: further away. The more of it the cards cover, the more it gives way to
-    /// the hour, darker by night and paler by day, so that small words on the glass can still be read.
-    func farAway(dark: Bool, lag: CGFloat) -> some View {
-        visualEffect { scene, place in
-            let s = Depth.scrolled(place)
-            return scene.offset(y: s * lag).brightness((dark ? -0.16 : 0.13) * (lag > 0 ? min(1, s / 180) : 0))
+/// The more of a painting the cards cover, the more it and the ground under it give way to the page, or the small words on
+/// the glass can't be read over the house's walls (measured on all fourteen paintings: 2.8:1 at the darkest, 4.6 so). Laid
+/// over both, so that no join between them shows.
+struct GivesWay: View {
+    let dark: Bool
+    /// As in `GroundFall`.
+    let from: CGFloat
+    var reach: CGFloat = 430
+    let lag: CGFloat
+
+    static func most(dark: Bool) -> Double { dark ? 0.34 : 0.42 }
+    /// How far the page is scrolled when it is all there.
+    static let over: CGFloat = 180
+
+    var body: some View {
+        let page = dark ? Palette.night : Palette.plainPage, most = Self.most(dark: dark), from = from, lag = lag
+        VStack(spacing: 0) {
+            page.frame(height: max(0, from))
+            page.mask(LinearGradient(stops: GroundFall.fades(dark), startPoint: .top, endPoint: .bottom)).frame(height: reach)
         }
+        .visualEffect { veil, place in
+            veil.offset(y: Depth.ground(place, from: from, lag: lag).shift)
+                .opacity(lag > 0 ? most * min(1, Depth.scrolled(place) / Self.over) : 0)
+        }
+    }
+}
+
+extension View {
+    /// A painting at the top of a scrolling screen: further away.
+    func farAway(lag: CGFloat) -> some View {
+        visualEffect { scene, place in scene.offset(y: Depth.scrolled(place) * lag) }
     }
 
     /// What lies over a painting's sky (the date, the family's name): nearest, it goes first. `rest`: where its top stands

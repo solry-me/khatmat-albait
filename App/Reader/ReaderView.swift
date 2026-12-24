@@ -73,7 +73,6 @@ struct ReaderView: View {
 /// another as one long sheet (`PageSheet`). (They also turned sideways, and counted if twenty seconds had gone by; owner,
 /// 24 Dec 2026: "remove the left-right slide gesture".)
 struct PageReader: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var model
     let night: Bool
     let focus: ReadingFocus
@@ -88,6 +87,8 @@ struct PageReader: View {
     @State private var turning: Task<Void, Never>?
     /// The page being turned to. Any other that opens meanwhile wins.
     @State private var heading: Int?
+    /// The page «تراجُع» goes back to.
+    @State private var takenBack: Int?
     /// Pages marked here since the mushaf opened, latest last.
     @State private var marks: [AppModel.ReadingMark] = []
     /// Pages turned by a press, for VoiceOver (`ReaderHeader.turned`).
@@ -140,11 +141,19 @@ struct PageReader: View {
             }
         }
         .onAppear(perform: join)
-        .onDisappear { settle() }
+        .onDisappear {
+            settle()
+            sheet.forget()
+        }
         .onChange(of: focus.screen) { _, _ in join() }
         .onChange(of: page) { _, now in
             // Opened some other way (the index, a reminder, «تراجُع»), it stands there at once, with the card.
-            if now != heading { settle(); focus.show() }
+            guard now != heading else { return }
+            settle()
+            focus.show()
+            // At its beginning, wherever it was left; one taken back is still at the foot it was turned from.
+            if now != takenBack { focus.stand(sheet.hand(of: now)) }
+            takenBack = nil
         }
     }
 
@@ -195,9 +204,11 @@ struct PageReader: View {
         let old = model.readerPage, hand = sheet.hand(of: new)
         // A page too short to begin under the clock begins under the card.
         if new > old, focus.on, !focus.canStand(hand) { focus.show() }
-        sheet.slide(to: new, speed: speed, still: reduceMotion)
+        let still = UIAccessibility.isReduceMotionEnabled
+        sheet.slide(to: new, speed: speed, still: still)
         // The slide is on its way: the rest can take the time it takes.
         focus.take(hand)
+        near.insert(old)
         withAnimation(.easeOut(duration: 0.18)) {
             seen = [old, new]
             model.readerPage = new
@@ -205,10 +216,10 @@ struct PageReader: View {
         join()
         if new > old { mark(old) }
         // Marking it may itself have opened another: Ramadan's khatmah begins at al-Fatiha.
-        guard model.readerPage == new else { return }
+        guard model.readerPage == new else { return settle() }
         turned += 1
         turning = Task {
-            try? await Task.sleep(for: .milliseconds(reduceMotion ? 200 : 560))
+            try? await Task.sleep(for: .milliseconds(still ? 200 : 560))
             guard !Task.isCancelled else { return }
             sheet.land()
             heading = nil
@@ -226,7 +237,7 @@ struct PageReader: View {
         focus.turning = false
         seen = []
         join()
-        sheet.land()
+        sheet.land(atOnce: true)
     }
 
     /// Counted, and every verse of it still marked: one taken back from the list of those read is read with its page.
@@ -247,6 +258,7 @@ struct PageReader: View {
     private func undoLast() {
         guard model.canUndo(marks), let last = marks.popLast() else { return }
         model.undo(last)
+        if model.readerPage != last.page { takenBack = last.page }
         model.readerPage = last.page
         turned += 1
     }

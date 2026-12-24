@@ -342,6 +342,8 @@ struct ScreenTop {
     let painting: GroundTone.Painting
     let moment: SkyMoment
     let foot: CGFloat
+    /// How much of the scroll the painting stays behind by (`Depth`).
+    var lag: CGFloat = 0
 }
 
 /// In the painting's own colours: its sky (or ceiling) while the painting is at the top of the screen, then the ground
@@ -357,14 +359,18 @@ private struct StatusBarScrim: ViewModifier {
         var scrolled = false
         /// How far the painting's sky has given way to its ground, and the ground to the page.
         var ground = 0.0, pale = 0.0
+        /// How far all of it has given way to the page (`GivesWay`).
+        var veil = 0.0
     }
 
     func body(content: Content) -> some View {
-        let foot = top?.foot ?? 0, bar = Self.statusBarHeight, height = bar + 24
+        // The painting goes by more slowly than the page.
+        let lag = top?.lag ?? 0, foot = (top?.foot ?? 0) / (1 - lag), bar = Self.statusBarHeight, height = bar + 24
         content.onScrollGeometryChange(for: Place.self) { g in
             let y = g.contentOffset.y + g.contentInsets.top
             func part(_ from: CGFloat, _ to: CGFloat) -> Double { (min(1, max(0, Double((y - from) / max(1, to - from)))) * 20).rounded() / 20 }
-            return Place(scrolled: y > 8, ground: part(foot * 0.6, foot * 0.92), pale: part(foot, foot + 260))
+            return Place(scrolled: y > 8, ground: part(foot * 0.6, foot * 0.92), pale: part(foot, foot + 260 / (1 - lag)),
+                         veil: lag > 0 ? part(0, GivesWay.over) : 0)
         } action: { _, now in
             place = now
         }
@@ -394,6 +400,7 @@ private struct StatusBarScrim: ViewModifier {
                 LinearGradient(colors: GroundTone.ground(top.painting, at: top.moment).map { Color($0) }, startPoint: .leading, endPoint: .trailing)
                     .overlay { page.opacity(0.4 * place.pale) }
                     .opacity(place.ground)
+                page.opacity(GivesWay.most(dark: dark) * place.veil)
             }
             // The painting's left is left, in an Arabic layout too.
             .environment(\.layoutDirection, .leftToRight)

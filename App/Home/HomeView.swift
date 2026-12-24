@@ -99,7 +99,8 @@ struct HomeView: View {
                     }
                     .ignoresSafeArea(edges: .top)
                     .scrollIndicators(.hidden)
-                    .statusBarScrim(ScreenTop(painting: .house, moment: moment, foot: (geo.safeAreaInsets.top + heroHeight(geo)) * HouseScene.foot / (reduceMotion ? 1 : Depth.leaves)))
+                    .statusBarScrim(ScreenTop(painting: .house, moment: moment, foot: (geo.safeAreaInsets.top + heroHeight(geo)) * HouseScene.foot,
+                                               lag: reduceMotion ? 0 : Depth.lag))
                     .tabBarScrim()
                     .floatingAction {
                         mainAction

@@ -36,9 +36,11 @@ final class PageSheet: NSObject {
     private weak var scroll: UIScrollView?
     private var watch: NSKeyValueObservation?
     private var holding = false
+    /// The ends the finger came down at: a page hardly taller than the screen has both.
     private var fromFoot = false, fromTop = false
-    /// Where the finger and the page were as the page passed its end.
-    private var passed: (finger: CGFloat, page: CGFloat)?
+    private enum End { case foot, top }
+    /// The end the page has been pulled past, and where it and the finger were then.
+    private var passed: (end: End, finger: CGFloat, page: CGFloat)?
     private var shown: Int?, ready = false
     private(set) var sliding = false
     private let tap = UIImpactFeedbackGenerator(style: .medium)
@@ -47,7 +49,8 @@ final class PageSheet: NSObject {
 
     func hand(of page: Int) -> ScrollHand {
         if let hand = hands[page] { return hand }
-        hands = hands.filter { abs($0.key - page) < 3 }
+        // Those gone: one whose page is still there is being used, however far off.
+        hands = hands.filter { abs($0.key - page) < 3 || $0.value.view != nil }
         let hand = ScrollHand()
         hand.found = { [weak self] in if self?.page == page { self?.follow(page) } else { self?.join() } }
         hands[page] = hand
@@ -121,7 +124,7 @@ final class PageSheet: NSObject {
             if fromFoot || fromTop { tap.prepare() }
             moved()
         case .ended:
-            let speed = pan.velocity(in: nil).y, to = ready ? (fromFoot ? next : before) : nil
+            let speed = pan.velocity(in: nil).y, to = ready ? (passed?.end == .top ? before : next) : nil
             letGo()
             if let to { turn(to, speed) }
         case .cancelled, .failed:
@@ -150,37 +153,38 @@ final class PageSheet: NSObject {
         // Past the mark the next page itself stands where its name was; the one before shows as it comes.
         let up = at - end, down = top - at
         let mark = Self.mark - (ready ? 14 : 0)
-        let past = (fromFoot && up >= mark) || (fromTop && down >= mark)
+        let pulled = passed?.end
+        let past = (pulled == .foot && up >= mark) || (pulled == .top && down >= mark)
         if past != ready {
             ready = past
             if past { tap.impactOccurred() }
         }
         var see: Int?
-        if ready, fromFoot { see = next } else if (fromTop && down > 3) || (shown != nil && shown == before && down > 1) { see = before }
+        if ready, pulled == .foot { see = next } else if (pulled == .top && down > 3) || (shown != nil && shown == before && down > 1) { see = before }
         if see != shown { shown = see; show(see) }
     }
 
     /// Where the finger has the page, once it is past an end. iOS would let it lag behind, by half and then more.
     private func given(_ y: CGFloat, top: CGFloat, end: CGFloat, _ view: UIScrollView) -> CGFloat? {
         let finger = view.panGestureRecognizer.translation(in: nil).y
-        if fromFoot, (y > end || passed != nil) {
-            if passed == nil { passed = (finger, y) }
-            guard let passed else { return nil }
-            var limit = end + 420
-            // The next page's own place, and no further.
-            if let next, let foot = edgeOf(page), let own = topOf(next) { limit = max(end + Self.mark, view.contentOffset.y + foot - own) }
-            let to = passed.page + passed.finger - finger
-            if to <= end { self.passed = nil; return nil }
-            return min(limit, to)
+        if passed == nil {
+            if fromFoot, y > end { passed = (.foot, finger, y) } else if fromTop, y < top { passed = (.top, finger, y) }
         }
-        if fromTop, (y < top || passed != nil) {
-            if passed == nil { passed = (finger, y) }
-            guard let passed else { return nil }
-            var limit = top - 420
-            if let before, let foot = edgeOf(before), let own = topOf(page) { limit = min(top - Self.mark, view.contentOffset.y - (foot - own)) }
+        if let passed {
             let to = passed.page + passed.finger - finger
-            if to >= top { self.passed = nil; return nil }
-            return max(limit, to)
+            switch passed.end {
+            case .foot:
+                if to <= end { self.passed = nil; return nil }
+                var limit = end + 420
+                // The next page's own place, and no further.
+                if let next, let foot = edgeOf(page), let own = topOf(next) { limit = max(end + Self.mark, view.contentOffset.y + foot - own) }
+                return min(limit, to)
+            case .top:
+                if to >= top { self.passed = nil; return nil }
+                var limit = top - 420
+                if let before, let foot = edgeOf(before), let own = topOf(page) { limit = min(top - Self.mark, view.contentOffset.y - (foot - own)) }
+                return max(limit, to)
+            }
         }
         // A scroll that ran into the top: a little sky, as everywhere (`pullsNoFurther`).
         if y < top { return top - 72 * (1 - exp((y - top) / 72)) }
@@ -226,14 +230,22 @@ final class PageSheet: NSObject {
         CATransaction.flush()
     }
 
-    /// The new page is in its place, or another was opened meanwhile.
-    func land() {
+    /// The new page is in its place; or, `at once`, another was opened meanwhile and nothing may still be on its way.
+    func land(atOnce: Bool = false) {
         sliding = false
         letGo()
         shown = nil
         ready = false
-        for (page, hand) in hands where page != self.page { hand.view?.layer.removeAnimation(forKey: "page") }
+        for (page, hand) in hands where atOnce || page != self.page { hand.view?.layer.removeAnimation(forKey: "page") }
         place(page, by: 0)
         join()
+    }
+
+    /// The mushaf is closed: what it was given holds the reader, which holds this.
+    func forget() {
+        stand = { _ in }
+        prepare = { _ in }
+        show = { _ in }
+        turn = { _, _ in }
     }
 }
