@@ -12,8 +12,7 @@ extension WirdState {
     }
 
     /// Settings shows `offered` as the goal in force: the one waiting for Ramadan, or the one being read. A khatmah
-    /// read to its end is neither. It stayed ticked, and pressing what is ticked changes nothing, so whoever
-    /// finished one early in Ramadan couldn't plan a second.
+    /// read to its end is neither: pressing what is ticked changes nothing, and a second one couldn't be planned.
     public func follows(_ offered: WirdGoal, waiting: WirdGoal?, hijri: HijriCalendar) -> Bool {
         if waiting == nil, isKhatmahGoalFinished { return false }
         return (waiting ?? goal).matchesGoalChoice(offered, hijri: hijri)

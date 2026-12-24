@@ -136,8 +136,8 @@ final class AppModel {
     /// has none: whoever wants to read on just does, and the reader's card says it (owner, 24 Dec 2026).
     var khatmahJustDone = false
 
-    /// That page goes, and the mushaf under it opens where the next khatmah begins: it was left at the last page
-    /// read, whose verses had come back unread. A part open for the house stays as it is.
+    /// That page goes, and the mushaf under it opens where the next khatmah begins. A part open for the house stays
+    /// as it is.
     func closeKhatmahDone() {
         khatmahJustDone = false
         if readerPart == nil { openReaderAtBookmark() }
@@ -608,8 +608,8 @@ final class AppModel {
     enum Place: String { case reader = "read", today }
     var requestedPlace: Place?
 
-    /// The page the reader shows. Set before switching to the Mushaf tab, and at launch to the bookmark: whoever
-    /// pressed the tab itself, and not Home's button, found al-Fatiha there every time.
+    /// The page the reader shows. Set before switching to the Mushaf tab, and at launch to the bookmark, for whoever
+    /// presses the tab itself and not Home's button.
     var readerPage: Int = 1
     /// Bumped whenever something outside the reader asks it to open at `readerPage`, so the
     /// verse list jumps there even if the page number didn't change.
@@ -872,7 +872,7 @@ final class AppModel {
     }
 
     /// The files couldn't be read at launch (the phone not yet unlocked since it started): the app
-    /// waits on a plain page rather than showing onboarding to someone with a record (r44 #3).
+    /// waits (`RecordUnread`) rather than showing onboarding to someone with a record (r44 #3).
     /// Stored, so the page is observed and goes once the files are read.
     private(set) var storageLocked = false
 

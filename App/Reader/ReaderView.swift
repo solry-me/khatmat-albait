@@ -148,7 +148,7 @@ struct PageReader: View {
         .onChange(of: visiblePage) { old, new in
             defer { arrivedAt = .now }
             // A bookmark or family jump has already updated readerPage. Only a turn in
-            // this scroll view can credit the previous page or hide the tab bar.
+            // this scroll view can credit the previous page.
             guard let new, new != model.readerPage else { return }
             if let old, old == model.readerPage, scenePhase == .active {
                 if Date().timeIntervalSince(arrivedAt) >= Self.autoReadSeconds {

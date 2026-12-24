@@ -38,7 +38,7 @@ struct KhatmahDoneView: View {
                 .scrollClipDisabled()   // Let the sky reach behind the status bar.
             } else {
                 VStack(spacing: 0) {
-                    // Up to 0.98 × width; on a short phone it gives way so «متابعة القراءة» stays
+                    // Up to 0.98 × width; on a short phone it gives way so the last button stays
                     // on screen (on an SE it sat below the edge, r59).
                     let house = min(geo.size.width * 0.98, max(geo.size.width * 0.5, geo.size.height - wordsHeight - 12))
                     painting(moment, geo: geo, house: house)

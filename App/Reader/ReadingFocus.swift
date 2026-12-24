@@ -3,7 +3,8 @@ import WirdCore
 
 /// The words alone, as in Books (owner, 24 Dec 2026: "the read focus thing … something like reading on a Books
 /// app"): reading on, the card and the tab bar slide away together; scrolling back a little brings both back, and a
-/// tap on the page does either. The same in both layouts, and only those two things do it (`ReadingMotion`).
+/// tap on the page does either. The same in both layouts. No other movement of the page does it (`ReadingMotion`);
+/// the card also comes back by itself when it has something to say.
 @MainActor
 @Observable
 final class ReadingFocus {

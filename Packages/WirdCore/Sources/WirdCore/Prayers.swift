@@ -151,9 +151,8 @@ public struct PrayerLocation: Codable, Equatable, Sendable {
 
     public var automaticMethod: PrayerMethod { PrayerMethod.forCountry(countryCode) }
 
-    /// The phone's zone has changed since it was located. Compared with the place's own zone alone, a phone kept
-    /// on another one (set by hand to home's, or under another of the zone's names) was told to update its city on
-    /// Home for ever, however often it did.
+    /// The phone's zone has changed since it was located. The place's own zone isn't enough to tell: a phone can be
+    /// kept on another one (set by hand to home's, or under another of the zone's names).
     public func needsRefresh(in zone: TimeZone) -> Bool {
         deviceDerived == true && ![timeZone.identifier, deviceZoneID].contains(zone.identifier)
     }

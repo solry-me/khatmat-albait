@@ -70,8 +70,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     }
 
     /// How many days ahead the app plans for them: past the start of a khatmah that waits for Ramadan (it can be
-    /// chosen 45 days before) and the whole of its month. At two weeks, a phone left closed since December asked for
-    /// the warm-up's five pages all through Ramadan.
+    /// chosen 45 days before) and the whole of its month, for a phone left closed all that time.
     public static let daysAhead = 90
 
     static let key = "widget"

@@ -442,8 +442,7 @@ struct ListRow<Icon: View, Trailing: View>: View {
     /// break mid-letter (r64).
     var stacksAtLargeText = false
     /// For a row whose control has the row's own name (a switch, a menu, «إزالة نورة من البيت»): VoiceOver hears
-    /// the name once, from the control, with the line under it as its hint. It read the words, then the same
-    /// words again on the switch.
+    /// the name once, from the control, with the line under it as its hint.
     var controlSpeaks = false
     @ViewBuilder var icon: () -> Icon
     @ViewBuilder var trailing: () -> Trailing
@@ -499,8 +498,7 @@ struct ListRow<Icon: View, Trailing: View>: View {
 }
 
 /// The whole of a row answers when the row itself is what is pressed. Where its control is (a switch, a menu), only
-/// that: with one thing in it to speak of, iOS gave a menu the whole row's frame, and a press in the middle of it, as
-/// VoiceOver's, landed on nothing (24 Dec 2026).
+/// that: iOS would give a menu the whole row's frame, and VoiceOver's press in the middle land on nothing (24 Dec 2026).
 private struct RowTouch: ViewModifier {
     let whole: Bool
     func body(content: Content) -> some View {
