@@ -5,7 +5,6 @@ import WirdCore
 /// put one on the Home or Lock Screen (iOS lets no app add one itself).
 struct WidgetsSheet: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let snapshot = model.widgetSnapshot

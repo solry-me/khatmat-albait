@@ -17,7 +17,8 @@ struct SettingsView: View {
     @State private var confirmDelete = false
     @State private var deleteResult: String?
     @State private var restoreMessage: String?
-    @Environment(\.dismiss) private var dismiss
+    /// «مشهد الرئيسية حسب مواقيت الصلاة» as it was pressed, until the app has turned to it.
+    @State private var followsSky: Bool?
 
     var body: some View {
         @Bindable var model = model
@@ -126,8 +127,8 @@ struct SettingsView: View {
                     DashedDivider()
                     ListRow(symbol: "sun.horizon.fill", title: Copy.Settings.followSky,
                                 subtitle: Copy.Settings.followSkyHint, controlSpeaks: true) {
-                        Toggle(Copy.Settings.followSky, isOn: Binding(get: { model.settings.skyFollowsTime },
-                                                                      set: { model.settings.followSky = $0 }))
+                        Toggle(Copy.Settings.followSky, isOn: Binding(get: { followsSky ?? model.settings.skyFollowsTime },
+                                                                      set: { followsSky = $0 }))
                             .labelsHidden()
                     }
                     DashedDivider()
@@ -223,6 +224,14 @@ struct SettingsView: View {
         .tint(Palette.ink)
         .toggleStyle(SwitchStyle())
         .plainPage()
+        .task(id: followsSky) {
+            // It can turn everything from night to day: once the switch has slid across, together, as in the mushaf's
+            // settings.
+            guard followsSky != nil else { return }
+            try? await Task.sleep(for: .milliseconds(260))
+            if !Task.isCancelled { turnSky() }
+        }
+        .onDisappear(perform: turnSky)
         .sheet(isPresented: $record) { RecordView(height: RecordView.fitting(model)).paperSheet() }
         .sheet(isPresented: $widgets) { WidgetsSheet().paperSheet() }
         .sheet(isPresented: $faceSheet) { FaceSheet().paperSheet() }
@@ -247,6 +256,13 @@ struct SettingsView: View {
             if ScreenshotMode.screen == "settings-face" { faceSheet = true }
             if ScreenshotMode.screen == "settings-pages" { pagesSheet = true }
         }
+    }
+
+    private func turnSky() {
+        guard let follows = followsSky else { return }
+        followsSky = nil
+        guard follows != model.settings.skyFollowsTime else { return }
+        Dissolve.over { model.settings.followSky = follows }
     }
 
     private var header: some View {

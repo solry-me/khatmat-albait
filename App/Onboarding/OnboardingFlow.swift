@@ -87,11 +87,10 @@ struct OnboardingFlow: View {
             if code != nil, step == .welcome, model.settings.pendingIntent != "joined" { joining = true }
         }
         .animation(.easeInOut(duration: 0.3), value: step)
-        // The last step is light or dark as the hour is, whatever the theme: the clock over it follows. (Once setup is done
-        // the tabs set the window's style themselves.)
-        .onChange(of: step) { _, now in
-            var style = UIUserInterfaceStyle.unspecified
-            if now == .plus { style = model.skyPhase.isDark ? .dark : .light }
+        // The last step is light or dark as the hour is, whatever the theme: the clock over it follows, at Maghrib too.
+        // (Once setup is done the tabs set the window's style themselves.)
+        .onChange(of: plusIsDark) { _, dark in
+            let style: UIUserInterfaceStyle = dark.map { $0 ? .dark : .light } ?? .unspecified
             for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
                 for window in scene.windows { window.overrideUserInterfaceStyle = style }
             }
@@ -108,13 +107,22 @@ struct OnboardingFlow: View {
         }
     }
 
+    /// The light of the page about Plus; nil on every other step.
+    private var plusIsDark: Bool? { step == .plus ? model.skyPhase.isDark : nil }
+
     private func continueAfterJoin() {
         intent = .join
         go(.location)
     }
 
     private func go(_ next: Step) {
-        withAnimation { step = next }
+        // The page about Plus has the hour's light and the others the phone's. Where the two differ, the step being left
+        // turned from white to black in one frame before it had faded.
+        if (next == .plus) != (step == .plus), model.skyPhase.isDark != model.phoneIsDark {
+            Dissolve.over { step = next }
+        } else {
+            withAnimation { step = next }
+        }
     }
 
     /// On from a step, once. Two presses of «تفعيل التذكير» each waited for iOS's question and each moved on when it

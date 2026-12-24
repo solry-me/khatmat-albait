@@ -140,7 +140,10 @@ struct HomeView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .speaks(model.saveFailed ? Copy.Home.notSaved : nil)
-            .sheet(isPresented: $showLastTen) { LastTenView().paperSheet(Palette.night).zooms(from: "lastten", in: zoom) }
+            // Always night, its handle and the bubble its clock opens included: by day those kept the day's light.
+            .sheet(isPresented: $showLastTen) {
+                LastTenView().paperSheet(Palette.night).preferredColorScheme(.dark).zooms(from: "lastten", in: zoom)
+            }
             .sheet(isPresented: $showRecord) { RecordView(height: RecordView.fitting(model)).paperSheet().zooms(from: "record", in: zoom) }
             .fullScreenCover(isPresented: $showPause) { PrayerPauseFlow().zooms(from: "pause", in: zoom) }
             .task { if ScreenshotMode.screen == "motion" { await playMotionDemo() } }
