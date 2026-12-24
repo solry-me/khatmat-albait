@@ -86,12 +86,14 @@ private struct SystemEdge: UIViewRepresentable {
             if edge == .top { request.scrollView?.topEdgeEffect.style = .soft } else { request.scrollView?.bottomEdgeEffect.style = .soft }
         }
 
-        /// The page this lies over: of the nearest views that scroll up and down, the one in the same place. (Beside
-        /// it wait the pages before and after.)
+        /// The page this lies over: of the nearest views that scroll up and down in the same place, the one right
+        /// under this. (The mushaf's next page waits unseen over the one being read.)
         private func scrollUnder() -> UIScrollView? {
             var around = superview
             while let view = around {
-                if let found = Self.scrolls(in: view).first(where: lies(over:)) { return found }
+                var found: [UIScrollView] = []
+                _ = collect(in: view, &found)
+                if let own = found.last(where: lies(over:)) { return own }
                 around = view.superview
             }
             return nil
@@ -103,10 +105,15 @@ private struct SystemEdge: UIViewRepresentable {
             return abs(mine.midX - its.midX) < 2 && its.height > 200
         }
 
-        private static func scrolls(in view: UIView) -> [UIScrollView] {
-            // A pager's own scroll holds the pages and is none of them.
-            if let scroll = view as? UIScrollView, !scroll.isPagingEnabled, scroll.contentSize.width <= scroll.bounds.width + 1 { return [scroll] }
-            return view.subviews.flatMap(scrolls(in:))
+        /// The scroll views drawn before this one, back to front; false once this one is reached.
+        private func collect(in view: UIView, _ found: inout [UIScrollView]) -> Bool {
+            if view === self { return false }
+            if let scroll = view as? UIScrollView, scroll.contentSize.width <= scroll.bounds.width + 1 {
+                found.append(scroll)
+                return true
+            }
+            for next in view.subviews where !collect(in: next, &found) { return false }
+            return true
         }
     }
 }

@@ -7,7 +7,8 @@ import WirdCore
 ///
 /// The verses had this card with the sura's own progress in it, a button and a second count under it;
 /// the pages had no card at all (owner, 23 Dec 2026: "why did the green card on the top change to no
-/// card?").
+/// card?"). The one green card of the screen, in the deep green of a mushaf's cover, plain (owner, 24 Dec 2026: "the
+/// card has to look unique"; a painted and a lit one, and colour behind it, were tried and were "over the top").
 struct ReaderHeader: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -29,7 +30,7 @@ struct ReaderHeader: View {
     /// Reading a part for the house, the card counts the part; the day done is said in its place for a moment.
     @State private var saysDayDone = false
 
-    private let cream = Color(hex: 0xFFF6E3)
+    private let cream = Palette.onNight
 
     var body: some View {
         VStack(spacing: 8) {
@@ -72,7 +73,7 @@ struct ReaderHeader: View {
                 .frame(minHeight: 26)
             }
             .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 8)
-            .frosted(radius: 26, tint: Palette.teal.opacity(0.94))
+            .frosted(radius: 26, tint: Palette.teal)
             .overlay { PassingLight(trigger: light).clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous)) }
 
             // The family part open here is no longer this reader's: said under the card, and the page
@@ -101,7 +102,7 @@ struct ReaderHeader: View {
             ?? "\(Copy.Reader.juz(quran.juz(of: at)))، \(Copy.Reader.page(page))"
         return VStack(spacing: 2) {
             Text(Copy.Reader.sura(quran.sura(at.sura).name)).font(Typo.display(22)).foregroundStyle(cream)
-            Text(line).font(Typo.captionBold).foregroundStyle(cream.opacity(0.88))
+            Text(line).font(Typo.captionBold).foregroundStyle(cream.opacity(0.9))
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
@@ -150,18 +151,18 @@ struct ReaderHeader: View {
         }
     }
 
-    /// Tools, not the screen's main action: clear glass on the teal card. By day the glass reads pale
-    /// there, so the glyph is deep teal (cream was 1.8:1); at night it reads dark, so cream.
+    /// Tools, not the screen's main action: a paler round of the card's own green. (Clear glass came out by day as two
+    /// pale grey discs, the brightest things on the card.)
     private func tile(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(night ? Palette.onNight : Color(hex: 0x163430))
+                .foregroundStyle(cream)
                 .frame(width: 44, height: 44)
+                .background(cream.opacity(0.14), in: Circle())
                 .contentShape(Circle())
-                .glassSurface(in: Circle())
         }
-        .buttonStyle(GlassPressStyle())
+        .buttonStyle(FlatPressStyle())
         .accessibilityLabel(label)
     }
 }

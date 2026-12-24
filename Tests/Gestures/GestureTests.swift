@@ -131,7 +131,9 @@ final class GestureTests: XCTestCase {
         for screen in ["reader", "reader-pages"] {
             open(screen)
             bars(true, "\(screen) opens with them")
-            scroll(-180)
+            scroll(-60)
+            bars(true, "\(screen): their place would stand empty, so they stay")
+            scroll(-230)
             bars(false, "\(screen): reading on, they go")
             scroll(-120)
             bars(false, "\(screen): and stay away")
@@ -142,8 +144,7 @@ final class GestureTests: XCTestCase {
 
     /// A tap does either, and not a line moves.
     func testTappingThePageLeavesTheWordsAlone() {
-        // Partway down, and at the very start of a page, where the card's room could close up.
-        for screen in ["reader-mid", "reader-pages-mid", "reader-pages"] {
+        for screen in ["reader-mid", "reader-pages-mid"] {
             open(screen)
             bars(true, "\(screen) opens with them")
             let word = screen == "reader-mid" ? verse("٧٥")
@@ -159,18 +160,41 @@ final class GestureTests: XCTestCase {
         }
     }
 
+    /// At the top of a page there are no words behind the card: gone, it left a black gap (owner, 24 Dec 2026).
+    func testTheTopOfAPageKeepsThem() {
+        for screen in ["reader", "reader-pages", "reader-suradone"] {
+            open(screen)
+            bars(true, "\(screen) opens with them")
+            tapThePage()
+            sleep(1)
+            bars(true, "\(screen): a tap leaves them")
+        }
+    }
+
+    /// Wherever the app takes the reader, the card and the tab bar are there.
+    func testGoingSomewhereBringsThem() {
+        open("reader-pageend")
+        let end = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "قرأتُ")).firstMatch
+        XCTAssertTrue(end.waitForExistence(timeout: 10))
+        sleep(1)
+        tapThePage()
+        bars(false, "the words alone at the page's end")
+        end.tap()
+        bars(true, "the page marked and the next one opened, they are back")
+    }
+
     /// Marking a verse isn't scrolling: whatever was there stays, away or not. (It once hid the tab bar, and nobody
     /// could say when it would be back.)
     func testMarkingAVerseMovesNoBar() {
-        open("reader")
+        open("reader-mid")
         bars(true, "the mushaf opens with them")
-        drag(verse("٧٣"), dx: 120, velocity: 300, hold: 0.2)
-        XCTAssertTrue(gone(verse("٧٣")))
+        drag(verse("٧٥"), dx: 120, velocity: 300, hold: 0.2)
+        XCTAssertTrue(gone(verse("٧٥")))
         bars(true, "a verse marked, they stay")
         tapThePage()
         bars(false, "a tap sends them away")
-        drag(verse("٧٤"), dx: 120, velocity: 300, hold: 0.2)
-        XCTAssertTrue(gone(verse("٧٤")))
+        drag(verse("٧٦"), dx: 120, velocity: 300, hold: 0.2)
+        XCTAssertTrue(gone(verse("٧٦")))
         bars(false, "a verse marked, they stay away")
     }
 
@@ -351,12 +375,12 @@ final class GestureTests: XCTestCase {
         bars(false, "the words alone at the foot")
         pullPastTheFoot()
         sleep(2)
-        bars(false, "a page turned, they stay away")
+        bars(true, "the next page begins with them")
         XCTAssertTrue(onPage("٢٤٥"), "on the next page, and only the next")
         XCTAssertTrue(today("١٣").exists, "the page counts")
     }
 
-    /// The day's last page: the card comes back by itself this once, to say so, and reading on sends it away again.
+    /// The day's last page: the card comes back and says so, and reading on sends it away again.
     func testTheDayDoneIsSaidOnTheCard() {
         open("reader-pages-last")
         XCTAssertTrue(onPage("٢٥٢", within: 10))
@@ -366,8 +390,33 @@ final class GestureTests: XCTestCase {
         pullPastTheFoot()
         bars(true, "the day done, the card comes back")
         XCTAssertTrue(anything(saying: "اكتملت قراءة اليوم").waitForExistence(timeout: 5), "and says so")
-        scroll(-180)
+        scroll(-290)
         bars(false, "reading on, it goes")
+    }
+
+    /// Pages turned sideways too, until 24 Dec 2026.
+    func testSidewaysTurnsNothing() {
+        open("reader-pages")
+        XCTAssertTrue(onPage("٢٤٤", within: 10))
+        app.scrollViews.firstMatch.swipeRight()
+        app.scrollViews.firstMatch.swipeLeft()
+        sleep(1)
+        XCTAssertTrue(onPage("٢٤٤"), "still on the page")
+        XCTAssertTrue(today("١٢").exists, "and nothing counted")
+    }
+
+    /// Pulled down at its top, the page before comes back, and nothing is counted; a small pull only bounces.
+    func testPullingDownAtTheTopGoesBack() {
+        open("reader-pages")
+        XCTAssertTrue(onPage("٢٤٤", within: 10))
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 50)), withVelocity: 200, thenHoldForDuration: 0.3)
+        sleep(1)
+        XCTAssertTrue(onPage("٢٤٤"), "a nudge turns nothing")
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 330)), withVelocity: 500, thenHoldForDuration: 0.8)
+        sleep(2)
+        XCTAssertTrue(onPage("٢٤٣"), "on the page before, and only that")
+        XCTAssertTrue(today("١٢").exists, "nothing counted")
     }
 
     /// «تراجُع» after a page marked by mistake: back on that page, and it isn't counted.

@@ -468,8 +468,9 @@ struct VerseReader: View {
     }
 
     /// To a verse still to read, or to the top of its sura's page: for the first of them, with the basmala over it if it
-    /// has one, and for a sura with none left.
+    /// has one, and for a sura with none left. The card, where the place is named, and the tab bar come along.
     private func scroll(to verse: VerseRef?) {
+        focus.show()
         let further = verse.flatMap { ReaderSection($0.sura, model: model).unread.first == $0 ? nil : $0 }
         opened = further
         scrollTarget = (further.map(Item.start) ?? .top).id

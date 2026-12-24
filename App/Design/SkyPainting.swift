@@ -107,53 +107,35 @@ struct SkyPainting: View {
     }
 }
 
-/// More of the sky above the house, for a page pulled down past its top. The painting used to grow instead
-/// (owner, 24 Dec 2026: "makes the illustrations look bad, instead make the sky extend past a little bit").
-/// It is the painting's own sky turned over at its top edge, so the join can't be seen, and drawn out taller
-/// so the towers are never reached. Lay it over the scene; it stands above the top.
+/// What goes on above a painting when its page is pulled down past the top: its own sky, or the majlis's ceiling, in
+/// one colour without an end. Lay it over the scene; it stands above the top, and comes down over the painting's edge
+/// a little way so that no join shows.
+///
+/// The paintings used to grow (owner, 24 Dec 2026: "instead make the sky extend past a little bit"), then their sky was
+/// drawn once more, turned over; a long pull ran out of it into black, and by then the clouds had plainly been turned
+/// over ("maybe a gradient will do").
 struct SkyAbove: View {
-    static let height: CGFloat = 300
+    /// More than any finger can pull.
+    static let height: CGFloat = 1600
+    var painting: GroundTone.Painting = .house
     let moment: SkyMoment
-    /// The painting as `SkyPainting` was given it: square, filling by its longer side, standing on its foot.
-    let size: CGSize
+    /// How far it comes down over the painting.
+    var melt: CGFloat = 56
 
     var body: some View {
-        ZStack {
-            sky(Art.house(moment.from, open: false))
-            sky(Art.house(moment.to, open: false)).opacity(moment.mix)
+        let tone = Color(GroundTone.above(painting, at: moment))
+        VStack(spacing: 0) {
+            // A little deeper the higher it goes, as skies are.
+            tone.overlay { LinearGradient(colors: [.black.opacity(0.22), .black.opacity(0)], startPoint: UnitPoint(x: 0.5, y: 0.6), endPoint: .bottom) }
+                .frame(height: Self.height)
+            LinearGradient(stops: [.init(color: tone, location: 0), .init(color: tone.opacity(0.76), location: 0.3),
+                                   .init(color: tone.opacity(0.24), location: 0.7), .init(color: tone.opacity(0), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: melt)
         }
-        .environment(\.layoutDirection, .leftToRight)
-        .modifier(StandsAbove())
-    }
-
-    private func sky(_ name: String) -> some View {
-        let side = max(size.width, size.height), cut = side - size.height
-        return VStack(spacing: 0) {
-            // Turned over at the painting's top edge. The towers begin at 47% of the way down.
-            Image(name).resizable()
-                .frame(width: side, height: Self.height / 0.45)
-                .scaleEffect(y: -1)
-            // A short band shows less than the whole painting: what it left out comes first.
-            if cut > 0 {
-                Image(name).resizable().frame(width: side, height: side)
-                    .frame(height: cut, alignment: .top).clipped()
-            }
-        }
-        // Exactly this tall: a frame that may stretch takes its content's height when that is more, and the
-        // middle of the picture showed instead of its foot (seen on CI, 24 Dec 2026).
-        .frame(width: size.width, height: Self.height, alignment: .bottom)
-    }
-}
-
-/// Puts what continues a painting above its top edge, over it by a hair so no line shows between them.
-struct StandsAbove: ViewModifier {
-    var height: CGFloat = SkyAbove.height
-    func body(content: Content) -> some View {
-        content
-            .frame(height: height)
-            .clipped()
-            .offset(y: 0.5 - height)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        .padding(.top, -Self.height)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

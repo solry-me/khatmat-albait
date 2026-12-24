@@ -142,8 +142,8 @@ enum Palette {
     static let well = Color(light: 0x5A4220, 0.08, dark: 0xFFFFFF, 0.10)
     /// Opaque marks against frost and the calm page, or the reader and lock's teal cards.
     static let progressTrack = Color(light: 0x6B645B, dark: 0xABA298)
-    static let progressTrackOnTeal = Color(light: 0xC8D2CB, dark: 0x8DA7A3)
-    /// Lighter saffron holds 3:1 even on the lock's more translucent day teal.
+    static let progressTrackOnTeal = Color(light: 0x95B1A8, dark: 0x719189)
+    /// Lighter by day, where the green is.
     static let saffronOnTeal = Color(light: 0xF2C36B, dark: 0xE6AE52)
     /// Deep amber for small marks and words that need saffron's meaning where saffron itself is too
     /// pale: reading under way, an action in a list. Lamplight at night. Bronze, not brown: at 0x7A4705
@@ -153,8 +153,8 @@ enum Palette {
     static let amber = Color(light: 0xA05E00, dark: 0xF2C36B)
     /// Text drawn on saturated fills (always dark, in both themes).
     static let onAccent = Color(hex: 0x141414)
-    /// Deep teal for header cards (the reader's sura card).
-    static let teal = Color(light: 0x2F5E58, dark: 0x24403C)
+    /// The deep green of a mushaf's cover: the reader's card and the suras' names, the record's and the lock's.
+    static let teal = Color(light: 0x205E51, dark: 0x1C463C)
 
     // Legacy names used across views.
     static var dawn: Color { saffron }
@@ -268,6 +268,9 @@ enum Art {
         "scene-house-\(frame.rawValue)" + (open ? "-open" : "")
     }
     static let houseSky = "scene-house-sky"
+    /// The same house under the moons of month after month, on the pages that offer Plus (gpt v35).
+    static let moonsNight = "scene-moons-night"
+    static let moonsEvening = "scene-moons-evening"
     static let sun = "sprite-sun"
     static let moon = "sprite-moon"
 

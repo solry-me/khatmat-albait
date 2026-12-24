@@ -55,7 +55,7 @@ struct HouseScene: View {
                     .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.84),
                                                  .init(color: .clear, location: 1)],
                                          startPoint: .top, endPoint: .bottom))
-                    .overlay(alignment: .top) { SkyAbove(moment: moment, size: g.size) }
+                    .overlay(alignment: .top) { SkyAbove(moment: moment) }
                     .animation(.easeInOut(duration: 1.5), value: moment)
                     .animation(.easeInOut(duration: 1.2), value: doorOpen)
             }
@@ -88,6 +88,11 @@ struct MajlisScene: View {
                     room(moment.to, width: g.size.width, foot: foot).opacity(moment.mix)
                 }
                 .compositingGroup()
+                // The beams go up into the dark of the roof, out of sight before the picture of them ends.
+                .overlay(alignment: .top) {
+                    SkyAbove(painting: .majlis, moment: moment, melt: 200)
+                        .offset(y: foot - g.size.width * (910 + 713) / 1024)
+                }
                 .animation(.easeInOut(duration: 1.5), value: moment)
             }
         }

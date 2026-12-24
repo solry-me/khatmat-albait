@@ -136,9 +136,8 @@ struct LockView: View {
             }
         }
         .padding(16)
-        // The reader's teal (0.94): at 0.82 the cream pages-left line was 4.49:1 and the saffron
-        // fill 2.87:1 on the paler day face (r39 #4).
-        .frosted(tint: locked ? Palette.teal.opacity(0.94) : (doneOpen ? Palette.palmSoft.opacity(0.6) : nil))
+        // The mushaf's green, solid: seen through, the cream line and the saffron were too faint by day (r39 #4).
+        .frosted(tint: locked ? Palette.teal : (doneOpen ? Palette.palmSoft.opacity(0.6) : nil))
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: locked)
     }
 

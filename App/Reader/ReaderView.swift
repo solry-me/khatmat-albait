@@ -69,9 +69,9 @@ struct ReaderView: View {
     }
 }
 
-/// The mushaf, page by page, right to left. A page counts as read when the reader comes to its foot and
-/// pulls up (or taps there), which also turns to the next; or turns sideways after spending at least
-/// `autoReadSeconds` on it.
+/// The mushaf, page by page. A page counts as read when the reader comes to its foot and pulls up (or taps there),
+/// which brings up the next; pulled down at its top, the page before comes back. (They also turned sideways, and
+/// counted if twenty seconds had gone by; owner, 24 Dec 2026: "remove the left-right slide gesture".)
 struct PageReader: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var model
@@ -79,53 +79,52 @@ struct PageReader: View {
     let focus: ReadingFocus
     var openFamily: () -> Void = {}
     var openSettings: ([Int]) -> Void
-    @State private var visiblePage: Int?
-    @State private var arrivedAt = Date()
     @State private var showIndex = false
-    /// The page on its way out (up) and the next on its way in, when turned from the foot.
-    @State private var lift: CGFloat = 0
-    @State private var shown = 1.0
+    /// The page on its way out, over which the new one comes; and the next one, laid out unseen while this is read, so
+    /// that nothing waits for it when it is pulled up.
+    @State private var leaving: Int?
+    @State private var waiting: Int?
+    /// How far the new page still is from its place (below it, or above it when going back), out of the whole `way`.
+    @State private var left: CGFloat = 0
+    @State private var way: CGFloat = 0
+    /// How much the new page shows, and the old.
+    @State private var coming = 1.0
+    @State private var going = 1.0
     @State private var turning: Task<Void, Never>?
+    @State private var feet = PageFeet()
     /// Pages marked here since the mushaf opened, latest last.
     @State private var marks: [AppModel.ReadingMark] = []
     /// Pages turned by a press, for VoiceOver (`ReaderHeader.turned`).
     @State private var turned = 0
-    @Environment(\.scenePhase) private var scenePhase
-
-    static let autoReadSeconds: TimeInterval = 20
 
     var body: some View {
-        let page = visiblePage ?? model.readerPage
+        let page = model.readerPage
         ReaderStage(focus: focus) {
             ReaderHeader(at: model.readerVerses(onPage: page).first ?? model.quran.firstVerse(onPage: page), night: night,
                          openFamily: openFamily, openIndex: { showIndex = true },
-                         openSettings: { openSettings(Set(model.readerVerses(onPage: model.readerPage).map(\.sura)).sorted()) },
+                         openSettings: { openSettings(Set(model.readerVerses(onPage: page).map(\.sura)).sorted()) },
                          undo: model.canUndo(marks) ? undoLast : nil, turned: turned, light: focus.light)
         } words: {
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 0) {
-                    ForEach(model.readerPages, id: \.self) { p in
-                        MushafPage(page: p, night: night, fontSize: model.look.fontSize,
-                                   isRead: model.isReaderPageRead(p), canMark: model.readerPartChange == nil,
-                                   next: p < model.readerPages.upperBound ? p + 1 : nil, focus: focus) { finish(p) }
-                        .containerRelativeFrame(.horizontal)
-                        .id(p)
-                    }
+            ZStack {
+                ForEach(Set([leaving, page, waiting].compactMap { $0 }).sorted(), id: \.self) { p in
+                    MushafPage(page: p, night: night, fontSize: model.look.fontSize,
+                               isRead: model.isReaderPageRead(p), canMark: model.readerPartChange == nil,
+                               next: p < model.readerPages.upperBound ? p + 1 : nil,
+                               before: p > model.readerPages.lowerBound ? p - 1 : nil,
+                               focus: focus, inView: p == page, shift: p == page ? left : p == leaving ? left - way : 0,
+                               feet: feet, finish: { finish(p) }, back: { goBack(from: p) })
+                        .opacity(p == page ? coming : p == leaving ? going : 0)
+                        // The later page over the foot of the one before it, whichever way they go.
+                        .zIndex(Double(p))
+                        .allowsHitTesting(p == page)
+                        .accessibilityHidden(p != page)
                 }
-                .scrollTargetLayout()
             }
-            .scrollTargetBehavior(.paging)
-            .scrollPosition(id: $visiblePage)
-            .scrollIndicators(.hidden)
-            .offset(y: lift)
-            .opacity(shown)
+            .coordinateSpace(.named(PageFeet.space))
         }
         .sheet(isPresented: $showIndex) {
-            let page = visiblePage ?? model.readerPage
             ReaderIndexSheet(sura: (model.readerVerses(onPage: page).first ?? model.quran.firstVerse(onPage: page)).sura, page: page) { place in
                 switch place {
-                // Setting readerPage before the scroll moves keeps the page left from counting as
-                // read (it wasn't turned; `onChange(of: visiblePage)` credits only a turn).
                 case .page(let p): model.readerPage = p
                 case .sura(let s): model.readerPage = model.readerVerses(inSura: s).first.map(model.quran.page(of:)) ?? page
                 case .juz(let j): model.readerPage = model.quran.page(of: model.quran.firstVerse(ofJuz: j))
@@ -136,56 +135,82 @@ struct PageReader: View {
             .paperSheet()
         }
         .task { if ScreenshotMode.screen == "reader-pages-index" { showIndex = true } }
-        .onAppear {
-            visiblePage = model.readerPage
-            arrivedAt = .now
+        .task(id: page) {
+            // Once this one stands and is being read.
+            try? await Task.sleep(for: .milliseconds(900))
+            if !Task.isCancelled { waiting = page < model.readerPages.upperBound ? page + 1 : nil }
         }
-        .onDisappear { turning?.cancel() }
-        .onChange(of: model.readerPage) { _, newValue in
-            visiblePage = newValue
-        }
-        .onChange(of: scenePhase) { _, _ in arrivedAt = .now }
-        .onChange(of: visiblePage) { old, new in
-            defer { arrivedAt = .now }
-            // A bookmark or family jump has already updated readerPage. Only a turn in
-            // this scroll view can credit the previous page.
-            guard let new, new != model.readerPage else { return }
-            if let old, old == model.readerPage, scenePhase == .active {
-                if Date().timeIntervalSince(arrivedAt) >= Self.autoReadSeconds {
-                    markRead(old)
-                }
-            }
-            model.readerPage = new
+        .onDisappear { settle() }
+        .onChange(of: page) { _, _ in
+            focus.show()
+            // Somewhere else was opened (the index, a reminder), not turned to: it stands there at once.
+            if turning == nil { settle() }
         }
     }
 
-    /// The foot of a page: it is read, and the next one rises into its place from below, the way the
-    /// finger was going.
+    /// The foot of a page: it is read, and the next one comes up.
     private func finish(_ page: Int) {
         // One turn at a time, and only from the page in view.
         guard turning == nil, page == model.readerPage else { return }
         if model.readerPartChange == nil, !model.isReaderPageRead(page) { markRead(page) }
         // The last page has no next: its button goes once it's read.
         guard page < model.readerPages.upperBound else { turned += 1; return }
-        guard !reduceMotion else { model.readerPage = page + 1; turned += 1; return }
-        withAnimation(.easeIn(duration: 0.17)) { lift = -80; shown = 0 }
+        turn(from: page, to: page + 1)
+    }
+
+    private func goBack(from page: Int) {
+        guard turning == nil, page == model.readerPage, page > model.readerPages.lowerBound else { return }
+        turn(from: page, to: page - 1)
+    }
+
+    /// The new page goes the rest of the way in one movement, and the old one goes with it, as if they were one long
+    /// sheet: the next one from where its edge already shows under the finger, the one before from right over this one.
+    /// (The old one faded out, and the new one faded in from somewhere else: owner, 24 Dec 2026, "jarring".)
+    private func turn(from old: Int, to new: Int) {
+        guard !reduceMotion else {
+            withAnimation(.easeInOut(duration: 0.2)) { model.readerPage = new }
+            turned += 1
+            return
+        }
+        /// Where a page's own top comes to rest.
+        let place = focus.card + ReadingFocus.over, next = new > old
+        func start(_ from: CGFloat) {
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) {
+                leaving = old
+                way = from
+                left = from
+                coming = 0
+                going = 1
+                model.readerPage = new
+            }
+        }
         turning = Task {
             defer { turning = nil }
-            try? await Task.sleep(for: .milliseconds(180))
-            // Somewhere else was opened meanwhile (the index, a reminder): that wins.
-            if !Task.isCancelled, model.readerPage == page {
-                var still = Transaction()
-                still.disablesAnimations = true
-                withTransaction(still) {
-                    model.readerPage = page + 1
-                    visiblePage = page + 1
-                    lift = 90
-                }
-                try? await Task.sleep(for: .milliseconds(40))
-                turned += 1
+            start(next ? max(120, (feet.tops[old] ?? 600) - place) : -2000)
+            // A frame to be laid out where it starts from; more if it wasn't waiting.
+            try? await Task.sleep(for: .milliseconds(next && waiting == new ? 20 : 60))
+            if !next, let top = feet.tops[new] {
+                // As tall as it has turned out to be.
+                start(-max(200, top + 2000 - place))
+                try? await Task.sleep(for: .milliseconds(20))
             }
-            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { lift = 0; shown = 1 }
+            withAnimation(.easeOut(duration: next ? 0.14 : 0.08)) { coming = 1 }
+            withAnimation(.spring(response: next ? 0.5 : 0.58, dampingFraction: 0.9)) { left = 0 }
+            withAnimation(.easeIn(duration: 0.34)) { going = 0 }
+            turned += 1
+            try? await Task.sleep(for: .milliseconds(next ? 480 : 560))
+            leaving = nil
         }
+    }
+
+    /// Every page in its place, with nothing on its way.
+    private func settle() {
+        turning?.cancel()
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { leaving = nil; left = 0; way = 0; coming = 1; going = 1 }
     }
 
     private func markRead(_ page: Int) {
@@ -203,6 +228,13 @@ struct PageReader: View {
         model.readerPage = last.page
         turned += 1
     }
+}
+
+/// Where the top edge of the next page shows at the foot of each one laid out. Not observed: it changes at every step
+/// of a scroll.
+final class PageFeet {
+    static let space = "mushaf pages"
+    var tops: [Int: CGFloat] = [:]
 }
 
 /// The family part open in the reader is no longer this reader's: one calm line saying why, and
@@ -255,15 +287,23 @@ struct MushafPage: View {
     let isRead: Bool
     /// False once the family part open here is no longer this reader's: nothing to mark.
     var canMark = true
-    /// The page after this one, if any.
+    /// The page after this one, if any, and the one before.
     let next: Int?
+    let before: Int?
     let focus: ReadingFocus
+    /// The page being read, not one leaving or waiting.
+    let inView: Bool
+    /// How far from its place the page stands, while turning.
+    let shift: CGFloat
+    let feet: PageFeet
     let finish: () -> Void
+    let back: () -> Void
 
     var body: some View {
         let model = QuranPageModel(page: page)
         let ink = Color(night ? Palette.pageNightInk : Palette.pageInk), paper = night ? Palette.plainCardNight : Color(hex: 0xFFFCF5)
-        PullToTurn(enabled: next != nil, focus: focus, night: night, turn: finish) {
+        PullToTurn(on: next != nil, back: before != nil, focus: focus, night: night, inView: inView, shift: shift,
+                   turn: finish, goBack: back, footAt: { feet.tops[page] = $0 }) {
             VStack(spacing: 6) {
                 ForEach(model.blocks) { block in
                     switch block {
@@ -292,6 +332,7 @@ struct MushafPage: View {
                     .padding(.top, 6)
                     .accessibilityLabel(Copy.Reader.page(page))
                     .accessibilityValue(isRead ? Copy.Reader.pageRead : "")
+                    .modifier(GoesBack(to: before, back: back))
             }
             .padding(.horizontal, 18)
             .padding(.top, 18)
@@ -299,10 +340,43 @@ struct MushafPage: View {
             .frosted(radius: 26, tint: paper)
             .contentShape(Rectangle())
             .onTapGesture(perform: focus.toggle)
+        } head: { pull in
+            if let before { PageHead(before: before, pull: pull, ink: ink) }
         } foot: { pull in
             PageFoot(page: page, next: next, isRead: isRead, canMark: canMark, pull: pull,
                      ink: ink, paper: paper, finish: finish)
         }
+    }
+}
+
+/// For VoiceOver, on the page's number: the way back that a finger has by pulling the page down.
+private struct GoesBack: ViewModifier {
+    let to: Int?
+    let back: () -> Void
+
+    func body(content: Content) -> some View {
+        if let to { content.accessibilityAction(named: Copy.Reader.turnsTo(to), back) } else { content }
+    }
+}
+
+/// Over a page pulled down at its top: the one before it, and when letting go brings it back.
+private struct PageHead: View {
+    let before: Int
+    let pull: CGFloat
+    let ink: Color
+
+    var body: some View {
+        let ready = pull >= 1
+        VStack(spacing: 8) {
+            Text(ready ? Copy.Reader.letGo : Copy.Reader.page(before)).font(Typo.display(17)).foregroundStyle(ink)
+                .contentTransition(.opacity)
+            Capsule().fill(ready ? Palette.palmDeep : ink.opacity(0.32)).frame(width: 30 + 40 * pull, height: 5)
+        }
+        .opacity(min(1, pull * 1.6))
+        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: ready)
+        .sensoryFeedback(.impact(weight: .medium), trigger: ready) { _, now in now }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -370,64 +444,93 @@ private struct PageFoot: View {
     }
 }
 
-/// A page and its foot in one scroll. Pulled past its end and let go beyond the mark, it turns. How far it
-/// has been pulled lives here, so the page above, held as it was made, isn't laid out again for every step of
-/// the ring.
-private struct PullToTurn<Page: View, Foot: View>: View {
-    private let enabled: Bool
+/// A page and its foot in one scroll. Pulled past its end and let go beyond the mark, it turns; pulled down past its
+/// top, it goes back. How far it has been pulled lives here, so the page itself, held as it was made, isn't laid out
+/// again for every step of the way.
+private struct PullToTurn<Page: View, Head: View, Foot: View>: View {
+    private let on: Bool, back: Bool
     private let focus: ReadingFocus
     private let night: Bool
-    private let turn: () -> Void
+    private let inView: Bool
+    private let shift: CGFloat
+    private let turn: () -> Void, goBack: () -> Void
+    private let footAt: (CGFloat) -> Void
     private let page: Page
+    private let head: (CGFloat) -> Head
     private let foot: (CGFloat) -> Foot
-    /// How far past its end the page is, 0 to 1, whoever moved it there.
+    /// How far past its end the page is, 0 to 1, whoever moved it there; and how far past its top.
     @State private var past: CGFloat = 0
+    @State private var above: CGFloat = 0
     /// The same, when it is a pull; 1 turns the page when let go.
-    private var pull: CGFloat { enabled && fromFoot ? past : 0 }
-    /// The finger went down with the foot already in view. A long scroll that runs into the end is reading,
-    /// not turning: it shot through three pages and counted them all read (the robot finger, 23 Dec 2026).
+    private var pull: CGFloat { on && fromFoot ? past : 0 }
+    private var pullDown: CGFloat { back && fromTop ? above : 0 }
+    /// The finger went down with the foot already in view, or with the page at its top. A long scroll that runs into
+    /// an end is reading, not turning: it shot through three pages and counted them all read (the robot finger, 23 Dec
+    /// 2026).
     @State private var fromFoot = false
+    @State private var fromTop = false
 
-    init(enabled: Bool, focus: ReadingFocus, night: Bool, turn: @escaping () -> Void, @ViewBuilder page: () -> Page, @ViewBuilder foot: @escaping (CGFloat) -> Foot) {
-        self.enabled = enabled
+    init(on: Bool, back: Bool, focus: ReadingFocus, night: Bool, inView: Bool, shift: CGFloat, turn: @escaping () -> Void,
+         goBack: @escaping () -> Void, footAt: @escaping (CGFloat) -> Void, @ViewBuilder page: () -> Page,
+         @ViewBuilder head: @escaping (CGFloat) -> Head, @ViewBuilder foot: @escaping (CGFloat) -> Foot) {
+        self.on = on
+        self.back = back
         self.focus = focus
         self.night = night
+        self.inView = inView
+        self.shift = shift
         self.turn = turn
+        self.goBack = goBack
+        self.footAt = footAt
         self.page = page()
+        self.head = head
         self.foot = foot
     }
 
     var body: some View {
         ScrollView(.vertical) {
             VStack(spacing: 18) {
-                page
+                page.overlay(alignment: .top) { head(pullDown).fixedSize().offset(y: -50) }
                 foot(pull)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(PageFeet.space)).minY } action: { footAt($0) }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 54)       // clear of the soft edge over the tab bar
+            // Turning, what is on the page moves and the scroll stays: moved itself, it would lose the room it keeps
+            // for the card.
+            .offset(y: shift)
         }
         .scrollIndicators(.hidden)
-        .readsUnder(focus, night: night)
+        .readsUnder(focus, night: night, inView: inView)
         .scrollBounceBehavior(.always, axes: .vertical)
-        // 48 pt past the end counts: about 95 of the finger's, after the scroll view's own resistance.
-        .onScrollGeometryChange(for: CGFloat.self) { g in
-            let part: CGFloat = min(1, max(0, Self.beyondEnd(g) / 48))
-            return (part * 40).rounded() / 40
+        .onScrollGeometryChange(for: Pulled.self) { g in
+            Pulled(end: Self.part(Self.beyondEnd(g)), top: Self.part(-g.contentOffset.y - g.contentInsets.top))
         } action: { _, now in
-            if now != past { past = now }
+            if now.end != past { past = now.end }
+            if now.top != above { above = now.top }
         }
         .onScrollPhaseChange { old, new, context in
             let held = new == .tracking || new == .interacting
             if held, old != .tracking, old != .interacting {
-                fromFoot = Self.beyondEnd(context.geometry) >= -16
+                let g = context.geometry
+                fromFoot = Self.beyondEnd(g) >= -16
+                fromTop = g.contentOffset.y + g.contentInsets.top <= 16
             }
             // Let go (not still under the finger) past the mark.
             if old == .interacting, !held {
-                if pull >= 1 { turn() }
+                if pull >= 1 { turn() } else if pullDown >= 1 { goBack() }
                 fromFoot = false
+                fromTop = false
             }
         }
     }
+
+    private struct Pulled: Equatable {
+        var end, top: CGFloat
+    }
+
+    /// 48 pt past an end counts: about 95 of the finger's, after the scroll view's own resistance.
+    private nonisolated static func part(_ beyond: CGFloat) -> CGFloat { (min(1, max(0, beyond / 48)) * 40).rounded() / 40 }
 
     /// How far the page has been pulled past where it comes to rest; below zero, how much is left to scroll. What
     /// is visible runs on under the tab bar, so at rest it already ends the bar's height (83 pt) below the
@@ -443,7 +546,7 @@ struct SuraHeader: View {
     let name: String
 
     var body: some View {
-        Text(Copy.Reader.sura(name)).font(Typo.display(20)).foregroundStyle(Color(hex: 0xFFF6E3))
+        Text(Copy.Reader.sura(name)).font(Typo.display(20)).foregroundStyle(Palette.onNight)
             .padding(.vertical, 9)
             .frame(maxWidth: .infinity)
             .background(Palette.teal, in: RoundedRectangle(cornerRadius: 16, style: .continuous))

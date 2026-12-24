@@ -401,38 +401,12 @@ def majlis_scene():
 MAJLIS_FLOOR_CUT = 910
 
 
-def _luminance(rgb):
-    c = rgb / 255.0
-    c = np.where(c <= 0.03928, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
-    return c @ np.array([0.2126, 0.7152, 0.0722])
-
-def plus_skies():
-    """v34 (24 Dec 2026): the pages that offer Plus are only the sky (owner), four of them to go with Home's
-    hours. The dusk sky burned orange where the card stands, and small light words over it measured 1.7:1:
-    there it is turned towards rose and brought down to 5:1 (only darkened, it went brown)."""
-    src = os.path.join(GPT, "v34")
-    ink = _luminance(np.array([214.0, 207.0, 197.0]))
-    def level(px):
-        """Row by row, how much the light must come down for 5:1 under a pane of 13% white."""
-        need = []
-        for y in range(0, px.shape[0], 16):
-            row, k = np.percentile(px[y:y + 16].reshape(-1, 3), 92, axis=0), 1.0
-            while k > 0.2 and (ink + 0.05) / (_luminance(row * k * 0.87 + 255 * 0.13) + 0.05) < 5.0:
-                k -= 0.01
-            need.append(k)
-        need = np.convolve(np.pad(need, 9, mode="edge"), np.ones(19) / 19, mode="valid")
-        return np.minimum(1, np.interp(np.arange(px.shape[0]), np.arange(len(need)) * 16 + 8, need) * 0.97)
-    for name, f in (("day", "blue"), ("golden", "gold"), ("dusk", "dusk"), ("night", "night")):
-        p = os.path.join(src, f + ".png")
-        if not os.path.exists(p):
-            continue
-        img = Image.open(p).convert("RGB")
-        if name == "dusk":
-            px = np.asarray(img, dtype=float)
-            w = np.clip((1 - level(px)) * 1.7, 0, 0.86)[:, None, None]
-            px = px * (1 - w) + np.array([158.0, 52.0, 92.0]) * w
-            img = Image.fromarray(np.clip(px * level(px)[:, None, None], 0, 255).astype("uint8"))
-        imageset(f"sky-{name}", img, fmt="jpg", quality=86)
+def moons():
+    """v35 (24 Dec 2026): Home's house under a year of moons, for the pages that offer Plus: the night, and the evening
+    for the hours of daylight."""
+    for name, f in (("night", "B2-night"), ("evening", "B2-day")):
+        img = Image.open(os.path.join(GPT, "v35", f + ".png")).convert("RGB").resize((1206, 804), Image.LANCZOS)
+        imageset(f"scene-moons-{name}", img, fmt="jpg", quality=88)
 
 def main():
     os.makedirs(ASSETS, exist_ok=True)
@@ -444,7 +418,7 @@ def main():
     house_scene()
     lastten_scene()
     majlis_scene()
-    plus_skies()
+    moons()
     # Retired pictures (the doors, the cut-outs, the cartoon icons, the old scenes) are no longer
     # built: no screen draws them, and they were half the app's size (23 Dec 2026). Their sources
     # stay in design/illustrations.

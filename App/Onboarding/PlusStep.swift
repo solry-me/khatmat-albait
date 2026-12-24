@@ -9,7 +9,7 @@ struct PlusStep: View {
     @State private var paywall = false
 
     var body: some View {
-        PlusPage(headline: Copy.Paywall.headline) {
+        PlusPage(headline: Copy.Paywall.headline, headroom: 24) {
             OnboardingHeader().padding(.top, 8).padding(.horizontal, 20)
         } card: { row in
             PlusBenefits(row: row)

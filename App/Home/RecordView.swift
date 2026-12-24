@@ -106,7 +106,7 @@ private struct RecordPage: View {
         .foregroundStyle(cream)
         .padding(.horizontal, 20).padding(.vertical, 18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .frosted(radius: Metrics.heroRadius, tint: Palette.teal.opacity(0.94))
+        .frosted(radius: Metrics.heroRadius, tint: Palette.teal)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Copy.Home.streak(model.streak))
         .accessibilityValue(tail.isEmpty ? month.name : "\(month.name)، \(tail)")

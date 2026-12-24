@@ -153,7 +153,7 @@ struct GlassPressStyle: ButtonStyle {
 }
 
 /// The app's card. On the plain page (most screens): opaque, white by day and the night's ink after
-/// Maghrib, with a soft shadow by day and no rim. On a painted screen (`paintedPage()`, and Plus's sky): glass.
+/// Maghrib, with a soft shadow by day and no rim. On a painted screen (`paintedPage()`): glass.
 /// A clear pane and no blur, so the hour's colours come through it: a little milk by day, and at night a
 /// breath of it over smoke, which keeps the words readable on a sunset. It catches the light along its edge. Content, so not Liquid Glass itself (glass controls sit on
 /// it without glass on glass). `tint` colours the card (the reader's teal card, a chosen option's saffron).
@@ -164,8 +164,6 @@ struct GlassPressStyle: ButtonStyle {
 struct FrostedCard: ViewModifier {
     var radius: CGFloat = Metrics.cardRadius
     var tint: Color? = nil
-    /// On a sky that is dark all over (Plus's) the pane needs no smoke.
-    var smoke = true
     @Environment(\.skySurface) private var painted
     @Environment(\.accessibilityReduceTransparency) private var opaque
     @Environment(\.colorScheme) private var scheme
@@ -185,7 +183,7 @@ struct FrostedCard: ViewModifier {
             content
                 .background {
                     ZStack {
-                        if !dark { shade(shape) } else if smoke { shape.fill(Palette.smoke) }
+                        if !dark { shade(shape) } else { shape.fill(Palette.smoke) }
                         shape.fill(tint ?? Palette.frost)
                     }
                 }
@@ -227,8 +225,8 @@ struct GlassEdge: View {
 }
 
 extension View {
-    func frosted(radius: CGFloat = Metrics.cardRadius, tint: Color? = nil, smoke: Bool = true) -> some View {
-        modifier(FrostedCard(radius: radius, tint: tint, smoke: smoke))
+    func frosted(radius: CGFloat = Metrics.cardRadius, tint: Color? = nil) -> some View {
+        modifier(FrostedCard(radius: radius, tint: tint))
     }
 }
 

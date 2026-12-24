@@ -241,7 +241,7 @@ final class Smoothness: NSObject {
         var found: [UIScrollView] = []
         func look(_ view: UIView) {
             guard !view.isHidden, view.alpha > 0.01 else { return }
-            if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height + room, scroll.bounds.width > 200, !scroll.isPagingEnabled,
+            if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height + room, scroll.bounds.width > 200,
                window.bounds.contains(scroll.convert(CGPoint(x: scroll.bounds.midX, y: scroll.bounds.midY), to: window)) { found.append(scroll) }
             view.subviews.forEach(look)
         }

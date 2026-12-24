@@ -32,7 +32,7 @@ struct WelcomeStep: View {
                     .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
                                          startPoint: .top, endPoint: .bottom))
                     .overlay(alignment: .top) {
-                        SkyAbove(moment: .still(scheme == .dark ? .isha : .asr), size: CGSize(width: outer.size.width, height: painting))
+                        SkyAbove(moment: .still(scheme == .dark ? .isha : .asr))
                     }
                     // The house settles from a slight zoom and the words rise; with Reduce Motion
                     // they only fade in.

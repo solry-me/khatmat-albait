@@ -1,39 +1,14 @@
 import SwiftUI
 import WirdCore
 
-/// The sky over the pages that offer Plus, by the real hour as Home's is (gpt v34). (24 Dec 2026, the owner's
-/// own idea after 365 squares, a street of lit houses, coloured tiles and a reading room, each of which had to
-/// be explained or left the page half empty: "maybe just the sky"; then "remove the sun and the moon".)
-enum PlusSky: String {
-    case day, golden, dusk, night
-
-    init(_ phase: SkyPhase) {
-        switch phase {
-        case .day: self = .day
-        case .golden: self = .golden
-        case .sunset, .dawn: self = .dusk
-        case .night: self = .night
-        }
-    }
-
-    var isDark: Bool { self == .dusk || self == .night }
-    var image: String { "sky-\(rawValue)" }
-    /// The sky's own colour at its foot, for what shows past it when a sheet is pulled.
-    var foot: Color {
-        switch self {
-        case .day: return Color(hex: 0xFFEDDB)
-        case .golden: return Color(hex: 0xFCDB99)
-        case .dusk: return Color(hex: 0x31142F)
-        case .night: return Color(hex: 0x231A2E)
-        }
-    }
-}
-
-/// The two pages that offer Plus (what it brings, then how the trial goes and the price): the hour's sky, one
-/// large headline, one soft card and the button.
+/// The two pages that offer Plus (what it brings, then how the trial goes and the price): the painting, melting into
+/// the app's own page, one large headline, one card and the button.
 struct PlusPage<Top: View, Card: View, Foot: View>: View {
     let headline: String
     var headlineSize: CGFloat = 46
+    /// Sky left clear over the moons for what stands there (setup's own header).
+    var headroom: CGFloat = 0
+    /// Over the painting's sky.
     @ViewBuilder let top: Top
     /// Told how tall its rows can be.
     @ViewBuilder let card: (_ row: CGFloat) -> Card
@@ -43,53 +18,53 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let sky = PlusSky(model.skyPhase(system: scheme))
-        Group {
-            if typeSize.isAccessibilitySize {
-                scrolling(sky)
-            } else {
-                // The tallest rows the phone has room for, so the page is full on every one of them; the prices
-                // and the terms are never squeezed. Where even the shortest don't fit, the page scrolls.
-                ViewThatFits(in: .vertical) {
-                    page(sky, row: 92)
-                    page(sky, row: 80)
-                    page(sky, row: 68)
-                    page(sky, row: 58)
-                    page(sky, row: 48)
-                    scrolling(sky)
+        let dark = model.skyPhase(system: scheme).isDark
+        GeometryReader { geo in
+            let width = geo.size.width
+            Group {
+                if typeSize.isAccessibilitySize {
+                    scrolling(dark, width)
+                } else {
+                    // As much of the painting and as tall rows as the phone has room for, so the page is full on every
+                    // one of them; the prices and the terms are never squeezed. A small phone's price page does without
+                    // the painting, and where even that doesn't fit, the page scrolls.
+                    ViewThatFits(in: .vertical) {
+                        page(dark, width, shown: 0.84, row: 92)
+                        page(dark, width, shown: 0.84, row: 80)
+                        page(dark, width, shown: 0.84, row: 70)
+                        page(dark, width, shown: 0.84, row: 60)
+                        page(dark, width, shown: 0.76, row: 60)
+                        page(dark, width, shown: 0.66, row: 56)
+                        page(dark, width, shown: 0.66, row: 48)
+                        page(dark, width, shown: 0, row: 58)
+                        page(dark, width, shown: 0, row: 48)
+                        scrolling(dark, width)
+                    }
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // Behind everything, never beside it: in one stack with the words, a painting taller than the screen
-        // pushed the button off the bottom (seen on CI, 24 Dec 2026).
-        .background {
-            Color.clear.overlay(alignment: .top) { Image(sky.image).resizable().scaledToFill() }
-                .clipped()
-                .ignoresSafeArea()
-                .accessibilityHidden(true)
-        }
-        .environment(\.skySurface, true)
-        .environment(\.colorScheme, sky.isDark ? .dark : .light)
+        .background { PlainPage(dark: dark) }
+        .environment(\.colorScheme, dark ? .dark : .light)
         .environment(\.layoutDirection, .rightToLeft)
     }
 
-    private func scrolling(_ sky: PlusSky) -> some View {
-        ScrollView { page(sky, row: 68) }
+    private func scrolling(_ dark: Bool, _ width: CGFloat) -> some View {
+        ScrollView { page(dark, width, shown: 0.66, row: 68) }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
     }
 
-    private func page(_ sky: PlusSky, row: CGFloat) -> some View {
+    /// `shown`: how far down the painting goes before the headline.
+    private func page(_ dark: Bool, _ width: CGFloat, shown: CGFloat, row: CGFloat) -> some View {
         let short = row < 66, large = typeSize.isAccessibilitySize
         return VStack(spacing: 0) {
-            top
-            Spacer(minLength: short ? 2 : 10).frame(maxHeight: 34)
+            top.frame(maxWidth: .infinity, minHeight: shown > 0 ? headroom + PlusScene.height(width) * shown : 0, alignment: .top)
             VStack(spacing: 0) {
-                // On the orange of the late afternoon the lilac of «بلس» held only 3:1; this holds five.
-                plusNamed(Copy.Paywall.title, plus: sky.isDark ? Palette.lilacInk : Color(hex: 0x3A2768))
+                plusNamed(Copy.Paywall.title, plus: Palette.lilacInk)
                     .font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
-                Text(headline).font(Typo.display(short ? headlineSize * 0.76 : headlineSize)).foregroundStyle(Palette.ink)
+                Text(headline).font(Typo.display(short ? max(min(28, headlineSize), headlineSize * 0.76) : headlineSize))
+                    .foregroundStyle(Palette.ink)
                     .lineLimit(large ? nil : 1).minimumScaleFactor(large ? 1 : 0.6)
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
@@ -97,30 +72,60 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, Metrics.gutter)
-            Spacer(minLength: short ? 8 : 18).frame(maxHeight: 40)
+            Spacer(minLength: short ? 8 : 14).frame(maxHeight: 26)
             card(row).padding(.horizontal, Metrics.gutter)
-            Spacer(minLength: 14)
+            Spacer(minLength: 12)
             foot
+        }
+        .background(alignment: .top) {
+            if shown > 0 { PlusScene(dark: dark, width: width, shown: shown).offset(y: headroom) }
         }
     }
 }
 
-/// The sheet that offers Plus is the hour's sky, its handle included.
+/// «رمضان والعام كله», painted: over Home's own house the moon of month after month, from a crescent on the right to full
+/// and back (gpt v35). After Maghrib the night, before it the evening: there is no daylight in which nine moons show.
+///
+/// (Owner, 24 Dec 2026, after 365 squares, a street of lit houses, coloured tiles, a reading room and a bare sky:
+/// "a painting would look nice, but we need a good painting".)
+private struct PlusScene: View {
+    let dark: Bool
+    let width: CGFloat
+    let shown: CGFloat
+
+    static func height(_ width: CGFloat) -> CGFloat { width * 2 / 3 }
+
+    var body: some View {
+        Image(dark ? Art.moonsNight : Art.moonsEvening).resizable()
+            .frame(width: width, height: Self.height(width))
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: shown - 0.12),
+                                         .init(color: .clear, location: min(1, shown + 0.1))],
+                                 startPoint: .top, endPoint: .bottom))
+            // Its sky goes on above, behind the clock and past a page pulled down.
+            .background(alignment: .top) {
+                Color(hex: dark ? 0x160B1F : 0x8C6797).frame(height: SkyAbove.height).offset(y: 0.5 - SkyAbove.height)
+            }
+            .environment(\.layoutDirection, .leftToRight)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The sheet that offers Plus is light or dark as the hour is, whatever the app's theme, its handle included.
 private struct PlusSheet: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        let sky = PlusSky(model.skyPhase(system: scheme))
-        content.paperSheet(sky.foot).preferredColorScheme(sky.isDark ? .dark : .light)
+        let dark = model.skyPhase(system: scheme).isDark
+        content.paperSheet(dark ? Palette.night : Palette.plainPage).preferredColorScheme(dark ? .dark : .light)
     }
 }
 
 extension View {
-    /// A pane of glass on Plus's sky, as Home's cards are on its; the plan chosen is stained with Plus's lilac.
+    /// Plus's cards: the app's own, and lilac for the plan chosen.
     func plusCard(radius: CGFloat = Metrics.heroRadius, chosen: Bool = false) -> some View {
-        frosted(radius: radius, tint: chosen ? Color(light: 0xDCD0F1, 0.9, dark: 0xBBA9E0, 0.36) : Color(light: 0xFFFFFF, 0.44, dark: 0xFFFFFF, 0.1),
-                smoke: false)
+        frosted(radius: radius, tint: chosen ? Color(light: 0xDCD0F1, dark: 0x443A5C) : nil)
     }
     func plusSheet() -> some View { modifier(PlusSheet()) }
 }

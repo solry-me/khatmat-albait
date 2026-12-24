@@ -656,6 +656,8 @@ final class ButtonTests: XCTestCase {
         appears(place, "the next sura opens")
         press(button("قراءة السورة من جديد"), "«قراءة السورة من جديد»")
         appears(verse("١"), "the sura's verses come back to be read again")
+        appears(button("الفهرس"), "with the card over them")
+        XCTAssertTrue(app.tabBars.firstMatch.exists, "and the tab bar under them")
     }
 
     /// Al-Kahf on a Friday takes the bookmark along; its last page offers the khatmah's place back.

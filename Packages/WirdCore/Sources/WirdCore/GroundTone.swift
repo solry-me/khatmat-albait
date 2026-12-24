@@ -73,6 +73,31 @@ public enum GroundTone {
         ground(painting, moment.from).faded(to: ground(painting, moment.to), moment.mix)
     }
 
+    /// Each painting's own colour along its top edge (the open sky, the ceiling), sampled by the same script.
+    static func above(_ painting: Painting, _ frame: SkyFrame) -> Tone {
+        switch (painting, frame) {
+        case (.house, .fajr): return Tone(hex: 0x2B3B89)
+        case (.house, .dhuhr): return Tone(hex: 0x9CC3FB)
+        case (.house, .afternoon): return Tone(hex: 0xA7BDE3)
+        case (.house, .asr): return Tone(hex: 0xFA902B)
+        case (.house, .glow): return Tone(hex: 0x964157)
+        case (.house, .maghrib): return Tone(hex: 0x2A1234)
+        case (.house, .isha): return Tone(hex: 0x0C1427)
+        case (.majlis, .fajr): return Tone(hex: 0x3D2634)
+        case (.majlis, .dhuhr): return Tone(hex: 0xD7B290)
+        case (.majlis, .afternoon): return Tone(hex: 0xCA8A56)
+        case (.majlis, .asr): return Tone(hex: 0xBD611B)
+        case (.majlis, .glow): return Tone(hex: 0x83411F)
+        case (.majlis, .maghrib): return Tone(hex: 0x4D2416)
+        case (.majlis, .isha): return Tone(hex: 0x211719)
+        }
+    }
+
+    /// What goes on above a painting, as `ground` does under it.
+    public static func above(_ painting: Painting, at moment: SkyMoment) -> Tone {
+        above(painting, moment.from).faded(to: above(painting, moment.to), moment.mix)
+    }
+
     /// The fall from `ground` to `page`, as gradient stops from 0 to 1. Towards a dark page it
     /// darkens early, as light leaves the ground away from the house; towards a light one it eases
     /// in and out. Both ends are exact, so neither the painting nor the page shows a seam.

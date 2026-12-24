@@ -3,22 +3,27 @@ import WirdCore
 
 /// The words alone, as in Books (owner, 24 Dec 2026: "the read focus thing … something like reading on a Books
 /// app"): reading on, the card and the tab bar slide away together; scrolling back a little brings both back, and a
-/// tap on the page does either. The same in both layouts. No other movement of the page does it (`ReadingMotion`);
-/// the card also comes back by itself when it has something to say.
+/// tap on the page does either. The same in both layouts. Whenever the app itself takes the reader somewhere (a page
+/// turned, the next sura, the same one again) both are there, and they never leave the card's place empty
+/// (`ReadingMotion`): owner, 24 Dec 2026, of a black gap over al-Fatiha, "the card and tab should still be shown".
 @MainActor
 @Observable
 final class ReadingFocus {
     /// The words alone.
     private(set) var on = false
+    /// The gap between the card and the first line's own.
+    static let over: CGFloat = 14
     /// How tall the card is.
     fileprivate(set) var card: CGFloat = 150
     /// How much of the page's foot the tab bar covers.
     fileprivate(set) var bar: CGFloat = 83
     /// Goes up when a light is to pass over the card.
     private(set) var light = 0
+    /// Words stand where the card is, so it can go without leaving a gap.
+    @ObservationIgnored private var filled = false
     @ObservationIgnored private var motion = ReadingMotion()
 
-    func toggle() { set(!on) }
+    func toggle() { if on || filled { set(!on) } }
     func show() { set(false) }
 
     /// Today's reading is done: the card comes back to say so, a light passes over it, and reading on sends it away
@@ -32,8 +37,14 @@ final class ReadingFocus {
         }
     }
 
-    fileprivate func moved(to y: Double, top: Double, end: Double) {
-        if let hide = motion.moved(to: y, top: top, end: end, hidden: on) { set(hide) }
+    /// The page stands at `y`, moved there by the reader's hand or not.
+    fileprivate func moved(to y: Double, top: Double, end: Double, byHand: Bool) {
+        filled = ReadingMotion.filled(at: y, top: top, room: card)
+        if byHand {
+            if let hide = motion.moved(to: y, top: top, end: end, room: card, hidden: on) { set(hide) }
+        } else if on, !filled {
+            show()
+        }
     }
     fileprivate func rested() { motion.rested() }
 
@@ -96,15 +107,16 @@ struct ReaderStage<Card: View, Words: View>: View {
 
 extension View {
     /// The mushaf's scroll, under its card and the tab bar: it goes out of sight softly at both ends, and tells the
-    /// focus how it is read.
-    func readsUnder(_ focus: ReadingFocus, night: Bool) -> some View {
-        modifier(ReadsUnder(focus: focus, night: night)).softEdges()
+    /// focus how it is read. `inView`: false for a page on its way out, or waiting to come.
+    func readsUnder(_ focus: ReadingFocus, night: Bool, inView: Bool = true) -> some View {
+        modifier(ReadsUnder(focus: focus, night: night, inView: inView)).softEdges()
     }
 }
 
 private struct ReadsUnder: ViewModifier {
     let focus: ReadingFocus
     let night: Bool
+    let inView: Bool
     @State private var reading = false
     /// Something has gone under the card. At rest nothing has, and the first line's card stands whole.
     @State private var under = false
@@ -118,7 +130,7 @@ private struct ReadsUnder: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .contentMargins(.top, 14, for: .scrollContent)
+            .contentMargins(.top, ReadingFocus.over, for: .scrollContent)
             // The card's room stays when it goes: a change here moves the words by as much, wherever they were
             // (measured, 24 Dec 2026), and iOS's movement would then be taken for the reader's. The tab bar's too:
             // called back at a page's foot, it hid the way to the next one, and the pull there only scrolled.
@@ -127,7 +139,7 @@ private struct ReadsUnder: ViewModifier {
             .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: focus.bar) }
             .ignoresSafeArea(.container, edges: .bottom)
             .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { now in
-                if now > focus.bar || !focus.on && now > 40 { focus.bar = now }
+                if inView, now > focus.bar || !focus.on && now > 40 { focus.bar = now }
             }
             .overlay(alignment: .top) {
                 SoftEdge(edge: .top, dark: night, solid: max(1, focus.card - 6), blurs: true)
@@ -140,7 +152,7 @@ private struct ReadsUnder: ViewModifier {
             .onScrollPhaseChange { _, phase in
                 // Moved by hand, or gliding on from it. What the app scrolls itself says nothing about reading.
                 reading = phase == .interacting || phase == .decelerating
-                if !reading { focus.rested() }
+                if inView, !reading { focus.rested() }
             }
             .onScrollGeometryChange(for: Place.self) { g in
                 Place(y: g.contentOffset.y.rounded(), top: -g.contentInsets.top.rounded(),
@@ -148,7 +160,7 @@ private struct ReadsUnder: ViewModifier {
                       end: (g.contentSize.height + g.contentInsets.bottom - g.visibleRect.height).rounded())
             } action: { _, now in
                 if under != (now.y > now.top + 8) { under.toggle() }
-                if reading { focus.moved(to: now.y, top: now.top, end: now.end) }
+                if inView { focus.moved(to: now.y, top: now.top, end: now.end, byHand: reading) }
             }
     }
 }
