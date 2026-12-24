@@ -964,11 +964,11 @@ enum VoiceOver {
         later(0.3) { UIAccessibility.post(notification: .announcement, argument: line) }
     }
 
-    /// How long an undo that leaves by itself stays: ten seconds, and a minute for whoever has to find it by ear or
-    /// with a switch.
-    static var undoStays: TimeInterval {
-        UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning ? 60 : 10
-    }
+    /// Whoever goes from one thing to the next, by ear or with a switch, needs it to be where it was, and for longer.
+    static var orSwitchControl: Bool { UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning }
+
+    /// How long an undo that leaves by itself stays.
+    static var undoStays: TimeInterval { orSwitchControl ? 60 : 10 }
 
     /// Another page has taken this one's place without a sheet: VoiceOver starts again at its top.
     static func screenChanged() {
@@ -990,6 +990,11 @@ extension View {
     /// that was pressed, and to someone who can't see it the press did nothing.
     func speaks(_ message: String?) -> some View {
         onChange(of: message) { _, words in VoiceOver.say(words) }
+    }
+
+    /// VoiceOver's own way back, a Z drawn with two fingers: the same as the page's back button.
+    func goesBack(_ back: @escaping () -> Void) -> some View {
+        accessibilityElement(children: .contain).accessibilityAction(.escape, back)
     }
 }
 
@@ -1013,9 +1018,6 @@ struct ClosesSheet: ViewModifier {
 
 // MARK: Icons
 
-/// A flat tile holding an SF Symbol, beside a row's name. Neutral (plaster, ink glyph) unless its
-/// colour means something by the app's colour meanings (lilac: Plus): a colour that means nothing
-/// is noise. Content, so flat and unoutlined.
 /// The app's icon as iOS shows it beside a name.
 struct AppIconTile: View {
     let size: CGFloat
@@ -1029,6 +1031,9 @@ struct AppIconTile: View {
     }
 }
 
+/// A flat tile holding an SF Symbol, beside a row's name. Neutral (plaster, ink glyph) unless its
+/// colour means something by the app's colour meanings (lilac: Plus): a colour that means nothing
+/// is noise. Content, so flat and unoutlined.
 struct IconTile: View {
     let symbol: String
     var color: Color? = nil

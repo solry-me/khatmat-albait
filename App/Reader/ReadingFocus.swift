@@ -37,8 +37,7 @@ final class ReadingFocus {
     fileprivate func rested() { motion.rested() }
 
     private func set(_ hide: Bool) {
-        // Whoever goes by VoiceOver or a switch has to find them where they were.
-        let hide = hide && !UIAccessibility.isVoiceOverRunning && !UIAccessibility.isSwitchControlRunning
+        let hide = hide && !VoiceOver.orSwitchControl
         guard hide != on else { return }
         withAnimation(UIAccessibility.isReduceMotionEnabled ? .easeInOut(duration: 0.2) : .smooth(duration: 0.34)) { on = hide }
     }
