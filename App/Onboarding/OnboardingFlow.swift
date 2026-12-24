@@ -45,8 +45,9 @@ struct OnboardingFlow: View {
         case .family: steps = [.welcome, .you, .who, .name, .location, .plan, .tryIt, .notify, .lock, .plus]
         case .join: steps = [.welcome, .location, .plan, .notify, .lock, .plus]
         }
-        // The lock step appears once the lock exists (FeatureFlags.lock).
-        return FeatureFlags.lock ? steps : steps.filter { $0 != .lock }
+        // The lock step appears once the lock exists (FeatureFlags.lock). Whoever has Plus already, bought on the
+        // phone before this one, isn't asked to buy it; the page they are on stays until it is answered.
+        return steps.filter { ($0 != .lock || FeatureFlags.lock) && ($0 != .plus || step == .plus || !model.isPremium) }
     }
 
     var body: some View {
