@@ -20,7 +20,7 @@ struct VerseReader: View {
     /// Reading starts here (the page you opened); the first unread verse from here is current.
     @State private var anchor = VerseRef(1, 1)
     @State private var scrollTarget: String?
-    /// The verse last gone to, which has a mark over it to scroll to (`Item.start`).
+    /// The verse last gone to, which has some room over it (`Item.start`).
     @State private var opened: VerseRef?
     @State private var sight = Sight()
     @State private var showIndex = false
@@ -53,18 +53,19 @@ struct VerseReader: View {
     /// down was passed over in silence, and the mushaf opened at the top of al-Baqara with «صفحة ٤٨» over it
     /// (24 Dec 2026). Once it has shown, the finger may take the page anywhere.
     private func bring(_ id: String, with proxy: ScrollViewProxy) async {
-        // A little below the top, clear of the soft edge under the card.
-        let place = id.hasPrefix("e") ? UnitPoint.center : UnitPoint(x: 0.5, y: 0.035)
+        // A list knows its top, its middle and its bottom, and takes any point between for the middle: «a little below
+        // the top» opened al-Baqara 282 halfway through (24 Dec 2026). `Item.start` leaves the gap instead.
+        let place: UnitPoint = id.hasPrefix("e") ? .center : .top
         let still = reduceMotion || sight.rows.isEmpty
         sight.forget()
         await Task.yield()
         var transaction = Transaction(animation: still ? nil : .easeInOut(duration: 0.3))
         transaction.disablesAnimations = still
         withTransaction(transaction) { proxy.scrollTo(id, anchor: place) }
-        // Until then the list only guesses how tall its rows are, and those above, drawn at last, push it down again:
-        // a few times more once it has shown, unless a finger has taken the page.
+        // Until then the list only guesses how tall its rows are: once more when it has shown, unless a finger has
+        // taken the page.
         var shown = 0, wait = still ? 0.05 : 0.4
-        for _ in 0..<16 where shown < 4 {
+        for _ in 0..<16 where shown < 2 {
             try? await Task.sleep(for: .seconds(wait))
             if Task.isCancelled || sight.touched { return }
             proxy.scrollTo(id, anchor: place)
@@ -75,8 +76,8 @@ struct VerseReader: View {
 
     private enum Item: Identifiable {
         case basmala(Int)
-        /// Where a verse begins, to be scrolled to instead of the verse. One taller than the screen was lined up by a
-        /// guess of its height, and al-Baqara 282 opened in its middle (24 Dec 2026).
+        /// Over the verse gone to, and scrolled to in its place: the room that keeps its first line clear of the soft
+        /// edge under the card.
         case start(VerseRef)
         case page(Int)
         case verse(VerseRef)
@@ -234,7 +235,7 @@ struct VerseReader: View {
                 land()
             }
         case .start:
-            Color.clear.frame(height: 1).accessibilityHidden(true)
+            Color.clear.frame(height: 24).accessibilityHidden(true)
         case .page(let p):
             PageDivider(page: p, night: night)
                 .contentShape(Rectangle())
