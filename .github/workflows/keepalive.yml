@@ -1,5 +1,7 @@
 # Free Supabase projects pause after a week without traffic (the family houses then stop
-# working until someone restores the project by hand). Every two days this touches the database
+# working until someone restores the project by hand). What keeps one awake, in Supabase's own words, is
+# "typically a few user requests to the database each day" (free-project-pausing, read 25 Dec 2026); this used
+# to ask once every two days. Three times a day it touches the database
 # with the public anon key the app already ships. Anon may not read anything, so Postgres answers
 # "permission denied" (code 42501): that answer proves the request reached the database.
 # A failed run means the project is paused or gone; GitHub emails the repo owner.
@@ -7,7 +9,7 @@ name: Keep the server awake
 
 on:
   schedule:
-    - cron: "23 4 */2 * *"
+    - cron: "23 4,12,20 * * *"
   workflow_dispatch:
 
 permissions:

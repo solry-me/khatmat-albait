@@ -9,7 +9,7 @@ Without --create it only reports the organisation and its plan. With --create it
  1. refuses unless the organisation is on the free plan (nothing may cost money);
  2. creates project "khatmat-albait" in Frankfurt with a random database password, written to
     --pass-file (mode 600) for `box keys add supabase-db --file F`;
- 3. waits until it is healthy, runs supabase/schema.sql, and turns on anonymous sign-ins;
+ 3. waits until it is healthy, runs supabase/schema.sql, and sets the sign-ins (AUTH, below);
  4. prints the project URL and the public anon key for Config in App/Model/AppSettings.swift.
 """
 import json, os, secrets, string, sys, time, urllib.error, urllib.request
@@ -18,6 +18,16 @@ API = "https://api.supabase.com/v1"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOKEN = os.environ.get("SUPABASE_ACCESS_TOKEN", "")
 NAME, REGION = "khatmat-albait", "eu-central-1"
+# All free on every plan (Authentication → Rate Limits, and Sessions, in the dashboard). Supabase counts sign-ins and
+# refreshes by address, and a mobile carrier puts many phones behind one, all reminded at the same Maghrib.
+AUTH = {
+    "external_anonymous_users_enabled": True,
+    "rate_limit_anonymous_users": 300,   # an hour, by address; 30 was one family gathering
+    "rate_limit_token_refresh": 3000,    # five minutes, by address; 150 is one every two seconds
+    "jwt_exp": 86400,                    # a day: one refresh a day for each phone, not one at each opening
+}
+# Only in the dashboard: Authentication → Audit Logs → "Write audit logs to the database" off. Each refresh leaves
+# two rows there that nothing removes, in a database that may hold 500 MB.
 
 
 def call(method, path, body=None):
@@ -86,9 +96,9 @@ def main():
     status, out = call("POST", f"/projects/{ref}/database/query", {"query": schema})
     if status not in (200, 201):
         die(f"schema failed ({status}): {out}")
-    status, out = call("PATCH", f"/projects/{ref}/config/auth", {"external_anonymous_users_enabled": True})
+    status, out = call("PATCH", f"/projects/{ref}/config/auth", AUTH)
     if status != 200:
-        die(f"anonymous sign-ins failed ({status}): {out}")
+        die(f"sign-in settings failed ({status}): {out}")
     status, keys = call("GET", f"/projects/{ref}/api-keys")
     anon = next((k["api_key"] for k in keys if k.get("name") == "anon"), None) if status == 200 else None
     print(f"url: https://{ref}.supabase.co")
