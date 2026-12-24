@@ -61,19 +61,33 @@ final class StoreService {
     private(set) var trialDays = 7
     var showsTrialReminder: Bool { ScreenshotMode.screen != nil || trialHasReminderWindow }
 
+    /// When the prices here were asked for, and in which country's App Store.
+    @ObservationIgnored private var pricedAt: Date?
+    @ObservationIgnored private var storefront: String?
+
     func load(force: Bool = false) async {
         guard !isLoading else { return }
-        lastError = nil
-        if !force && products.count == Self.productIDs.count { await loadTrialEligibility(); return }
         isLoading = true
         defer { isLoading = false }
+        lastError = nil
+        // The page must say what Apple will charge. The app can stay open for days, over a price that changed or a
+        // move to another country's App Store, and went on showing the first prices it was given.
+        let country = await Storefront.current?.id
+        let moved = country != nil && storefront != nil && country != storefront
+        let recent = pricedAt.map { (0..<3600).contains(Date.now.timeIntervalSince($0)) } ?? false
+        if !force, !moved, recent, products.count == Self.productIDs.count { await updateTrial(products); return }
         do {
-            products = try await Product.products(for: Self.productIDs)
-            if products.count != Self.productIDs.count { lastError = Copy.Paywall.storeUnavailable }
-            await loadTrialEligibility()
+            let found = try await Product.products(for: Self.productIDs)
+            // The trial first: for an instant the page said the year is charged today.
+            await updateTrial(found)
+            products = found
+            pricedAt = .now
+            storefront = country
         } catch {
-            lastError = Copy.Paywall.storeUnavailable
+            // The same store's prices of an hour ago are still the best there are; another country's are wrong.
+            if moved { products = [] }
         }
+        if products.isEmpty { lastError = Copy.Paywall.storeUnavailable }
         await refreshEntitlements()
     }
 
@@ -148,7 +162,7 @@ final class StoreService {
         do {
             try await AppStore.sync()
             await refreshEntitlements()
-            await loadTrialEligibility()
+            await updateTrial(products)
             if !hasPlus { lastError = Copy.Paywall.nothingToRestore }
             return hasPlus
         } catch {
@@ -170,9 +184,12 @@ final class StoreService {
         return Copy.Paywall.purchaseFailed
     }
 
-    private func loadTrialEligibility() async {
-        trialEligible = await trialAvailable()
-        guard let offer = yearly?.subscription?.introductoryOffer, offer.paymentMode == .freeTrial else {
+    /// The yearly plan's free trial among `products`, and whether this person can still have it.
+    private func updateTrial(_ products: [Product]) async {
+        let plan = products.first { $0.id == Self.yearlyID }?.subscription
+        let eligible = await plan?.isEligibleForIntroOffer ?? false
+        trialEligible = eligible && plan?.introductoryOffer?.paymentMode == .freeTrial
+        guard let offer = plan?.introductoryOffer, offer.paymentMode == .freeTrial else {
             trialDuration = nil
             trialHasReminderWindow = false
             return
@@ -187,11 +204,5 @@ final class StoreService {
         case .year: trialDuration = Copy.Paywall.trialYears(value); trialDays = value * 365
         @unknown default: trialDuration = nil
         }
-    }
-
-    /// Whether this person can still get the free trial on the yearly plan.
-    func trialAvailable() async -> Bool {
-        guard let sub = yearly?.subscription, sub.introductoryOffer?.paymentMode == .freeTrial else { return false }
-        return await sub.isEligibleForIntroOffer
     }
 }

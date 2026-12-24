@@ -102,6 +102,8 @@ struct PaywallView: View {
         .task {
             if ScreenshotMode.screen == "paywall-cantafford" { showCantAfford = true }
             Analytics.track(.paywallShown); await model.store.load()
+            // One plan alone on sale here: it is the one chosen.
+            if model.store.yearly == nil, model.store.monthly != nil { plan = .monthly }
         }
     }
 
