@@ -1,9 +1,9 @@
 #!/bin/bash
 # Compiles the app for a real iPhone, unsigned, as a test copy: its own bundle id (a free Apple team can
-# hold on to an id, and the real one is for the App Store), no App Group (a free team can't register one,
-# so the widgets have nothing to show), and TEST_COPY, which shows the planned prices where there is no
-# App Store to ask. Leaves phone/KhatmatAlBait.app.tgz
-# and its symbols.
+# hold on to an id, and the real one is for the App Store), its own App Group (`SharedProgress.groupID`; whoever
+# signs it has to ask for that group, or the widgets have nothing to show: Apple gives App Groups to free teams too),
+# and TEST_COPY, which shows the planned prices where there is no App Store to ask. Leaves
+# phone/KhatmatAlBait.app.tgz and its symbols.
 set -eo pipefail
 mkdir -p phone
 sed -i '' 's/PRODUCT_BUNDLE_IDENTIFIER = app\.khatmatalbait\.ios/PRODUCT_BUNDLE_IDENTIFIER = app.khatmatalbait.test/' KhatmatAlBait.xcodeproj/project.pbxproj

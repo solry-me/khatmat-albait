@@ -30,7 +30,12 @@ struct SharedProgress: Codable, Equatable {
     /// registered, and that mustn't begin a new reading day in the middle of one (r42 #6).
     var registeredAt: Date?
 
+    #if TEST_COPY
+    /// The copy on the owner's phone, signed by a free team: the real group's name is kept for the App Store.
+    static let groupID = "group.app.khatmatalbait.test"
+    #else
     static let groupID = "group.app.khatmatalbait"
+    #endif
     static let emergencyMinutes = 5
 
     var pagesLeft: Int { max(0, target - pagesRead) }
