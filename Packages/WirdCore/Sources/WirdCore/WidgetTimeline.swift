@@ -69,6 +69,11 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         waiting = c.optional(.waiting)
     }
 
+    /// How many days ahead the app plans for them: past the start of a khatmah that waits for Ramadan (it can be
+    /// chosen 45 days before) and the whole of its month. At two weeks, a phone left closed since December asked for
+    /// the warm-up's five pages all through Ramadan.
+    public static let daysAhead = 90
+
     static let key = "widget"
 
     public static func load(from defaults: UserDefaults?) -> WidgetSnapshot? {
@@ -181,5 +186,13 @@ public extension WirdState {
             return WirdPlanner.target(for: scheduled, on: day, pagesReadBefore: 0)
         }
         return WirdPlanner.target(for: goal, on: day, pagesReadBefore: goalPagesCovered)
+    }
+
+    /// The same for each of the `days` after `today`.
+    func plannedTargets(after today: DayKey, days: Int, scheduled: WirdGoal? = nil) -> [DayKey: Int] {
+        Dictionary(uniqueKeysWithValues: (1...days).map { offset in
+            let day = today.adding(days: offset)
+            return (day, plannedTarget(on: day, scheduled: scheduled))
+        })
     }
 }

@@ -299,7 +299,7 @@ final class AppModel {
             waiting = WidgetSnapshot.Waiting(start: start, place: quran.headerSura(ofPage: 1).name)
         }
         return WidgetSnapshot(day: today, target: targetToday, pagesRead: pagesCounted,
-                              paused: isPausedToday, upcoming: plannedTargets(days: 14),
+                              paused: isPausedToday, upcoming: plannedTargets(days: WidgetSnapshot.daysAhead),
                               location: settings.effectiveLocation, method: settings.effectiveMethod,
                               hanafiAsr: settings.hanafiAsr, resetsAtFajr: settings.resetRule == .afterFajr,
                               hijriAdjustment: settings.hijriAdjustment, ramadanLength: settings.ramadanLength ?? [:],
@@ -311,10 +311,7 @@ final class AppModel {
     /// monitor start those days with it when the app isn't opened (r42 #3). The khatmah waiting for 1 Ramadan is
     /// included: a phone left closed over the month's start locked with the warm-up's five pages.
     func plannedTargets(days: Int) -> [DayKey: Int] {
-        Dictionary(uniqueKeysWithValues: (1...days).map { offset in
-            let day = today.adding(days: offset)
-            return (day, state.plannedTarget(on: day, scheduled: settings.scheduledGoal))
-        })
+        state.plannedTargets(after: today, days: days, scheduled: settings.scheduledGoal)
     }
 
     // MARK: Today

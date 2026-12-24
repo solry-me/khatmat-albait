@@ -144,4 +144,20 @@ final class WidgetTimelineTests: XCTestCase {
         XCTAssertEqual(state.plannedTarget(on: day, scheduled: ramadan), 21)
         XCTAssertEqual(state.plannedTarget(on: day), 5)
     }
+
+    func testAPhoneClosedSinceDecemberAsksForRamadansPagesInRamadan() {
+        // A khatmah chosen on 27 December, six weeks ahead, and the app never opened again: the widget named
+        // al-Fatiha with the warm-up's five pages until Eid, while the app, once opened, asked for 21 and more.
+        let chosen = DayKey(year: 2026, month: 12, day: 27), first = DayKey(year: 2027, month: 2, day: 8)
+        let ramadan = WirdGoal.khatmah(count: 1, start: first, end: first.adding(days: 28)), state = WirdState(goal: .daily(pages: 5))
+        var s = snapshot(read: 0, target: 5)
+        s.day = chosen
+        s.upcoming = state.plannedTargets(after: chosen, days: WidgetSnapshot.daysAhead, scheduled: ramadan)
+        for offset in 1...70 {
+            let day = chosen.adding(days: offset)
+            XCTAssertEqual(WidgetTimeline.moment(s, at: date(day, 12)).target, state.plannedTarget(on: day, scheduled: ramadan), "\(day)")
+        }
+        XCTAssertEqual(WidgetTimeline.moment(s, at: date(first.previous, 12)).target, 5)
+        XCTAssertEqual(WidgetTimeline.moment(s, at: date(first, 12)).target, 21)
+    }
 }
