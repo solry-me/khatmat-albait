@@ -32,7 +32,8 @@ moon (by day a large pale sun) rising just over the hills. Meaning: from up here
 
 B. *A year of moons.* The house's own roofline, low and wide across the bottom third, exactly as in the attached
 painting. Over it, one wide shallow arc of nine moons in a row, from a thin crescent on the right, growing to a full moon
-at the top, thinning to a crescent on the left, evenly spaced, each clean and simple. Meaning: month after month.
+at the top, thinning to a crescent on the left, evenly spaced, each clean and simple. Meaning: month after month, and the moon growing until it is
+complete, as the headline's khatmah («لتكتمل ختمتك»: Arabic says both with one word). This one was chosen (`B2`, without rays).
 
 C. *The oasis.* The same house seen from further off, straight-on, small towers and long walls in a grove of tall date
 palms, a few of the family's houses either side of it, still water in front holding their reflection. Meaning: what one

@@ -38,6 +38,7 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
                         page(dark, width, shown: 0.76, row: 60)
                         page(dark, width, shown: 0.66, row: 56)
                         page(dark, width, shown: 0.66, row: 48)
+                        page(dark, width, shown: 0.56, row: 48)
                         page(dark, width, shown: 0, row: 58)
                         page(dark, width, shown: 0, row: 48)
                         scrolling(scrolled)
@@ -85,8 +86,9 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
     }
 }
 
-/// «رمضان والعام كله», painted: over Home's own house the moon of month after month, from a crescent on the right to full
-/// and back (gpt v35). After Maghrib the night, before it the evening: there is no daylight in which nine moons show.
+/// «لتكتمل ختمتك», painted: over Home's own house the moon grows from a crescent on the right until it is complete, the
+/// word Arabic has for a full moon and a finished khatmah alike, and month follows month (gpt v35). After Maghrib the
+/// night, before it the evening: there is no daylight in which nine moons show.
 ///
 /// (Owner, 24 Dec 2026, after 365 squares, a street of lit houses, coloured tiles, a reading room and a bare sky:
 /// "a painting would look nice, but we need a good painting".)
@@ -100,7 +102,8 @@ private struct PlusScene: View {
     var body: some View {
         Image(dark ? Art.moonsNight : Art.moonsEvening).resizable()
             .frame(width: width, height: Self.height(width))
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: shown - 0.12),
+            // The lowest crescents stand whole however little shows (down to 46%).
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: max(0.46, shown - 0.12)),
                                          .init(color: .clear, location: min(1, shown + 0.1))],
                                  startPoint: .top, endPoint: .bottom))
             // Its sky goes on above, behind the clock and past a page pulled down.
