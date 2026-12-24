@@ -15,8 +15,11 @@ final class ReadingFocus {
     static let over: CGFloat = 14
     /// How tall the card is.
     fileprivate(set) var card: CGFloat = 150
-    /// How much of the page's foot the tab bar covers.
+    /// How much of the page's foot the tab bar covers when it is there, and what covers it now: 34 pt with the bar away.
     fileprivate(set) var bar: CGFloat = 83
+    fileprivate(set) var covered: CGFloat = 83
+    /// The screen's height, on which the pages end.
+    fileprivate(set) var screen: CGFloat = 874
     /// Goes up when a light is to pass over the card.
     private(set) var light = 0
     /// Words stand where the card is, so it can go without leaving a gap.
@@ -47,6 +50,12 @@ final class ReadingFocus {
         }
     }
     fileprivate func rested() { motion.rested() }
+
+    /// Where a page comes to rest at its end. By the screen, on which it ends: what iOS calls visible and what it calls
+    /// the bounds both change as the tab bar comes and goes, and neither by as much as the page does.
+    nonisolated static func end(_ g: ScrollGeometry, screen: CGFloat) -> CGFloat {
+        max(-g.contentInsets.top, g.contentSize.height + g.contentInsets.bottom - screen)
+    }
 
     private func set(_ hide: Bool) {
         let hide = hide && !VoiceOver.orSwitchControl
@@ -92,7 +101,16 @@ struct ReaderStage<Card: View, Words: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        words.overlay(alignment: .top) {
+        words.background {
+            Color.clear
+                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { now in
+                    focus.covered = now
+                    if now > focus.bar || !focus.on && now > 40 { focus.bar = now }
+                    let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+                    if let height = window?.bounds.height { focus.screen = height }
+                }
+        }
+        .overlay(alignment: .top) {
             if !focus.on {
                 card.scrollIfTooTall()
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { focus.card = $0 }
@@ -132,18 +150,17 @@ private struct ReadsUnder: ViewModifier {
     private final class Stands { var place: Place? }
 
     func body(content: Content) -> some View {
-        content
+        let screen = focus.screen
+        return content
             .contentMargins(.top, ReadingFocus.over, for: .scrollContent)
             // The card's room stays when it goes: a change here moves the words by as much, wherever they were
-            // (measured, 24 Dec 2026), and iOS's movement would then be taken for the reader's. The tab bar's too:
-            // called back at a page's foot, it hid the way to the next one, and the pull there only scrolled.
+            // (measured, 24 Dec 2026), and iOS's movement would then be taken for the reader's. The tab bar's too: iOS
+            // takes back its 49 pt when it goes, and the foot of a page then rested lower and turned at no pull at all
+            // (measured on iOS 26, 25 Dec 2026).
             .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: max(1, held ?? focus.card)) }
             .onChange(of: under) { _, now in held = now ? focus.card : nil }
-            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: focus.bar) }
+            .contentMargins(.bottom, max(0, focus.bar - focus.covered), for: .scrollContent)
             .ignoresSafeArea(.container, edges: .bottom)
-            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { now in
-                if inView, now > focus.bar || !focus.on && now > 40 { focus.bar = now }
-            }
             .overlay(alignment: .top) {
                 SoftEdge(edge: .top, dark: night, solid: max(1, focus.card - 6), blurs: true)
                     // With the card away, just under the clock.
@@ -159,8 +176,7 @@ private struct ReadsUnder: ViewModifier {
             }
             .onScrollGeometryChange(for: Place.self) { g in
                 Place(y: g.contentOffset.y.rounded(), top: -g.contentInsets.top.rounded(),
-                      // By what is visible, as `PullToTurn.beyondEnd` measured it.
-                      end: (g.contentSize.height + g.contentInsets.bottom - g.visibleRect.height).rounded())
+                      end: ReadingFocus.end(g, screen: screen).rounded())
             } action: { _, now in
                 if under != (now.y > now.top + 8) { under.toggle() }
                 stands.place = now

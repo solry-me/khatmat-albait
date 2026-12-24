@@ -342,7 +342,7 @@ struct RootView: View {
         if screen.hasSuffix("-pulled") || screen.contains("-foot") || screen.contains("-mid") || screen.contains("-focus") {
             Task {
                 try? await Task.sleep(for: .milliseconds(2300))
-                Smoothness.place(screen)
+                await Smoothness.place(screen)
             }
         }
         // Sheets open 1.8 s after this and take about half a second more to settle.

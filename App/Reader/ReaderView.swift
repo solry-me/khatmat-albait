@@ -506,6 +506,7 @@ private struct PullToTurn<Page: View, Head: View, Foot: View>: View {
     }
 
     var body: some View {
+        let screen = focus.screen
         ScrollView(.vertical) {
             VStack(spacing: 18) {
                 page.overlay(alignment: .top) { head(pullDown).fixedSize().offset(y: -50) }
@@ -522,7 +523,7 @@ private struct PullToTurn<Page: View, Head: View, Foot: View>: View {
         .readsUnder(focus, night: night, inView: inView)
         .scrollBounceBehavior(.always, axes: .vertical)
         .onScrollGeometryChange(for: Pulled.self) { g in
-            Pulled(end: Self.part(Self.beyondEnd(g)), top: Self.part(-g.contentOffset.y - g.contentInsets.top))
+            Pulled(end: Self.part(Self.beyondEnd(g, screen: screen)), top: Self.part(-g.contentOffset.y - g.contentInsets.top))
         } action: { _, now in
             if now.end != past { past = now.end }
             if now.top != above { above = now.top }
@@ -531,7 +532,7 @@ private struct PullToTurn<Page: View, Head: View, Foot: View>: View {
             let held = new == .tracking || new == .interacting
             if held, old != .tracking, old != .interacting {
                 let g = context.geometry
-                fromFoot = Self.beyondEnd(g) >= -16
+                fromFoot = Self.beyondEnd(g, screen: focus.screen) >= -16
                 fromTop = g.contentOffset.y + g.contentInsets.top <= 16
             }
             // Let go (not still under the finger) past the mark.
@@ -550,12 +551,9 @@ private struct PullToTurn<Page: View, Head: View, Foot: View>: View {
     /// 48 pt past an end counts: about 95 of the finger's, after the scroll view's own resistance.
     private nonisolated static func part(_ beyond: CGFloat) -> CGFloat { (min(1, max(0, beyond / 48)) * 40).rounded() / 40 }
 
-    /// How far the page has been pulled past where it comes to rest; below zero, how much is left to scroll. What
-    /// is visible runs on under the tab bar, so at rest it already ends the bar's height (83 pt) below the
-    /// content. Left out, that alone was more than a full pull: any touch at a page's foot turned the page and
-    /// counted it (measured on the simulator, 24 Dec 2026).
-    private nonisolated static func beyondEnd(_ g: ScrollGeometry) -> CGFloat {
-        g.visibleRect.maxY - max(g.contentSize.height + g.contentInsets.bottom, g.visibleRect.height - g.contentInsets.top)
+    /// How far the page has been pulled past where it comes to rest; below zero, how much is left to scroll.
+    private nonisolated static func beyondEnd(_ g: ScrollGeometry, screen: CGFloat) -> CGFloat {
+        g.contentOffset.y - ReadingFocus.end(g, screen: screen)
     }
 }
 
