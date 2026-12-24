@@ -21,7 +21,7 @@ struct CatchUpNote: View {
                 Button {
                     withAnimation(.spring(response: 0.4)) { model.moveFinishAWeekLater() }
                     // The button goes with the press, and «تراجُع» stands in its place.
-                    VoiceOver.say(Copy.Home.finishMoved(until: model.khatmahEnd.map(model.hijriDayMonth) ?? ""))
+                    VoiceOver.say(model.finishMovedWords)
                 } label: {
                     Text(Copy.Home.catchUpLighter(info.perDayIfExtended, until: end.map { model.hijriDayMonth($0.adding(days: 7)) } ?? ""))
                         .font(Typo.ui(14, .bold))
@@ -37,18 +37,23 @@ struct CatchUpNote: View {
     }
 }
 
-/// «أُجّلت الختمة أسبوعًا» with its undo, for the few seconds after the tap.
+private extension AppModel {
+    /// «موعد الختمة الآن ٧ شوّال».
+    var finishMovedWords: String { Copy.Home.finishMoved(until: khatmahEnd.map(hijriDayMonth) ?? "") }
+}
+
+/// The finish as it stands now with its undo, for the few seconds after the tap.
 private struct FinishMovedLine: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         LineWithButton {
-            Text(Copy.Home.finishMoved(until: model.khatmahEnd.map(model.hijriDayMonth) ?? "")).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
+            Text(model.finishMovedWords).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         } button: {
             Button(Copy.Circle.undo) {
                 withAnimation(.spring(response: 0.4)) { model.undoFinishMove() }
-                VoiceOver.say(Copy.Home.finishMoved(until: model.khatmahEnd.map(model.hijriDayMonth) ?? ""))
+                VoiceOver.say(model.finishMovedWords)
             }
             .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
         }
