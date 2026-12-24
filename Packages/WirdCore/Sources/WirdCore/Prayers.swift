@@ -1,9 +1,14 @@
 import Adhan
 import Foundation
 
-/// Calculation methods offered in Settings. Mirrors adhan-swift so the app never imports it directly.
+/// Calculation methods offered in Settings, in this order: the Gulf, the Levant, Egypt and the Maghreb, then the rest of
+/// the world. adhan-swift's own, and one for each country whose official tables they don't meet (OfficialTimesTests).
 public enum PrayerMethod: String, Codable, CaseIterable, Sendable {
-    case ummAlQura, dubai, kuwait, qatar, egyptian, muslimWorldLeague, karachi, northAmerica, turkey, singapore, tehran, moonsightingCommittee, oman, bahrain, jordan, morocco, algeria, malaysia
+    case ummAlQura, dubai, kuwait, qatar, bahrain, oman
+    case jordan, palestine, lebanon
+    case egyptian, libya, tunisia, algeria, morocco
+    case muslimWorldLeague, turkey, tehran, karachi, indonesia, malaysia, singapore
+    case europe, france, moonsightingCommittee, northAmerica, australia, newZealand
 
     /// A sensible default for each country (ISO 3166 code).
     public static func forCountry(_ code: String?) -> PrayerMethod {
@@ -14,17 +19,26 @@ public enum PrayerMethod: String, Codable, CaseIterable, Sendable {
         case "KW": return .kuwait
         case "QA": return .qatar
         case "BH": return .bahrain
-        case "EG", "SD", "LY", "SY", "LB", "IQ", "PS": return .egyptian
+        case "EG", "SD", "SY", "IQ": return .egyptian
+        case "PS": return .palestine
+        case "LB": return .lebanon
+        case "LY": return .libya
+        case "TN": return .tunisia
         case "JO": return .jordan
         case "MA": return .morocco
         case "DZ": return .algeria
         case "PK", "IN", "BD", "AF": return .karachi
         case "US", "CA": return .northAmerica
         case "TR": return .turkey
-        case "SG", "ID", "BN": return .singapore
+        case "SG", "BN": return .singapore
+        case "ID": return .indonesia
         case "MY": return .malaysia
         case "IR": return .tehran
-        case "GB", "IE": return .moonsightingCommittee
+        case "GB": return .moonsightingCommittee
+        case "DE", "NL", "BE", "SE", "NO": return .europe
+        case "FR": return .france
+        case "AU": return .australia
+        case "NZ": return .newZealand
         default: return .muslimWorldLeague
         }
     }
@@ -43,9 +57,12 @@ public enum PrayerMethod: String, Codable, CaseIterable, Sendable {
         case .singapore: return .singapore
         case .tehran: return .tehran
         case .moonsightingCommittee: return .moonsightingCommittee
-        case .oman, .jordan, .malaysia: return .karachi        // 18° and 18°
+        case .oman, .jordan, .malaysia, .palestine, .libya, .newZealand: return .karachi        // 18° and 18°
         case .bahrain: return .qatar                // 18° and 90 minutes
-        case .morocco, .algeria: return .muslimWorldLeague   // Isha 17°
+        case .morocco, .algeria, .tunisia, .france, .australia: return .muslimWorldLeague   // Isha 17°
+        case .lebanon: return .egyptian             // Isha 17.5°
+        case .indonesia: return .singapore          // 20° and 18°
+        case .europe: return .turkey                // Diyanet
         }
     }
 
@@ -63,6 +80,24 @@ public enum PrayerMethod: String, Codable, CaseIterable, Sendable {
         case .morocco:
             p.fajrAngle = 19
             p.adjustments = PrayerAdjustments(sunrise: -3, dhuhr: 4, maghrib: 5)
+        case .dubai: p.adjustments = PrayerAdjustments(asr: -2)
+        case .palestine:
+            p.ishaAngle = 17.8
+            p.adjustments = PrayerAdjustments(fajr: -1, sunrise: -3, dhuhr: -1, asr: -1, maghrib: 6)
+        case .lebanon:
+            p.fajrAngle = 19
+            p.adjustments = PrayerAdjustments(sunrise: -1, dhuhr: -1, asr: -1, maghrib: 4)
+        case .libya:
+            p.fajrAngle = 18.5
+            p.adjustments = PrayerAdjustments(dhuhr: 3, asr: -1, maghrib: 3, isha: 1)
+        case .tunisia: p.adjustments = PrayerAdjustments(dhuhr: 6, maghrib: 3)
+        case .indonesia: p.adjustments = PrayerAdjustments(fajr: 2, sunrise: -4, dhuhr: 2, asr: 2, maghrib: 3, isha: 2)
+        case .europe:
+            p.ishaAngle = 16
+            p.adjustments = PrayerAdjustments(asr: -2, maghrib: -1, isha: -1)
+        case .france: p.adjustments = PrayerAdjustments(dhuhr: 4, maghrib: 4)
+        case .australia: p.adjustments = PrayerAdjustments(sunrise: -1, asr: 1, maghrib: 3, isha: 2)
+        case .newZealand: p.adjustments = PrayerAdjustments(maghrib: 6)
         default: break
         }
         return p
@@ -226,7 +261,13 @@ public enum PrayerCalculator {
         var params = method.params
         params.madhab = hanafiAsr ? .hanafi : .shafi
         if method == .ummAlQura && inRamadan { params.ishaInterval = 120 }
-        if abs(location.latitude) > 48 { params.highLatitudeRule = .seventhOfTheNight }
+        // The angle itself wherever the sun reaches it, as Diyanet and Dublin's Islamic centre do. A seventh of the
+        // night put Fajr up to 28 minutes after it in Ramadan.
+        if abs(location.latitude) > 48 { params.highLatitudeRule = .twilightAngle }
+        // The London table (East London and London Central Mosques), in Ramadan's months
+        if method == .moonsightingCommittee && inRamadan && location.countryCode == "GB" && location.latitude < 55 {
+            params.adjustments = PrayerAdjustments(fajr: -5, sunrise: -3, isha: 6)
+        }
         func solar(_ d: DayKey) -> PrayerTimesDay? {
             let comps = DateComponents(year: d.year, month: d.month, day: d.day)
             guard let t = PrayerTimes(coordinates: coordinates, date: comps, calculationParameters: params) else { return nil }

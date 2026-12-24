@@ -373,7 +373,7 @@ final class PrayerTests: XCTestCase {
     func testMethodByCountry() {
         XCTAssertEqual(PrayerMethod.forCountry("sa"), .ummAlQura)
         XCTAssertEqual(PrayerMethod.forCountry("AE"), .dubai)
-        XCTAssertEqual(PrayerMethod.forCountry("NZ"), .muslimWorldLeague)
+        XCTAssertEqual(PrayerMethod.forCountry("NZ"), .newZealand)
         XCTAssertEqual(PrayerMethod.forCountry(nil), .muslimWorldLeague)
     }
 }

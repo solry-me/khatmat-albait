@@ -395,15 +395,15 @@ final class PrayerWindowReminderTests: XCTestCase {
     func testShortFajrInOuluIsAnnouncedBeforeSunrise() throws {
         let day = DayKey(year: 2027, month: 6, day: 21)
         let t = try XCTUnwrap(PrayerCalculator.times(on: day, at: oulu, method: .muslimWorldLeague))
-        XCTAssertLessThan(t.sunrise.timeIntervalSince(t.fajr), 20 * 60, "fixture: Fajr shorter than the delay")
-        let fire = try XCTUnwrap(t.reminder(for: .fajr, delay: 20 * 60, nextFajr: nil))
+        XCTAssertLessThan(t.sunrise.timeIntervalSince(t.fajr), 40 * 60, "fixture: Fajr shorter than the delay")
+        let fire = try XCTUnwrap(t.reminder(for: .fajr, delay: 40 * 60, nextFajr: nil))
         XCTAssertGreaterThanOrEqual(fire, t.fajr)
         XCTAssertLessThan(fire, t.sunrise)
         XCTAssertEqual(t.current(at: fire), .fajr)
     }
 
     func testOuluIshaUnderUmmAlQuraIsAnnouncedBeforeNextFajr() throws {
-        let day = DayKey(year: 2027, month: 6, day: 20)
+        let day = DayKey(year: 2027, month: 6, day: 10)
         let t = try XCTUnwrap(PrayerCalculator.times(on: day, at: oulu, method: .ummAlQura))
         let next = try XCTUnwrap(PrayerCalculator.times(on: day.next, at: oulu, method: .ummAlQura))
         let fire = try XCTUnwrap(t.reminder(for: .isha, delay: 20 * 60, nextFajr: next.fajr))

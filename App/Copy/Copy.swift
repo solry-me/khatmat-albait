@@ -724,6 +724,15 @@ enum Copy {
             case .morocco: return "المغرب"
             case .algeria: return "الجزائر"
             case .malaysia: return "ماليزيا"
+            case .palestine: return "فلسطين"
+            case .lebanon: return "لبنان"
+            case .libya: return "ليبيا"
+            case .tunisia: return "تونس"
+            case .indonesia: return "إندونيسيا"
+            case .europe: return "أوروبا"
+            case .france: return "فرنسا"
+            case .australia: return "أستراليا"
+            case .newZealand: return "نيوزيلندا"
             }
         }
     }

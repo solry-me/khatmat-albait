@@ -87,7 +87,7 @@ final class TimeBoundaryTests: XCTestCase {
         let times = try XCTUnwrap(PrayerCalculator.times(on: day, at: city, method: .muslimWorldLeague))
         let midnight = day.startDate(in: city.timeZone)
         XCTAssertEqual(previous.maghrib, midnight.addingTimeInterval(4 * 60))
-        XCTAssertEqual(previous.isha, midnight.addingTimeInterval(28 * 60))
+        XCTAssertEqual(previous.isha, midnight.addingTimeInterval(52 * 60))
         XCTAssertEqual(times.next(after: midnight.addingTimeInterval(60), includingPreviousNight: previous)?.time, previous.maghrib)
         XCTAssertEqual(times.next(after: previous.maghrib, includingPreviousNight: previous)?.time, previous.isha)
         XCTAssertEqual(times.next(after: previous.isha, includingPreviousNight: previous)?.time, times.fajr)
