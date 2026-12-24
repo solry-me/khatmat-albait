@@ -319,6 +319,6 @@ struct DemoScenario {
                 houses.append(other)
             }
         }
-        return DemoScenario(now: now, state: state, settings: settings, circles: ["circle-empty", "circle-create", "circle-join", "onboarding-join"].contains(screen) ? [] : houses)
+        return DemoScenario(now: now, state: state, settings: settings, circles: screen.hasPrefix("circle-empty") || ["circle-create", "circle-join", "onboarding-join"].contains(screen) ? [] : houses)
     }
 }

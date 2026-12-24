@@ -57,10 +57,13 @@ struct ReaderIndexSheet: View {
                     .scrollDismissesKeyboard(.immediately)
                     .contentMargins(.top, 10, for: .scrollContent)
                     // Out of sight softly under the switch, not cut off by it.
+                    // No deeper than the room over a card, so the first one keeps its edge.
                     .mask {
-                        LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.025), .init(color: .black, location: 1)],
-                                       startPoint: .top, endPoint: .bottom)
-                            .ignoresSafeArea(edges: .bottom)
+                        VStack(spacing: 0) {
+                            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 5)
+                            Color.black
+                        }
+                        .ignoresSafeArea(edges: .bottom)
                     }
                     // Opens where you are, not at al-Fatiha: the one before yours at the top, so the
                     // current one sits second and no half-cut row hangs under the title (r67).
@@ -68,7 +71,7 @@ struct ReaderIndexSheet: View {
                 }
                 // A new list for the search and for each tab, so each opens at its own place.
                 .id(searching ? 2 : (tab == .suras ? 0 : 1))
-                .padding(.top, 4)
+                .padding(.top, 8)
             }
         }
         .environment(\.layoutDirection, .rightToLeft)
@@ -201,7 +204,7 @@ private struct IndexRow: View {
                     Text(verbatim: "\u{06DD}" + number.ar).font(.custom("AmiriQuran-Regular", fixedSize: 27))
                         .foregroundStyle(here ? Palette.amber : Color(UIColor { $0.userInterfaceStyle == .dark ? Palette.markerNight : Palette.markerPaper }))
                         .fixedSize()
-                        .offset(y: -4)      // the face leaves more room over it than under
+                        .offset(y: -11)      // the face leaves more room over it than under
                 } else {
                     Image(systemName: "book.pages").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.ink)
                 }
