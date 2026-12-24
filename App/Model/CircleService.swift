@@ -435,8 +435,8 @@ final class CircleService {
                             }
                             // Read, but no longer this reader's: the parts were shared out again while
                             // the tick waited. Not when the reader has since taken it back or let it go.
-                            if !accepted, done, sharesProgress(action.circleID),
-                               pending.last(where: { $0.circleID == action.circleID && $0.juz == juz })?.id == action.id {
+                            if !accepted, sharesProgress(action.circleID), let i = pending.firstIndex(where: { $0.id == action.id }),
+                               action.part?.stands(after: pending[i...].filter { $0.circleID == action.circleID }.compactMap(\.part)) == true {
                                 accepted = try await sendProgress(to: action.circleID) {
                                     try await remote.reclaimJuz(circleID: action.circleID, juz: juz, khatmah: round)
                                 }

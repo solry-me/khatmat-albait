@@ -84,6 +84,18 @@ final class PartChangeTests: XCTestCase {
         XCTAssertEqual(house.khatmah[11], JuzSlot(juz: 12, memberID: nil, done: false))
     }
 
+    /// Refused because the part had gone to a relative, a tick is worth taking the part back for, unless its reader
+    /// has changed their mind since. Pressing «take» on it first isn't that.
+    func testATickStandsUnlessItsReaderTookItBack() {
+        let tick = change(3, .set(done: true))
+        XCTAssertTrue(tick.stands(after: [tick]))
+        XCTAssertTrue(tick.stands(after: [tick, change(3, .take(from: "m2"))]))
+        XCTAssertTrue(tick.stands(after: [tick, change(4, .release), change(4, .set(done: false))]))
+        XCTAssertFalse(tick.stands(after: [tick, change(3, .set(done: false))]))
+        XCTAssertFalse(tick.stands(after: [tick, change(3, .take(from: "m2")), change(3, .release)]))
+        XCTAssertFalse(change(3, .set(done: false)).stands(after: []))
+    }
+
     func testTheLastTickFinishesTheRoundOnlyInAHouseOnThisPhoneAlone() {
         let almost = house { slots in for i in slots.indices where i != 2 { slots[i].done = true } }
         var alone = almost
