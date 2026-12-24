@@ -196,19 +196,23 @@ final class GestureTests: XCTestCase {
 
     /// The mushaf opens where the reading is, however far down the sura (it stayed at the top; 24 Dec 2026).
     func testOpeningFarDownALongSura() {
-        open("reader-long")         // al-Baqara 282, with all of it unread
-        let card = verse("٢٨٢")
-        XCTAssertTrue(card.waitForExistence(timeout: 15), "the verse is in the list")
-        // Its beginning, that is: taller than the screen, it opened in the middle.
-        let begins = card.frame.minY
-        XCTAssertGreaterThan(begins, index.frame.maxY, "it begins under the card, not over it")
-        XCTAssertLessThan(begins, app.frame.height * 0.5, "and near the top")
-        XCTAssertFalse(verse("١").exists, "not the top of the sura")
+        // Al-Baqara 282, taller than the screen: read up to there, as whoever reads in order comes to it; and with all
+        // of the sura unread.
+        for screen in ["reader-long-next", "reader-long"] {
+            open(screen)
+            let card = verse("٢٨٢")
+            XCTAssertTrue(card.waitForExistence(timeout: 15), "the verse is in the list")
+            // Its beginning, that is: taller than the screen, it opened in the middle.
+            let begins = card.frame.minY
+            XCTAssertGreaterThan(begins, index.frame.maxY, "it begins under the card, not over it")
+            XCTAssertLessThan(begins, app.frame.height * 0.5, "and near the top")
+            XCTAssertFalse(verse("١").exists, "not the top of the sura")
+        }
     }
 
     /// At a sura's beginning the page is already where it rests: pulled down and let go, nothing has moved.
     func testOpeningASuraLeavesThePageAtRest() {
-        for (screen, n) in [("reader", "٧٣"), ("reader-sura", "١")] {
+        for (screen, n) in [("reader", "٧٣"), ("reader-sura", "١"), ("reader-long-next", "٢٨٢")] {
             open(screen)
             let card = verse(n)
             XCTAssertTrue(card.waitForExistence(timeout: 15))

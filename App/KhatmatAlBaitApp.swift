@@ -315,6 +315,10 @@ struct RootView: View {
         case "reader-long":      // 2:282, the longest verse of all; the demo has read it, so it is read again
             model.readAgain(sura: 2)
             model.openReader(at: 48); tab = .mushaf
+        case "reader-long-next":      // the same, read up to there: the first verse of the page
+            model.readAgain(sura: 2)
+            for page in 2...47 { model.markVerses(model.quran.verses(onPage: page), on: page) }
+            model.openReader(at: 48); tab = .mushaf
         case "reader-suradone": model.openReader(at: 1); tab = .mushaf      // al-Fatiha, read
         case let s where s.hasPrefix("smooth"):
             Task { await Smoothness(model: model) { tab = $0 }.run() }

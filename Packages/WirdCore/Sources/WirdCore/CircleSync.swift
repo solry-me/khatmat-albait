@@ -26,10 +26,11 @@ public struct SyncNotice: Sendable, Equatable {
     private var seenAt: Date?
     public init() {}
 
-    /// Beside what no one has read yet, or in the place of what has been.
-    public mutating func raise(_ text: String) {
+    /// Beside what no one has read yet, or in the place of what has been. `again`: said even if the same words wait
+    /// already (two houses can have one name).
+    public mutating func raise(_ text: String, again: Bool = false) {
         if let waiting = unseen {
-            if !waiting.contains(text) { self.text = waiting + "\n" + text }
+            if again || !waiting.contains(text) { self.text = waiting + "\n" + text }
         } else {
             self.text = text; seenAt = nil
         }

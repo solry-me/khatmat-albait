@@ -194,6 +194,8 @@ final class FamilySyncTests: XCTestCase {
         notice.raise("refused")
         notice.raise("refused")
         XCTAssertEqual(notice.unseen, "ended\nrefused", "nor does the next one take its place")
+        notice.raise("ended", again: true)
+        XCTAssertEqual(notice.unseen, "ended\nrefused\nended", "two houses of one name are two pieces of news")
         notice.seen(at: now)
         notice.answered()
         XCTAssertNil(notice.standing(at: now), "read, it is answered by trying again")

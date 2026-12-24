@@ -75,6 +75,8 @@ final class StoreService {
         let moved = country != nil && storefront != nil && country != storefront
         let recent = pricedAt.map { (0..<3600).contains(Date.now.timeIntervalSince($0)) } ?? false
         if !force, !moved, recent, products.count == Self.productIDs.count { await updateTrial(products); return }
+        // Another country's prices are wrong from the start; the same store's of an hour ago are the best there are.
+        if moved { products = [] }
         do {
             let found = try await Product.products(for: Self.productIDs)
             // The trial first: for an instant the page said the year is charged today.
@@ -82,10 +84,7 @@ final class StoreService {
             products = found
             pricedAt = .now
             storefront = country
-        } catch {
-            // The same store's prices of an hour ago are still the best there are; another country's are wrong.
-            if moved { products = [] }
-        }
+        } catch {}
         if products.isEmpty { lastError = Copy.Paywall.storeUnavailable }
         await refreshEntitlements()
     }

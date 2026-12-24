@@ -522,7 +522,7 @@ final class CircleService {
             applyReport()
             // Written before the houses are: closed while the reports below are on their way, the app would open
             // without the house and without a word.
-            if !removedFrom.isEmpty { notice.raise(removedFrom.map(Copy.Circle.membershipEnded).joined(separator: "\n")) }
+            for house in removedFrom { notice.raise(Copy.Circle.membershipEnded(house), again: true) }
             save()
 
             // Only this fresh response can confirm membership. Recheck consent after
@@ -694,7 +694,7 @@ final class CircleService {
             sharing[id] = myID
             lastReported[id] = nil
             selectedID = id
-            notice.clear()
+            notice.answered()
             // Queued with the membership, so the face reaches the house even if the connection drops now.
             if let avatar {
                 pending.removeAll { $0.kind == "avatar" && $0.circleID == id }

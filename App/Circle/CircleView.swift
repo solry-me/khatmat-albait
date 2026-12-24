@@ -37,12 +37,13 @@ struct CircleView: View {
             // An error stands among the cards, under whatever sheet asked for the change. (Joining says its own.)
             .onChange(of: model.circles.lastError) { _, error in
                 if shown && !joining { VoiceOver.say(error) }
-                if shown { model.circles.noticeSeen() }
+                noticeSeen()
             }
+            .onChange(of: joining || creating) { _, _ in noticeSeen() }
             .onDisappear { shown = false }
             .onAppear {
                 shown = true
-                model.circles.noticeSeen()
+                noticeSeen()
                 // Straight from onboarding: build the house, or join one with a code.
                 let intent = model.settings.pendingIntent
                 model.settings.pendingIntent = nil
@@ -57,7 +58,7 @@ struct CircleView: View {
                 while !Task.isCancelled {
                     await model.circles.refresh()
                     // Gone to another tab while it was asking: what it learned hasn't been seen.
-                    if shown { model.circles.noticeSeen() }
+                    noticeSeen()
                     // Longer while the server keeps failing, and back to normal as soon as any sync works.
                     var waited: TimeInterval = 0
                     repeat {
@@ -69,6 +70,12 @@ struct CircleView: View {
         }
         // Like Today, the house follows the hour: after Maghrib its page turns to the night theme.
         .environment(\.colorScheme, phase.isDark ? .dark : .light)
+    }
+
+    /// What the houses had to say is on the page, and nothing lies over it: under the form for joining another house, the
+    /// news of being removed from one was taken for read.
+    private func noticeSeen() {
+        if shown && !joining && !creating { model.circles.noticeSeen() }
     }
 
     /// No house yet: the majlis in the light of the hour, its cushions waiting, the title on its
