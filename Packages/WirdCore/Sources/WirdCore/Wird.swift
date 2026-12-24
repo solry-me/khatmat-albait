@@ -269,10 +269,9 @@ public struct WirdState: Codable, Equatable, Sendable {
         leftPlaceStore = c.optional(.leftPlaceStore)
     }
 
-    /// Where the khatmah was before the reading went elsewhere, to be offered as a way back: al-Kahf read on a Friday,
-    /// or al-Mulk at night, took the bookmark along, and the place in the khatmah was gone. The bookmark still follows
-    /// the reading (someone going on from a paper mushaf means it to), so nothing moves by itself. Offered that day and
-    /// the two after, until the page is read.
+    /// Where the khatmah was before the reading went elsewhere (al-Kahf on a Friday, al-Mulk at night), offered as a way
+    /// back that day and the two after, until the page is read. The bookmark itself follows the reading: someone going
+    /// on from a paper mushaf means it to.
     public func leftPlace(on today: DayKey) -> Int? {
         guard let left = leftPlaceStore, (1...Quran.pageCount).contains(left.page),
               left.page != nextPage, !khatmahPages.contains(left.page),
@@ -286,12 +285,16 @@ public struct WirdState: Codable, Equatable, Sendable {
         leftPlaceStore = nil
     }
 
-    /// The bookmark is about to go from an unread page to one it doesn't lead to.
-    private mutating func noteLeaving(for page: Int, on day: DayKey) {
+    /// The bookmark goes on past the page read, and an unread page it leaves for somewhere else is kept.
+    private mutating func moveBookmark(past page: Int, on day: DayKey) {
+        let next = page == Quran.pageCount ? 1 : page + 1
+        guard next != nextPage else { return }
         // The first place left is the khatmah's: after al-Kahf, al-Mulk is one more visit. Before anything is read
         // there is no place to lose.
-        guard page != nextPage, !khatmahPages.isEmpty, !khatmahPages.contains(nextPage), leftPlace(on: day) == nil else { return }
-        leftPlaceStore = LeftPlace(page: nextPage, day: day)
+        if page != nextPage, !khatmahPages.isEmpty, !khatmahPages.contains(nextPage), leftPlace(on: day) == nil {
+            leftPlaceStore = LeftPlace(page: nextPage, day: day)
+        }
+        nextPage = next
     }
 
     /// Only offer gap recovery once the reader has reached the end of the mushaf.
@@ -312,9 +315,8 @@ public struct WirdState: Codable, Equatable, Sendable {
 
     // MARK: Days
 
-    /// Read on this day, and for the khatmah that is open. The pages that closed the last one can be the first of
-    /// the next (someone who had begun at page 4 reads 1 to 3 at the end): shown as read, they were passed over,
-    /// and were a gap in the new one.
+    /// Read on this day, and for the khatmah that is open: the pages that closed the last one can be the first of the
+    /// next (someone who had begun at page 4 reads 1 to 3 at the end).
     public func isRead(_ page: Int, on day: DayKey) -> Bool {
         days[day]?.pages.contains(page) == true && khatmahPages.contains(page)
     }
@@ -331,8 +333,8 @@ public struct WirdState: Codable, Equatable, Sendable {
         return r
     }
 
-    /// Setup is done, and the record starts today. Setup opened once and finished a week later left that first day in
-    /// the record, and it and every day since counted as missed. Only while nothing has been read, prayed or kept.
+    /// Setup is done, and the record starts today: the days since setup was first opened weren't missed. Only while
+    /// nothing has been read, prayed or kept.
     public mutating func startRecord(on today: DayKey) {
         guard days.values.allSatisfy({ $0.pages.isEmpty && $0.prayers.isEmpty && $0.night.isEmpty }) else { return }
         days = days.filter { $0.key >= today }
@@ -414,7 +416,6 @@ public struct WirdState: Codable, Equatable, Sendable {
                                   keepsBookmark: Bool = false) -> MarkResult {
         precondition((1...Quran.pageCount).contains(page))
         var r = record(for: day)
-        let place = keepsBookmark ? nextPage : page == Quran.pageCount ? 1 : page + 1
         guard !r.pages.contains(page) else {
             // Counted today already, but a round may have closed since (its last gap, or paper):
             // reading it again covers it for the new round without adding to today's wird.
@@ -423,8 +424,7 @@ public struct WirdState: Codable, Equatable, Sendable {
             guard coversNewRound, read.insert(page).inserted else { return .alreadyCounted }
             r.newlyCoveredPages = (r.newlyCoveredPages ?? khatmahPages.intersection(r.pages).count) + 1
             days[day] = r
-            if place != nextPage { noteLeaving(for: page, on: day) }
-            nextPage = place
+            if !keepsBookmark { moveBookmark(past: page, on: day) }
             if read.count == Quran.pageCount { return finishKhatmah(on: day, wirdAlsoCompleted: false) }
             khatmahPagesStore = read
             return .counted
@@ -433,8 +433,7 @@ public struct WirdState: Codable, Equatable, Sendable {
         let added = r.newlyCoveredPages ?? khatmahPages.intersection(r.pages).count
         r.pages.append(page)
         goalPagesRead += 1
-        if place != nextPage { noteLeaving(for: page, on: day) }
-        nextPage = place
+        if !keepsBookmark { moveBookmark(past: page, on: day) }
 
         var read = khatmahPages
         let isNew = read.insert(page).inserted
@@ -497,9 +496,8 @@ public struct WirdState: Codable, Equatable, Sendable {
     }
 
     /// The verses marked read, as far as this record bears them out. They are two files, and the record can be the
-    /// older one: the app closed between the two saves, or the record was damaged and its copy from the morning
-    /// stood in. A page with every verse marked had nothing left to swipe, so it could never count again, and at
-    /// the mushaf's end it was a gap with nothing in it to read. It comes back unread.
+    /// older one (the app closed between the two saves, or an earlier copy stood in for a damaged one). A page all
+    /// marked that it doesn't know comes back unread: with nothing left to swipe, it could never count again.
     public func borneOut(_ marks: Set<VerseRef>, quran: Quran = .shared) -> Set<VerseRef> {
         var marks = marks
         for page in 1...Quran.pageCount where !khatmahPages.contains(page) {
@@ -539,8 +537,7 @@ public struct WirdState: Codable, Equatable, Sendable {
         khatmahsCompleted += 1
         goalRoundsStore = goalRoundsCompleted + 1
         khatmahPagesStore = []
-        // The next round begins at al-Fatiha. Closed by a stretch skipped earlier, by paper or by a part read
-        // for the house, it opened wherever that was, with everything before it unread.
+        // At al-Fatiha, even when what closed this one was a stretch skipped earlier, paper or a part for the house.
         nextPage = 1
         leftPlaceStore = nil
         if goalFinishedOnStore == nil, case let .khatmah(count, _, _, _) = goal, goalRoundsCompleted >= count {

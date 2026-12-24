@@ -34,8 +34,7 @@ struct WirdProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<WirdEntry>) -> Void) {
         guard let snapshot else {
             // The app reloads the widgets itself once it has something to show, but this is also what a phone just
-            // restarted answers until it is first unlocked. The app then has nothing new to say, so it reloads
-            // nothing, and «يلزم فتح التطبيق أولًا» stood there until the next page was read. Ask again in an hour.
+            // restarted answers until it is first unlocked, and then the app has nothing new to say: ask again.
             return completion(Timeline(entries: [entry(nil, at: .now)], policy: .after(.now.addingTimeInterval(3600))))
         }
         let moments = WidgetTimeline.moments(snapshot, from: .now)

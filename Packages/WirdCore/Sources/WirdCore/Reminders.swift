@@ -157,10 +157,9 @@ public enum ReminderPlanner {
     /// The evening nudge: an hour after Isha, or by `latestNudgeHour` where Isha is late, but after
     /// Maghrib while its day lasts (the sun can set close to midnight).
     ///
-    /// `besidePrayers`: the prayers' reminders are on, and the nudge keeps `nudgeGap` from them. Where Isha is
-    /// near 23:00 (London in June) both rang within minutes of each other, about the same pages, and in Reykjavik
-    /// Maghrib's rang in the very same one. By the prayers' times alone, ticked or not and rung or not: planned
-    /// again just after Isha's had rung, the nudge would fall back to a time already past, and never come.
+    /// `besidePrayers`: the prayers' reminders are on, and the nudge keeps `nudgeGap` from them (London's Isha is
+    /// near 23:00 in June). By the prayers' times alone, ticked or not and rung or not: planned again just after
+    /// Isha's had rung, the nudge would fall back to a time already past, and never come.
     static func nudgeTime(on day: DayKey, times: PrayerTimesDay?, rule: ReadingDayRule, besidePrayers: Bool = false,
                           nextFajr: Date? = nil) -> Date {
         func at(_ hour: Int) -> Date { WirdClock(timeZone: rule.location.timeZone, resetMinute: hour * 60).start(of: day) }

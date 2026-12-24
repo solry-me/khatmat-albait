@@ -442,8 +442,7 @@ struct ListRow<Icon: View, Trailing: View>: View {
     /// break mid-letter (r64).
     var stacksAtLargeText = false
     /// For a row whose control has the row's own name (a switch, a menu, «إزالة نورة من البيت»): VoiceOver hears
-    /// the name once, from the control, with the line under it as its hint. It read the words, then the same
-    /// words again on the switch.
+    /// the name once, from the control, with the line under it as its hint.
     var controlSpeaks = false
     @ViewBuilder var icon: () -> Icon
     @ViewBuilder var trailing: () -> Trailing
@@ -499,8 +498,7 @@ struct ListRow<Icon: View, Trailing: View>: View {
 }
 
 /// The whole of a row answers when the row itself is what is pressed. Where its control is (a switch, a menu), only
-/// that: with one thing in it to speak of, iOS gave a menu the whole row's frame, and a press in the middle of it, as
-/// VoiceOver's, landed on nothing (24 Dec 2026).
+/// that: iOS would give a menu the whole row's frame, and VoiceOver's press in the middle land on nothing (24 Dec 2026).
 private struct RowTouch: ViewModifier {
     let whole: Bool
     func body(content: Content) -> some View {
@@ -964,11 +962,11 @@ enum VoiceOver {
         later(0.3) { UIAccessibility.post(notification: .announcement, argument: line) }
     }
 
-    /// How long an undo that leaves by itself stays: ten seconds, and a minute for whoever has to find it by ear or
-    /// with a switch.
-    static var undoStays: TimeInterval {
-        UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning ? 60 : 10
-    }
+    /// Whoever goes from one thing to the next, by ear or with a switch, needs it to be where it was, and for longer.
+    static var orSwitchControl: Bool { UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning }
+
+    /// How long an undo that leaves by itself stays.
+    static var undoStays: TimeInterval { orSwitchControl ? 60 : 10 }
 
     /// Another page has taken this one's place without a sheet: VoiceOver starts again at its top.
     static func screenChanged() {
@@ -990,6 +988,11 @@ extension View {
     /// that was pressed, and to someone who can't see it the press did nothing.
     func speaks(_ message: String?) -> some View {
         onChange(of: message) { _, words in VoiceOver.say(words) }
+    }
+
+    /// VoiceOver's own way back, a Z drawn with two fingers: the same as the page's back button.
+    func goesBack(_ back: @escaping () -> Void) -> some View {
+        accessibilityElement(children: .contain).accessibilityAction(.escape, back)
     }
 }
 
@@ -1013,9 +1016,6 @@ struct ClosesSheet: ViewModifier {
 
 // MARK: Icons
 
-/// A flat tile holding an SF Symbol, beside a row's name. Neutral (plaster, ink glyph) unless its
-/// colour means something by the app's colour meanings (lilac: Plus): a colour that means nothing
-/// is noise. Content, so flat and unoutlined.
 /// The app's icon as iOS shows it beside a name.
 struct AppIconTile: View {
     let size: CGFloat
@@ -1029,6 +1029,9 @@ struct AppIconTile: View {
     }
 }
 
+/// A flat tile holding an SF Symbol, beside a row's name. Neutral (plaster, ink glyph) unless its
+/// colour means something by the app's colour meanings (lilac: Plus): a colour that means nothing
+/// is noise. Content, so flat and unoutlined.
 struct IconTile: View {
     let symbol: String
     var color: Color? = nil

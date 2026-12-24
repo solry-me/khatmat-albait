@@ -183,18 +183,17 @@ struct PaywallView: View {
     /// The plans, the button and what it costs stay together and in sight: scrolled with the page, the
     /// prices lay behind the button.
     private var purchaseSection: some View {
-        VStack(spacing: 0) {
+        let words = trial ? Copy.Paywall.ctaTrial : Copy.Paywall.ctaBuy
+        return VStack(spacing: 0) {
             VStack(spacing: 10) { plans }.padding(.bottom, 12)
             Button {
                 Task { await buy() }
             } label: {
                 // Words only: sparkles meant nothing the words don't say.
-                if purchasing { ProgressView().tint(Palette.onAccent) } else {
-                    Text(trial ? Copy.Paywall.ctaTrial : Copy.Paywall.ctaBuy)
-                }
+                if purchasing { ProgressView().tint(Palette.onAccent) } else { Text(words) }
             }
             .buttonStyle(PrimaryButtonStyle(fill: Palette.lilacButton))
-            .accessibilityLabel(trial ? Copy.Paywall.ctaTrial : Copy.Paywall.ctaBuy)       // while the spinner stands for it, too
+            .accessibilityLabel(words)       // while the spinner stands for it, too
             .disabled(purchasing || !selectedAvailable)
 
             if typeSize.isAccessibilitySize { terms }
@@ -308,13 +307,11 @@ struct CantAffordSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             // The same header as every other sheet: the title (the handle closes it).
             ScreenHeader(title: granted ? Copy.Paywall.cantAffordThanks : Copy.Paywall.cantAffordTitle)
-            if !granted {
-                Text(Copy.Paywall.cantAffordBody).font(Typo.body).foregroundStyle(Palette.inkSoft)
-                    .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
-            } else if charging {
-                Text(Copy.Paywall.stillCharging).font(Typo.body).foregroundStyle(Palette.inkSoft)
-                    .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+            Group {
+                if !granted { Text(Copy.Paywall.cantAffordBody) } else if charging { Text(Copy.Paywall.stillCharging) }
             }
+            .font(Typo.body).foregroundStyle(Palette.inkSoft)
+            .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
             Spacer()
             Button(granted ? Copy.Common.done : Copy.Paywall.cantAffordButton) {
                 if granted { dismiss(); done() } else {

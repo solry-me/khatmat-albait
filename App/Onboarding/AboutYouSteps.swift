@@ -74,10 +74,10 @@ struct WhoStep: View {
 
     private func tile<Art: View>(title: String, line: String, action: @escaping () -> Void,
                                  @ViewBuilder art: () -> Art) -> some View {
-        Button(action: action) {
+        // Smaller at large text, so the second choice shows its name on the first screen.
+        let large = typeSize.isAccessibilitySize
+        return Button(action: action) {
             VStack(spacing: 0) {
-                // Smaller at large text, so the second choice shows its name on the first screen.
-                let large = typeSize.isAccessibilitySize
                 art().frame(height: 142)
                     .scaleEffect(large ? 0.6 : 1).frame(height: large ? 88 : 142)
                     .accessibilityHidden(true)
@@ -90,7 +90,7 @@ struct WhoStep: View {
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
-            .padding(.top, typeSize.isAccessibilitySize ? 6 : 22).padding(.bottom, typeSize.isAccessibilitySize ? 6 : 20)
+            .padding(.top, large ? 6 : 22).padding(.bottom, large ? 6 : 20)
             .panel(padding: 14)       // a route to choose: flat (only the main button is raised)
             .contentShape(Rectangle())
         }

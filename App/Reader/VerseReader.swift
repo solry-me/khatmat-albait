@@ -49,7 +49,7 @@ struct VerseReader: View {
     /// down was passed over in silence, and the mushaf opened at the top of al-Baqara with «صفحة ٤٨» over it
     /// (24 Dec 2026). Once it has shown, the finger may take the page anywhere.
     private func bring(_ id: String, with proxy: ScrollViewProxy) async {
-        // A little below the top, clear of the fade under the header.
+        // A little below the top, clear of the soft edge under the card.
         let place = id.hasPrefix("e") ? UnitPoint.center : UnitPoint(x: 0.5, y: 0.035)
         let still = reduceMotion || sight.rows.isEmpty
         sight.forget()

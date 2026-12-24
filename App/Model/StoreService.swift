@@ -13,8 +13,7 @@ final class StoreService {
     static let productIDs = [yearlyID, monthlyID]
 
     private(set) var products: [Product] = []
-    /// The App Store's last answer, kept between launches: a subscriber's first screens were drawn without Plus
-    /// every time, and with a slow connection stayed so until the prices had been given up on.
+    /// The App Store's last answer, kept between launches: a subscriber's first screens are drawn before the next.
     private(set) var hasPlus: Bool
     private static let hadPlus = "plus"
     private(set) var trialEligible = false
@@ -70,8 +69,8 @@ final class StoreService {
         isLoading = true
         defer { isLoading = false }
         lastError = nil
-        // The page must say what Apple will charge. The app can stay open for days, over a price that changed or a
-        // move to another country's App Store, and went on showing the first prices it was given.
+        // The page must say what Apple will charge, and the app can stay open for days, over a price that changed or a
+        // move to another country's App Store.
         let country = await Storefront.current?.id
         let moved = country != nil && storefront != nil && country != storefront
         let recent = pricedAt.map { (0..<3600).contains(Date.now.timeIntervalSince($0)) } ?? false
@@ -193,14 +192,14 @@ final class StoreService {
 
     /// The yearly plan's free trial among `products`, and whether this person can still have it.
     private func updateTrial(_ products: [Product]) async {
-        let plan = products.first { $0.id == Self.yearlyID }?.subscription
-        let eligible = await plan?.isEligibleForIntroOffer ?? false
-        trialEligible = eligible && plan?.introductoryOffer?.paymentMode == .freeTrial
-        guard let offer = plan?.introductoryOffer, offer.paymentMode == .freeTrial else {
+        guard let plan = products.first(where: { $0.id == Self.yearlyID })?.subscription,
+              let offer = plan.introductoryOffer, offer.paymentMode == .freeTrial else {
+            trialEligible = false
             trialDuration = nil
             trialHasReminderWindow = false
             return
         }
+        trialEligible = await plan.isEligibleForIntroOffer
         let value = offer.period.value * offer.periodCount
         trialHasReminderWindow = offer.period.unit != .day || value > 2
         switch offer.period.unit {

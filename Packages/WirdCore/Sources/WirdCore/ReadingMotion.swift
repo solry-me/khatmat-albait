@@ -1,7 +1,7 @@
 /// When the mushaf's card and the tab bar step aside, as in a book app: reading on (scrolling down) sends them
-/// away, scrolling back a little brings them back. Nothing else does, whatever else moves the page: a verse marked,
-/// a page turned, the bounce at an end. (An earlier version hid the bar after a verse; owner, 23 Dec 2026: "the tab
-/// hiding is very inconsistent".)
+/// away, scrolling back a little brings them back. Nothing else that moves the page does: a verse marked, a page
+/// turned, the bounce at an end (owner, 23 Dec 2026, of a bar that hid after a verse: "the tab hiding is very
+/// inconsistent").
 public struct ReadingMotion: Equatable, Sendable {
     /// How far a finger reads on before they go, and back before they return: a little more, so a hand that wavers
     /// doesn't call them.

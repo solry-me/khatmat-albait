@@ -19,8 +19,7 @@ public struct PrayerPause: Codable, Equatable, Sendable {
     }
 
     /// Whether to ask if its prayer was prayed: on its own day and the next, so last night's Isha can still be
-    /// confirmed in the morning. Days later (the phone left off, an old backup restored) the question held Home's
-    /// one big button, over the reading, and no other pause could begin.
+    /// confirmed in the morning. Not days later: the question holds Home's one big button, and no other pause can begin.
     public func needsConfirmation(in state: WirdState, today: DayKey) -> Bool {
         guard let slot, let day, day >= today.previous else { return false }
         return state.existingRecord(for: day)?.prayers.contains(slot) != true

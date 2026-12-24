@@ -17,6 +17,9 @@ struct ReaderView: View {
 
     private var night: Bool { model.look.isNight(system: colorScheme) }
 
+    /// Not on a day of rest, which has no goal to have reached.
+    private var dayDone: Bool { model.isWirdDone && !model.isPausedToday }
+
     var body: some View {
         Group {
             switch model.look.layout {
@@ -33,9 +36,8 @@ struct ReaderView: View {
         .onChange(of: model.look.layout) { _, _ in focus.show() }
         .onChange(of: voiceOver) { _, on in if on { focus.show() } }
         // Today's reading done is felt, said and shown on the card, and nothing stands in the way of reading on.
-        // Not on a day of rest, which has no goal to have reached.
-        .sensoryFeedback(.success, trigger: model.isWirdDone && !model.isPausedToday) { _, now in now }
-        .onChange(of: model.isWirdDone && !model.isPausedToday) { _, now in
+        .sensoryFeedback(.success, trigger: dayDone) { _, now in now }
+        .onChange(of: dayDone) { _, now in
             guard now else { return }
             focus.dayDone()
             VoiceOver.say(Copy.Home.wirdDone, first: true)
@@ -146,7 +148,7 @@ struct PageReader: View {
         .onChange(of: visiblePage) { old, new in
             defer { arrivedAt = .now }
             // A bookmark or family jump has already updated readerPage. Only a turn in
-            // this scroll view can credit the previous page or hide the tab bar.
+            // this scroll view can credit the previous page.
             guard let new, new != model.readerPage else { return }
             if let old, old == model.readerPage, scenePhase == .active {
                 if Date().timeIntervalSince(arrivedAt) >= Self.autoReadSeconds {

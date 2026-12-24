@@ -17,6 +17,10 @@ final class ReminderPlannerTests: XCTestCase {
         return cal.date(bySettingHour: hour, minute: minute, second: 0, of: day.startDate(in: tz))!
     }
 
+    func place(_ lat: Double, _ lon: Double, _ tz: String, _ country: String) -> PrayerLocation {
+        PrayerLocation(latitude: lat, longitude: lon, timeZoneID: tz, countryCode: country, cityName: nil)
+    }
+
     func pages(_ r: PlannedReminder?) -> Int? {
         if case let .prayer(_, pages)? = r?.kind { return pages }
         return nil
@@ -278,9 +282,6 @@ final class ReminderPlannerTests: XCTestCase {
     /// season: an hour after Isha fell past midnight, so with the midnight reset it was dropped (Dunedin
     /// until 5 February, Oslo from 24 May), and with the Fajr reset it rang at 00:56.
     func testTheEveningNudgeComesEveryDayOfTheYear() {
-        func place(_ lat: Double, _ lon: Double, _ tz: String, _ country: String) -> PrayerLocation {
-            PrayerLocation(latitude: lat, longitude: lon, timeZoneID: tz, countryCode: country, cityName: nil)
-        }
         let places = [riyadh, invercargill, place(-45.88, 170.5, "Pacific/Auckland", "NZ"), place(59.91, 10.75, "Europe/Oslo", "NO"),
                       place(53.55, -113.49, "America/Edmonton", "CA"), place(65.01, 25.47, "Europe/Helsinki", "FI"),
                       place(64.15, -21.94, "Atlantic/Reykjavik", "IS"), place(69.65, 18.96, "Europe/Oslo", "NO"),
@@ -314,6 +315,48 @@ final class ReminderPlannerTests: XCTestCase {
         let isha = PrayerCalculator.times(on: day, at: riyadh, method: .ummAlQura)!.isha
         XCTAssertEqual(ReminderPlanner.plan(options(riyadh, .ummAlQura), state: WirdState(goal: .daily(pages: 5)), hijri: HijriCalendar(timeZone: riyadh.timeZone),
                                             now: at(day, 12, 0, riyadh.timeZone)).first { $0.kind == .wird }?.date, isha.addingTimeInterval(3600))
+    }
+
+    /// The nudge stops at 23:00 and Isha's reminder comes 20 minutes after its adhan: in London in June they rang
+    /// minutes apart, about the same pages. In Reykjavik it was Maghrib's, in the same minute.
+    func testTheEveningNudgeNeverRingsWithAPrayersReminder() {
+        let places = [riyadh, place(51.5, -0.12, "Europe/London", "GB"),
+                      place(53.35, -6.26, "Europe/Dublin", "IE"), place(52.52, 13.4, "Europe/Berlin", "DE"),
+                      place(59.91, 10.75, "Europe/Oslo", "NO"), place(64.15, -21.94, "Atlantic/Reykjavik", "IS"),
+                      place(-45.88, 170.5, "Pacific/Auckland", "NZ"), place(53.55, -113.49, "America/Edmonton", "CA")]
+        var clashes: [String] = []
+        for location in places {
+            let tz = location.timeZone, hijri = HijriCalendar(timeZone: tz)
+            for reset in [true, false] {
+                let o = options(location, location.automaticMethod, fajrReset: reset)
+                for offset in stride(from: 0, to: 364, by: 7) {
+                    let first = DayKey(year: 2027, month: 1, day: 1).adding(days: offset)
+                    let plan = ReminderPlanner.plan(o, state: WirdState(goal: .daily(pages: 5)), hijri: hijri, now: at(first, 12, 0, tz))
+                    let prayers = plan.filter { if case .prayer = $0.kind { return true } else { return false } }
+                    for nudge in plan where nudge.kind == .wird {
+                        for prayer in prayers where abs(prayer.date.timeIntervalSince(nudge.date)) < 15 * 60 {
+                            clashes.append("\(location.timeZoneID) \(nudge.id) \(prayer.id) \(Int(prayer.date.timeIntervalSince(nudge.date)))s reset \(reset)")
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertTrue(clashes.isEmpty, "\(clashes.count): \(clashes.prefix(6)) … \(clashes.suffix(3))")
+    }
+
+    /// Rung, or ticked from its button, Isha's reminder leaves the nudge where it was: worked out again without it,
+    /// the nudge went back to 23:00, already past, and the evening's pages were never asked for.
+    func testTheNudgeStaysWhereItWasOnceIshasReminderHasRung() throws {
+        let london = place(51.5, -0.12, "Europe/London", "GB"), tz = london.timeZone, day = DayKey(year: 2027, month: 6, day: 20)
+        var state = WirdState(goal: .daily(pages: 5))
+        func plan(_ now: Date) -> [PlannedReminder] {
+            ReminderPlanner.plan(options(london, london.automaticMethod), state: state, hijri: HijriCalendar(timeZone: tz), now: now, days: 1)
+        }
+        let noon = plan(at(day, 12, 0, tz)), isha = try XCTUnwrap(noon.first { $0.id == "prayer-\(day)-isha" })
+        let nudge = try XCTUnwrap(noon.first { $0.kind == .wird })
+        XCTAssertGreaterThanOrEqual(nudge.date, isha.date.addingTimeInterval(ReminderPlanner.nudgeGap))
+        state.togglePrayer(.isha, day: day)
+        XCTAssertEqual(plan(isha.date.addingTimeInterval(60)).first { $0.kind == .wird }, nudge)
     }
 
     /// iOS is handed date parts, and a phone set to Saudi Arabia counts in Umm al-Qura's years.

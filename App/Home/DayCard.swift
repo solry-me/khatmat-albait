@@ -115,23 +115,21 @@ struct DayCard: View {
         }
 
         if let length = model.eidMoonLength {
-            if model.moonChangedAt != nil {
+            let justChosen = model.moonChangedAt != nil
+            if justChosen || model.eidMoonChosen {
+                // The result, not the opposite sighting (r36): to take back at once, or to change later.
                 LineWithButton {
-                    NoteLine(text: moonResult(length),
-                             size: 14, align: .leading)
+                    NoteLine(text: moonResult(length), size: 14, align: .leading)
                 } button: {
-                    Button(Copy.Circle.undo, action: model.changeEidMoon)
-                        .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
-                }
-            } else if model.eidMoonChosen {
-                // Chosen earlier: the result, not the opposite sighting (r36).
-                LineWithButton {
-                    NoteLine(text: moonResult(length),
-                             size: 14, align: .leading)
-                } button: {
-                    Button(Copy.Season.moonChange, action: model.clearEidMoonChoice)
-                        .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
-                        .accessibilityLabel(Copy.Season.moonChangeLabel)
+                    Group {
+                        if justChosen {
+                            Button(Copy.Circle.undo, action: model.changeEidMoon)
+                        } else {
+                            Button(Copy.Season.moonChange, action: model.clearEidMoonChoice)
+                                .accessibilityLabel(Copy.Season.moonChangeLabel)
+                        }
+                    }
+                    .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
                 }
             } else {
                 // The choice is a glass capsule like the day card's other small actions: as quiet

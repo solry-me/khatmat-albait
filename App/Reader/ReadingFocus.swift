@@ -3,7 +3,8 @@ import WirdCore
 
 /// The words alone, as in Books (owner, 24 Dec 2026: "the read focus thing … something like reading on a Books
 /// app"): reading on, the card and the tab bar slide away together; scrolling back a little brings both back, and a
-/// tap on the page does either. The same in both layouts, and only those two things do it (`ReadingMotion`).
+/// tap on the page does either. The same in both layouts. No other movement of the page does it (`ReadingMotion`);
+/// the card also comes back by itself when it has something to say.
 @MainActor
 @Observable
 final class ReadingFocus {
@@ -37,8 +38,7 @@ final class ReadingFocus {
     fileprivate func rested() { motion.rested() }
 
     private func set(_ hide: Bool) {
-        // Whoever goes by VoiceOver or a switch has to find them where they were.
-        let hide = hide && !UIAccessibility.isVoiceOverRunning && !UIAccessibility.isSwitchControlRunning
+        let hide = hide && !VoiceOver.orSwitchControl
         guard hide != on else { return }
         withAnimation(UIAccessibility.isReduceMotionEnabled ? .easeInOut(duration: 0.2) : .smooth(duration: 0.34)) { on = hide }
     }

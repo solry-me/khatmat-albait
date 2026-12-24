@@ -31,6 +31,10 @@ final class GestureTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "الآية \(n)،")).firstMatch
     }
 
+    private func anything(saying words: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+    }
+
     /// From a point of the card, across the screen by `dx` points.
     private func drag(_ card: XCUIElement, dx: CGFloat, dy: CGFloat = 0, velocity: XCUIGestureVelocity = 400, hold: TimeInterval = 0) {
         let from = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -246,7 +250,7 @@ final class GestureTests: XCTestCase {
     /// The page is named on the card, which reading on sends away: a tap brings it back.
     private func onPage(_ n: String, within s: TimeInterval = 5) -> Bool {
         if !index.waitForExistence(timeout: 3) { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap() }
-        return app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "، صفحة \(n)")).firstMatch.waitForExistence(timeout: s)
+        return anything(saying: "، صفحة \(n)").waitForExistence(timeout: s)
     }
 
     /// Down to the page's foot, and no further: one more swipe from there is the pull that turns the page. The last
@@ -271,9 +275,14 @@ final class GestureTests: XCTestCase {
         return foot
     }
 
-    private func today(_ n: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "اليوم \(n) من")).firstMatch
+    /// The pull that turns the page, held past its foot.
+    private func pullPastTheFoot() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)),
+                   withVelocity: 500, thenHoldForDuration: 0.8)
     }
+
+    private func today(_ n: String) -> XCUIElement { anything(saying: "اليوم \(n) من") }
 
     /// A long, fast scroll into the end of the page is reading: it neither turns the page nor counts it.
     func testScrollingToTheEndDoesNotTurn() {
@@ -304,9 +313,7 @@ final class GestureTests: XCTestCase {
         XCTAssertTrue(onPage("٢٤٤", within: 10))
         _ = toFoot(of: "٢٤٤")
         XCTAssertTrue(onPage("٢٤٤"), "coming to the foot turns nothing")
-        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
-        low.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)),
-                  withVelocity: 500, thenHoldForDuration: 0.8)
+        pullPastTheFoot()
         sleep(2)
         XCTAssertTrue(onPage("٢٤٥"), "on the next page, and only the next")
         XCTAssertTrue(today("١٣").exists, "the page counts")
@@ -319,9 +326,7 @@ final class GestureTests: XCTestCase {
         _ = toFoot(of: "٢٤٤")
         if index.exists { tapThePage() }
         bars(false, "the words alone at the foot")
-        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
-        low.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)),
-                  withVelocity: 500, thenHoldForDuration: 0.8)
+        pullPastTheFoot()
         sleep(2)
         bars(false, "a page turned, they stay away")
         XCTAssertTrue(onPage("٢٤٥"), "on the next page, and only the next")
@@ -335,12 +340,9 @@ final class GestureTests: XCTestCase {
         _ = toFoot(of: "٢٥٢")
         if index.exists { tapThePage() }
         bars(false, "the words alone on the day's last page")
-        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
-        low.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)),
-                  withVelocity: 500, thenHoldForDuration: 0.8)
+        pullPastTheFoot()
         bars(true, "the day done, the card comes back")
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "اكتملت قراءة اليوم")).firstMatch
-            .waitForExistence(timeout: 5), "and says so")
+        XCTAssertTrue(anything(saying: "اكتملت قراءة اليوم").waitForExistence(timeout: 5), "and says so")
         scroll(-180)
         bars(false, "reading on, it goes")
     }
