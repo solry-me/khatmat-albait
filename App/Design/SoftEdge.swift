@@ -10,8 +10,7 @@ struct SoftEdge: View {
     let dark: Bool
     /// How deep the page stands alone, and how far the words take to come clear of it.
     let solid: CGFloat
-    /// Out of focus as well, over a `List` only. Over a `ScrollView` iOS 27 draws its hard edge instead, whatever style
-    /// is asked for here: a line straight through the words (27.3, 24 Dec 2026).
+    /// Out of focus as well: the mushaf. It needs `softEdges()` on the page it lies over.
     var blurs = false
     var tail: CGFloat = 52
 
@@ -35,6 +34,14 @@ struct SoftEdge: View {
 
     /// Past the screen's own edge, wherever it's moved to.
     private static let beyond: CGFloat = 120
+}
+
+extension View {
+    /// The soft style for the edges of the scroll views in here. Without it iOS 27 drew its hard one over a
+    /// `ScrollView`, whatever `SystemEdge` asked for: a line straight through the words (27.3, 24 Dec 2026).
+    @ViewBuilder func softEdges() -> some View {
+        if #available(iOS 26.0, *) { scrollEdgeEffectStyle(.soft, for: .all) } else { self }
+    }
 }
 
 /// iOS's soft edge, asked for where this view lies. SwiftUI's `safeAreaBar` asks for it too, but only a bar holding

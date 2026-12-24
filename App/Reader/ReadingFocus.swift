@@ -97,15 +97,14 @@ struct ReaderStage<Card: View, Words: View>: View {
 extension View {
     /// The mushaf's scroll, under its card and the tab bar: it goes out of sight softly at both ends, and tells the
     /// focus how it is read.
-    func readsUnder(_ focus: ReadingFocus, night: Bool, list: Bool) -> some View {
-        modifier(ReadsUnder(focus: focus, night: night, blurs: list || SoftTrial.on)).modifier(SoftTrial())
+    func readsUnder(_ focus: ReadingFocus, night: Bool) -> some View {
+        modifier(ReadsUnder(focus: focus, night: night)).softEdges()
     }
 }
 
 private struct ReadsUnder: ViewModifier {
     let focus: ReadingFocus
     let night: Bool
-    let blurs: Bool
     @State private var reading = false
     /// Something has gone under the card. At rest nothing has, and the first line's card stands whole.
     @State private var under = false
@@ -131,13 +130,13 @@ private struct ReadsUnder: ViewModifier {
                 if now > focus.bar || !focus.on && now > 40 { focus.bar = now }
             }
             .overlay(alignment: .top) {
-                SoftEdge(edge: .top, dark: night, solid: max(1, focus.card - 6), blurs: blurs)
+                SoftEdge(edge: .top, dark: night, solid: max(1, focus.card - 6), blurs: true)
                     // With the card away, just under the clock.
                     .offset(y: focus.on ? -focus.card - 2 : 0)
                     .opacity(under ? 1 : 0)
                     .animation(.easeOut(duration: 0.2), value: under)
             }
-            .tabBarScrim(dark: night, hidden: focus.on, blurs: blurs)
+            .tabBarScrim(dark: night, hidden: focus.on, blurs: true)
             .onScrollPhaseChange { _, phase in
                 // Moved by hand, or gliding on from it. What the app scrolls itself says nothing about reading.
                 reading = phase == .interacting || phase == .decelerating
@@ -151,15 +150,5 @@ private struct ReadsUnder: ViewModifier {
                 if under != (now.y > now.top + 8) { under.toggle() }
                 if reading { focus.moved(to: now.y, top: now.top, end: now.end) }
             }
-    }
-}
-
-/// "reader-pages-mid-soft", in screenshots only: whether asking SwiftUI itself for the soft style keeps iOS 27's edge
-/// soft over a `ScrollView` too. Seen to work there, it can take the place of `SoftEdge.blurs`; if not, it goes.
-private struct SoftTrial: ViewModifier {
-    static var on: Bool { ScreenshotMode.screen?.hasSuffix("-soft") == true }
-
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *), Self.on { content.scrollEdgeEffectStyle(.soft, for: .all) } else { content }
     }
 }

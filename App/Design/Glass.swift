@@ -40,7 +40,7 @@ extension View {
     /// The same at the foot: what scrolls down to the tab bar melts into the page above it, so the
     /// tabs always stand on a clean page. Faces and verses showed through the glass and below it.
     /// Put it on the ScrollView, under `floatingAction`. `dark` for a page with a theme of its own.
-    /// `blurs`: over a list (`SoftEdge.blurs`).
+    /// `blurs`: the mushaf (`SoftEdge.blurs`).
     func tabBarScrim(dark: Bool? = nil, hidden: Bool = false, blurs: Bool = false) -> some View {
         modifier(TabBarScrim(dark: dark, hidden: hidden, blurs: blurs))
     }

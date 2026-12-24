@@ -182,7 +182,7 @@ struct VerseReader: View {
                 .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
                 .environment(\.defaultMinListRowHeight, 1)
-                .readsUnder(focus, night: night, list: true)
+                .readsUnder(focus, night: night)
                 .onScrollPhaseChange { _, phase in if phase == .tracking || phase == .interacting { sight.touched = true } }
                 .task(id: scrollTarget) {
                     guard let id = scrollTarget else { return }
