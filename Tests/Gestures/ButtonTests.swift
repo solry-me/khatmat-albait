@@ -409,6 +409,20 @@ final class ButtonTests: XCTestCase {
         XCTAssertTrue(soon { goal.exists && goal.label.contains("يوميًا") }, "settings show the daily goal")
     }
 
+    /// The row that opens Plus goes once Plus is on, and took the page along before «تمّ» could be pressed.
+    func testPressingPlusForFreeFromSettings() {
+        openSettings()
+        let row = button(saying: "ختمة البيت بلس"), done = button("تمّ")
+        press(row, "Plus in settings")
+        press(plusPage, "the button on Plus's first page")
+        press(button("لا أستطيع الدفع الآن"), "«لا أستطيع الدفع الآن»")
+        press(button("تفعيل بلس مجانًا"), "«تفعيل بلس مجانًا»")
+        appears(done, "Plus is on, and its page still says so")
+        press(done, "«تمّ»")
+        goes(row, "settings no longer offer Plus")
+        appears(button(starting: "سجلّك"), "settings are still there under it")
+    }
+
     func testPressingTheRowsForPlusAndTheRecord() {
         openSettings()
         press(button(saying: "ختمة البيت بلس"), "Plus in settings")
