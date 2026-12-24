@@ -18,7 +18,8 @@ final class Smoothness: NSObject {
     @MainActor @Observable final class Hand {
         static let shared = Hand()
         var readerSettings = false
-        var plus = false, prices = false
+        var plus = false
+        var prices = false
     }
 
     private let model: AppModel
