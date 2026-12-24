@@ -206,6 +206,21 @@ final class GestureTests: XCTestCase {
         XCTAssertFalse(verse("١").exists, "not the top of the sura")
     }
 
+    /// At a sura's beginning the page is already where it rests: pulled down and let go, nothing has moved.
+    func testOpeningASuraLeavesThePageAtRest() {
+        for (screen, n) in [("reader", "٧٣"), ("reader-sura", "١")] {
+            open(screen)
+            let card = verse(n)
+            XCTAssertTrue(card.waitForExistence(timeout: 15))
+            sleep(2)
+            let before = card.frame.minY
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 120)), withVelocity: 400, thenHoldForDuration: 0.1)
+            sleep(2)
+            XCTAssertEqual(card.frame.minY, before, accuracy: 1.5, "\(screen) opened somewhere else than at its top")
+        }
+    }
+
     // MARK: The prayer pause
 
     /// The way a person gets there and back: Home's big button, then the back button. The painting's unseen

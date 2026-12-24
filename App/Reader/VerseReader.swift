@@ -54,8 +54,10 @@ struct VerseReader: View {
     /// (24 Dec 2026). Once it has shown, the finger may take the page anywhere.
     private func bring(_ id: String, with proxy: ScrollViewProxy) async {
         // A list knows its top, its middle and its bottom, and takes any point between for the middle: «a little below
-        // the top» opened al-Baqara 282 halfway through (24 Dec 2026). `Item.start` leaves the gap instead.
-        let place: UnitPoint = id.hasPrefix("e") ? .center : .top
+        // the top» opened al-Baqara 282 halfway through (24 Dec 2026). `Item.start` leaves the gap instead. What else is
+        // gone to is a page's end, or the list's first row, which stays where it rests: brought to the top it went
+        // half under the card.
+        let place: UnitPoint = id.hasPrefix("s") ? .top : .center
         let still = reduceMotion || sight.rows.isEmpty
         sight.forget()
         await Task.yield()
@@ -144,7 +146,7 @@ struct VerseReader: View {
             }
             lastPage = page
             onPage.append(ref)
-            if ref == opened { out.append(.start(ref)) }
+            if ref == opened, !out.isEmpty { out.append(.start(ref)) }
             out.append(.verse(ref))
         }
         closePage()
@@ -460,7 +462,9 @@ struct VerseReader: View {
 
     private func scroll(to verse: VerseRef) {
         opened = verse
-        scrollTarget = Item.start(verse).id
+        let section = ReaderSection(verse.sura, model: model)
+        let first = section.unread.first == verse && !showsBasmala(section)
+        scrollTarget = (first ? Item.verse(verse) : .start(verse)).id
     }
 }
 
