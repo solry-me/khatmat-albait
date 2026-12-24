@@ -10,13 +10,16 @@ struct SoftEdge: View {
     let dark: Bool
     /// How deep the page stands alone, and how far the words take to come clear of it.
     let solid: CGFloat
+    /// Out of focus as well, over a `List` only. Over a `ScrollView` iOS 27 draws its hard edge instead, whatever style
+    /// is asked for here: a line straight through the words (27.3, 24 Dec 2026).
+    var blurs = false
     var tail: CGFloat = 52
 
     var body: some View {
         let page = dark ? Palette.night : Palette.plainPage
         let away: UnitPoint = edge == .top ? .top : .bottom, near: UnitPoint = edge == .top ? .bottom : .top
         let bar = page.frame(height: solid + Self.beyond).padding(edge == .top ? .top : .bottom, -Self.beyond)
-        let words = Group { if #available(iOS 26.0, *) { SystemEdge(edge: edge) } else { Color.clear } }
+        let words = Group { if #available(iOS 26.0, *), blurs { SystemEdge(edge: edge) } else { Color.clear } }
             .overlay {
                 LinearGradient(stops: [.init(color: page, location: 0), .init(color: page.opacity(0.84), location: 0.25),
                                        .init(color: page.opacity(0.5), location: 0.5), .init(color: page.opacity(0.16), location: 0.75),

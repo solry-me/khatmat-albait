@@ -174,7 +174,7 @@ struct VerseReader: View {
                 .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
                 .environment(\.defaultMinListRowHeight, 1)
-                .readsUnder(focus, night: night)
+                .readsUnder(focus, night: night, list: true)
                 .task(id: scrollTarget) {
                     guard let id = scrollTarget else { return }
                     await bring(id, with: proxy)

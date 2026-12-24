@@ -40,7 +40,10 @@ extension View {
     /// The same at the foot: what scrolls down to the tab bar melts into the page above it, so the
     /// tabs always stand on a clean page. Faces and verses showed through the glass and below it.
     /// Put it on the ScrollView, under `floatingAction`. `dark` for a page with a theme of its own.
-    func tabBarScrim(dark: Bool? = nil, hidden: Bool = false) -> some View { modifier(TabBarScrim(dark: dark, hidden: hidden)) }
+    /// `blurs`: over a list (`SoftEdge.blurs`).
+    func tabBarScrim(dark: Bool? = nil, hidden: Bool = false, blurs: Bool = false) -> some View {
+        modifier(TabBarScrim(dark: dark, hidden: hidden, blurs: blurs))
+    }
 }
 
 /// A control's rim before iOS 26. Increase Contrast makes it an outline, which Liquid Glass draws by itself.
@@ -315,6 +318,7 @@ extension View {
 private struct TabBarScrim: ViewModifier {
     let dark: Bool?
     let hidden: Bool
+    let blurs: Bool
     @Environment(\.colorScheme) private var scheme
     /// The page alone from just above the bar's top edge (about 80 pt with the home indicator, and on an
     /// SE): ended level with it, half a line of a verse still showed along the bar.
@@ -324,7 +328,7 @@ private struct TabBarScrim: ViewModifier {
         content.overlay {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                SoftEdge(edge: .bottom, dark: dark ?? (scheme == .dark), solid: Self.bar)
+                SoftEdge(edge: .bottom, dark: dark ?? (scheme == .dark), solid: Self.bar, blurs: blurs)
             }
             .ignoresSafeArea(edges: .bottom)
             // Down with the bar, whose movement it shares.

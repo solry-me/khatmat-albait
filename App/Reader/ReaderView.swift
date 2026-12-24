@@ -407,7 +407,7 @@ private struct PullToTurn<Page: View, Foot: View>: View {
             .padding(.bottom, 54)       // clear of the soft edge over the tab bar
         }
         .scrollIndicators(.hidden)
-        .readsUnder(focus, night: night)
+        .readsUnder(focus, night: night, list: false)
         .scrollBounceBehavior(.always, axes: .vertical)
         // 48 pt past the end counts: about 95 of the finger's, after the scroll view's own resistance.
         .onScrollGeometryChange(for: CGFloat.self) { g in
