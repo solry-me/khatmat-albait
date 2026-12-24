@@ -22,7 +22,9 @@ extension AppModel {
 
     /// The next tick takes the app from day to night, or back.
     var isAboutToTurn: Bool {
-        guard !ScreenshotMode.still, let shown = timedSkyPhase, let times = prayerTimes else { return false }
+        // By the prayers of the day it is now: judged by yesterday's, the morning after was still last night.
+        guard !ScreenshotMode.still, let shown = timedSkyPhase,
+              let times = prayerTimes(on: DayKey(.now, timeZone: timeZone)) else { return false }
         return SkyPhase.at(.now, times: times).isDark != shown.isDark
     }
 

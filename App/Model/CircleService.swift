@@ -85,7 +85,7 @@ final class CircleService {
     @ObservationIgnored private var lastReported: [String: Report] = [:]
     /// True while the account is being deleted. Syncs and joins hold off, so nothing can sign
     /// in again or recreate on the server what the deletion is removing.
-    @ObservationIgnored private var deleting = false
+    private(set) var deleting = false
 
     private struct Report: Codable, Equatable {
         var day: String; var pages: Int; var target: Int
@@ -599,7 +599,7 @@ final class CircleService {
             if let untold { failure = untold }
             // Once for the whole sync: a change or a page the server won't take yet is offered less and less often,
             // like anything asked of a server that fails.
-            pace.looked(failing: !waiting.isEmpty || untold.map { SupabaseCircles.serverIsFailing($0) } == true, at: .now)
+            pace.looked(failing: !waiting.isEmpty || failure.map { SupabaseCircles.serverIsFailing($0) } == true, at: .now)
         } catch {
             failure = error
             pace.looked(failing: SupabaseCircles.serverIsFailing(error), at: .now)
@@ -990,8 +990,9 @@ final class CircleService {
     func reportProgress(day: DayKey, pages: Int, target: Int) {
         show(Report(day: day.description, pages: pages, target: target))
         guard remote != nil, !circles.isEmpty || !pending.isEmpty else { return }
-        // With the server failing or the phone offline, it goes with the next try, not with each page.
-        guard !behind else { return retryWaiting() }
+        // With the server failing or the phone offline, it goes with the next try, not with each page. A try already
+        // on its way may have told the page before this one, so it is asked for another pass.
+        guard !behind || syncing != nil else { return retryWaiting() }
         guard !pending.isEmpty || !lookIsNewer(than: Self.looksLast)
                 || circles.contains(where: { !$0.code.isEmpty && unheard(by: $0.id) != nil }) else { return }
         Task { await sync(looking: false) }

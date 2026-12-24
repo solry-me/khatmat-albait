@@ -188,15 +188,16 @@ struct YearSheet: View {
 struct ForecastRow: View {
     @Environment(AppModel.self) private var model
     @State private var paywall = false
+    /// As in `PlusRow`: the question stays under the page it opened until that has gone.
+    @State private var stays = false
 
     var body: some View {
         if let day = Insights.finish(of: model.state, today: model.today) {
-            // The question stays under the page it opened until that closes, as `PlusRow` does.
-            if model.isPremium && !paywall {
+            if model.isPremium && !stays {
                 let date = model.hijriDayMonth(day)
                 line(Copy.Year.forecast, Text(date).font(Typo.display(17)).foregroundStyle(Palette.ink))
             } else {
-                Button { paywall = true } label: {
+                Button { stays = true; paywall = true } label: {
                     line(Copy.Year.forecastAsk, HStack(spacing: 6) {
                         Text(Copy.Paywall.plusShort).font(Typo.bodyBold).foregroundStyle(Palette.lilacInk)
                         Chevron()
@@ -204,7 +205,7 @@ struct ForecastRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(FlatPressStyle())
-                .sheet(isPresented: $paywall) { PaywallView().plusSheet() }
+                .sheet(isPresented: $paywall, onDismiss: { stays = false }) { PaywallView().plusSheet() }
             }
         } else if model.isPremium {
             Text(Copy.Year.forecastSoon).font(Typo.caption).foregroundStyle(Palette.ink2)

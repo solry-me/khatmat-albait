@@ -226,9 +226,10 @@ struct RootView: View {
     }
 
     /// The minute moves on. At Maghrib, and at sunrise, everything turns together (`Dissolve`), whether the app is open at
-    /// that minute or comes back to it.
+    /// that minute or comes back to it. Not over the mushaf, which has its own light: the old lines would lie over the
+    /// moving ones.
     private func tick() {
-        if model.isAboutToTurn { Dissolve.over { model.tick() } } else { model.tick() }
+        if model.isAboutToTurn, tab != .mushaf || model.khatmahJustDone { Dissolve.over { model.tick() } } else { model.tick() }
     }
 
     /// The page a reminder, a widget or Siri asked for, once there is an app to show it in: not over
