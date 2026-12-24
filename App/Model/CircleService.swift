@@ -348,7 +348,6 @@ final class CircleService {
         desiredReport = nil
         lastReported = [:]
         sharing = [:]
-        today = nil
         notice.clear()
     }
 
