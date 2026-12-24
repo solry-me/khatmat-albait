@@ -356,12 +356,12 @@ final class CircleService {
     var pollPause: TimeInterval { pace.pause }
 
     /// The family screen shows `lastError` now, so a notice in it has begun to be read.
-    func noticeSeen() { notice.seen(at: .now) }
+    func noticeSeen() { notice.seen(lastError, at: .now) }
 
     /// Says what happened, long enough to be read whatever the next syncs find.
     private func announce(_ text: String) {
         notice.raise(text)
-        lastError = text
+        lastError = notice.standing(at: .now)
     }
 
     private func synchronize(_ remote: SupabaseCircles) async {
@@ -1021,7 +1021,7 @@ final class CircleService {
     private func asOwner(_ work: @MainActor () async throws -> Void) async {
         do {
             try await work()
-            notice.clear()
+            notice.answered()
             await refresh()
         } catch let failure as SupabaseCircles.Failure where failure.isOwnerOnly {
             announce(Copy.Circle.ownerChanged)

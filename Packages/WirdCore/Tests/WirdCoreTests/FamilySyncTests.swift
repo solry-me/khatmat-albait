@@ -184,6 +184,20 @@ final class FamilySyncTests: XCTestCase {
         }
     }
 
+    /// A join that failed speaks over it, or the sync that raised it isn't over: the tab is open, and it isn't on it yet.
+    func testANoticeUnderOtherWordsHasNotBeenRead() {
+        let now = Date(timeIntervalSince1970: 1_803_000_000)
+        var notice = SyncNotice()
+        notice.raise("removed")
+        notice.seen("no connection", at: now)
+        notice.seen(nil, at: now)
+        XCTAssertEqual(notice.unseen, "removed")
+        XCTAssertEqual(notice.standing(at: now.addingTimeInterval(3600)), "removed", "however long it takes")
+        notice.seen("removed", at: now.addingTimeInterval(3600))
+        XCTAssertNil(notice.unseen)
+        XCTAssertNil(notice.standing(at: now.addingTimeInterval(3600 + SyncNotice.stands)))
+    }
+
     func testANoticeStandsLongEnoughToBeRead() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         var notice = SyncNotice()
@@ -191,9 +205,9 @@ final class FamilySyncTests: XCTestCase {
         notice.raise("moved")
         XCTAssertEqual(notice.standing(at: now.addingTimeInterval(3_600)), "moved", "met on Home: it waits for the family screen")
         XCTAssertEqual(notice.unseen, "moved", "and is kept, should the app be closed first")
-        notice.seen(at: now)
+        notice.seen(notice.unseen, at: now)
         XCTAssertNil(notice.unseen)
-        notice.seen(at: now.addingTimeInterval(25))
+        notice.seen("moved", at: now.addingTimeInterval(25))
         XCTAssertEqual(notice.standing(at: now.addingTimeInterval(20)), "moved", "the next poll keeps it")
         XCTAssertNil(notice.standing(at: now.addingTimeInterval(40)), "the one after lets it go")
         XCTAssertNil(notice.standing(at: now.addingTimeInterval(-7_200)), "nor does a clock set back hold it")
@@ -206,7 +220,7 @@ final class FamilySyncTests: XCTestCase {
         XCTAssertEqual(notice.unseen, "ended\nrefused", "nor does the next one take its place")
         notice.raise("ended", again: true)
         XCTAssertEqual(notice.unseen, "ended\nrefused\nended", "two houses of one name are two pieces of news")
-        notice.seen(at: now)
+        notice.seen(notice.unseen, at: now)
         notice.answered()
         XCTAssertNil(notice.standing(at: now), "read, it is answered by trying again")
         notice.raise("ended")

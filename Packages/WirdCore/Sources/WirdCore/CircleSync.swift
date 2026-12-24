@@ -35,8 +35,8 @@ public struct SyncNotice: Sendable, Equatable {
             self.text = text; seenAt = nil
         }
     }
-    /// The family screen is showing it now.
-    public mutating func seen(at now: Date) { if text != nil, seenAt == nil { seenAt = now } }
+    /// The family screen shows these words now: its own, or others (a join that failed), under which it hasn't been read.
+    public mutating func seen(_ words: String?, at now: Date) { if let text, text == words, seenAt == nil { seenAt = now } }
     public mutating func clear() { text = nil }
     /// Something new was asked for, which answers what was read; what no one has read yet still waits for them.
     public mutating func answered() { if seenAt != nil { clear() } }
