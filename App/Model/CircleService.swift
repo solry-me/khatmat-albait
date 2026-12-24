@@ -521,6 +521,7 @@ final class CircleService {
             juzLedger = juzLedger.filter { retained.contains(String($0.key.prefix { $0 != "|" })) }
             circles = fetched + provisional
             for action in pending { apply(action) }
+            tickReadParts()
             applyReport()
             // Written before the houses are: closed while the reports below are on their way, the app would open
             // without the house and without a word.
@@ -788,6 +789,21 @@ final class CircleService {
         return credits
     }
 
+    /// A part back with the reader who had read all of it (its tick refused, or never sent, while it was a relative's)
+    /// is read: open, it had nothing left to swipe.
+    private func tickReadParts() {
+        for house in circles where countsReading(in: house) {
+            for slot in house.khatmah where slot.memberID == myID && !slot.done {
+                let part = FamilyPart(circleID: house.id, round: house.khatmahsCompleted, juz: slot.juz)
+                guard creditedVerses(for: part).count >= Quran.shared.verseCount(inJuz: slot.juz) else { continue }
+                let tick = Action(kind: "set", circleID: house.id, juz: slot.juz, done: true, round: house.khatmahsCompleted)
+                pending.append(tick)
+                apply(tick)
+                syncAgain = true
+            }
+        }
+    }
+
     /// «تراجُع»: exactly the verses one mark added, a part it finished reopened with them. Verses credited
     /// before it stay, and so does a part that has moved on or been ticked by other means since.
     func takeBack(_ credits: [FamilyCredit]) {
@@ -797,10 +813,12 @@ final class CircleService {
             // First, even when the part is no longer this reader's: a tick still waiting would take it back
             // from whoever holds it now and mark it read.
             if credit.finished { withdraw(part.juz, in: part.circleID, round: part.round); changed = true }
-            guard let slot = assignment(part), !slot.done || credit.finished, juzLedger[part.key] != nil else { continue }
+            // A relative's by now, it can still come back.
+            let slot = assignment(part)
+            guard slot?.done != true || credit.finished, juzLedger[part.key] != nil else { continue }
             juzLedger[part.key]?.subtract(credit.verses)
             changed = true
-            if slot.done { setJuzDone(part.juz, in: part.circleID, done: false) }
+            if slot?.done == true { setJuzDone(part.juz, in: part.circleID, done: false) }
         }
         if changed { save() }
     }
@@ -811,7 +829,7 @@ final class CircleService {
     func uncreditRead(_ verse: VerseRef) {
         var changed = false
         for circle in circles where countsReading(in: circle) {
-            for slot in circle.khatmah where slot.memberID == myID && !slot.done {
+            for slot in circle.khatmah where slot.memberID != myID || !slot.done {
                 let key = FamilyPart(circleID: circle.id, round: circle.khatmahsCompleted, juz: slot.juz).key
                 if juzLedger[key]?.remove(verse) != nil { changed = true }
             }
