@@ -92,7 +92,8 @@ final class ButtonTests: XCTestCase {
         guard soon(within: 40, {
             seen = control.exists
             guard seen else { return false }
-            let now = control.frame, still = now == last
+            // By its middle: iOS gives now a row's frame, now what is in it.
+            let now = control.frame, still = abs(now.midX - last.midX) < 1 && abs(now.midY - last.midY) < 1
             last = now
             return still && !now.isEmpty && app.frame.contains(CGPoint(x: now.midX, y: now.midY))
         }) else {

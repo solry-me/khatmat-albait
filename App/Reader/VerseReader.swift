@@ -196,7 +196,8 @@ struct VerseReader: View {
                 .task(id: scrollTarget) {
                     guard let id = scrollTarget else { return }
                     await bring(id, with: proxy)
-                    if !Task.isCancelled { scrollTarget = nil }
+                    // Not one asked for as this one ended.
+                    if !Task.isCancelled, scrollTarget == id { scrollTarget = nil }
                 }
             }
         }
