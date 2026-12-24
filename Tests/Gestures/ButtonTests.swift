@@ -75,9 +75,12 @@ final class ButtonTests: XCTestCase {
 
     /// Asked again and again: one look takes a second or more on a slow build machine.
     private func soon(within s: TimeInterval = 20, _ answer: () -> Bool) -> Bool {
+        // Three looks at least: on a slow build machine one has taken 45 seconds (24 Dec 2026).
         let until = Date().addingTimeInterval(s)
+        var looks = 1
         while !answer() {
-            if Date() > until { return false }
+            if Date() > until, looks >= 3 { return false }
+            looks += 1
             usleep(200_000)
         }
         return true
