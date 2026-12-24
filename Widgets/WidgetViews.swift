@@ -5,6 +5,11 @@ import WirdCore
 // «أدوات الشاشة» sheet and the CI screenshots draw these same views). Nothing here is a control:
 // a tap on a widget opens the app.
 
+private extension View {
+    /// A widget's frame never grows, so its words grow with iOS's text size only as far as they still fit.
+    func widgetText() -> some View { dynamicTypeSize(...DynamicTypeSize.xxLarge) }
+}
+
 /// Today's reading at the hour's own house, small: the pages left in its sky, a vent lit for each
 /// fifth read at night, and the door open once it's done, as on Home.
 struct WirdSmallFace: View {
@@ -21,6 +26,7 @@ struct WirdSmallFace: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(16)
+        .widgetText()
     }
 }
 
@@ -32,24 +38,35 @@ struct WirdMediumFace: View {
     var body: some View {
         GeometryReader { g in
             HStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 0) {
-                    WirdWords(moment: moment, size: 32)
-                    Spacer(minLength: 8)
-                    if moment.hasReading {
-                        WidgetBar(moment: moment)
-                        Text(moment.isDone ? Copy.Home.pagesToday(moment.pagesRead) : Copy.Home.continueFrom(moment.place))
-                            .font(Typo.ui(12, .medium)).foregroundStyle(Palette.ink2)
-                            .lineLimit(1).minimumScaleFactor(0.7)
-                            .padding(.top, 8)
-                    }
+                // The largest number the widget is tall enough for. At 32 the column is 153 points, and the smallest
+                // iPhone's widget 148: its last line was cut, and with larger text it was on every iPhone.
+                ViewThatFits(in: .vertical) {
+                    column(32)
+                    column(26)
+                    column(20)
                 }
-                .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !bare {
                     HousePicture(moment: moment, side: g.size.height)
                 }
             }
         }
+        .widgetText()
+    }
+
+    private func column(_ size: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            WirdWords(moment: moment, size: size)
+            Spacer(minLength: 8)
+            if moment.hasReading {
+                WidgetBar(moment: moment)
+                Text(moment.isDone ? Copy.Home.pagesToday(moment.pagesRead) : Copy.Home.continueFrom(moment.place))
+                    .font(Typo.ui(12, .medium)).foregroundStyle(Palette.ink2)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.top, 8)
+            }
+        }
+        .padding(18)
     }
 }
 
@@ -79,14 +96,21 @@ struct PrayersMediumFace: View {
                     VStack(spacing: 3) {
                         if bare {
                             Image(systemName: prayed ? "checkmark" : "circle.dotted")
-                                .font(.system(size: 15, weight: .bold)).frame(height: 28)
+                                .font(.system(size: 15, weight: .bold)).frame(maxHeight: 28)
                         } else {
                             // Lit once prayed, as on Home.
-                            PrayerSky(slot: prayer.slot, side: 46)
-                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .saturation(prayed ? 1 : (now ? 0.6 : 0.25))
-                                .opacity(prayed ? 1 : (now ? 0.85 : 0.5))
-                                .padding(.bottom, 2)
+                            // As tall as the words leave it, up to 46: on the smallest iPhone, and on any with
+                            // larger text, the date and the times were cut instead.
+                            GeometryReader { g in
+                                let side = min(46, g.size.width, g.size.height)
+                                PrayerSky(slot: prayer.slot, side: side)
+                                    .clipShape(RoundedRectangle(cornerRadius: side * 0.3, style: .continuous))
+                                    .saturation(prayed ? 1 : (now ? 0.6 : 0.25))
+                                    .opacity(prayed ? 1 : (now ? 0.85 : 0.5))
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                            }
+                            .frame(minHeight: 20, maxHeight: 46)
+                            .padding(.bottom, 2)
                         }
                         HStack(spacing: 2) {
                             if prayed && withoutColour && !bare {
@@ -106,8 +130,11 @@ struct PrayersMediumFace: View {
                     .accessibilityValue(prayed ? Copy.Home.prayed : (now ? Copy.Home.prayerNow : ""))
                 }
             }
+            // Before the space over it, which would take half of what is left.
+            .layoutPriority(1)
         }
         .padding(16)
+        .widgetText()
     }
 }
 
@@ -129,6 +156,7 @@ struct PrayerSmallFace: View {
         .shadow(color: bare ? .clear : (moment.sky.dominant.isDark ? Color.black : Color.white).opacity(0.35), radius: 5)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(16)
+        .widgetText()
         .accessibilityElement(children: .combine)
     }
 }
