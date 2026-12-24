@@ -131,7 +131,7 @@ struct PagesSheet: View {
                 PagesPerPrayer(split: split, keepsTotal: model.dayTotalIsFixed) { model.setPrayerPages($0) }
             }
             .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 16)
+            .padding(.bottom, 24)
         }
     }
 }

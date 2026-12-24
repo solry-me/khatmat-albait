@@ -62,7 +62,7 @@ struct FaceSheet: View {
                 FaceGrid(selection: Binding(get: { model.myFace }, set: { model.chooseFace($0) }))
             }
             .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 16)
+            .padding(.bottom, 24)
         }
     }
 }

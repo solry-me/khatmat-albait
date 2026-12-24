@@ -9,10 +9,10 @@ struct PrayerTimesSheet: View {
     var body: some View {
         let times = model.prayerDayTimes
         let next = model.nextPrayer
-        ScrollView {
+        FittedSheet(about: 520) {
             VStack(alignment: .leading, spacing: 20) {
                 ScreenHeader(title: Copy.Prayer.timesTitle, subtitle: place)
-                    .padding(.top, 26)
+                    .padding(.top, 22)
                 GroupCard {
                     ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
                         if i > 0 { DashedDivider() }
@@ -35,11 +35,8 @@ struct PrayerTimesSheet: View {
                 }
             }
             .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 28)
+            .padding(.bottom, 24)
         }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
-        .environment(\.layoutDirection, .rightToLeft)
     }
 
     /// The city and how the times are worked out: «الرياض، أم القرى».

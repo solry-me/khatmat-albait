@@ -340,6 +340,22 @@ final class GestureTests: XCTestCase {
         sleep(2)
     }
 
+    /// A short sheet is as tall as what it says, so nothing in it slides. On iOS 27 it came out shorter than that, and a
+    /// finger left the title up under the handle (25 Dec 2026).
+    func testShortSheetsHoldStill() {
+        for (screen, title) in [("home-times", "مواقيت اليوم"), ("record", "سجلّك"), ("paywall-cantafford", "بلس مجانًا لك")] {
+            open(screen)
+            let heading = app.staticTexts[title].firstMatch
+            XCTAssertTrue(heading.waitForExistence(timeout: 20), "\(screen) opens")
+            sleep(2)
+            let before = heading.frame.minY
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -120)), withVelocity: 300, thenHoldForDuration: 0.2)
+            sleep(1)
+            XCTAssertEqual(heading.frame.minY, before, accuracy: 1.5, "\(screen): the title stays where it was")
+        }
+    }
+
     // MARK: Page by page
 
     /// The page is named on the card, which reading on sends away: a tap brings it back.

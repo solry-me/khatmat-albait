@@ -307,37 +307,36 @@ struct PaywallView: View {
 struct CantAffordSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var typeSize
     var done: () -> Void
     @State private var granted = false
     /// «بلا دفع» isn't the whole truth for them: the payment that failed can still be taken.
     @State private var charging = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // The same header as every other sheet: the title (the handle closes it).
-            ScreenHeader(title: granted ? Copy.Paywall.cantAffordThanks : Copy.Paywall.cantAffordTitle)
-            Group {
-                if !granted { Text(Copy.Paywall.cantAffordBody) } else if charging { Text(Copy.Paywall.stillCharging) }
-            }
-            .font(Typo.body).foregroundStyle(Palette.inkSoft)
-            .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
-            Spacer()
-            Button(granted ? Copy.Common.done : Copy.Paywall.cantAffordButton) {
-                if granted { dismiss(); done() } else {
-                    model.settings.cantAffordGranted = true
-                    Analytics.track(.cantAffordUsed)
-                    withAnimation { granted = true }
+        FittedSheet(about: 310) {
+            VStack(alignment: .leading, spacing: 16) {
+                // The same header as every other sheet: the title (the handle closes it).
+                ScreenHeader(title: granted ? Copy.Paywall.cantAffordThanks : Copy.Paywall.cantAffordTitle)
+                // The words before keep their room, so the sheet keeps its height once Plus is on.
+                ZStack(alignment: .topLeading) {
+                    Text(Copy.Paywall.cantAffordBody).opacity(granted ? 0 : 1).accessibilityHidden(granted)
+                    if granted && charging { Text(Copy.Paywall.stillCharging) }
                 }
+                .font(Typo.body).foregroundStyle(Palette.inkSoft)
+                .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+                Button(granted ? Copy.Common.done : Copy.Paywall.cantAffordButton) {
+                    if granted { dismiss(); done() } else {
+                        model.settings.cantAffordGranted = true
+                        Analytics.track(.cantAffordUsed)
+                        withAnimation { granted = true }
+                    }
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .padding(.top, 8)
             }
-            .buttonStyle(PrimaryButtonStyle())
+            .padding(24)
         }
-        .padding(24)
-        .scrollIfTooTall()
         .speaks(granted ? Copy.Paywall.cantAffordThanks : nil)
         .task { charging = await model.store.isStillTryingToCharge() }
-        .plainPage()
-        .environment(\.layoutDirection, .rightToLeft)
-        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(340)])
     }
 }

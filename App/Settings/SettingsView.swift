@@ -330,7 +330,7 @@ struct CalculationSheet: View {
                 }
             }
             .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 12)       // the sheet adds the home indicator's room
+            .padding(.bottom, 24)
         }
         .tint(Palette.ink)
         .toggleStyle(SwitchStyle())
@@ -381,7 +381,7 @@ struct GoalEditor: View {
                 .padding(.top, 8)
             }
             .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 16)
+            .padding(.bottom, 24)
         }
         .sheet(isPresented: $pages) { PagesSheet().paperSheet() }
     }
