@@ -286,12 +286,16 @@ public struct WirdState: Codable, Equatable, Sendable {
         leftPlaceStore = nil
     }
 
-    /// The bookmark is about to go from an unread page to one it doesn't lead to.
-    private mutating func noteLeaving(for page: Int, on day: DayKey) {
+    /// The bookmark goes on past the page read, and an unread page it leaves for somewhere else is kept.
+    private mutating func moveBookmark(past page: Int, on day: DayKey) {
+        let next = page == Quran.pageCount ? 1 : page + 1
+        guard next != nextPage else { return }
         // The first place left is the khatmah's: after al-Kahf, al-Mulk is one more visit. Before anything is read
         // there is no place to lose.
-        guard page != nextPage, !khatmahPages.isEmpty, !khatmahPages.contains(nextPage), leftPlace(on: day) == nil else { return }
-        leftPlaceStore = LeftPlace(page: nextPage, day: day)
+        if page != nextPage, !khatmahPages.isEmpty, !khatmahPages.contains(nextPage), leftPlace(on: day) == nil {
+            leftPlaceStore = LeftPlace(page: nextPage, day: day)
+        }
+        nextPage = next
     }
 
     /// Only offer gap recovery once the reader has reached the end of the mushaf.
@@ -414,7 +418,6 @@ public struct WirdState: Codable, Equatable, Sendable {
                                   keepsBookmark: Bool = false) -> MarkResult {
         precondition((1...Quran.pageCount).contains(page))
         var r = record(for: day)
-        let place = keepsBookmark ? nextPage : page == Quran.pageCount ? 1 : page + 1
         guard !r.pages.contains(page) else {
             // Counted today already, but a round may have closed since (its last gap, or paper):
             // reading it again covers it for the new round without adding to today's wird.
@@ -423,8 +426,7 @@ public struct WirdState: Codable, Equatable, Sendable {
             guard coversNewRound, read.insert(page).inserted else { return .alreadyCounted }
             r.newlyCoveredPages = (r.newlyCoveredPages ?? khatmahPages.intersection(r.pages).count) + 1
             days[day] = r
-            if place != nextPage { noteLeaving(for: page, on: day) }
-            nextPage = place
+            if !keepsBookmark { moveBookmark(past: page, on: day) }
             if read.count == Quran.pageCount { return finishKhatmah(on: day, wirdAlsoCompleted: false) }
             khatmahPagesStore = read
             return .counted
@@ -433,8 +435,7 @@ public struct WirdState: Codable, Equatable, Sendable {
         let added = r.newlyCoveredPages ?? khatmahPages.intersection(r.pages).count
         r.pages.append(page)
         goalPagesRead += 1
-        if place != nextPage { noteLeaving(for: page, on: day) }
-        nextPage = place
+        if !keepsBookmark { moveBookmark(past: page, on: day) }
 
         var read = khatmahPages
         let isNew = read.insert(page).inserted
