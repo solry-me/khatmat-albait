@@ -25,6 +25,8 @@ struct ReaderView: View {
             }
         }
         .toolbarVisibility(focus.on ? .hidden : .visible, for: .tabBar)
+        // iOS's own bar at the foot lay across a line of the Quran; it comes back at a touch.
+        .persistentSystemOverlays(focus.on ? .hidden : .automatic)
         // Opened somewhere else, or with something to say: the card is where that is read.
         .onChange(of: model.readerJump) { _, _ in focus.show() }
         .onChange(of: model.readerPartChange) { _, change in if change != nil { focus.show() } }
