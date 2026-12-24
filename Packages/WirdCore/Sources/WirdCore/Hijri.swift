@@ -52,6 +52,9 @@ public struct HijriCalendar: Sendable {
         self.timeZone = timeZone
     }
 
+    /// A civil day of Ramadan. Its prayer times have rules of their own.
+    public func isRamadan(_ day: DayKey) -> Bool { date(for: day).month == HijriDate.ramadan }
+
     private var islamic: Calendar {
         var c = Calendar(identifier: .islamicUmmAlQura)
         c.timeZone = timeZone

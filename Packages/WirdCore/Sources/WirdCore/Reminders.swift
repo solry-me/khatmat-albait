@@ -6,17 +6,18 @@ import Foundation
 public struct ReadingDayRule: Sendable {
     public var location: PrayerLocation
     public var method: PrayerMethod
+    public var hijri: HijriCalendar
     public var resetsAtFajr: Bool
 
-    public init(location: PrayerLocation, method: PrayerMethod, resetsAtFajr: Bool) {
-        self.location = location; self.method = method; self.resetsAtFajr = resetsAtFajr
+    public init(location: PrayerLocation, method: PrayerMethod, hijri: HijriCalendar, resetsAtFajr: Bool) {
+        self.location = location; self.method = method; self.hijri = hijri; self.resetsAtFajr = resetsAtFajr
     }
 
     public func day(at date: Date) -> DayKey {
         let tz = location.timeZone
         let civil = DayKey(date, timeZone: tz)
         guard resetsAtFajr else { return civil }
-        guard let fajr = PrayerCalculator.times(on: civil, at: location, method: method)?.fajr else {
+        guard let fajr = PrayerCalculator.times(on: civil, at: location, method: method, inRamadan: hijri.isRamadan(civil))?.fajr else {
             return WirdClock(timeZone: tz, resetMinute: WirdClock.resetMinuteWithoutFajr).day(for: date)
         }
         return date < fajr ? civil.previous : civil
@@ -207,14 +208,14 @@ public enum ReminderPlanner {
     /// plan itself, so fewer nudges leave prayers more days.
     public static func plan(_ o: ReminderOptions, state: WirdState, hijri: HijriCalendar, now: Date, days: Int = 7,
                             budget: Int? = nil) -> [PlannedReminder] {
-        let rule = ReadingDayRule(location: o.location, method: o.method, resetsAtFajr: o.resetsAtFajr)
+        let rule = ReadingDayRule(location: o.location, method: o.method, hijri: hijri, resetsAtFajr: o.resetsAtFajr)
         let civilToday = DayKey(now, timeZone: o.location.timeZone)
 
         var cache: [DayKey: PrayerTimesDay?] = [:]
         func times(_ day: DayKey) -> PrayerTimesDay? {
             if let cached = cache[day] { return cached }
             let t = PrayerCalculator.times(on: day, at: o.location, method: o.method, hanafiAsr: o.hanafiAsr,
-                                           inRamadan: hijri.date(for: day).month == HijriDate.ramadan)
+                                           inRamadan: hijri.isRamadan(day))
             cache[day] = t
             return t
         }

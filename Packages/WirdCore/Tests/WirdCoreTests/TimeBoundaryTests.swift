@@ -22,7 +22,7 @@ final class TimeBoundaryTests: XCTestCase {
         let eid = DayKey(year: 2027, month: 3, day: 9)
         let early = eid.startDate(in: tz).addingTimeInterval(5 * 60)
         let calendar = HijriCalendar(timeZone: tz)
-        var rule = ReadingDayRule(location: riyadh, method: .ummAlQura, resetsAtFajr: true)
+        var rule = ReadingDayRule(location: riyadh, method: .ummAlQura, hijri: calendar, resetsAtFajr: true)
         let reading = rule.day(at: early)
         XCTAssertEqual(reading, eid.previous)
         XCTAssertEqual(calendar.season(on: eid, beforeFajr: true), .eid(day: 1))

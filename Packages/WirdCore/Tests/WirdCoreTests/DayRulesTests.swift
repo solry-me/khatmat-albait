@@ -18,19 +18,35 @@ final class DayRulesTests: XCTestCase {
     // MARK: The reading clock
 
     func testTheClockTurnsAtFajrAndAgreesWithTheRemindersRule() throws {
-        let rule = ReadingDayRule(location: riyadh, method: .ummAlQura, resetsAtFajr: true)
+        let rule = ReadingDayRule(location: riyadh, method: .ummAlQura, hijri: HijriCalendar(timeZone: riyadh.timeZone), resetsAtFajr: true)
         for offset in stride(from: 0, to: 360, by: 30) {
             let d = day.adding(days: offset), fajr = try times(d).fajr
             for (instant, expected) in [(fajr.addingTimeInterval(-60), d.previous), (fajr, d), (at(d, 12), d), (at(d, 0, 5), d.previous)] {
-                let clock = WirdClock(at: instant, location: riyadh, method: .ummAlQura, resetsAtFajr: true)
+                let clock = WirdClock(at: instant, location: riyadh, method: .ummAlQura, hijri: HijriCalendar(timeZone: riyadh.timeZone), resetsAtFajr: true)
                 XCTAssertEqual(clock.day(for: instant), expected)
                 XCTAssertEqual(rule.day(at: instant), expected)
             }
         }
     }
 
+    /// London's table has its own Fajr in Ramadan. The day turned five minutes after it, and the widget said yesterday's
+    /// reading was done until the next full hour.
+    func testTheDayTurnsAtTheFajrThatIsShown() throws {
+        let london = PrayerLocation(latitude: 51.5074, longitude: -0.1278, timeZoneID: "Europe/London", countryCode: "GB", cityName: nil)
+        let hijri = HijriCalendar(timeZone: london.timeZone), method = london.automaticMethod
+        let rule = ReadingDayRule(location: london, method: method, hijri: hijri, resetsAtFajr: true)
+        for offset in 0..<40 {                                      // Ramadan 1448 and the days either side
+            let d = DayKey(year: 2027, month: 2, day: 4).adding(days: offset)
+            let fajr = try XCTUnwrap(PrayerCalculator.times(on: d, at: london, method: method, inRamadan: hijri.isRamadan(d))).fajr
+            for (instant, expected) in [(fajr.addingTimeInterval(-60), d.previous), (fajr, d)] {
+                XCTAssertEqual(rule.day(at: instant), expected, "\(d)")
+                XCTAssertEqual(WirdClock(at: instant, location: london, method: method, hijri: hijri, resetsAtFajr: true).day(for: instant), expected, "\(d)")
+            }
+        }
+    }
+
     func testTheClockTurnsAtMidnightWhenAsked() {
-        let clock = WirdClock(at: at(day, 1), location: riyadh, method: .ummAlQura, resetsAtFajr: false)
+        let clock = WirdClock(at: at(day, 1), location: riyadh, method: .ummAlQura, hijri: HijriCalendar(timeZone: riyadh.timeZone), resetsAtFajr: false)
         XCTAssertEqual(clock.resetMinute, 0)
         XCTAssertEqual(clock.day(for: at(day, 0, 1)), day)
         XCTAssertEqual(clock.timeZone, riyadh.timeZone)
@@ -39,7 +55,7 @@ final class DayRulesTests: XCTestCase {
     func testWithoutAFajrTheClockTurnsAtFour() {
         let june = DayKey(year: 2027, month: 6, day: 21)
         XCTAssertNil(PrayerCalculator.times(on: june, at: tromso, method: .muslimWorldLeague))
-        let clock = WirdClock(at: at(june, 12, in: tromso), location: tromso, method: .muslimWorldLeague, resetsAtFajr: true)
+        let clock = WirdClock(at: at(june, 12, in: tromso), location: tromso, method: .muslimWorldLeague, hijri: HijriCalendar(timeZone: tromso.timeZone), resetsAtFajr: true)
         XCTAssertEqual(clock.resetMinute, 4 * 60)
     }
 

@@ -441,6 +441,11 @@ final class CircleService {
                                 accepted = try await sendProgress(to: action.circleID) {
                                     try await remote.reclaimJuz(circleID: action.circleID, juz: juz, khatmah: round)
                                 }
+                                // It is this reader's again: a «take» still waiting for it would only be refused, and say
+                                // that a relative has it.
+                                if accepted {
+                                    pending.removeAll { $0.kind == "take" && $0.circleID == action.circleID && $0.juz == juz && ($0.round ?? round) == round }
+                                }
                             }
                             // A refused tick (the part moved, the round moved on) never stands here,
                             // even if the fetch below fails: nothing may announce it (r37 #3).

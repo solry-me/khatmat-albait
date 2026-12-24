@@ -106,8 +106,9 @@ struct ReaderStage<Card: View, Words: View>: View {
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { now in
                     focus.covered = now
                     if now > focus.bar || !focus.on && now > 40 { focus.bar = now }
-                    let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
-                    if let height = window?.bounds.height { focus.screen = height }
+                    // Opened straight from a reminder there may be no key window yet.
+                    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+                    if let scene = scenes.first { focus.screen = (scene.keyWindow ?? scene.windows.first)?.bounds.height ?? scene.screen.bounds.height }
                 }
         }
         .overlay(alignment: .top) {

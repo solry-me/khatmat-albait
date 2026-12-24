@@ -147,7 +147,7 @@ public enum WidgetTimeline {
     public static func moment(_ s: WidgetSnapshot, at date: Date) -> WidgetMoment {
         let tz = s.location.timeZone
         let civil = DayKey(date, timeZone: tz)
-        let day = ReadingDayRule(location: s.location, method: s.method, resetsAtFajr: s.resetsAtFajr).day(at: date)
+        let day = ReadingDayRule(location: s.location, method: s.method, hijri: hijri(s), resetsAtFajr: s.resetsAtFajr).day(at: date)
         // An unopened day starts from its own target with nothing read; past the days the app
         // planned, the last known target stands.
         let sameDay = day <= s.day
@@ -171,9 +171,11 @@ public enum WidgetTimeline {
     }
 
     private static func times(_ day: DayKey, _ s: WidgetSnapshot) -> PrayerTimesDay? {
-        let hijri = HijriCalendar(adjustment: s.hijriAdjustment, timeZone: s.location.timeZone, ramadanLength: s.ramadanLength)
-        return PrayerCalculator.times(on: day, at: s.location, method: s.method, hanafiAsr: s.hanafiAsr,
-                                      inRamadan: hijri.date(for: day).month == HijriDate.ramadan)
+        PrayerCalculator.times(on: day, at: s.location, method: s.method, hanafiAsr: s.hanafiAsr, inRamadan: hijri(s).isRamadan(day))
+    }
+
+    private static func hijri(_ s: WidgetSnapshot) -> HijriCalendar {
+        HijriCalendar(adjustment: s.hijriAdjustment, timeZone: s.location.timeZone, ramadanLength: s.ramadanLength)
     }
 }
 

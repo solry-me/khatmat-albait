@@ -187,11 +187,13 @@ public struct PrayerTimesDay: Equatable, Sendable {
 }
 
 extension WirdClock {
-    /// The clock in force at `now`: the reading day turns at that calendar day's Fajr, or at midnight.
-    public init(at now: Date, location: PrayerLocation, method: PrayerMethod, resetsAtFajr: Bool) {
+    /// The clock in force at `now`: the reading day turns at that calendar day's Fajr, or at midnight. `hijri`: in London
+    /// Fajr itself is five minutes earlier in Ramadan, and the day must turn at the one that is shown.
+    public init(at now: Date, location: PrayerLocation, method: PrayerMethod, hijri: HijriCalendar, resetsAtFajr: Bool) {
         let zone = location.timeZone
         guard resetsAtFajr else { self.init(timeZone: zone, resetMinute: 0); return }
-        guard let fajr = PrayerCalculator.times(on: DayKey(now, timeZone: zone), at: location, method: method)?.fajr else {
+        let day = DayKey(now, timeZone: zone)
+        guard let fajr = PrayerCalculator.times(on: day, at: location, method: method, inRamadan: hijri.isRamadan(day))?.fajr else {
             self.init(timeZone: zone, resetMinute: Self.resetMinuteWithoutFajr)
             return
         }

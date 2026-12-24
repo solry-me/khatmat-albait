@@ -291,7 +291,7 @@ final class ReminderPlannerTests: XCTestCase {
             for reset in [true, false] {
                 var o = options(location, location.automaticMethod, fajrReset: reset)
                 o.prayerReminders = false
-                let rule = ReadingDayRule(location: location, method: o.method, resetsAtFajr: reset)
+                let rule = ReadingDayRule(location: location, method: o.method, hijri: hijri, resetsAtFajr: reset)
                 for offset in stride(from: 0, to: 365, by: 7) {
                     let first = DayKey(year: 2026, month: 12, day: 24).adding(days: offset)
                     let nudges = ReminderPlanner.plan(o, state: WirdState(goal: .daily(pages: 5)), hijri: hijri, now: at(first, 12, 0, tz))

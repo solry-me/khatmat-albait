@@ -249,7 +249,7 @@ final class AppModel {
 
     var clock: WirdClock {
         WirdClock(at: now, location: settings.effectiveLocation, method: settings.effectiveMethod,
-                  resetsAtFajr: settings.resetRule == .afterFajr)
+                  hijri: hijri, resetsAtFajr: settings.resetRule == .afterFajr)
     }
 
     func refreshDay() {
@@ -528,7 +528,7 @@ final class AppModel {
     /// Ramadan shows the first Ramadan day's, not today's).
     func prayerTimes(on day: DayKey) -> PrayerTimesDay? {
         PrayerCalculator.times(on: day, at: settings.effectiveLocation, method: settings.effectiveMethod,
-                               hanafiAsr: settings.hanafiAsr, inRamadan: hijri.date(for: day).month == HijriDate.ramadan)
+                               hanafiAsr: settings.hanafiAsr, inRamadan: hijri.isRamadan(day))
     }
 
     /// The obligatory prayer that comes next, for the home header.

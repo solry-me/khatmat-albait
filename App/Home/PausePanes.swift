@@ -51,16 +51,19 @@ struct PausePanes: View {
 
     var body: some View {
         GeometryReader { g in
-            let side = g.size.width / CGFloat(Self.right - Self.left)
             let foot: CGFloat = whole ? 0 : min(footHeight, 104)
             let picture = max(0, g.size.height - foot)
+            // As wide as the cards; once they are one tall picture, as large as it takes for the sky to reach its top.
+            let side = max(g.size.width / CGFloat(Self.right - Self.left), picture / CGFloat(Self.bottom))
+            // What is then too wide is left out on both sides.
+            let over = max(0, CGFloat(Self.right - Self.left) * side - g.size.width) / 2
             let panes = cards(width: g.size.width, side: side)
             let house = SkyPainting(moment: .still(frame), size: CGSize(width: side, height: side),
                                     doorOpen: doorOpen, lights: lights)
                 // One flat picture before it is greyed, or the sun's screen-blended sprite shows as a
                 // dark box (as `PrayerSky`).
                 .compositingGroup()
-                .offset(x: -CGFloat(Self.left) * side, y: picture - CGFloat(Self.bottom) * side)
+                .offset(x: -CGFloat(Self.left) * side - over, y: picture - CGFloat(Self.bottom) * side)
             ZStack(alignment: .topLeading) {
                 Palette.card
                 ZStack(alignment: .topLeading) {
