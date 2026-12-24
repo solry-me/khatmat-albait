@@ -1,7 +1,7 @@
 #!/bin/bash
 # The robot finger on simulator $UDID, filmed frame by frame. Runs part $PART of $PARTS of the tests in $TESTS
 # (a file of Tests/Gestures; all of them if not said) whose names match $MATCH, each $TIMES times; or, with $PICK,
-# every test anywhere whose name or class matches it.
+# its share of every test anywhere whose name or class matches it.
 # Leaves gestures/ with the log, the frames and what the app itself saw of each swipe.
 mkdir -p products gestures/frames
 tar -xzf app.tgz -C products
@@ -14,6 +14,8 @@ if [ -n "$PICK" ]; then
   picked() { names Tests/Gestures/*.swift | awk -v p="$1" \
     '$1 == "class" {c = $2; sub(":", "", c); next} c "/" $2 ~ p {print "-only-testing:GestureTests/" c "/" $2}'; }
   ONLY=$(picked "$PICK")
+  # Shared out as well, unless there are fewer than machines: each used to do them all, half an hour of it (25 Dec 2026).
+  [ "$(echo "$ONLY" | wc -l)" -ge "${PARTS:-1}" ] && ONLY=$(echo "$ONLY" | awk -v h="${PART:-0}" -v p="${PARTS:-1}" '(NR - 1) % p == h')
   # A word that names nothing went unnoticed beside others that did, and a round without a single swipe looked passed
   # (24 Dec 2026).
   case "$PICK" in *[\(\[]*) ;; *)

@@ -15,7 +15,7 @@ on:
         type: boolean
         default: false
       gestures:
-        description: "Also run the robot finger (Tests/Gestures) and film it; the frames come in the `gestures-0` and `gestures-1` artifacts"
+        description: "Also run the robot finger (Tests/Gestures) and film it; the frames come in the `gestures-0` to `gestures-3` artifacts"
         type: boolean
         default: false
       repeat:
@@ -23,7 +23,7 @@ on:
         type: string
         default: "1"
       only:
-        description: "Only the robot-finger tests whose name matches this (a regular expression), swipes or buttons; both `gestures` machines then run them"
+        description: "Only the robot-finger tests whose name matches this (a regular expression), swipes or buttons; the four `gestures` machines share them"
         type: string
         default: ""
       phone:
@@ -228,7 +228,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        half: [0, 1]
+        half: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -257,7 +257,7 @@ jobs:
           UDID: ${{ steps.sim.outputs.udid }}
           TESTS: GestureTests.swift
           PART: ${{ matrix.half }}
-          PARTS: 2
+          PARTS: 4
           TIMES: ${{ inputs.repeat || '1' }}
           PICK: ${{ inputs.only }}
         run: bash scripts/ci-finger.sh
