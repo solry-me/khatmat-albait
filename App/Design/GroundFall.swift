@@ -14,22 +14,23 @@ struct GroundFall: View {
     let from: CGFloat
     /// The fall's length: about half a screen, so it ends near the main button.
     var reach: CGFloat = 430
-    /// How far the page is scrolled (a scrolling screen only).
-    var scrolled: CGFloat = 0
+    /// On a screen that scrolls: how much of the scroll the scene stays behind by (`Depth`). Nil where nothing scrolls.
+    var lag: CGFloat?
 
     var body: some View {
-        let dark = moment.dominant.isDark
+        let dark = moment.dominant.isDark, from = from, lag = lag
         let across = LinearGradient(colors: GroundTone.ground(painting, at: moment).map { Color($0) }, startPoint: .leading, endPoint: .trailing)
         // It leaves with the painting until its solid ground has gone by; then it stays at the top of
-        // the screen, a little paler, so a scrolled page keeps the hour's light and never goes flat.
-        let past = max(0, scrolled - from)
+        // the screen, a little paler, so a scrolled page keeps the hour's light and never goes flat. Worked out as
+        // the frame is drawn, so nothing here is made again for a scroll.
         // Nothing until the painting has its size: on the very first layout pass it has none, and the
         // ground would show alone where the picture is about to be.
         if from > 60 {
+        ZStack(alignment: .top) {
         VStack(spacing: 0) {
             across.frame(height: max(0, from))
             across.mask(LinearGradient(stops: Self.fades(dark), startPoint: .top, endPoint: .bottom))
-                .overlay { GroundPools(painting: painting, moment: moment, scrolled: scrolled) }
+                .overlay { GroundPools(painting: painting, moment: moment) }
                 .frame(height: reach)
                 .breathes()
         }
@@ -45,8 +46,13 @@ struct GroundFall: View {
         }
         // The painting's left is left, in an Arabic layout too.
         .environment(\.layoutDirection, .leftToRight)
-        .overlay { (dark ? Palette.night : Palette.plainPage).opacity(0.4 * min(1, past / 260)) }
-        .offset(y: past)
+        .visualEffect { scene, place in scene.offset(y: Depth.ground(place, from: from, lag: lag).shift) }
+        (dark ? Palette.night : Palette.plainPage).frame(height: from + reach)
+            .visualEffect { veil, place in
+                let ground = Depth.ground(place, from: from, lag: lag)
+                return veil.offset(y: ground.shift).opacity(0.4 * min(1, ground.past / 260))
+            }
+        }
         .animation(.easeInOut(duration: 1.5), value: moment)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -59,6 +65,43 @@ struct GroundFall: View {
             let t = Double(i) / 15
             return .init(color: .black.opacity(1 - GroundTone.share(at: t, dark: dark)), location: t)
         }
+    }
+}
+
+/// The depth of a painted screen (owner, 25 Dec 2026: "make the scroll a bit more dynamic or parallaxical its a bit static
+/// right now"): the painting stands further away than the cards, so it goes by more slowly and they come up over it, and
+/// what lies over its sky goes first. Pulled down, or with Reduce Motion, all of it moves as one.
+enum Depth {
+    /// How much of a scroll the painting stays behind by.
+    static let lag: CGFloat = 0.36
+    /// The part of a scroll that moves the painting off the screen.
+    static let leaves: CGFloat = 1 - lag
+
+    /// How far the screen has been scrolled, for a view that stands at its very top.
+    static func scrolled(_ place: GeometryProxy) -> CGFloat { max(0, -place.frame(in: .scrollView).minY) }
+
+    /// How far the ground moves with the page's scroll, and how far its painting has gone by.
+    static func ground(_ place: GeometryProxy, from: CGFloat, lag: CGFloat?) -> (shift: CGFloat, past: CGFloat) {
+        guard let lag else { return (0, 0) }
+        let s = scrolled(place), past = max(0, s * (1 - lag) - from)
+        return (s * lag + past, past)
+    }
+}
+
+extension View {
+    /// A painting at the top of a scrolling screen: further away. The more of it the cards cover, the more it gives way to
+    /// the hour, darker by night and paler by day, so that small words on the glass can still be read.
+    func farAway(dark: Bool, lag: CGFloat) -> some View {
+        visualEffect { scene, place in
+            let s = Depth.scrolled(place)
+            return scene.offset(y: s * lag).brightness((dark ? -0.16 : 0.13) * (lag > 0 ? min(1, s / 180) : 0))
+        }
+    }
+
+    /// What lies over a painting's sky (the date, the family's name): nearest, it goes first. `rest`: where its top stands
+    /// before any scroll.
+    func nearest(rest: CGFloat, lag: CGFloat) -> some View {
+        visualEffect { row, place in row.offset(y: lag > 0 ? -0.14 * max(0, rest - place.frame(in: .scrollView).minY) : 0) }
     }
 }
 

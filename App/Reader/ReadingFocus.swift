@@ -55,6 +55,9 @@ final class ReadingFocus {
         stand(hand, animated: animated)
     }
 
+    /// The page that is about to be the one in view.
+    func take(_ hand: ScrollHand) { self.hand = hand }
+
     /// Whether a page is long enough to begin under the clock.
     func canStand(_ hand: ScrollHand) -> Bool {
         guard let view = hand.view else { return false }

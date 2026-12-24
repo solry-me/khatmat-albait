@@ -47,6 +47,8 @@ targets:
         CFBundleLocalizations: [ar]
         LSApplicationCategoryType: public.app-category.lifestyle
         ITSAppUsesNonExemptEncryption: false
+        # All the frames a ProMotion iPhone has, for our own movements too: without it iOS holds them to 60 a second.
+        CADisableMinimumFrameDurationOnPhone: true
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

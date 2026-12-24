@@ -492,6 +492,10 @@ final class GestureTests: XCTestCase {
         from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 330)), withVelocity: 500, thenHoldForDuration: 0.8)
         sleep(2)
         XCTAssertTrue(onPage("٢٤٣"), "on the page before, and only that")
+        // As on one long sheet: what was over the page is the foot of the one before.
+        let edge = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "صفحة ٢٤٤")).firstMatch
+        XCTAssertTrue(edge.exists, "its foot")
+        XCTAssertLessThan(edge.frame.minY, app.tabBars.firstMatch.frame.minY, "in sight")
         XCTAssertTrue(today("١٢").exists, "nothing counted")
     }
 

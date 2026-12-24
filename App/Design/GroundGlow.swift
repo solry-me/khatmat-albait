@@ -86,14 +86,12 @@ final class GroundGlow {
 }
 
 /// The hour's light on the ground: two soft pools of the painting's own colours over its fall to the
-/// page (`GroundFall`), sliding with the phone, lagging a little behind a scroll, and swelling warm
+/// page (`GroundFall`), sliding with the phone, and swelling warm
 /// when something is done. They fade out before the painting and before the page, so both joins stay
 /// exact.
 struct GroundPools: View {
     let painting: GroundTone.Painting
     let moment: SkyMoment
-    /// How far the page has been scrolled.
-    var scrolled: CGFloat = 0
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -104,13 +102,12 @@ struct GroundPools: View {
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !glow.awake || scenePhase != .active)) { time in
                 let light = glow.light(at: time.date)
                 let w = g.size.width, h = g.size.height
-                let lag = min(scrolled * 0.12, 46)
                 ZStack {
                     // The far pool moves more than the near one, so the light has depth.
                     pool(pools.left, width: w * places.left.width, opacity: strength)
-                        .position(x: w * places.left.x + 150 * light.x, y: h * places.left.y + 80 * light.y + lag)
+                        .position(x: w * places.left.x + 150 * light.x, y: h * places.left.y + 80 * light.y)
                     pool(pools.right, width: w * places.right.width, opacity: strength)
-                        .position(x: w * places.right.x + 210 * light.x, y: h * places.right.y + 110 * light.y + lag)
+                        .position(x: w * places.right.x + 210 * light.x, y: h * places.right.y + 110 * light.y)
                     if light.swell > 0 {
                         // Deep lamplight at night: a paler one took the small grey text under 4.5:1 at
                         // the top of the swell, at every dark hour.

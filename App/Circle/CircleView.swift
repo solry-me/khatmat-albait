@@ -9,6 +9,7 @@ struct CircleView: View {
     @State private var joining = false
     /// On screen: a sync can fail while another tab is open.
     @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The id the house on the page was first shown under.
     @State private var shownID = ""
 
@@ -131,7 +132,7 @@ struct CircleView: View {
             }
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
-            .statusBarScrim(ScreenTop(painting: .majlis, moment: moment, foot: MajlisScene.foot(height: geo.size.width * 0.94)))
+            .statusBarScrim(ScreenTop(painting: .majlis, moment: moment, foot: MajlisScene.foot(height: geo.size.width * 0.94) / (reduceMotion ? 1 : Depth.leaves)))
             .tabBarScrim()
         }
     }
@@ -175,6 +176,7 @@ struct CircleDetail: View {
     /// The same, down to the family's own card where it comes first.
     @State private var heightThroughFamily: CGFloat = 0
     @State private var actionHeight: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// What a line about the connection takes while it stands: it comes and goes by itself, and must not change the
     /// order of the cards.
     @State private var errorRoom: CGFloat = 0
@@ -226,6 +228,7 @@ struct CircleDetail: View {
                                 .accessibilityHidden(true)
                         }
                         header(dark: moment.dominant.isDark)
+                            .nearest(rest: geo.safeAreaInsets.top + 6, lag: reduceMotion ? 0 : Depth.lag)
                             .padding(.top, geo.safeAreaInsets.top + 6)
                             .padding(.horizontal, Metrics.gutter)
                     }
@@ -264,7 +267,7 @@ struct CircleDetail: View {
             }
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
-            .statusBarScrim(ScreenTop(painting: .majlis, moment: moment, foot: MajlisScene.foot(height: geo.size.width * 0.94)))
+            .statusBarScrim(ScreenTop(painting: .majlis, moment: moment, foot: MajlisScene.foot(height: geo.size.width * 0.94) / (reduceMotion ? 1 : Depth.leaves)))
             .tabBarScrim()
             // Your next juz floats above the tab bar, where Home's main button is (it sat squeezed
             // between the khatmah and the family: the owner, 18 Dec 2026).

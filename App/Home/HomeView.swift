@@ -21,6 +21,7 @@ struct HomeView: View {
     @State private var actionHeight: CGFloat = 56
     @State private var headerHeight: CGFloat = 46
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Sheets grow out of the control that opens them (GLASS.md).
     @Namespace private var zoom
 
@@ -42,6 +43,7 @@ struct HomeView: View {
                                     .frame(height: geo.safeAreaInsets.top + band)
                                 header(dark: moment.dominant.isDark)
                                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+                                    .nearest(rest: geo.safeAreaInsets.top + 6, lag: reduceMotion ? 0 : Depth.lag)
                                     .padding(.top, geo.safeAreaInsets.top + 6)
                                     .padding(.horizontal, Metrics.gutter)
                             }
@@ -97,7 +99,7 @@ struct HomeView: View {
                     }
                     .ignoresSafeArea(edges: .top)
                     .scrollIndicators(.hidden)
-                    .statusBarScrim(ScreenTop(painting: .house, moment: moment, foot: (geo.safeAreaInsets.top + heroHeight(geo)) * HouseScene.foot))
+                    .statusBarScrim(ScreenTop(painting: .house, moment: moment, foot: (geo.safeAreaInsets.top + heroHeight(geo)) * HouseScene.foot / (reduceMotion ? 1 : Depth.leaves)))
                     .tabBarScrim()
                     .floatingAction {
                         mainAction

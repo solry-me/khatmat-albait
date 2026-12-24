@@ -43,6 +43,7 @@ struct HouseScene: View {
     var doorOpen = false
     /// At night, how many windows are lit (today's reading in fifths); nil: as painted.
     var lights: Int? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Height below the status bar: the square painting minus a little of its sky (a touch taller
     /// than before, so the house fills the band that sat empty above the tab bar).
@@ -57,9 +58,9 @@ struct HouseScene: View {
 
     var body: some View {
         GeometryReader { g in
-            let top = g.frame(in: .scrollView).minY
+            let lag = reduceMotion ? 0 : Depth.lag
             ZStack(alignment: .top) {
-                GroundFall(painting: .house, moment: moment, from: g.size.height * Self.foot, scrolled: max(0, -top))
+                GroundFall(painting: .house, moment: moment, from: g.size.height * Self.foot, lag: lag)
                 SkyPainting(moment: moment, size: g.size, doorOpen: doorOpen, lights: lights)
                     .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: Self.foot),
                                                  .init(color: .clear, location: 1)],
@@ -67,6 +68,7 @@ struct HouseScene: View {
                     .overlay(alignment: .top) { SkyAbove(moment: moment) }
                     .animation(.easeInOut(duration: 1.5), value: moment)
                     .animation(.easeInOut(duration: 1.2), value: doorOpen)
+                    .farAway(dark: moment.dominant.isDark, lag: lag)
             }
         }
         .allowsHitTesting(false)
@@ -84,6 +86,7 @@ struct MajlisScene: View {
     /// foot, so the gathering on the majlis floor sits just above the cards, not under them.
     /// The rug ends just over them, and the window stays clear of the family's name.
     var lift: CGFloat = 28
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// How much of the picture's foot melts into the floor's colour under it.
     private static let melt = 0.07
     /// Where that starts, in a scene this tall.
@@ -91,12 +94,12 @@ struct MajlisScene: View {
 
     var body: some View {
         GeometryReader { g in
-            let top = g.frame(in: .scrollView).minY
+            let lag = reduceMotion ? 0 : Depth.lag
             // The painting's foot, on the floor above the cards.
             let foot = max(0, g.size.height - lift)
             ZStack(alignment: .top) {
                 // The floor goes on from where the painting's own foot starts to melt.
-                GroundFall(painting: .majlis, moment: moment, from: Self.foot(height: g.size.height, lift: lift), scrolled: max(0, -top))
+                GroundFall(painting: .majlis, moment: moment, from: Self.foot(height: g.size.height, lift: lift), lag: lag)
                 ZStack {
                     room(moment.from, width: g.size.width, foot: foot)
                     room(moment.to, width: g.size.width, foot: foot).opacity(moment.mix)
@@ -108,6 +111,8 @@ struct MajlisScene: View {
                         .offset(y: foot - g.size.width * (910 + 713) / 1024)
                 }
                 .animation(.easeInOut(duration: 1.5), value: moment)
+                .frame(width: g.size.width, height: g.size.height, alignment: .top)
+                .farAway(dark: moment.dominant.isDark, lag: lag)
             }
         }
         .allowsHitTesting(false)

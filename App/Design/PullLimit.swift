@@ -51,6 +51,16 @@ private struct PullLimit: UIViewRepresentable {
 @MainActor
 final class ScrollHand {
     fileprivate(set) weak var view: UIScrollView?
+    fileprivate weak var finder: UIView?
+    /// Called once it has it.
+    var found: (() -> Void)?
+
+    /// Where what is inside begins, in the scroll view's own content. Added up from the frames, which nothing moves.
+    var origin: CGFloat {
+        var y: CGFloat = 0, at: UIView? = finder
+        while let now = at, now !== view { y += now.frame.minY; at = now.superview; if let at, at !== view { y -= at.bounds.minY } }
+        return y
+    }
 }
 
 /// Put behind what is inside a scroll view, it hands that scroll view over.
@@ -61,8 +71,14 @@ struct ScrollFinder: UIViewRepresentable {
     func updateUIView(_ view: Finder, context: Context) { view.hand = hand }
 
     final class Finder: InScroll {
-        var hand: ScrollHand? { didSet { if let scroll { hand?.view = scroll } } }
-        override func found(_ scroll: UIScrollView) { hand?.view = scroll }
+        var hand: ScrollHand? { didSet { if hand !== oldValue, let scroll { give(scroll) } } }
+        override func found(_ scroll: UIScrollView) { give(scroll) }
+
+        private func give(_ scroll: UIScrollView) {
+            hand?.view = scroll
+            hand?.finder = self
+            hand?.found?()
+        }
     }
 }
 
