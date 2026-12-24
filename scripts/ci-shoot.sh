@@ -73,6 +73,9 @@ for s in $SCREENS; do
     if [ -n "$PID" ]; then sample "$PID" 2 -file "shots/late/${s/@/-}.txt" > /dev/null 2>&1 || true
     else echo "the app isn't running" > "shots/late/${s/@/-}.txt"; fi
   fi
+  # Six pictures in 1,200 showed the phone's home screen: is the app gone (a crash), or only still behind it?
+  alive() { pgrep -f 'KhatmatAlBait.app/KhatmatAlBait' > /dev/null && echo alive || echo GONE; }
+  STATE="$(cat "$READY" 2>/dev/null || echo late) $(alive)"
   sleep 1
   out="shots/$PREFIX${saved/@/-}.png"
   xcrun simctl io "$UDID" screenshot "$out" > /dev/null
@@ -88,6 +91,13 @@ for s in $SCREENS; do
     xcrun simctl io "$UDID" screenshot "$out" > /dev/null
   done
   [ "$(stat -f%z "$out")" -gt "$BLANK" ] || echo "::warning::$s blank after retries"
+  STATE="$STATE, after the picture $(alive)"; echo "state of $s: $STATE"
+  case "$STATE" in
+    *GONE*) echo "::warning::$s: the app had closed by itself" ;;
+    behind*)
+      # Brought to the front, and the picture taken again.
+      xcrun simctl launch "$UDID" app.khatmatalbait.ios > /dev/null; sleep 4; xcrun simctl io "$UDID" screenshot "$out" > /dev/null ;;
+  esac
   xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
 done
 ls -la shots

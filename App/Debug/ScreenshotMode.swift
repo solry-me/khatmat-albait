@@ -1,4 +1,4 @@
-import Foundation
+import UIKit
 import WirdCore
 
 /// Launch with `-screenshot <screen>` to open straight onto a screen with demo data.
@@ -17,9 +17,11 @@ enum ScreenshotMode {
 
     /// CI waits for this file before taking the shot (.github/workflows/ios.yml): launches on
     /// the Intel runner vary by several seconds, so fixed sleeps caught sheets not yet open (r70).
-    static func markReady() {
+    @MainActor static func markReady() {
         guard screen != nil else { return }
-        try? Data().write(to: FileManager.default.temporaryDirectory.appendingPathComponent("screenshot-ready"))
+        // Whether it is in front as well: on a slow Mac the app has been ready behind the phone's home screen.
+        let state = UIApplication.shared.applicationState == .active ? "front" : "behind"
+        try? Data(state.utf8).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("screenshot-ready"))
     }
 
     private static let shipSuffix = "+ship"
