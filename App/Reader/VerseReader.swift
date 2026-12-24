@@ -20,6 +20,8 @@ struct VerseReader: View {
     /// Reading starts here (the page you opened); the first unread verse from here is current.
     @State private var anchor = VerseRef(1, 1)
     @State private var scrollTarget: String?
+    /// The verse last gone to, which has a mark over it to scroll to (`Item.start`).
+    @State private var opened: VerseRef?
     @State private var sight = Sight()
     @State private var showIndex = false
     @State private var didAppear = false
@@ -59,13 +61,18 @@ struct VerseReader: View {
         withTransaction(transaction) { proxy.scrollTo(id, anchor: place) }
         for wait in still ? [0.05, 0.1, 0.2, 0.4] : [0.4, 0.1, 0.2, 0.4] {
             try? await Task.sleep(for: .seconds(wait))
-            if Task.isCancelled || sight.showed(id) { return }
+            if Task.isCancelled { return }
+            // Once more when it has shown, too: until then the list only guessed how tall its rows are.
             proxy.scrollTo(id, anchor: place)
+            if sight.showed(id) { return }
         }
     }
 
     private enum Item: Identifiable {
         case basmala(Int)
+        /// Where a verse begins, to be scrolled to instead of the verse. One taller than the screen was lined up by a
+        /// guess of its height, and al-Baqara 282 opened in its middle (24 Dec 2026).
+        case start(VerseRef)
         case page(Int)
         case verse(VerseRef)
         case pageEnd(PageEnd)
@@ -75,6 +82,7 @@ struct VerseReader: View {
         var id: String {
             switch self {
             case .basmala(let s): return "b\(s)"
+            case .start(let r): return "s\(r.sura):\(r.aya)"
             case .page(let p): return "p\(p)"
             case .verse(let r): return "v\(r.sura):\(r.aya)"
             case .pageEnd(let e): return "e\(e.page)"
@@ -82,6 +90,8 @@ struct VerseReader: View {
             case .next(let s): return "n\(s)"
             }
         }
+
+        var isMark: Bool { if case .start = self { return true } else { return false } }
     }
 
     /// Where a page (or the sura, or the part) ends here, with two or more verses of it still to
@@ -128,6 +138,7 @@ struct VerseReader: View {
             }
             lastPage = page
             onPage.append(ref)
+            if ref == opened { out.append(.start(ref)) }
             out.append(.verse(ref))
         }
         closePage()
@@ -154,7 +165,7 @@ struct VerseReader: View {
                         row(item, reading: reading, basmalaCurrent: basmalaCurrent)
                             .onAppear { sight.comes(item.id) }
                             .onDisappear { sight.goes(item.id) }
-                            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                            .listRowInsets(item.isMark ? EdgeInsets() : EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                     }
@@ -216,6 +227,8 @@ struct VerseReader: View {
                 _ = basmalaRead.insert(s)
                 land()
             }
+        case .start:
+            Color.clear.frame(height: 1).accessibilityHidden(true)
         case .page(let p):
             PageDivider(page: p, night: night)
                 .contentShape(Rectangle())
@@ -375,7 +388,7 @@ struct VerseReader: View {
             if first.sura != sura { sura = first.sura }
             if !stays { anchor = first }
         }
-        if !stays { scrollTarget = "v\(first.sura):\(first.aya)" }
+        if !stays { scroll(to: first) }
         land(on: .verse(first))
     }
 
@@ -391,7 +404,7 @@ struct VerseReader: View {
         }
         pagesMarked += 1
         let section = ReaderSection(sura, model: model)
-        scrollTarget = section.current(from: last).map { "v\($0.sura):\($0.aya)" } ?? "d\(sura)"
+        if let next = section.current(from: last) { scroll(to: next) } else { scrollTarget = "d\(sura)" }
         land()
     }
 
@@ -415,7 +428,7 @@ struct VerseReader: View {
         anchor = start
         let section = ReaderSection(sura, model: model)
         let target = section.current(from: start) ?? start
-        scrollTarget = target.aya == 1 && showsBasmala(section) ? "b\(target.sura)" : "v\(target.sura):\(target.aya)"
+        if target.aya == 1 && showsBasmala(section) { scrollTarget = "b\(target.sura)" } else { scroll(to: target) }
     }
 
     private func goToSura(_ s: Int) {
@@ -424,7 +437,8 @@ struct VerseReader: View {
         sura = s
         anchor = first
         model.readerPage = model.quran.page(of: first)
-        scrollTarget = items(for: section).first?.id
+        let top = items(for: section).first
+        if case .verse(let ref)? = top { scroll(to: ref) } else { scrollTarget = top?.id }
     }
 
     /// A verse to read from (a juz's opening), or the first unread one after it.
@@ -434,7 +448,12 @@ struct VerseReader: View {
         anchor = ref
         model.readerPage = model.quran.page(of: ref)
         let target = ReaderSection(ref.sura, model: model).current(from: ref) ?? ref
-        scrollTarget = "v\(target.sura):\(target.aya)"
+        scroll(to: target)
+    }
+
+    private func scroll(to verse: VerseRef) {
+        opened = verse
+        scrollTarget = Item.start(verse).id
     }
 }
 

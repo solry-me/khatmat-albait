@@ -198,7 +198,10 @@ final class GestureTests: XCTestCase {
         open("reader-long")         // al-Baqara 282, with all of it unread
         let card = verse("٢٨٢")
         XCTAssertTrue(card.waitForExistence(timeout: 15), "the verse is in the list")
-        XCTAssertTrue(app.frame.intersects(card.frame), "and on the screen")
+        // Its beginning, that is: taller than the screen, it opened in the middle.
+        let begins = card.frame.minY
+        XCTAssertGreaterThan(begins, index.frame.maxY, "it begins under the card, not over it")
+        XCTAssertLessThan(begins, app.frame.height * 0.5, "and near the top")
         XCTAssertFalse(verse("١").exists, "not the top of the sura")
     }
 
