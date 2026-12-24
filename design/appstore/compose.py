@@ -62,6 +62,10 @@ def background(name, sky):
     art = np.asarray(painting(name)).astype(np.float32)
     ground = np.median(art[int(len(art) * 0.93):].reshape(-1, 3), axis=0)
     top = Image.fromarray(art[:int(len(art) * sky)].astype(np.uint8))
+    # One star, enlarged and alone beside the phone, looked like dust.
+    calm = top.filter(ImageFilter.MedianFilter(9))
+    lone = np.asarray(top).astype(np.int16).max(axis=2) - np.asarray(calm).astype(np.int16).max(axis=2) > 40
+    top = Image.composite(calm, top, Image.fromarray((lone * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7)))
     tall = 1500
     s = max(W / top.width, tall / top.height)
     top = top.resize((round(top.width * s), round(top.height * s)), Image.LANCZOS)
