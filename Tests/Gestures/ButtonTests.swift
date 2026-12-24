@@ -347,8 +347,7 @@ final class ButtonTests: XCTestCase {
             press(button(way), "«\(way)» on the finished khatmah's page")
             goes(title, "«\(way)» leaves the finished khatmah's page")
             if way == "بدء ختمة جديدة" {
-                appears(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "، صفحة ١")).firstMatch,
-                        "the mushaf opens at its first page")
+                appears(anything(saying: "، صفحة ١"), "the mushaf opens at its first page")
             } else {
                 press(button("الإعدادات"), "the gear on Home, after «\(way)»")
                 appears(button(starting: "الهدف"), "Home answers again after «\(way)»")
@@ -659,8 +658,7 @@ final class ButtonTests: XCTestCase {
     func testPressingTheWayBackToTheKhatmah() {
         open("reader-friday")
         press(button("العودة إلى سورة هود"), "the way back, after al-Kahf")
-        appears(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "، صفحة ٢٣٢")).firstMatch,
-                "the mushaf opens where the khatmah was")
+        appears(anything(saying: "، صفحة ٢٣٢"), "the mushaf opens where the khatmah was")
     }
 
     func testPressingTheWayBackFromAMovedPart() {
