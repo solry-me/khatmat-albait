@@ -1,4 +1,4 @@
--- Not yet on the live project (written 25 Dec 2026, tested on a local copy only).
+-- On the live project since 25 Dec 2026.
 --
 -- For the launch week and Ramadan's evenings on the free plan. No row is changed or deleted, and every app already
 -- installed keeps working: the calls keep their names, arguments and kinds of answer.

@@ -26,8 +26,9 @@ AUTH = {
     "rate_limit_token_refresh": 3000,    # five minutes, by address; 150 is one every two seconds
     "jwt_exp": 86400,                    # a day: one refresh a day for each phone, not one at each opening
 }
-# Only in the dashboard: Authentication → Audit Logs → "Write audit logs to the database" off. Each refresh leaves
-# two rows there that nothing removes, in a database that may hold 500 MB.
+# The audit log must not be kept in the database ("audit_log_disable_postgres": true, as projects made since late 2025
+# have it, or Authentication → Audit Logs in the dashboard): each refresh leaves two rows there that nothing removes, in
+# a database that may hold 500 MB.
 
 
 def call(method, path, body=None):
