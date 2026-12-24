@@ -772,8 +772,13 @@ final class ButtonTests: XCTestCase {
         let free = text("لا يُخصم شيء اليوم")
         press(plusPage, "the button on Plus's first page")
         appears(free, "the second page opens, with the trial")
-        press(button(starting: "شهري"), "the monthly plan")
+        let monthly = button(starting: "شهري")
+        appears(monthly, "the monthly plan is not on the page")
+        sleep(1)        // the page still coming in
+        let stood = monthly.frame.midY
+        press(monthly, "the monthly plan")
         appears(text("بلس كاملًا من اليوم"), "the page is about the monthly plan")
+        XCTAssertEqual(monthly.frame.midY, stood, accuracy: 1, "and the plans stay under the finger")
         appears(button("الاشتراك الآن"), "its button too")
         press(button(starting: "سنوي"), "the yearly plan")
         appears(free, "the page is about the yearly plan's trial again")
@@ -895,7 +900,11 @@ final class ButtonTests: XCTestCase {
         open("onboarding-plan")
         let khatmah = anything(saying: "ختمة كاملة في رمضان")
         appears(khatmah, "the plan starts at one khatmah")
-        stepPages(after: "الظهر", more: { self.goes(khatmah, "with a page more, the day is no longer one khatmah's") })
+        let row = anything("بعد الظهر"), stood = row.frame.midY
+        stepPages(after: "الظهر", more: {
+            self.goes(khatmah, "with a page more, the day is no longer one khatmah's")
+            XCTAssertEqual(row.frame.midY, stood, accuracy: 1, "and the row stays under the finger")
+        })
         appears(khatmah, "with the page taken back, it is one khatmah again")
     }
 

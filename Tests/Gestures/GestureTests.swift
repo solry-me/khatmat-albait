@@ -327,6 +327,7 @@ final class GestureTests: XCTestCase {
         open("onboarding-try")
         let next = app.buttons["التالي"].firstMatch
         XCTAssertFalse(next.isEnabled)
+        let stood = next.frame.midY
         for n in ["١", "٢", "٣"] {
             let card = verse(n)
             XCTAssertTrue(card.waitForExistence(timeout: 10))
@@ -335,6 +336,7 @@ final class GestureTests: XCTestCase {
         }
         sleep(1)
         XCTAssertTrue(next.isEnabled)
+        XCTAssertEqual(next.frame.midY, stood, accuracy: 1, "it lights up where it stood")
         sleep(2)
     }
 

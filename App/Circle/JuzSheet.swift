@@ -12,10 +12,13 @@ struct JuzSheet: View {
     @State private var confirmingPaper = false
     /// The relative named when «أتولّى هذا الجزء» asked to move their part.
     @State private var transferFrom: CircleMember?
+    /// The house as it was when the part was marked read, which closes the sheet: it turned to «تراجُع» and shrank on
+    /// its way down.
+    @State private var closing: ReadingCircle?
 
     var body: some View {
         // Re-read the slot from the live circle so the sheet updates after an action.
-        let live = model.circles.house(circle.id) ?? circle
+        let live = closing ?? model.circles.house(circle.id) ?? circle
         let slot = live.khatmah.first { $0.juz == juz } ?? JuzSlot(juz: juz, memberID: nil, done: false)
         let me = model.circles.myID
         let owner = live.members.firstIndex { $0.id == slot.memberID }
@@ -122,7 +125,9 @@ struct JuzSheet: View {
             confirmingPaper = true
             return
         }
+        closing = live
         model.circles.setJuzDone(juz, in: live.id, done: true)
+        VoiceOver.say("\(Copy.Reader.juz(juz))، \(Copy.Circle.legendRead)")
         dismiss()
     }
 }

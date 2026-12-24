@@ -167,18 +167,26 @@ struct PaywallView: View {
         .padding(.top, 12)
     }
 
+    private func terms(of p: Plan) -> String {
+        p == .monthly ? Copy.Paywall.smallPrint(monthlyPrice, period: Copy.Paywall.monthlyPeriod)
+            : trialOffered ? Copy.Paywall.smallPrintTrial(yearlyPrice, duration: model.store.trialLength)
+            : Copy.Paywall.smallPrint(yearlyPrice, period: Copy.Paywall.yearlyPeriod)
+    }
+
     @ViewBuilder private var terms: some View {
         if selectedAvailable {
-            Text(trial ? Copy.Paywall.smallPrintTrial(yearlyPrice, duration: model.store.trialLength)
-                 : Copy.Paywall.smallPrint(plan == .yearly ? yearlyPrice : monthlyPrice,
-                                           period: plan == .yearly ? Copy.Paywall.yearlyPeriod : Copy.Paywall.monthlyPeriod))
-                // The terms are what Apple reads first: ink 2 held only 4.6:1 on this thin foot
-                // over the Asr wash, and less over a deeper hour.
-                .font(Typo.small).foregroundStyle(Palette.inkSoft)
-                .multilineTextAlignment(.center)
-                .lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
+            // As tall as the longer of the two, whichever is chosen: a line more or less moved the plans under the finger.
+            ZStack(alignment: .top) {
+                if !yearlyPrice.isEmpty { Text(terms(of: .yearly)).opacity(plan == .yearly ? 1 : 0).accessibilityHidden(plan != .yearly) }
+                if !monthlyPrice.isEmpty { Text(terms(of: .monthly)).opacity(plan == .monthly ? 1 : 0).accessibilityHidden(plan != .monthly) }
+            }
+            // The terms are what Apple reads first: ink 2 held only 4.6:1 on this thin foot
+            // over the Asr wash, and less over a deeper hour.
+            .font(Typo.small).foregroundStyle(Palette.inkSoft)
+            .multilineTextAlignment(.center)
+            .lineSpacing(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 10)
         }
     }
 

@@ -59,16 +59,20 @@ struct FamilyDetailsSheet: View {
         .speaks(copied ? Copy.Circle.codeCopied : nil)
     }
 
-    @ViewBuilder private func cardLink(_ circle: ReadingCircle) -> some View {
-        if let card = inviteCard {
-            ShareLink(item: card, preview: SharePreview(circle.name, image: card)) {
-                Label(Copy.Circle.shareCard, systemImage: "photo")
-                    .frame(minHeight: 44)       // as tall as the code beside it
-                    .contentShape(Rectangle())
+    private func cardLink(_ circle: ReadingCircle) -> some View {
+        let label = Label(Copy.Circle.shareCard, systemImage: "photo")
+            .frame(minHeight: 44)       // as tall as the code beside it
+            .contentShape(Rectangle())
+        return Group {
+            if let card = inviteCard {
+                ShareLink(item: card, preview: SharePreview(circle.name, image: card)) { label }
+                    .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared, ["kind": "card"]) })
+            } else {
+                // Its place is kept, so the code beside it doesn't slide when the picture is ready.
+                label.accessibilityHidden(true)
             }
-            .font(Typo.captionBold).foregroundStyle(Palette.ink)
-            .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared, ["kind": "card"]) })
         }
+        .font(Typo.captionBold).foregroundStyle(Palette.ink)
     }
 
     /// The invite code, quiet; a tap copies it.
@@ -80,10 +84,12 @@ struct FamilyDetailsSheet: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: copied ? "checkmark" : "doc.on.doc").font(.system(size: 11, weight: .bold))
-                if copied {
-                    Text(Copy.Circle.codeCopied).font(Typo.smallBold)
-                } else {
+                    .frame(minWidth: 16)
+                // One in the other's place: the shorter words drew the link beside them in, and let it out again.
+                ZStack {
                     Text(Copy.Circle.formattedCode(circle.code)).font(.system(.footnote, design: .monospaced, weight: .heavy)).tracking(2)
+                        .opacity(copied ? 0 : 1)
+                    Text(Copy.Circle.codeCopied).font(Typo.smallBold).opacity(copied ? 1 : 0)
                 }
             }
             // Softened ink, not grey ink2 (2.9:1 on the sheet's deep foot), and a full-height target.

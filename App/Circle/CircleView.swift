@@ -168,6 +168,9 @@ struct CircleDetail: View {
     /// The same, down to the family's own card where it comes first.
     @State private var heightThroughFamily: CGFloat = 0
     @State private var actionHeight: CGFloat = 0
+    /// What a line about the connection takes while it stands: it comes and goes by itself, and must not change the
+    /// order of the cards.
+    @State private var errorRoom: CGFloat = 0
 
     var body: some View {
         let myID = model.circles.myID
@@ -192,7 +195,7 @@ struct CircleDetail: View {
             // The majlis extends behind the status bar. The action (including its bottom gap)
             // takes room only while there's a juz to read.
             let available = geo.size.height + geo.safeAreaInsets.top - (next == nil && !alone ? 0 : actionHeight)
-            let familyFirst = heightThroughCards > available
+            let familyFirst = heightThroughCards - errorRoom > available
             // A next card that would show no more than its edge over the floating button waits below it (a white
             // sliver on an SE). Showing its title, it says there is more.
             let peek = available - heightThroughFamily - 12
@@ -240,6 +243,8 @@ struct CircleDetail: View {
                         if let error = model.circles.lastError {
                             Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft)
                                 .frame(maxWidth: .infinity, alignment: .leading)
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { errorRoom = $0 + 12 }
+                                .onDisappear { errorRoom = 0 }
                         }
                         if !familyFirst { family }
                     }
@@ -285,6 +290,7 @@ struct CircleDetail: View {
             case .house(let id): model.circles.select(id)
             case .create: startCreate()
             case .join: startJoin()
+            case .leave: _ = model.circles.leave(circle.id)      // what goes wrong is said on this page
             }
         }) {
             HouseSettingsSheet(circleID: circle.id) { choice in

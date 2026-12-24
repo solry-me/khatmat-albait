@@ -60,6 +60,8 @@ struct StepScaffold<Content: View>: View {
     var primaryDisabled = false
     var secondary: String?
     var onPrimary: () -> Void = {}
+    /// Nil while there is nothing to pass over: the second button goes and its place stays, or the main one dropped
+    /// just as it lit up.
     var onSecondary: (() -> Void)?
     /// What the faded main action waits for, in full ink above it: inside the faded button it
     /// measured 2.8:1 (r39 #7).
@@ -157,11 +159,14 @@ struct StepScaffold<Content: View>: View {
                     .disabled(primaryDisabled)
                     .animation(.easeInOut(duration: 0.2), value: primaryDisabled)
             }
-            if let secondary, let onSecondary {
-                Button(secondary, action: onSecondary)
+            if let secondary {
+                Button(secondary) { onSecondary?() }
                     .buttonStyle(QuietButtonStyle())
                     .frame(maxWidth: .infinity)
                     .padding(.top, 2)
+                    .opacity(onSecondary == nil ? 0 : 1)
+                    .disabled(onSecondary == nil)
+                    .accessibilityHidden(onSecondary == nil)
             }
         }
         .padding(.horizontal, 20)
