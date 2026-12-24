@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       screens:
-        description: "Screens to capture (App/Debug/ScreenshotMode.swift), or `none` for only the phone copy or the smoothness; in groups split by `;`. A group may start with a phone or text size: `home reader; small: home; large: pause`. Those are saved as small-home.png, large-pause.png. Sizes: small (SE), max, large (accessibility text), or any simctl content_size."
+        description: "Screens to capture (App/Debug/ScreenshotMode.swift), or `none` for only the tests, the phone copy or the smoothness; in groups split by `;`. A group may start with a phone or text size: `home reader; small: home; large: pause`. Those are saved as small-home.png, large-pause.png. Sizes: small (SE), max, large (accessibility text), or any simctl content_size."
         required: false
         default: "home reader circle paywall onboarding-welcome onboarding-plan lastten settings home@dark reader@dark"
       lock:
@@ -65,7 +65,7 @@ env:
 
 jobs:
   build:
-    if: ${{ inputs.screens != 'none' }}
+    if: ${{ inputs.screens != 'none' || inputs.gestures || inputs.buttons }}
     runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 40
     steps:
@@ -169,6 +169,7 @@ jobs:
           PY
 
   shoot:
+    if: ${{ inputs.screens != 'none' }}
     needs: [build, plan]
     name: shoot ${{ matrix.shard.name }}
     runs-on: ${{ inputs.runner || 'macos-15' }}
