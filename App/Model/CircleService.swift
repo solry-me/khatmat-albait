@@ -519,7 +519,12 @@ final class CircleService {
             let provisional = circles.filter { circle in pending.contains { $0.kind == "create" && $0.circleID == circle.id } }
             let retained = Set((fetched + provisional).map(\.id))
             juzLedger = juzLedger.filter { retained.contains(String($0.key.prefix { $0 != "|" })) }
-            circles = fetched + provisional
+            // One of them may be on the server already, only the answer lost: beside its own draft it showed twice. It
+            // stays the draft until its creation, asked again, says which house it is.
+            let making = pending.filter { $0.kind == "create" }.compactMap(\.name)
+            circles = fetched.filter { house in
+                house.ownerID != myID || sharing[house.id] != nil || shown.contains { $0.id == house.id } || !making.contains(house.name)
+            } + provisional
             for action in pending { apply(action) }
             tickReadParts()
             applyReport()
