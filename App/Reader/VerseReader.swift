@@ -43,7 +43,9 @@ struct VerseReader: View {
         private(set) var came: Set<String> = []
         func comes(_ id: String) { rows.insert(id); came.insert(id) }
         func goes(_ id: String) { rows.remove(id) }
-        func forget() { came = [] }
+        /// Since the last jump.
+        var touched = false
+        func forget() { came = []; touched = false }
         func showed(_ id: String) -> Bool { rows.contains(id) || came.contains(id) }
     }
 
@@ -59,12 +61,15 @@ struct VerseReader: View {
         var transaction = Transaction(animation: still ? nil : .easeInOut(duration: 0.3))
         transaction.disablesAnimations = still
         withTransaction(transaction) { proxy.scrollTo(id, anchor: place) }
-        for wait in still ? [0.05, 0.1, 0.2, 0.4] : [0.4, 0.1, 0.2, 0.4] {
+        // Until then the list only guesses how tall its rows are, and those above, drawn at last, push it down again:
+        // a few times more once it has shown, unless a finger has taken the page.
+        var shown = 0, wait = still ? 0.05 : 0.4
+        for _ in 0..<16 where shown < 4 {
             try? await Task.sleep(for: .seconds(wait))
-            if Task.isCancelled { return }
-            // Once more when it has shown, too: until then the list only guessed how tall its rows are.
+            if Task.isCancelled || sight.touched { return }
             proxy.scrollTo(id, anchor: place)
-            if sight.showed(id) { return }
+            if sight.showed(id) { shown += 1 }
+            wait = 0.12
         }
     }
 
@@ -175,6 +180,7 @@ struct VerseReader: View {
                 .scrollIndicators(.hidden)
                 .environment(\.defaultMinListRowHeight, 1)
                 .readsUnder(focus, night: night, list: true)
+                .onScrollPhaseChange { _, phase in if phase == .tracking || phase == .interacting { sight.touched = true } }
                 .task(id: scrollTarget) {
                     guard let id = scrollTarget else { return }
                     await bring(id, with: proxy)

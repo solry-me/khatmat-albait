@@ -63,7 +63,8 @@ final class GestureTests: XCTestCase {
         drag(card, dx: 40, velocity: 60, hold: 0.6)
         sleep(1)
         XCTAssertTrue(card.exists)
-        XCTAssertEqual(card.frame.minX, before.minX, accuracy: 1, "back in its place")
+        // By its middle: iOS gives now the card's frame, now its whole row's.
+        XCTAssertEqual(card.frame.midX, before.midX, accuracy: 1, "back in its place")
     }
 
     func testAQuarterOfTheCardMarksIt() {
