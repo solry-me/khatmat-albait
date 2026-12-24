@@ -260,15 +260,15 @@ struct VerseReader: View {
                              teaches: ScreenshotMode.screen.map { $0 == "reader-teach" } ?? (marked < VerseCard.learnedAfter),
                              returns: returning == id, tap: focus.toggle, select: select,
                              markRead: current && model.readerPartChange == nil ? markRead : nil)
+        card
             .accessibilityFocused($heard, equals: id)
-        if basmala || !current {
-            card
-        } else {
-            card.contextMenu {
-                VerseMenu(ref: start, sura: model.quran.sura(start.sura).name, text: text,
-                          markRead: model.readerPartChange == nil ? markRead : nil)
+            // Empty, there is no menu.
+            .contextMenu {
+                if current, !basmala {
+                    VerseMenu(ref: start, sura: model.quran.sura(start.sura).name, text: text,
+                              markRead: model.readerPartChange == nil ? markRead : nil)
+                }
             }
-        }
     }
 
     private func keep(_ marked: AppModel.Marked) {
@@ -484,27 +484,21 @@ struct VerseCard: View {
         }
     }
 
-    /// Taps, not buttons: a button under the finger took a sideways drag for a press.
-    @ViewBuilder private var touchable: some View {
-        if let markRead {
-            Group {
-                if ref == nil { face.onTapGesture(perform: markRead) } else { face.onTapGesture { tap?() } }
+    /// Taps, not buttons: a button under the finger took a sideways drag for a press. One view whichever verse it is, so
+    /// that a card's turn brings its words into focus instead of laying them out anew.
+    private var touchable: some View {
+        let marks = markRead != nil
+        return face
+            .onTapGesture {
+                if !current { select() } else if ref == nil, let markRead { markRead() } else { tap?() }
             }
             // The card's own action, so a double tap marks it; it was one of the rotor's, a flick and a double
-            // tap more at every verse. A finger has the swipe, and the menu.
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction(.default, markRead)
-            .accessibilityHint(ref == nil ? Copy.Reader.basmalaHint : Copy.Reader.markVerseHint)
-        } else if current {
-            // Still readable after reassignment, with no invitation to mark it.
-            face.onTapGesture { tap?() }
-        } else {
-            face.onTapGesture(perform: select)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction(.default, select)
-                // The card's own action starts here; a named action said it twice (r42).
-                .accessibilityHint(Copy.Reader.startHere)
-        }
+            // tap more at every verse. A finger has the swipe, and the menu. Still readable after reassignment, with
+            // no invitation to mark it.
+            .accessibilityAddTraits(marks || !current ? .isButton : [])
+            .accessibilityAction(.default) { if !current { select() } else { markRead?() } }
+            // On one still waiting the action starts here; a named action said it twice (r42).
+            .accessibilityHint(!current ? Copy.Reader.startHere : !marks ? "" : ref == nil ? Copy.Reader.basmalaHint : Copy.Reader.markVerseHint)
     }
 
     private var face: some View {

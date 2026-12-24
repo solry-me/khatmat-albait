@@ -26,6 +26,8 @@ final class ReadingFocus {
     /// Words stand where the card is, so it can go without leaving a gap.
     @ObservationIgnored private var filled = false
     @ObservationIgnored private var motion = ReadingMotion()
+    /// The finger has just brought them back, over the page's first lines.
+    @ObservationIgnored private var cameBack = false
     /// The page in view.
     @ObservationIgnored fileprivate var hand: ScrollHand?
     /// A page is on its way in: where it stands says nothing until it's there.
@@ -84,13 +86,26 @@ final class ReadingFocus {
     fileprivate func moved(to y: Double, top: Double, end: Double, byHand: Bool) {
         filled = ReadingMotion.filled(at: y, top: top, room: card)
         if byHand {
-            if let hide = motion.moved(to: y, top: top, end: end, room: card, hidden: on) { set(hide, byHand: true) }
+            if let hide = motion.moved(to: y, top: top, end: end, room: card, hidden: on) {
+                set(hide, byHand: true)
+                cameBack = !hide
+            }
         } else {
             motion.placed(at: y, top: top, end: end)
             if on, !filled, !turning { set(false, byHand: true) }
         }
     }
-    fileprivate func rested() { motion.rested() }
+    /// `still`: no finger on it, and nothing gliding.
+    fileprivate func rested(still: Bool) {
+        motion.rested()
+        guard still else { return }
+        // Pulled down from under the clock and let go halfway, the page comes down the rest of the way.
+        if cameBack, !on, begins, let hand { stand(hand, animated: true) }
+        cameBack = false
+    }
+
+    /// The page in view stands no further down than where it begins with the card away.
+    private var begins: Bool { hand?.view.map { $0.contentOffset.y + $0.adjustedContentInset.top <= card + 24 } ?? false }
 
     /// Where a page comes to rest at its end. By the screen, on which it ends: what iOS calls visible and what it calls
     /// the bounds both change as the tab bar comes and goes, and neither by as much as the page does.
@@ -102,7 +117,7 @@ final class ReadingFocus {
         let hide = hide && !VoiceOver.orSwitchControl
         guard hide != on else { return }
         // It comes back over the page's first lines, so they make way for it; under a finger, the finger does that.
-        let begins = hand?.view.map { $0.contentOffset.y + $0.adjustedContentInset.top <= card + 24 } ?? false
+        let begins = begins
         withAnimation(UIAccessibility.isReduceMotionEnabled ? .easeInOut(duration: 0.2) : .smooth(duration: 0.34)) { on = hide }
         if !hide, !byHand, begins, let hand { stand(hand, animated: true) }
     }
@@ -219,7 +234,7 @@ private struct ReadsUnder: ViewModifier {
             .onScrollPhaseChange { _, phase in
                 // Moved by hand, or gliding on from it. What the app scrolls itself says nothing about reading.
                 reading = phase == .interacting || phase == .decelerating
-                if inView, !reading { focus.rested() }
+                if inView, !reading { focus.rested(still: phase == .idle) }
             }
             .onScrollGeometryChange(for: Place.self) { g in
                 Place(y: g.contentOffset.y.rounded(), top: -g.contentInsets.top.rounded(),
@@ -234,7 +249,7 @@ private struct ReadsUnder: ViewModifier {
                 guard now else { return }
                 focus.hand = hand
                 guard let place = stands.place else { return }
-                focus.rested()
+                focus.rested(still: false)
                 focus.moved(to: place.y, top: place.top, end: place.end, byHand: false)
             }
     }
