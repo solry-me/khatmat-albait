@@ -20,6 +20,12 @@ extension AppModel {
         return .still(phoneIsDark ? .isha : .dhuhr)
     }
 
+    /// The next tick takes the app from day to night, or back.
+    var isAboutToTurn: Bool {
+        guard !ScreenshotMode.still, let shown = timedSkyPhase, let times = prayerTimes else { return false }
+        return SkyPhase.at(.now, times: times).isDark != shown.isDark
+    }
+
     /// The phase from the real sky, or nil when Today follows the system appearance instead.
     var timedSkyPhase: SkyPhase? {
         guard settings.skyFollowsTime, let times = prayerTimes else { return nil }

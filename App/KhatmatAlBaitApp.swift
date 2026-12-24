@@ -171,7 +171,7 @@ struct RootView: View {
             if phase != .active { model.retrySaves() }
             if phase == .active {
                 model.reloadAfterUnlock()
-                model.tick()
+                tick()
                 Task {
                     await model.updateNotificationPermission()
                     await model.rescheduleNotifications()
@@ -187,12 +187,12 @@ struct RootView: View {
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
-                model.tick()
+                tick()
             }
         }
         // Midnight, a time-zone or daylight-saving change, or a clock edit: catch up at once.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
-            model.tick()
+            tick()
         }
         // A run started before the phone's first unlock reads its files once it's unlocked (r44 #3).
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in
@@ -223,6 +223,12 @@ struct RootView: View {
                 }
             }
         }
+    }
+
+    /// The minute moves on. At Maghrib, and at sunrise, everything turns together (`Dissolve`), whether the app is open at
+    /// that minute or comes back to it.
+    private func tick() {
+        if model.isAboutToTurn { Dissolve.over { model.tick() } } else { model.tick() }
     }
 
     /// The page a reminder, a widget or Siri asked for, once there is an app to show it in: not over

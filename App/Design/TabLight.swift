@@ -124,7 +124,9 @@ struct PhoneLight: UIViewRepresentable {
 
     func makeUIView(context: Context) -> Watcher {
         let model = model
-        return Watcher { if model.phoneIsDark != $0 { model.phoneIsDark = $0 } }
+        return Watcher { dark in
+            if model.phoneIsDark != dark { Dissolve.over { model.phoneIsDark = dark } }
+        }
     }
     func updateUIView(_ view: Watcher, context: Context) {}
 
