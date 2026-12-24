@@ -348,7 +348,6 @@ final class CircleService {
         desiredReport = nil
         lastReported = [:]
         sharing = [:]
-        today = nil
         notice.clear()
     }
 
@@ -356,12 +355,12 @@ final class CircleService {
     var pollPause: TimeInterval { pace.pause }
 
     /// The family screen shows `lastError` now, so a notice in it has begun to be read.
-    func noticeSeen() { notice.seen(at: .now) }
+    func noticeSeen() { notice.seen(lastError, at: .now) }
 
     /// Says what happened, long enough to be read whatever the next syncs find.
     private func announce(_ text: String) {
         notice.raise(text)
-        lastError = text
+        lastError = notice.standing(at: .now)
     }
 
     private func synchronize(_ remote: SupabaseCircles) async {
@@ -428,15 +427,17 @@ final class CircleService {
                             }
                         }
                     case "set":
-                        if memberships?.contains(action.circleID) == true, sharesProgress(action.circleID) {
+                        // Leaving, only what takes a tick back still goes.
+                        if memberships?.contains(action.circleID) == true,
+                           sharesProgress(action.circleID) || (action.done == false && isLeaving(action.circleID)) {
                             guard let juz = action.juz, let done = action.done, let round = action.round else { break }
                             var accepted = try await sendProgress(to: action.circleID) {
                                 try await remote.setJuzDone(circleID: action.circleID, juz: juz, done: done, khatmah: round)
                             }
                             // Read, but no longer this reader's: the parts were shared out again while
                             // the tick waited. Not when the reader has since taken it back or let it go.
-                            if !accepted, done, sharesProgress(action.circleID),
-                               pending.last(where: { $0.circleID == action.circleID && $0.juz == juz })?.id == action.id {
+                            if !accepted, sharesProgress(action.circleID), let i = pending.firstIndex(where: { $0.id == action.id }),
+                               action.part?.stands(after: pending[i...].filter { $0.circleID == action.circleID }.compactMap(\.part)) == true {
                                 accepted = try await sendProgress(to: action.circleID) {
                                     try await remote.reclaimJuz(circleID: action.circleID, juz: juz, khatmah: round)
                                 }
@@ -517,8 +518,14 @@ final class CircleService {
             let provisional = circles.filter { circle in pending.contains { $0.kind == "create" && $0.circleID == circle.id } }
             let retained = Set((fetched + provisional).map(\.id))
             juzLedger = juzLedger.filter { retained.contains(String($0.key.prefix { $0 != "|" })) }
-            circles = fetched + provisional
+            // One of them may be on the server already, only the answer lost: beside its own draft it showed twice. It
+            // stays the draft until its creation, asked again, says which house it is.
+            let making = pending.filter { $0.kind == "create" }.compactMap(\.name)
+            circles = fetched.filter { house in
+                house.ownerID != myID || sharing[house.id] != nil || shown.contains { $0.id == house.id } || !making.contains(house.name)
+            } + provisional
             for action in pending { apply(action) }
+            tickReadParts()
             applyReport()
             // Written before the houses are: closed while the reports below are on their way, the app would open
             // without the house and without a word.
@@ -532,6 +539,8 @@ final class CircleService {
                 let ends = DayKey(string: wanted.day).flatMap { dayEnds?($0) }
                 let report = Report(day: wanted.day, pages: wanted.pages, target: wanted.target, ends: ends)
                 guard lastReported[circle.id] != report else { continue }
+                // Unanswered, it may have arrived all the same: then the one before it is news again.
+                lastReported[circle.id] = nil
                 do {
                     try await sendProgress(to: circle.id) {
                         try await remote.reportProgress(circleID: circle.id, day: report.day, pages: report.pages,
@@ -724,7 +733,7 @@ final class CircleService {
     }
 
     func setJuzDone(_ juz: Int, in circleID: String, done: Bool) {
-        guard let circle = house(circleID),
+        guard !unavailable, !deleting, let circle = house(circleID),
               let slot = circle.khatmah.first(where: { $0.juz == juz }), slot.memberID == myID, slot.done != done else { return }
         withdraw(juz, in: circleID, round: circle.khatmahsCompleted)
         enqueue(Action(kind: "set", circleID: circleID, juz: juz, done: done, round: circle.khatmahsCompleted))
@@ -733,8 +742,11 @@ final class CircleService {
     /// Drops what is still waiting to be said about a part: only its last word matters. Offline, a tick and its
     /// «تراجُع» went out one after the other, and the tick alone could finish the whole family's khatmah.
     /// One being sent this moment stays, and what follows it answers it.
-    private func withdraw(_ juz: Int, in circleID: String, round: Int) {
-        pending.removeAll { $0.kind == "set" && $0.circleID == circleID && $0.juz == juz && $0.round == round && $0.id != sendingID }
+    private func withdraw(_ juz: Int, in circleID: String, round: Int, ticksOnly: Bool = false) {
+        pending.removeAll {
+            $0.kind == "set" && $0.circleID == circleID && $0.juz == juz && $0.round == round && $0.id != sendingID
+                && (!ticksOnly || $0.done == true)
+        }
     }
 
     func assignment(_ part: FamilyPart) -> JuzSlot? {
@@ -786,6 +798,21 @@ final class CircleService {
         return credits
     }
 
+    /// A part back with the reader who had read all of it (its tick refused, or never sent, while it was a relative's)
+    /// is read: open, it had nothing left to swipe.
+    private func tickReadParts() {
+        for house in circles where countsReading(in: house) {
+            for slot in house.khatmah where slot.memberID == myID && !slot.done {
+                let part = FamilyPart(circleID: house.id, round: house.khatmahsCompleted, juz: slot.juz)
+                guard creditedVerses(for: part).count >= Quran.shared.verseCount(inJuz: slot.juz) else { continue }
+                let tick = Action(kind: "set", circleID: house.id, juz: slot.juz, done: true, round: house.khatmahsCompleted)
+                pending.append(tick)
+                apply(tick)
+                syncAgain = true
+            }
+        }
+    }
+
     /// «تراجُع»: exactly the verses one mark added, a part it finished reopened with them. Verses credited
     /// before it stay, and so does a part that has moved on or been ticked by other means since.
     func takeBack(_ credits: [FamilyCredit]) {
@@ -794,11 +821,13 @@ final class CircleService {
             let part = resolved(credit.part)
             // First, even when the part is no longer this reader's: a tick still waiting would take it back
             // from whoever holds it now and mark it read.
-            if credit.finished { withdraw(part.juz, in: part.circleID, round: part.round); changed = true }
-            guard let slot = assignment(part), !slot.done || credit.finished, juzLedger[part.key] != nil else { continue }
+            if credit.finished { withdraw(part.juz, in: part.circleID, round: part.round, ticksOnly: true); changed = true }
+            // A relative's by now, it can still come back.
+            let slot = assignment(part)
+            guard slot?.done != true || credit.finished, juzLedger[part.key] != nil else { continue }
             juzLedger[part.key]?.subtract(credit.verses)
             changed = true
-            if slot.done { setJuzDone(part.juz, in: part.circleID, done: false) }
+            if slot?.done == true { setJuzDone(part.juz, in: part.circleID, done: false) }
         }
         if changed { save() }
     }
@@ -809,7 +838,7 @@ final class CircleService {
     func uncreditRead(_ verse: VerseRef) {
         var changed = false
         for circle in circles where countsReading(in: circle) {
-            for slot in circle.khatmah where slot.memberID == myID && !slot.done {
+            for slot in circle.khatmah where slot.memberID != myID || !slot.done {
                 let key = FamilyPart(circleID: circle.id, round: circle.khatmahsCompleted, juz: slot.juz).key
                 if juzLedger[key]?.remove(verse) != nil { changed = true }
             }
@@ -902,8 +931,9 @@ final class CircleService {
             return false
         }
         if sending?.circleID == circleID { sending?.cancel() }
-        // Keep a pending create so its idempotent retry can recover the real id for leave.
-        pending.removeAll { $0.circleID == circleID && $0.kind != "create" }
+        // Keep a pending create so its idempotent retry can recover the real id for leave, and a tick taken back:
+        // the house would count a part no one has read.
+        pending.removeAll { $0.circleID == circleID && $0.kind != "create" && $0.done != false }
         enqueue(Action(kind: "leave", circleID: circleID))
         return !writeFailed
     }
@@ -990,7 +1020,7 @@ final class CircleService {
     private func asOwner(_ work: @MainActor () async throws -> Void) async {
         do {
             try await work()
-            notice.clear()
+            notice.answered()
             await refresh()
         } catch let failure as SupabaseCircles.Failure where failure.isOwnerOnly {
             announce(Copy.Circle.ownerChanged)

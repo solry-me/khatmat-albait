@@ -19,6 +19,12 @@ public struct PartChange: Equatable, Sendable {
     public let kind: Kind
 
     public init(juz: Int, round: Int, kind: Kind) { self.juz = juz; self.round = round; self.kind = kind }
+
+    /// Whether a tick still stands after what its reader did next. Taking the part, seen with a relative before the
+    /// tick got through, agrees with it; taking the tick back or giving the part away doesn't.
+    public func stands(after later: [PartChange]) -> Bool {
+        kind == .set(done: true) && !later.contains { $0.juz == juz && ($0.kind == .set(done: false) || $0.kind == .release) }
+    }
 }
 
 extension ReadingCircle {
@@ -65,7 +71,8 @@ extension ReadingCircle {
             khatmah[j].done = !done
         case .take(let holder):
             guard khatmah[j].memberID == me, holder != me, !khatmah[j].done else { return false }
-            khatmah[j].memberID = holder
+            // Its holder may have left the house since: then it's no one's.
+            khatmah[j].memberID = members.contains { $0.id == holder } ? holder : nil
         case .release:
             guard khatmah[j].memberID == nil, !khatmah[j].done else { return false }
             khatmah[j].memberID = me

@@ -91,11 +91,21 @@ final class FamilySyncTests: XCTestCase {
             XCTAssertFalse(ticked)
             XCTAssertEqual(ScriptedHTTP.seen().map(\.path), ["my_circles"], "a look, never a take")
         }
-        // Someone else took it between the look and the take: theirs stands.
-        ScriptedHTTP.reset([(200, house(holder: "other")), (200, "false")])
-        let late = try await client().reclaimJuz(circleID: "house", juz: 25, khatmah: 0)
-        XCTAssertFalse(late)
-        XCTAssertEqual(ScriptedHTTP.seen().map(\.path), ["my_circles", "take_juz"])
+    }
+
+    /// Someone joins or leaves between the look, the take and the tick: the part moves again, and was read all the same.
+    func testAPartThatMovesAgainMeanwhileIsLookedForAgain() async throws {
+        ScriptedHTTP.reset([(200, house(holder: "other")), (200, "false"), (200, house(holder: nil)), (200, "true"), (200, "false"),
+                            (200, house(holder: "mine")), (200, "true")])
+        let ticked = try await client().reclaimJuz(circleID: "house", juz: 25, khatmah: 0)
+        XCTAssertTrue(ticked)
+        XCTAssertEqual(ScriptedHTTP.seen().map(\.path),
+                       ["my_circles", "take_juz", "my_circles", "take_juz", "set_juz_done", "my_circles", "set_juz_done"])
+        // Never for ever.
+        ScriptedHTTP.reset(Array(repeating: [(200, house(holder: "other")), (200, "false")], count: 9).flatMap { $0 })
+        let never = try await client().reclaimJuz(circleID: "house", juz: 25, khatmah: 0)
+        XCTAssertFalse(never)
+        XCTAssertEqual(ScriptedHTTP.seen().count, 6)
     }
 
     // MARK: When a reading day ends
@@ -174,6 +184,20 @@ final class FamilySyncTests: XCTestCase {
         }
     }
 
+    /// A join that failed speaks over it, or the sync that raised it isn't over: the tab is open, and it isn't on it yet.
+    func testANoticeUnderOtherWordsHasNotBeenRead() {
+        let now = Date(timeIntervalSince1970: 1_803_000_000)
+        var notice = SyncNotice()
+        notice.raise("removed")
+        notice.seen("no connection", at: now)
+        notice.seen(nil, at: now)
+        XCTAssertEqual(notice.unseen, "removed")
+        XCTAssertEqual(notice.standing(at: now.addingTimeInterval(3600)), "removed", "however long it takes")
+        notice.seen("removed", at: now.addingTimeInterval(3600))
+        XCTAssertNil(notice.unseen)
+        XCTAssertNil(notice.standing(at: now.addingTimeInterval(3600 + SyncNotice.stands)))
+    }
+
     func testANoticeStandsLongEnoughToBeRead() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         var notice = SyncNotice()
@@ -181,9 +205,9 @@ final class FamilySyncTests: XCTestCase {
         notice.raise("moved")
         XCTAssertEqual(notice.standing(at: now.addingTimeInterval(3_600)), "moved", "met on Home: it waits for the family screen")
         XCTAssertEqual(notice.unseen, "moved", "and is kept, should the app be closed first")
-        notice.seen(at: now)
+        notice.seen(notice.unseen, at: now)
         XCTAssertNil(notice.unseen)
-        notice.seen(at: now.addingTimeInterval(25))
+        notice.seen("moved", at: now.addingTimeInterval(25))
         XCTAssertEqual(notice.standing(at: now.addingTimeInterval(20)), "moved", "the next poll keeps it")
         XCTAssertNil(notice.standing(at: now.addingTimeInterval(40)), "the one after lets it go")
         XCTAssertNil(notice.standing(at: now.addingTimeInterval(-7_200)), "nor does a clock set back hold it")
@@ -196,7 +220,7 @@ final class FamilySyncTests: XCTestCase {
         XCTAssertEqual(notice.unseen, "ended\nrefused", "nor does the next one take its place")
         notice.raise("ended", again: true)
         XCTAssertEqual(notice.unseen, "ended\nrefused\nended", "two houses of one name are two pieces of news")
-        notice.seen(at: now)
+        notice.seen(notice.unseen, at: now)
         notice.answered()
         XCTAssertNil(notice.standing(at: now), "read, it is answered by trying again")
         notice.raise("ended")
