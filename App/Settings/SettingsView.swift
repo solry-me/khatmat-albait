@@ -26,7 +26,7 @@ struct SettingsView: View {
                 header
 
                 // Plus is one row (its name, the trial as the hint), so the settings come first.
-                if !model.isPremium { PlusRow() }
+                PlusRow()
 
                 // Short groups by what you came to change: the reading, the reminders, the times,
                 // the look. They were two, the second of thirteen rows, each under a line that only

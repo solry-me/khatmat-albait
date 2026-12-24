@@ -30,11 +30,18 @@ struct YearRow: View {
     }
 }
 
-/// Plus in settings, with its own light.
+/// Plus in settings, with its own light, for whoever hasn't got it.
 struct PlusRow: View {
+    @Environment(AppModel.self) private var model
     @State private var open = false
 
     var body: some View {
+        // It stays under its own page until that closes: gone the moment Plus came on, it took the page along,
+        // and with it «تمّ التفعيل» before it could be read.
+        if !model.isPremium || open { row }
+    }
+
+    private var row: some View {
         Button { open = true } label: {
             HStack(spacing: 14) {
                 // The app's own face: a calendar here was the record's, two rows below.
@@ -181,7 +188,8 @@ struct ForecastRow: View {
 
     var body: some View {
         if let day = Insights.finish(of: model.state, today: model.today) {
-            if model.isPremium {
+            // The question stays under the page it opened until that closes, as `PlusRow` does.
+            if model.isPremium && !paywall {
                 let date = model.hijriDayMonth(day)
                 line(Copy.Year.forecast, Text(date).font(Typo.display(17)).foregroundStyle(Palette.ink))
             } else {
