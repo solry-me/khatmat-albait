@@ -60,6 +60,7 @@ private struct SystemEdge: UIViewRepresentable {
             // Not a letter to read, at the top and the foot of every page.
             accessibilityElementsHidden = true
             label.isAccessibilityElement = false
+            label.accessibilityLabel = ""
             addSubview(label)
             request.edge = edge == .top ? .top : .bottom
             addInteraction(request)
