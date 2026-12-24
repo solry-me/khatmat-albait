@@ -19,6 +19,7 @@ struct PaywallView: View {
     /// On to the trial and the price.
     @State private var onward = ["paywall-price", "paywall-monthly"].contains { ScreenshotMode.screen?.hasPrefix($0) == true }
     @State private var purchasing = false
+    @State private var finished = false
     @State private var showCantAfford = false
     @Environment(\.dynamicTypeSize) private var typeSize
     /// iOS's Differentiate Without Colour: a bare check by the chosen plan's name as well as its fill.
@@ -94,6 +95,8 @@ struct PaywallView: View {
             CantAffordSheet { finish() }.plusSheet()
         }
         .onChange(of: onward) { _, _ in VoiceOver.screenChanged() }
+        // Plus can come while the page waits: a parent approves, or it was bought on another phone.
+        .onChange(of: model.store.hasPlus) { _, has in if has { finish() } }
         // Said where it is shown: under the button.
         .speaks(price && !demo ? model.store.lastError : nil)
         .task {
@@ -275,16 +278,15 @@ struct PaywallView: View {
         if ok { finish() }
     }
 
-    /// Restoring with nothing to restore used to do nothing at all; now it says so.
     private func restore() async {
         guard !demo else { return }
-        await model.store.restore()
-        if model.store.hasPlus { finish() } else if model.store.lastError == nil {
-            model.store.lastError = Copy.Paywall.nothingToRestore
-        }
+        if await model.store.restore() { finish() }
     }
 
+    /// Once: what is bought here ends the page twice over, by the button and by Plus coming on.
     private func finish() {
+        guard !finished else { return }
+        finished = true
         if let onFinish { onFinish() } else { dismiss() }
     }
 }

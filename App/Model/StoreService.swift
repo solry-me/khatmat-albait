@@ -21,6 +21,7 @@ final class StoreService {
     /// Installed by AppModel so every entitlement path persists and schedules the trial.
     var onTrialChanged: ((Date?) async -> Void)?
     private(set) var isLoading = false
+    /// What to say under the button: why there is no price, or how a purchase ended.
     var lastError: String? = nil
 
     @ObservationIgnored private var updates: Task<Void, Never>? = nil
@@ -57,10 +58,10 @@ final class StoreService {
 
     func load(force: Bool = false) async {
         guard !isLoading else { return }
+        lastError = nil
         if !force && products.count == Self.productIDs.count { await loadTrialEligibility(); return }
         isLoading = true
         defer { isLoading = false }
-        lastError = nil
         do {
             products = try await Product.products(for: Self.productIDs)
             if products.count != Self.productIDs.count { lastError = Copy.Paywall.storeUnavailable }
@@ -87,37 +88,62 @@ final class StoreService {
         await onTrialChanged?(trialEnd)
     }
 
-    /// Returns true when the purchase went through.
+    /// Returns true when the purchase went through. Otherwise `lastError` says why, unless it was called off.
     func purchase(_ product: Product) async -> Bool {
         lastError = nil
         do {
             let result = try await product.purchase()
             switch result {
             case .success(let verification):
-                guard case .verified(let t) = verification else { return false }
+                // Paid for, perhaps, so not «try again»: restoring asks the App Store once more.
+                guard case .verified(let t) = verification else { lastError = Copy.Paywall.unverified; return false }
                 await t.finish()
                 await refreshEntitlements()
                 let isTrial = t.offerType == .introductory
                 Analytics.track(isTrial ? .trialStarted : .purchase, ["product": product.id])
                 return true
-            case .userCancelled, .pending:
+            case .pending:
+                // A parent's approval, or the bank's. The button just came back, as if nothing had been pressed.
+                lastError = Copy.Paywall.waitingApproval
+                return false
+            case .userCancelled:
                 return false
             @unknown default:
                 return false
             }
         } catch {
-            lastError = error.localizedDescription
+            lastError = Self.words(for: error)
             return false
         }
     }
 
-    func restore() async {
+    /// Returns true when there is a subscription to go on with. Otherwise `lastError` says so, unless it was
+    /// called off at the password.
+    func restore() async -> Bool {
         lastError = nil
         do {
             try await AppStore.sync()
             await refreshEntitlements()
             await loadTrialEligibility()
-        } catch { lastError = error.localizedDescription }
+            if !hasPlus { lastError = Copy.Paywall.nothingToRestore }
+            return hasPlus
+        } catch {
+            lastError = Self.words(for: error)
+            return false
+        }
+    }
+
+    /// Our words: the system's are for developers («Unable to Complete Request»). None when it was called off.
+    private static func words(for error: Error) -> String? {
+        if let error = error as? StoreKitError {
+            switch error {
+            case .userCancelled: return nil
+            case .networkError: return Copy.Paywall.storeUnavailable
+            default: return Copy.Paywall.purchaseFailed
+            }
+        }
+        if let error = error as? Product.PurchaseError, case .purchaseNotAllowed = error { return Copy.Paywall.notAllowed }
+        return Copy.Paywall.purchaseFailed
     }
 
     private func loadTrialEligibility() async {

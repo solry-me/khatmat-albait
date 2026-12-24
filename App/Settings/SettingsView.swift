@@ -146,12 +146,7 @@ struct SettingsView: View {
                     }
                     ActionRow(symbol: "arrow.clockwise", title: Copy.Paywall.restore) {
                         Task {
-                            await model.store.restore()
-                            if let error = model.store.lastError {
-                                restoreMessage = error
-                            } else if !model.store.hasPlus {
-                                restoreMessage = Copy.Paywall.nothingToRestore
-                            }
+                            restoreMessage = await model.store.restore() ? Copy.Paywall.restored : model.store.lastError
                         }
                     }
                     .alert(restoreMessage ?? "", isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {

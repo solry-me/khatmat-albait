@@ -797,6 +797,12 @@ enum Copy {
         }
         static let restore = "استعادة المشتريات"
         static let nothingToRestore = "لم نجد اشتراكًا سابقًا على حساب Apple هذا."
+        static let restored = "عاد بلس إلى هذا الجوال."
+        /// A parent's approval, or the bank's.
+        static let waitingApproval = "الطلب بانتظار الموافقة. يُفتح بلس فور وصولها."
+        static let purchaseFailed = "لم يكتمل الطلب. يمكن المحاولة مرة أخرى."
+        static let notAllowed = "المشتريات غير مسموح بها على هذا الجوال."
+        static let unverified = "لم نتمكّن من التحقّق من الشراء. «استعادة المشتريات» تعيد التحقّق منه."
         static let terms = "الشروط"
         static let privacy = "الخصوصية"
         static let cantAfford = "لا أستطيع الدفع الآن"
