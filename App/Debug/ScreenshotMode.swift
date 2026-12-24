@@ -266,8 +266,9 @@ struct DemoScenario {
             var gone: TimeInterval = 6 * 60 + 17
             if screen == "pause-done" { gone = 21 * 60 }
             if screen == "pause-late" { gone = 14 * 60 }
-            settings.activePause = PrayerPause(slot: slot, start: now.addingTimeInterval(-gone),
-                                               minutes: 20, locks: true, day: day)
+            let pause = PrayerPause(slot: slot, start: now.addingTimeInterval(-gone), minutes: 20, locks: true, day: day)
+            // Its time is up: it waits for an answer, as the app leaves it half a minute later.
+            if screen == "pause-done" { settings.pendingPause = pause } else { settings.activePause = pause }
         }
 
         let me = "me"

@@ -152,15 +152,6 @@ private struct PauseRunning: View {
                     }
                     .buttonStyle(PrimaryButtonStyle())
                 }
-                // It comes by itself once the time is up, so its place is there from the start: the main button moved up
-                // and this stood where the finger was going.
-                let asks = model.settings.pendingPause == pause
-                Button(Copy.Pause.dismissConfirmation, action: close)
-                    .buttonStyle(QuietButtonStyle())
-                    .frame(maxWidth: .infinity)
-                    .opacity(asks ? 1 : 0)
-                    .disabled(!asks)
-                    .accessibilityHidden(!asks)
             }
             .padding(.bottom, 12)
             .scrollIfTooTall()
@@ -208,24 +199,35 @@ private struct PauseRunning: View {
             }
             .foregroundStyle(Palette.ink)
             .opacity(done ? 0 : 1)
+            .contentTransition(.numericText(countsDown: true))
+            .animation(.default, value: time)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Copy.Pause.untilEnd)
+            .accessibilityValue(Copy.Pause.spokenLeft(left))
+            .accessibilityAddTraits(.updatesFrequently)
+            .accessibilityHidden(done)
             .overlay {
                 if done {
-                    Text(Copy.Pause.askPrayed).font(Typo.display(30)).foregroundStyle(Palette.ink)
-                        .multilineTextAlignment(.center)
-                        .fixedSize()
+                    // The other answer stands under the question. It can come a little after it, so its place is kept.
+                    // (Under the main button, it pushed that one up from under the finger.)
+                    let asks = model.settings.pendingPause == pause
+                    VStack(spacing: 0) {
+                        Text(Copy.Pause.askPrayed).font(Typo.display(30)).foregroundStyle(Palette.ink)
+                            .multilineTextAlignment(.center)
+                        Button(Copy.Pause.dismissConfirmation, action: close)
+                            .buttonStyle(QuietButtonStyle())
+                            .opacity(asks ? 1 : 0)
+                            .disabled(!asks)
+                            .accessibilityHidden(!asks)
+                    }
+                    .fixedSize()
                 }
             }
             // Already the largest thing here: grown with the text it squeezed the cards under it.
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
             // Baloo's line box stands taller than its numerals.
             .padding(.vertical, -14)
-            .contentTransition(.numericText(countsDown: true))
-            .animation(.default, value: time)
             .transition(.opacity)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(done ? Copy.Pause.askPrayed : Copy.Pause.untilEnd)
-            .accessibilityValue(done ? "" : Copy.Pause.spokenLeft(left))
-            .accessibilityAddTraits(.updatesFrequently)
         }
     }
 
