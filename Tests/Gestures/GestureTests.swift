@@ -153,8 +153,9 @@ final class GestureTests: XCTestCase {
                 // Partway down a verse taller than the screen, with the bars called back.
                 scroll(-300)
                 bars(false, "\(screen): reading on, they go")
-                scroll(130)
+                scroll(100, slowly: true)       // no glide: it took the page all the way back to its top
                 bars(true, "\(screen): scrolling back, they return")
+                XCTAssertLessThan(verse("٢٨٢").frame.minY, 60, "still well down the verse")
             }
             let word = screen == "reader-long-next" ? verse("٢٨٢")
                 : app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "قرأتُ صفحة")).firstMatch
