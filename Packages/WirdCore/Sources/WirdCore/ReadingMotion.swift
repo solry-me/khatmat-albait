@@ -39,5 +39,14 @@ public struct ReadingMotion: Equatable, Sendable {
     }
 
     /// The page has come to rest: the next movement is measured from there.
-    public mutating func rested() { last = nil }
+    public mutating func rested() { if let last { from = last } }
+
+    /// The page stands at `y` and no hand moved it there: a verse was marked and the list closed up under it, or the app
+    /// went somewhere. That isn't reading; the next movement is measured from here. (Measured from the first step a
+    /// finger was seen to make, a busy phone's one large step counted for nothing.)
+    public mutating func placed(at y: Double, top: Double, end: Double) {
+        let now = min(max(y, top), max(top, end))
+        last = now
+        from = now
+    }
 }

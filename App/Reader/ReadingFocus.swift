@@ -15,9 +15,8 @@ final class ReadingFocus {
     static let over: CGFloat = 14
     /// How tall the card is.
     fileprivate(set) var card: CGFloat = 150
-    /// How much of the page's foot the tab bar covers when it is there, and what covers it now: 34 pt with the bar away.
+    /// How much of the page's foot the tab bar covers when it is there.
     fileprivate(set) var bar: CGFloat = 83
-    fileprivate(set) var covered: CGFloat = 83
     /// The screen's height, on which the pages end.
     fileprivate(set) var screen: CGFloat = 874
     /// Goes up when a light is to pass over the card.
@@ -45,8 +44,9 @@ final class ReadingFocus {
         filled = ReadingMotion.filled(at: y, top: top, room: card)
         if byHand {
             if let hide = motion.moved(to: y, top: top, end: end, room: card, hidden: on) { set(hide) }
-        } else if on, !filled {
-            show()
+        } else {
+            motion.placed(at: y, top: top, end: end)
+            if on, !filled { show() }
         }
     }
     fileprivate func rested() { motion.rested() }
@@ -104,7 +104,6 @@ struct ReaderStage<Card: View, Words: View>: View {
         words.background {
             Color.clear
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { now in
-                    focus.covered = now
                     if now > focus.bar || !focus.on && now > 40 { focus.bar = now }
                     // Opened straight from a reminder there may be no key window yet.
                     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
@@ -155,12 +154,12 @@ private struct ReadsUnder: ViewModifier {
         return content
             .contentMargins(.top, ReadingFocus.over, for: .scrollContent)
             // The card's room stays when it goes: a change here moves the words by as much, wherever they were
-            // (measured, 24 Dec 2026), and iOS's movement would then be taken for the reader's. The tab bar's too: iOS
-            // takes back its 49 pt when it goes, and the foot of a page then rested lower and turned at no pull at all
-            // (measured on iOS 26, 25 Dec 2026).
+            // (measured, 24 Dec 2026), and iOS's movement would then be taken for the reader's. The tab bar's too, as a
+            // margin: a `safeAreaInset` lost 49 pt of it when the bar went, and the foot of a page then rested lower and
+            // turned at no pull at all. Past the safe area iOS itself keeps no room here (measured on iOS 26, 25 Dec 2026).
             .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: max(1, held ?? focus.card)) }
             .onChange(of: under) { _, now in held = now ? focus.card : nil }
-            .contentMargins(.bottom, max(0, focus.bar - focus.covered), for: .scrollContent)
+            .contentMargins(.bottom, focus.bar, for: .scrollContent)
             .ignoresSafeArea(.container, edges: .bottom)
             .overlay(alignment: .top) {
                 SoftEdge(edge: .top, dark: night, solid: max(1, focus.card - 6), blurs: true)

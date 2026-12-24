@@ -38,9 +38,21 @@ final class ReadingMotionTests: XCTestCase {
         XCTAssertNil(moved(0))
         XCTAssertNil(moved(30))
         motion.rested()
+        XCTAssertNil(moved(60), "a nudge and another nudge aren't reading on")
+        motion.rested()
         // A verse was marked meanwhile and the list closed up under it: that jump isn't reading.
-        XCTAssertNil(moved(400))
+        motion.placed(at: 400, top: -200, end: 3000)
         XCTAssertNil(moved(420))
+        XCTAssertEqual(moved(440), true)
+    }
+
+    /// A busy phone may show a whole drag in one step.
+    func testOneLargeStepCounts() {
+        var motion = ReadingMotion()
+        motion.placed(at: 500, top: -200, end: 3000)
+        XCTAssertEqual(motion.moved(to: 370, top: -200, end: 3000, room: 150, hidden: true), false)
+        motion.placed(at: 500, top: -200, end: 3000)
+        XCTAssertEqual(motion.moved(to: 620, top: -200, end: 3000, room: 150, hidden: false), true)
     }
 
     func testTheFootOfAPageKeepsThem() {

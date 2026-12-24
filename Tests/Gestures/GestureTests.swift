@@ -346,7 +346,11 @@ final class GestureTests: XCTestCase {
     func testANudgeAtTheFootTurnsNothing() {
         open("reader-pages")
         XCTAssertTrue(onPage("٢٤٤", within: 10))
-        _ = toFoot(of: "٢٤٤")
+        let foot = toFoot(of: "٢٤٤")
+        // Its name and what to do stand clear of the tab bar and the blur over it (82 pt too low, 25 Dec 2026).
+        if !index.exists { tapThePage() }
+        bars(true, "the card and the tab bar at the foot")
+        XCTAssertLessThan(foot.frame.minY + 70, app.tabBars.firstMatch.frame.minY - 40, "the next page's edge can be read")
         let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
         for dy in [CGFloat(-12), -30, -50] {
             low.press(forDuration: 0.05, thenDragTo: low.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: 150, thenHoldForDuration: 0.3)
