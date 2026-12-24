@@ -297,9 +297,6 @@ struct RootView: View {
     private func applyScreenshotRoute() {
         guard let screen = ScreenshotMode.screen else { return }
         switch screen {
-        case "reader", "reader-teach", "reader-dark", "reader-dark-pages-foot", "reader-settings", "reader-verses", "reader-done",
-             "reader-index", "reader-index-juz", "reader-index-search", "reader-pages", "reader-pages-index", "reader-pages-foot", "reader-pages-last", "reader-pageend":
-            model.openReaderAtBookmark(); tab = .mushaf
         case "reader-family", "reader-family-moved", "reader-family-finished":
             if let house = model.circles.circles.first {
                 model.openReader(at: model.prepareFamilyReading(juz: 4, in: house))
@@ -313,9 +310,6 @@ struct RootView: View {
                     for j in house.khatmah.indices { model.circles.circles[0].khatmah[j].done = false }
                 }
             }
-        case let s where s.hasPrefix("reader") && (s.contains("-mid") || s.contains("-focus")):
-            // "reader-mid": the words halfway under the card; "-focus": without it.
-            model.openReaderAtBookmark(); tab = .mushaf
         case "reader-friday": model.openReader(at: 296); tab = .mushaf      // al-Kahf, read to its end
         case "reader-sura": model.openReader(at: 562); tab = .mushaf      // start of Al-Mulk, nothing read yet
         case "reader-long":      // 2:282, the longest verse of all; the demo has read it, so it is read again
@@ -330,6 +324,8 @@ struct RootView: View {
             model.look.theme = .paper
             model.openReaderAtBookmark(); tab = .mushaf
             presentLater { model.look.theme = .night }
+        // The others, at the bookmark. "reader-mid": the words halfway under the card; "-focus": without it.
+        case let s where s.hasPrefix("reader"): model.openReaderAtBookmark(); tab = .mushaf
         case "home-moved": model.moveFinishAWeekLater()
         case "ramadan-last-evening", "ramadan-moon-chosen", "ramadan-day-30", "eid-after-30": tab = .today
         case let s where s.hasPrefix("circle") || s.hasPrefix("juz"): tab = .circle
