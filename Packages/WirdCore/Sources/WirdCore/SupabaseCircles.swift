@@ -388,15 +388,15 @@ public actor SupabaseCircles {
         try await send(path: "rest/v1/rpc/\(name)", body: args)
     }
 
+    /// iOS waits a minute for each, and joining a house asks three times in a row with its button spinning. These
+    /// are small answers: twenty seconds of silence is a line that isn't there.
     private func send(path: String, method: String = "POST", query: [URLQueryItem] = [], body: Any? = nil, auth: Bool = true,
-                      timeout: TimeInterval? = nil, retried: Bool = false) async throws -> Data {
+                      timeout: TimeInterval = 20, retried: Bool = false) async throws -> Data {
         var components = URLComponents(url: baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
         if !query.isEmpty { components.queryItems = query }
         var request = URLRequest(url: components.url!)
         request.httpMethod = method
-        // iOS waits a minute for each, and joining a house asks three times in a row with its button spinning. These
-        // are small answers: twenty seconds of silence is a line that isn't there.
-        request.timeoutInterval = timeout ?? 20
+        request.timeoutInterval = timeout
         request.setValue(anonKey, forHTTPHeaderField: "apikey")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let token = auth ? try await validSession().accessToken : anonKey

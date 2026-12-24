@@ -549,12 +549,11 @@ final class CircleService {
             guard let change = action.part, let house = house(action.circleID) else { return false }
             return house.isWithRelative(change, me: myID)
         }
-        // What happened to a change is known only to this sync; being offline, the next one says too.
-        let event: String? = removedFrom != nil ? nil       // raised above
-            : houseLimit ? Copy.Circle.houseLimit
-            : rejected ? Copy.Circle.rejected
+        // What happened to a change is known only to this sync; being offline, the next one says too. Being removed
+        // from a house, raised above, comes before any of it.
+        let event = houseLimit ? Copy.Circle.houseLimit : rejected ? Copy.Circle.rejected
             : changedOwner ? Copy.Circle.takenElsewhere : nil
-        if let event { notice.raise(event) }
+        if removedFrom == nil, let event { notice.raise(event) }
         lastError = writeFailed ? writeError
             : notice.standing(at: .now)
             ?? (failed ? Copy.Circle.offline : waiting.isEmpty ? nil : Copy.Circle.notAccepted)

@@ -193,14 +193,14 @@ final class StoreService {
 
     /// The yearly plan's free trial among `products`, and whether this person can still have it.
     private func updateTrial(_ products: [Product]) async {
-        let plan = products.first { $0.id == Self.yearlyID }?.subscription
-        let eligible = await plan?.isEligibleForIntroOffer ?? false
-        trialEligible = eligible && plan?.introductoryOffer?.paymentMode == .freeTrial
-        guard let offer = plan?.introductoryOffer, offer.paymentMode == .freeTrial else {
+        guard let plan = products.first(where: { $0.id == Self.yearlyID })?.subscription,
+              let offer = plan.introductoryOffer, offer.paymentMode == .freeTrial else {
+            trialEligible = false
             trialDuration = nil
             trialHasReminderWindow = false
             return
         }
+        trialEligible = await plan.isEligibleForIntroOffer
         let value = offer.period.value * offer.periodCount
         trialHasReminderWindow = offer.period.unit != .day || value > 2
         switch offer.period.unit {
