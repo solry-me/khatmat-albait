@@ -871,10 +871,17 @@ final class AppModel {
         notificationStatus = request ? await notifications.authorization(request: true) : status
     }
 
+    /// A reminder's switch as it was last pressed, while iOS is asked: turned on and off again at once, the first press
+    /// was answered last, and it came on by itself.
+    private var pressedReminders: [PartialKeyPath<AppSettings>: Bool] = [:]
+
     func reminderBinding(_ key: WritableKeyPath<AppSettings, Bool>) -> Binding<Bool> {
-        Binding(get: { self.remindersAllowed && self.settings[keyPath: key] }, set: { enabled in
+        Binding(get: { self.pressedReminders[key] ?? (self.remindersAllowed && self.settings[keyPath: key]) }, set: { enabled in
+            self.pressedReminders[key] = enabled
             Task {
                 if enabled { await self.updateNotificationPermission(request: true) }
+                guard self.pressedReminders[key] == enabled else { return }     // pressed again since
+                self.pressedReminders[key] = nil
                 self.settings[keyPath: key] = enabled
                 // A previously denied preference may already be true.
                 if enabled { await self.rescheduleNotifications() }

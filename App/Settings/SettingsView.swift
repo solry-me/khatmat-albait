@@ -17,6 +17,10 @@ struct SettingsView: View {
     @State private var confirmDelete = false
     @State private var deleteResult: String?
     @State private var restoreMessage: String?
+    /// Neither shows that it is under way, and pressed again each answered twice: a second deletion said it had failed
+    /// while the first went on.
+    @State private var restoring = false
+    @State private var deleting = false
     /// «مشهد الرئيسية حسب مواقيت الصلاة» as it was pressed, until the app has turned to it.
     @State private var followsSky: Bool?
 
@@ -146,10 +150,13 @@ struct SettingsView: View {
                         DashedDivider()
                     }
                     ActionRow(symbol: "arrow.clockwise", title: Copy.Paywall.restore) {
+                        restoring = true
                         Task {
                             restoreMessage = await model.store.restore() ? Copy.Paywall.restored : model.store.lastError
+                            restoring = false
                         }
                     }
+                    .disabled(restoring)
                     .alert(restoreMessage ?? "", isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {
                         Button(Copy.Common.ok) {}
                     }
@@ -174,10 +181,13 @@ struct SettingsView: View {
                     DashedDivider()
                     ActionRow(symbol: "trash.fill", title: Copy.Settings.deleteData,
                               subtitle: Copy.Settings.deleteDataHint, role: .destructive) { confirmDelete = true }
+                        .disabled(deleting)
                 }
                 .confirmationDialog(Copy.Settings.deleteConfirmTitle, isPresented: $confirmDelete, titleVisibility: .visible) {
                     Button(Copy.Settings.deleteConfirm, role: .destructive) {
+                        deleting = true
                         Task {
+                            defer { deleting = false }
                             let ok = await model.circles.deleteMyData()
                             deleteResult = ok ? (model.circles.deletedOnPhoneOnly ? Copy.Settings.deletedOnPhone : Copy.Settings.deleted)
                                 : (model.circles.lastError ?? Copy.Circle.connectionFailed)

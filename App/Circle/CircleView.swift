@@ -9,6 +9,8 @@ struct CircleView: View {
     @State private var joining = false
     /// On screen: a sync can fail while another tab is open.
     @State private var shown = false
+    /// The id the house on the page was first shown under.
+    @State private var shownID = ""
 
     var body: some View {
         let phase = model.skyPhase
@@ -19,7 +21,8 @@ struct CircleView: View {
                 if let circle = model.circles.current {
                     CircleDetail(circle: circle, moment: moment, openReaderAt: openReaderAt,
                                  startCreate: { creating = true }, startJoin: { joining = true })
-                        .id(circle.id)
+                        .id(identity(of: circle))
+                        .onChange(of: circle.id, initial: true) { shownID = identity(of: circle) }
                 } else {
                     emptyState(moment: moment)
                 }
@@ -69,6 +72,12 @@ struct CircleView: View {
         }
         // Like Today, the house follows the hour: after Maghrib its page turns to the night theme.
         .environment(\.colorScheme, phase.isDark ? .dark : .light)
+    }
+
+    /// One page for each house, and the same one when the server gives a house made here its real id: it was made anew
+    /// then, and whatever had been opened over it closed by itself.
+    private func identity(of circle: ReadingCircle) -> String {
+        model.circles.resolvedID(shownID) == circle.id ? shownID : circle.id
     }
 
     /// What the houses had to say is on the page, and nothing lies over it: under the form for joining another house, the

@@ -787,6 +787,17 @@ final class ButtonTests: XCTestCase {
         pullDown(plusTitle, plusPage, "Plus")
     }
 
+    /// Pulled down once Plus is on, its sheet left the prices standing under it.
+    func testPullingDownPlusForFree() {
+        open("paywall-price")
+        let trial = button("بدء التجربة المجانية"), done = button("تمّ")
+        press(button("لا أستطيع الدفع الآن"), "«لا أستطيع الدفع الآن»")
+        press(button("تفعيل بلس مجانًا"), "«تفعيل بلس مجانًا»")
+        appears(done, "Plus is on")
+        pullDown("تمّ التفعيل. نسأل الله أن ينفع به.", done, "the sheet that gave Plus")
+        goes(trial, "the prices go with it")
+    }
+
     func testPressingPlusForFree() {
         open("paywall-price")
         let trial = button("بدء التجربة المجانية")

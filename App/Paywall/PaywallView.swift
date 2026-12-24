@@ -19,6 +19,7 @@ struct PaywallView: View {
     /// On to the trial and the price.
     @State private var onward = ["paywall-price", "paywall-monthly"].contains { ScreenshotMode.screen?.hasPrefix($0) == true }
     @State private var purchasing = false
+    @State private var restoring = false
     @State private var finished = false
     @State private var showCantAfford = false
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -93,7 +94,8 @@ struct PaywallView: View {
                 .padding(.bottom, 16)
             }
         }
-        .sheet(isPresented: $showCantAfford) {
+        // Pulled down instead of closed with «تمّ», it left the prices standing for whoever has Plus already.
+        .sheet(isPresented: $showCantAfford, onDismiss: { if model.settings.cantAffordGranted { finish() } }) {
             CantAffordSheet { finish() }.plusSheet()
         }
         .onChange(of: onward) { _, _ in VoiceOver.screenChanged() }
@@ -145,6 +147,7 @@ struct PaywallView: View {
 
     @ViewBuilder private func firstLinks(wide: Bool) -> some View {
         Button { Task { await restore() } } label: { footLink(Copy.Paywall.restore, wide: wide) }
+            .disabled(restoring)
         Link(destination: Config.termsURL) { footLink(Copy.Paywall.terms, wide: wide) }
     }
 
@@ -292,8 +295,11 @@ struct PaywallView: View {
     }
 
     private func restore() async {
-        guard !demo else { return }
-        if await model.store.restore() { finish() }
+        guard !demo, !restoring else { return }
+        restoring = true
+        let ok = await model.store.restore()
+        restoring = false
+        if ok { finish() }
     }
 
     /// Once: what is bought here ends the page twice over, by the button and by Plus coming on.

@@ -50,7 +50,10 @@ struct CityPicker: View {
                     GroupCard {
                         ForEach(Array(list.enumerated()), id: \.element.id) { i, city in
                             if i > 0 { DashedDivider() }
-                            Button { pick(city) } label: {
+                            Button {
+                                locator.cancel()        // its answer could still come, over this one
+                                pick(city)
+                            } label: {
                                 ListRow(title: city.name, icon: { EmptyView() }) {
                                     if city.name == current { ListCheck(kind: .chosen) }
                                 }
@@ -72,6 +75,8 @@ struct CityPicker: View {
             }
         }
         .onDisappear { locator.cancel() }
+        // Typing takes the row of the phone's own place away; its answer closed the list in the middle of a word.
+        .onChange(of: query) { _, now in if !now.isEmpty { locator.cancel() } }
         .speaks(unknown ? Copy.Onboarding.locationUnknown : nil)
         .speaks(list.isEmpty ? Copy.Onboarding.cityNothing : nil)
         .plainPage()
