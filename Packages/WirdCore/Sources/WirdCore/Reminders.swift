@@ -88,6 +88,8 @@ public enum ReminderPlanner {
     public static let latestNudgeHour = 23
     /// The nudge where the sun gives no prayer times at all (far north or south, for weeks).
     public static let nudgeHourWithoutTimes = 21
+    /// How far the nudge keeps from a prayer's reminder.
+    public static let nudgeGap: TimeInterval = 15 * 60
 
     /// A little space after the adhan; Maghrib's shorter prayer gets a shorter delay. Each delay
     /// is cut short where the prayer's time is shorter (see `PrayerTimesDay.reminder`).
@@ -154,12 +156,27 @@ public enum ReminderPlanner {
 
     /// The evening nudge: an hour after Isha, or by `latestNudgeHour` where Isha is late, but after
     /// Maghrib while its day lasts (the sun can set close to midnight).
-    static func nudgeTime(on day: DayKey, times: PrayerTimesDay?, rule: ReadingDayRule) -> Date {
+    ///
+    /// `besidePrayers`: the prayers' reminders are on, and the nudge keeps `nudgeGap` from them. Where Isha is
+    /// near 23:00 (London in June) both rang within minutes of each other, about the same pages, and in Reykjavik
+    /// Maghrib's rang in the very same one. By the prayers' times alone, ticked or not and rung or not: planned
+    /// again just after Isha's had rung, the nudge would fall back to a time already past, and never come.
+    static func nudgeTime(on day: DayKey, times: PrayerTimesDay?, rule: ReadingDayRule, besidePrayers: Bool = false,
+                          nextFajr: Date? = nil) -> Date {
         func at(_ hour: Int) -> Date { WirdClock(timeZone: rule.location.timeZone, resetMinute: hour * 60).start(of: day) }
         guard let times else { return at(nudgeHourWithoutTimes) }
         let evening = min(times.isha.addingTimeInterval(60 * 60), at(latestNudgeHour))
         let afterMaghrib = times.maghrib.addingTimeInterval(prayerDelay[.maghrib] ?? 0)
-        return evening < afterMaghrib && rule.day(at: afterMaghrib) == day ? afterMaghrib : evening
+        var nudge = evening < afterMaghrib && rule.day(at: afterMaghrib) == day ? afterMaghrib : evening
+        guard besidePrayers else { return nudge }
+        for slot in PrayerSlot.obligatory {
+            guard let alert = times.reminder(for: slot, delay: prayerDelay[slot] ?? 0, nextFajr: nextFajr),
+                  abs(alert.timeIntervalSince(nudge)) < nudgeGap else { continue }
+            // After it, or before it where the day would have turned by then (Maghrib at 23:50, a day that ends at midnight).
+            let later = alert.addingTimeInterval(nudgeGap)
+            nudge = rule.day(at: later) == day ? later : alert.addingTimeInterval(-nudgeGap)
+        }
+        return nudge
     }
 
     /// Whether the night that begins this evening is one of Ramadan's last ten.
@@ -262,7 +279,7 @@ public enum ReminderPlanner {
             out += prayers
             // The evening nudge is only meaningful while its reading day is still open and waiting
             // for pages; one that would land after the day turned is dropped.
-            let nudge = nudgeTime(on: day, times: t, rule: rule)
+            let nudge = nudgeTime(on: day, times: t, rule: rule, besidePrayers: o.prayerReminders, nextFajr: times(day.next)?.fajr)
             if !extra, nudge > now, rule.day(at: nudge) == day, left > 0 {
                 out.append(PlannedReminder(id: "wird-\(day)", kind: .wird, date: nudge, day: day))
             }
