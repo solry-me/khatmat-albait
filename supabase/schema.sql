@@ -1,6 +1,7 @@
 -- ختمة البيت: circles backend (Supabase free tier).
 -- Run once in the Supabase SQL editor. Then enable "Anonymous sign-ins" under
 -- Authentication → Providers, and put the project URL + anon key in App/Model/AppSettings.swift (Config).
+-- The sign-in settings that suit many phones behind one address are in scripts/supabase_new_project.py (AUTH).
 --
 -- Shared rosters use house-specific IDs and show progress for the viewer’s current day.
 
@@ -91,6 +92,16 @@ alter table public.circles add constraint circles_created_by_fkey foreign key (c
 alter table public.circles drop constraint if exists owner_is_member;
 alter table public.circles add constraint owner_is_member foreign key (id, created_by)
   references public.circle_members(circle_id, user_id) deferrable initially deferred;
+-- An account can't be deleted from under its houses. Supabase's own sample for clearing out anonymous users older than
+-- 30 days (and the sign-in server's built-in one, off unless it's switched on) took everyone but the owners out of
+-- their houses: families who joined at the launch, in the middle of Ramadan. `delete_my_account` leaves the houses
+-- first, and any manual clean-up must do the same.
+alter table public.circle_members drop constraint if exists circle_members_user_id_fkey;
+alter table public.circle_members add constraint circle_members_user_id_fkey foreign key (user_id)
+  references auth.users(id) on delete restrict;
+-- Every look at the family starts from «which houses am I in». The primary key begins with the house, so each look
+-- read the whole table, and slower with every family that joined.
+create index if not exists circle_members_user on public.circle_members(user_id);
 update public.circle_members set streak = 0 where streak <> 0;
 
 -- Keep the empty day for an unreported membership. Invalid legacy days cannot
@@ -214,7 +225,8 @@ begin
   -- Shared with create_circle and delete_my_account (see there).
   perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 0));
   select count(*) into cnt from public.circle_join_attempts where user_id = auth.uid() and attempted_at > now() - interval '1 hour';
-  if cnt >= 10 then return null; end if;
+  -- Said as what it is: answered like a wrong code, it told a family with the right one that there is no such house.
+  if cnt >= 10 then raise exception 'join rate limit'; end if;
   -- Expired rows are pruned on the next eligible attempt.
   delete from public.circle_join_attempts where attempted_at <= now() - interval '1 hour';
   insert into public.circle_join_attempts(user_id) values(auth.uid());
@@ -227,12 +239,15 @@ begin
   if c is null then return null; end if;
   if public.is_member(c) then
     update public.circle_members set name = member_name where circle_id = c and user_id = auth.uid();
+    -- A right code is no guess. Its answer lost on a slow line, the same code tried again and again used up the hour.
+    delete from public.circle_join_attempts where user_id = auth.uid() and attempted_at = now();
     return c;
   end if;
   select count(*) into cnt from public.circle_members where circle_id = c;
   if cnt >= cap then return null; end if;
   insert into public.circle_members(circle_id, user_id, name) values(c, auth.uid(), member_name);
   perform public.redistribute_juz(c);
+  delete from public.circle_join_attempts where user_id = auth.uid() and attempted_at = now();
   return c;
 end $$;
 
@@ -385,8 +400,10 @@ end $$;
 -- member lives: relatives in other countries looked as if they had not read. Never more than 26
 -- hours after the report, so a phone with a wrong clock can't keep an old one on show.
 drop function if exists public.my_circles();
+-- In plpgsql, which keeps its plan between calls: planning it anew each time cost more than answering.
 create or replace function public.my_circles(viewer_day date default null) returns json
-language sql stable security definer set search_path = '' as $$
+language plpgsql stable security definer set search_path = '' as $$
+begin return (
   with visible_day as (
     select to_char(viewer_day, 'YYYY-MM-DD') as day
     where viewer_day between (now() at time zone 'UTC' - interval '12 hours')::date - 1
@@ -410,8 +427,27 @@ language sql stable security definer set search_path = '' as $$
   ) order by c.created_at), '[]'::json)
   from public.circle_members me join public.circles c on c.id = me.circle_id
     join public.circle_members owner on owner.circle_id = c.id and owner.user_id = c.created_by
-  where me.user_id = auth.uid();
-$$;
+  where me.user_id = auth.uid()
+); end $$;
+
+-- What the app asks: the same houses, or only that nothing changed since the answer it already has (`known` is that
+-- answer's stamp). The whole list again at every look would have used up the free plan's traffic first (25 Dec 2026).
+-- A house's parts are one line, in order: the holder's place in `members` from 0, «-» for no one, «+» once read.
+create or replace function public.my_circles_since(viewer_day date, known text) returns json
+language plpgsql stable security definer set search_path = '' as $$
+declare houses jsonb; stamp text;
+begin
+  select coalesce(jsonb_agg((h - 'juz') || jsonb_build_object('parts',
+      (select string_agg(coalesce((m.place - 1)::text, '-') || case when (j->>'done')::boolean then '+' else '' end, ' '
+                         order by (j->>'juz')::int)
+       from jsonb_array_elements(h->'juz') j
+         left join jsonb_array_elements(h->'members') with ordinality m(who, place) on m.who->>'id' = j->>'user_id'))
+    order by x.place), '[]'::jsonb) into houses
+  from jsonb_array_elements(public.my_circles(viewer_day)::jsonb) with ordinality x(h, place);
+  stamp := md5(houses::text);
+  if stamp = known then return json_build_object('stamp', stamp); end if;
+  return json_build_object('stamp', stamp, 'houses', houses);
+end $$;
 
 -- A hosted project grants every new table to the API roles. Row security already refused the
 -- writes; now the grants are gone too, except what the app uses on its own row.
@@ -428,12 +464,12 @@ revoke execute on function public.redistribute_juz(uuid), public.new_circle_code
   from public, anon, authenticated;
 revoke execute on function public.is_member(uuid), public.create_circle(text,text,text,text,integer,uuid), public.join_circle(text,text),
   public.set_juz_done(uuid,integer,boolean,integer), public.toggle_juz(uuid,integer), public.take_juz(uuid,integer),
-  public.take_juz(uuid,integer,uuid,integer), public.release_juz(uuid,integer,integer), public.leave_circle(uuid), public.my_circles(date),
+  public.take_juz(uuid,integer,uuid,integer), public.release_juz(uuid,integer,integer), public.leave_circle(uuid), public.my_circles(date), public.my_circles_since(date,text),
   public.remove_member(uuid,uuid), public.rotate_code(uuid), public.upgrade_owned_circles(),
   public.delete_my_account() from public, anon;
 grant execute on function public.is_member(uuid), public.create_circle(text,text,text,text,integer,uuid), public.join_circle(text,text),
   public.set_juz_done(uuid,integer,boolean,integer), public.toggle_juz(uuid,integer), public.take_juz(uuid,integer),
-  public.take_juz(uuid,integer,uuid,integer), public.release_juz(uuid,integer,integer), public.leave_circle(uuid), public.my_circles(date),
+  public.take_juz(uuid,integer,uuid,integer), public.release_juz(uuid,integer,integer), public.leave_circle(uuid), public.my_circles(date), public.my_circles_since(date,text),
   public.remove_member(uuid,uuid), public.rotate_code(uuid), public.upgrade_owned_circles(),
   public.delete_my_account() to authenticated;
 commit;

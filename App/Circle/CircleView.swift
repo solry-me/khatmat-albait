@@ -59,11 +59,9 @@ struct CircleView: View {
                     // Gone to another tab while it was asking: what it learned hasn't been seen.
                     noticeSeen()
                     // Longer while the server keeps failing, and back to normal as soon as any sync works.
-                    var waited: TimeInterval = 0
                     repeat {
-                        try? await Task.sleep(for: .seconds(SyncPace.usual))
-                        waited += SyncPace.usual
-                    } while !Task.isCancelled && waited < model.circles.pollPause
+                        try? await Task.sleep(for: .seconds(10))
+                    } while !Task.isCancelled && !model.circles.lookIsDue
                 }
             }
         }

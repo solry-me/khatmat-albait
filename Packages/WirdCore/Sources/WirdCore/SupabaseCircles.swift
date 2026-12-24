@@ -58,12 +58,25 @@ public actor SupabaseCircles {
             return code
         }
 
+        /// Ten wrong codes within the hour: the server looks at no more of them until it has passed.
+        public var isJoinLimit: Bool { refusal?.contains("join rate limit") == true }
+
+        /// The server answered that it can't now: too many asked from this address (429), it is overwhelmed or down
+        /// (5xx), or the project is over its quota (402). The phone's own connection is fine, and must not be blamed.
+        public var isUnavailable: Bool {
+            guard case .http(let status, _) = self else { return false }
+            return status == 402 || status == 429 || status >= 500
+        }
+
         /// The account already has as many houses of its own as the server allows.
         public var isHouseLimit: Bool {
             guard case .http(400, let body) = self else { return false }
             return body.contains("house limit")
         }
     }
+
+    /// See `Failure.isUnavailable`.
+    public static func isUnavailable(_ error: Error) -> Bool { (error as? Failure)?.isUnavailable == true }
 
     /// The server was reached and is failing, or is too slow to answer; not a phone without a connection.
     public static func serverIsFailing(_ error: Error) -> Bool {
@@ -84,6 +97,10 @@ public actor SupabaseCircles {
     private var sessionNeedsSave = false
     /// The reading day for which the server wouldn't take the day's end (`reportProgress`).
     private var dayEndsRefusedOn: String?
+    /// The houses as last answered, with the server's stamp for them: asked with it, it only says that nothing changed.
+    private var known: (stamp: String, circles: [ReadingCircle])?
+    /// This server has no `my_circles_since` yet: it's asked for the whole list until the app is opened again.
+    private var asksForAll = false
     /// The last refresh ended the session for good (`Failure.authLost`); a new sign-in clears it.
     public private(set) var sessionLost = false
     private let saveSession: @Sendable (Session) throws -> Void
@@ -130,6 +147,7 @@ public actor SupabaseCircles {
                 // Revoked for good: forget it, so the next request starts a new account instead of
                 // failing as "offline" forever.
                 session = nil
+                known = nil
                 sessionNeedsSave = false
                 sessionLost = true
                 throw Failure.authLost
@@ -185,20 +203,38 @@ public actor SupabaseCircles {
 
     /// - Parameter today: my wird day; members who haven't reported for it show 0 pages.
     public func myCircles(today: String? = nil) async throws -> [ReadingCircle] {
-        let data: Data
-        if let today {
-            do { data = try await rpc("my_circles", ["viewer_day": today]) }
-            // A server not yet migrated only knows my_circles(): ask it that way. Its full member
-            // ids and streaks still decode; only the trimming waits for the migration.
-            catch Failure.http(404, _) { data = try await rpc("my_circles", [:]) }
-        } else {
-            data = try await rpc("my_circles", [:])
+        if !asksForAll {
+            // Another look can end while this one is on its way: «unchanged» is about the stamp this one sent.
+            let known = self.known
+            do {
+                let data = try await rpc("my_circles_since", ["viewer_day": today.map { $0 as Any } ?? NSNull(),
+                                                              "known": known.map { $0.stamp as Any } ?? NSNull()])
+                let uid = try signedInID()
+                guard let answer = try? JSONDecoder().decode(SinceDTO.self, from: data) else { throw Failure.decoding }
+                guard let houses = answer.houses else {
+                    guard let known, known.stamp == answer.stamp else { throw Failure.decoding }
+                    return known.circles
+                }
+                let circles = try Self.circles(houses, today: today, userID: uid).filter { Self.holds($0, uid) }
+                self.known = (answer.stamp, circles)
+                return circles
+            } catch Failure.http(404, _) {
+                // A server not yet migrated only knows the whole list.
+                asksForAll = true
+            }
         }
+        let data = try await rpc("my_circles", ["viewer_day": today.map { $0 as Any } ?? NSNull()])
         if String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) == "null" { return [] }
-        guard let uid = session?.userID, !uid.isEmpty else { throw Failure.decoding }
-        let circles = try Self.decodeCircles(data, today: today, userID: uid)
-        return circles.filter { circle in circle.members.contains { $0.id == uid } }
+        let uid = try signedInID()
+        return try Self.decodeCircles(data, today: today, userID: uid).filter { Self.holds($0, uid) }
     }
+
+    private func signedInID() throws -> String {
+        guard let uid = session?.userID, !uid.isEmpty else { throw Failure.decoding }
+        return uid
+    }
+
+    private static func holds(_ circle: ReadingCircle, _ uid: String) -> Bool { circle.members.contains { $0.id == uid } }
 
     private func updateMembership(circleID: String, fields: [String: Any]) async throws {
         let uid = try await userID()
@@ -302,6 +338,7 @@ public actor SupabaseCircles {
     public func deleteAccount() async throws {
         _ = try await rpc("delete_my_account", [:])
         session = nil
+        known = nil
     }
 
     /// Deletes the account this phone saved, without ever creating one, and returns its id.
@@ -356,7 +393,10 @@ public actor SupabaseCircles {
         let khatmahs_completed: Int
         let members: [MemberDTO]?
         let juz: [JuzDTO]?
+        /// The same in one line, from `my_circles_since` (`slots`).
+        let parts: String?
     }
+    private struct SinceDTO: Decodable { let stamp: String; let houses: [CircleDTO]? }
     private struct MemberDTO: Decodable {
         let id: String; let name: String; let day: String? // Older responses only.
         let today_pages: Int; let today_target: Int
@@ -367,7 +407,21 @@ public actor SupabaseCircles {
     /// - Parameter today: members whose `day` isn't today show 0 pages (they haven't opened the app yet).
     public static func decodeCircles(_ data: Data, today: String? = nil, userID: String? = nil) throws -> [ReadingCircle] {
         guard let dtos = try? JSONDecoder().decode([CircleDTO].self, from: data) else { throw Failure.decoding }
-        return dtos.map { c in
+        return try circles(dtos, today: today, userID: userID)
+    }
+
+    /// The thirty parts in order: the holder's place in `members` from 0, «-» for no one, then «+» once read ("0+ 0 - 1").
+    private static func slots(_ parts: String, _ members: [CircleMember]) throws -> [JuzSlot] {
+        try parts.split(separator: " ").enumerated().map { i, part in
+            let done = part.hasSuffix("+"), holder = done ? part.dropLast() : part
+            if holder == "-" { return JuzSlot(juz: i + 1, memberID: nil, done: done) }
+            guard let place = Int(holder), members.indices.contains(place) else { throw Failure.decoding }
+            return JuzSlot(juz: i + 1, memberID: members[place].id, done: done)
+        }
+    }
+
+    private static func circles(_ dtos: [CircleDTO], today: String?, userID: String?) throws -> [ReadingCircle] {
+        try dtos.map { c in
             // Use our local identity for self comparisons. Other IDs stay house-specific.
             func localID(_ id: String) -> String {
                 id == c.my_member_id ? (userID ?? id) : id
@@ -378,7 +432,8 @@ public actor SupabaseCircles {
                                     todayTarget: current ? m.today_target : 0, streak: 0, avatar: m.avatar)
             }
             var circle = ReadingCircle(id: c.id, name: c.name, code: c.code, members: members,
-                                       khatmah: (c.juz ?? []).map { JuzSlot(juz: $0.juz, memberID: $0.user_id.map(localID), done: $0.done) },
+                                       khatmah: try c.parts.map { try slots($0, members) }
+                                           ?? (c.juz ?? []).map { JuzSlot(juz: $0.juz, memberID: $0.user_id.map(localID), done: $0.done) },
                                        khatmahsCompleted: c.khatmahs_completed)
             circle.dedication = c.dedication
             circle.ownerID = c.created_by.map(localID)

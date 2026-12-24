@@ -414,6 +414,12 @@ enum Copy {
         static let connectionLost = "انقطع ارتباط هذا الجوال بالبيت. يمكن الانضمام من جديد برمز البيت."
         static let nameTooLong = "الاسم طويل جدًا. يُرجى اختصاره."
         static let offline = "تعذّر الاتصال الآن. تغييراتك محفوظة على جوالك، وسنعيد المحاولة تلقائيًا."
+        /// The server answers «not now» (too busy, or down): the phone's own connection is fine, and nothing is lost.
+        static let unavailable = "الخدمة غير متاحة مؤقتًا. تغييراتك محفوظة على جوالك، وسنعيد المحاولة تلقائيًا."
+        /// The same, for what isn't kept: joining, changing the code, removing someone.
+        static let tryLater = "الخدمة غير متاحة مؤقتًا. يُرجى المحاولة بعد قليل."
+        /// Ten wrong codes in an hour.
+        static let tooManyTries = "كثرت المحاولات. يُرجى المحاولة بعد ساعة."
         static let rejected = "تعذّر حفظ أحد التغييرات، فأُلغي. يُرجى المحاولة مرة أخرى."
         /// The server answered, but not with yes or no: nothing is lost, and it goes on trying.
         static let notAccepted = "تغييرك محفوظ على جوالك، ولم يقبله الخادم بعد. سنعيد المحاولة تلقائيًا."

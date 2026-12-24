@@ -116,35 +116,37 @@ final class CircleSyncTests: XCTestCase {
     func testSavedSessionAloneDoesNotConfirmMembership() async throws {
         let remote = client()
         CircleHTTP.reset(status: 200, body: """
-        [{"id":"missing","name":"one","code":"K7Q2MXAF","khatmahs_completed":0},
+        {"stamp":"a","houses":[{"id":"missing","name":"one","code":"K7Q2MXAF","khatmahs_completed":0},
          {"id":"other","name":"two","code":"K7Q2MXAG","khatmahs_completed":0,
           "members":[{"id":"other-user","name":"a","day":"","today_pages":0,"today_target":0,"streak":0}]},
          {"id":"mine","name":"three","code":"K7Q2MXAH","khatmahs_completed":0,
-          "members":[{"id":"same-user","name":"b","day":"","today_pages":0,"today_target":0,"streak":0}]}]
+          "members":[{"id":"same-user","name":"b","day":"","today_pages":0,"today_target":0,"streak":0}]}]}
         """)
         let houses = try await remote.myCircles()
         XCTAssertEqual(houses.map(\.id), ["mine"])
-        CircleHTTP.reset(status: 200, body: "[]")
+        CircleHTTP.reset(status: 200, body: #"{"stamp":"b","houses":[]}"#)
         let empty = try await remote.myCircles()
         XCTAssertTrue(empty.isEmpty)
     }
     func testRosterUsesHouseIDsAndOnlyMapsSelf() async throws {
         CircleHTTP.reset(status: 200, body: """
-        [{"id":"house","name":"one","code":"K7Q2MXAF","khatmahs_completed":0,
+        {"stamp":"a","houses":[{"id":"house","name":"one","code":"K7Q2MXAF","khatmahs_completed":0,
           "my_member_id":"mine","created_by":"mine",
           "members":[{"id":"mine","name":"a","today_pages":4,"today_target":5},
                      {"id":"other","name":"b","today_pages":0,"today_target":0}],
-          "juz":[{"juz":1,"user_id":"mine","done":true},{"juz":2,"user_id":"other","done":false}]}]
+          "parts":"0+ 1 -"}]}
         """)
         let houses = try await client().myCircles(today: "2027-02-19")
         let house = try XCTUnwrap(houses.first)
         XCTAssertEqual(house.members.map(\.id), ["same-user", "other"])
         XCTAssertEqual(house.ownerID, "same-user")
-        XCTAssertEqual(house.khatmah.map(\.memberID), ["same-user", "other"])
+        XCTAssertEqual(house.khatmah.map(\.memberID), ["same-user", "other", nil])
+        XCTAssertEqual(house.khatmah.map(\.done), [true, false, false])
+        XCTAssertEqual(house.khatmah.map(\.juz), [1, 2, 3])
         XCTAssertEqual(house.members.first?.todayPages, 4)
         XCTAssertEqual(house.members.first?.streak, 0)
         let body = try XCTUnwrap(CircleHTTP.captured().first?.httpBody)
-        XCTAssertEqual(try JSONDecoder().decode([String: String].self, from: body), ["viewer_day": "2027-02-19"])
+        XCTAssertEqual(try JSONDecoder().decode([String: String?].self, from: body), ["viewer_day": "2027-02-19", "known": nil])
     }
     func testMembershipWritesUseOnlyTheCreatedOrJoinedHouse() async throws {
         let remote = client()
@@ -178,15 +180,19 @@ final class CircleSyncTests: XCTestCase {
         do { _ = try await remote.create(name: "house", memberName: "me", dedication: nil, maxMembers: 5); XCTFail("expected UUID") }
         catch { XCTAssertEqual(error as? SupabaseCircles.Failure, .decoding) }
     }
-    func testAServerNotYetMigratedIsAskedTheOldWay() async throws {
+    func testAServerNotYetMigratedIsAskedForTheWholeList() async throws {
         CircleHTTP.reset(status: 404, body: #"{"code":"PGRST202"}"#)
         let remote = client()
         do { _ = try await remote.myCircles(today: "2027-02-19"); XCTFail("both asks fail here") }
         catch { XCTAssertEqual(error as? SupabaseCircles.Failure, .http(404, #"{"code":"PGRST202"}"#)) }
-        let bodies = CircleHTTP.captured().compactMap { $0.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } }
-        XCTAssertEqual(bodies.count, 2, "the new ask, then the old one")
-        XCTAssertEqual(bodies.first?["viewer_day"] as? String, "2027-02-19")
-        XCTAssertNil(bodies.last?["viewer_day"])
+        XCTAssertEqual(CircleHTTP.captured().compactMap { $0.url?.lastPathComponent }, ["my_circles_since", "my_circles"])
+        CircleHTTP.reset(status: 200, body: """
+        [{"id":"house","name":"one","code":"K7Q2MXAF","khatmahs_completed":0,"my_member_id":"mine","created_by":"mine",
+          "members":[{"id":"mine","name":"a","today_pages":4,"today_target":5}],"juz":[{"juz":1,"user_id":"mine","done":true}]}]
+        """)
+        let houses = try await remote.myCircles(today: "2027-02-19")
+        XCTAssertEqual(houses.first?.khatmah, [JuzSlot(juz: 1, memberID: "same-user", done: true)])
+        XCTAssertEqual(CircleHTTP.captured().compactMap { $0.url?.lastPathComponent }, ["my_circles"], "asked that way from then on")
     }
     func testDeletionNeverSignsUpAndRefusesUnreadableCredentials() async throws {
         CircleHTTP.reset(status: 200, body: "")
