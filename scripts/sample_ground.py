@@ -2,7 +2,7 @@
 """Prints the colour each painting stands on and the one along its top edge, for GroundTone.ground and .above (WirdCore).
 
 A painted screen falls from this colour to the page, so it has to be the painting's own: the median
-of the sand under the house, or of the majlis floor below the rug. Pulled down, it goes on above in the colour of
+of the sand before the house, or of the majlis floor below the rug. Pulled down, it goes on above in the colour of
 its sky or its ceiling. Run it after a painting changes:
 
     python3 -I scripts/sample_ground.py

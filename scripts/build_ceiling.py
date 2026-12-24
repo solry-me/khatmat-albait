@@ -16,7 +16,7 @@ import numpy as np
 from PIL import Image
 
 ART = pathlib.Path(__file__).resolve().parent.parent / "App/Resources/Assets.xcassets/Illustrations"
-MEET = (489, 809)      # where the beams meet, in the painting's own pixels (1024 wide), measured on their centres
+MEET = (512, 467)      # where everything that runs away from us meets (build_village.EYE), in the painting's own pixels
 TALL = 713             # 280 points on a screen 402 wide
 REACH = 0.53           # how quickly it goes down the ceiling that was painted: all of it stays above the wall
 

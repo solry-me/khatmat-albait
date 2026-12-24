@@ -119,10 +119,10 @@ final class GestureTests: XCTestCase {
             usleep(200_000)
         }
     }
-    /// `velocity`: at 500 the page glides on after it, 270 pt after a drag of 60 (25 Dec 2026).
-    private func scroll(_ dy: CGFloat, velocity: XCUIGestureVelocity = 500) {
+    /// Not `slowly`, the page glides on after it: 270 pt after a drag of 60 (25 Dec 2026).
+    private func scroll(_ dy: CGFloat, slowly: Bool = false) {
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
-        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: velocity, thenHoldForDuration: velocity < 200 ? 0.6 : 0.2)
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: slowly ? 80 : 500, thenHoldForDuration: slowly ? 0.6 : 0.2)
         sleep(1)
     }
     private func tapThePage() { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap() }
@@ -132,7 +132,7 @@ final class GestureTests: XCTestCase {
         for screen in ["reader", "reader-pages"] {
             open(screen)
             bars(true, "\(screen) opens with them")
-            scroll(-60, velocity: 80)
+            scroll(-60, slowly: true)
             bars(true, "\(screen): their place would stand empty, so they stay")
             scroll(-230)
             bars(false, "\(screen): reading on, they go")

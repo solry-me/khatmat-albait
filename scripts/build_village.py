@@ -22,7 +22,6 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GPT = os.path.join(ROOT, "design", "illustrations", "gpt")
-SRC = os.path.join(GPT, "v37")          # the majlis
 ASSETS = os.path.join(ROOT, "App", "Resources", "Assets.xcassets", "Illustrations")
 FRAMES = ["fajr", "dhuhr", "asr", "maghrib", "isha"]
 SIDE = 1024
@@ -421,18 +420,82 @@ def above(low):
     return full
 
 
-def square(name):
-    img = read("v37", name)
+def square(folder, name):
+    img = read(folder, name)
     return img if img.shape[:2] == (SIDE, SIDE) else cv2.resize(img, (SIDE, SIDE), interpolation=cv2.INTER_AREA)
 
 
+# The majlis, laid out in one-point perspective (gpt/v38/in/majlis-layin.png), 1024 across. The eye looks at EYE; the back
+# wall stands AWAY from it, and its foot lies DOWN below the eye.
+EYE, AWAY, DOWN = (512, 467), 700, 173
+PANES = [(402, 353, 509, 442), (515, 353, 622, 442), (402, 448, 509, 537), (515, 448, 622, 537)]
+LANTERN = (577, 722)
+
+
+def sunlight(across, fall):
+    """Where the sun lies on the floor through the four panes: each corner carried towards us by the sun's own slope."""
+    m = np.zeros((SIDE * 4, SIDE * 4), np.uint8)
+    for x0, y0, x1, y1 in PANES:
+        pts = []
+        for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+            nearer = (DOWN - (y - EYE[1])) / fall
+            size = AWAY / (AWAY - nearer)
+            pts.append((EYE[0] + (x - EYE[0] + across * nearer) * size, EYE[1] + DOWN * size))
+        cv2.fillPoly(m, [(np.array(pts) * 4).round().astype(np.int32)], 255)
+    m = cv2.resize(m, (SIDE, SIDE), interpolation=cv2.INTER_AREA)
+    return cv2.GaussianBlur(m, (0, 0), 2.2).astype(np.float64)[..., None] / 255
+
+
+def on_layin(name):
+    """The finished painting back on the lines it was laid out on. They share no texture, only the big shapes."""
+    grey = lambda v: cv2.GaussianBlur(cv2.cvtColor(v, cv2.COLOR_BGR2GRAY), (0, 0), 3).astype(np.float32)
+    drawn, img = square("v38/in", "majlis-layin.png"), square("v38", name)
+    warp = np.eye(2, 3, dtype=np.float32)
+    fit, warp = cv2.findTransformECC(grey(drawn), grey(img), warp, cv2.MOTION_AFFINE,
+                                     (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 200, 1e-6), None, 5)
+    corners = np.array([[0, 0, 1], [SIDE, SIDE, 1]]) @ warp.T - np.array([[0, 0], [SIDE, SIDE]])
+    print(f"majlis: fit {fit:.2f}, corners moved by {np.abs(corners).max():.1f} px")
+    return cv2.warpAffine(img, warp, (SIDE, SIDE), flags=cv2.INTER_LANCZOS4 | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
+
+
 def majlis():
-    master = square("majlis-maghrib.png")
-    everywhere = np.full((SIDE, SIDE), 255, np.uint8)
-    everywhere[370:640, 370:670] = 0                    # the sky in its window
+    """Inside that house: one painting, in the late afternoon. The other hours are the same paint under another light: as
+    bright and as warm as the room was painted for that hour before (gpt/v37, whose perspective didn't hold), and after
+    dark the lantern's, dying away from where it stands. Through the window, the owner's own lane at that hour, with the
+    horizon at the height of our eyes."""
+    room = on_layin("majlis-asr.png").astype(np.float64)
+    wall = (slice(240, 310), slice(200, 820))
+    tone = lambda v, at: np.median(v[at].reshape(-1, 3), 0)
+    y, x = np.mgrid[0:SIDE, 0:SIDE].astype(np.float64)
+    # Along the floor a step away from us is a short way up the picture.
+    lamp = 1 / (1 + ((x - LANTERN[0]) / 210) ** 2 + ((y - LANTERN[1]) / np.where(y > LANTERN[1], 105, 150)) ** 2) ** 1.25
+    flame = np.exp(-(((x - LANTERN[0]) / 7) ** 2 + ((y - LANTERN[1]) / 13) ** 2))
+    burning = {"fajr": .30, "maghrib": .22, "isha": 1.0}
+    size = np.clip((y - EYE[1]) / DOWN, 1, None)
+    floor = np.clip((302 * size - np.abs(x - EYE[0])) / 6, 0, 1)
     for f in FRAMES:
-        img = master if f == "maghrib" else aligned(master, square(f"majlis-{f}.png"), everywhere, f"majlis {f}")
-        save(f"scene-majlis-{f}", img[:FLOOR])
+        target = tone(square("v37", f"majlis-{f}.png"), (slice(255, 335), slice(200, 820)))
+        gain = np.ones(3) if f == "asr" else target / tone(room, wall)
+        if f == "isha":                                 # what little comes in at the window
+            gain = gain * .62
+        light = np.ones((SIDE, SIDE, 3)) * gain
+        if f in burning:
+            light = light + lamp[..., None] * np.array([.52, 1.0, 1.26]) * burning[f]
+        else:                                           # where Home's sun stands at that hour, seen from in here
+            sun = (sunlight(.05, 2.6) if f == "dhuhr" else sunlight(.9, 1.1)) * floor[..., None]
+            light = light * (1 + sun * (np.array([.16, .24, .28]) if f == "dhuhr" else np.array([.22, .46, .62])))
+        out = room * light
+        out = np.where(out > 200, 200 + 55 * (1 - np.exp(-(out - 200) / 55)), out)       # nothing burns out
+        if f in burning:
+            out = 255 - (255 - out) * (1 - flame[..., None] * np.array([.55, .86, 1.0]))
+        view = cv2.imread(os.path.join(ASSETS, f"scene-house-{f}.imageset", f"scene-house-{f}.jpg"))
+        k = OUT / SIDE_OF
+        view = view[round((UP + 105) * k):round((UP + 439) * k), round(12 * k):round(412 * k)]
+        x0, y0, x1, y1 = PANES[0][0], PANES[0][1], PANES[3][2], PANES[3][3]
+        seen = out.copy()
+        seen[y0:y1, x0:x1] = cv2.resize(view, (x1 - x0, y1 - y0), interpolation=cv2.INTER_AREA)
+        panes = np.max([soft((SIDE, SIDE), (a - 1, b - 1, c + 1, d + 1), 2) for a, b, c, d in PANES], axis=0)
+        save(f"scene-majlis-{f}", np.clip(over(out, seen, panes), 0, 255).round().astype(np.uint8)[:FLOOR], quality=90)
 
 
 # Where the majlis stops: more plain floor below the rug would only push the ceiling off the family's screen.
@@ -441,6 +504,7 @@ FLOOR = 910
 if __name__ == "__main__":
     import sys
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    house()
+    if "--majlis" not in sys.argv:
+        house()
     if "--house" not in sys.argv:
         majlis()
