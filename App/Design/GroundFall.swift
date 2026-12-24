@@ -39,6 +39,39 @@ struct GroundFall: View {
     }
 }
 
+/// What goes on above a painting when its page is pulled down past the top: its own sky, or the majlis's ceiling, in
+/// one colour without an end. Lay it over the scene; it stands above the top, and comes down over the painting's edge
+/// a little way so that no join shows.
+///
+/// The paintings used to grow (owner, 24 Dec 2026: "instead make the sky extend past a little bit"), then their sky was
+/// drawn once more, turned over; a long pull ran out of it into black, and by then the clouds had plainly been turned
+/// over ("maybe a gradient will do").
+struct SkyAbove: View {
+    /// More than any finger can pull.
+    static let height: CGFloat = 1600
+    var painting: GroundTone.Painting = .house
+    let moment: SkyMoment
+    /// How far it comes down over the painting.
+    var melt: CGFloat = 56
+
+    var body: some View {
+        let tone = Color(GroundTone.above(painting, at: moment))
+        VStack(spacing: 0) {
+            // A little deeper the higher it goes, as skies are.
+            tone.overlay { LinearGradient(colors: [.black.opacity(0.22), .black.opacity(0)], startPoint: UnitPoint(x: 0.5, y: 0.6), endPoint: .bottom) }
+                .frame(height: Self.height)
+            LinearGradient(stops: [.init(color: tone, location: 0), .init(color: tone.opacity(0.76), location: 0.3),
+                                   .init(color: tone.opacity(0.24), location: 0.7), .init(color: tone.opacity(0), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: melt)
+        }
+        .padding(.top, -Self.height)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 extension View {
     /// The light goes down and comes back up, slowly, for as long as it is on screen (owner, 23 Dec 2026:
     /// "a breathing effect where it goes down then up on the bottom slowly"). It stretches from its top edge,
