@@ -17,6 +17,9 @@ struct ReaderView: View {
 
     private var night: Bool { model.look.isNight(system: colorScheme) }
 
+    /// Not on a day of rest, which has no goal to have reached.
+    private var dayDone: Bool { model.isWirdDone && !model.isPausedToday }
+
     var body: some View {
         Group {
             switch model.look.layout {
@@ -33,9 +36,8 @@ struct ReaderView: View {
         .onChange(of: model.look.layout) { _, _ in focus.show() }
         .onChange(of: voiceOver) { _, on in if on { focus.show() } }
         // Today's reading done is felt, said and shown on the card, and nothing stands in the way of reading on.
-        // Not on a day of rest, which has no goal to have reached.
-        .sensoryFeedback(.success, trigger: model.isWirdDone && !model.isPausedToday) { _, now in now }
-        .onChange(of: model.isWirdDone && !model.isPausedToday) { _, now in
+        .sensoryFeedback(.success, trigger: dayDone) { _, now in now }
+        .onChange(of: dayDone) { _, now in
             guard now else { return }
             focus.dayDone()
             VoiceOver.say(Copy.Home.wirdDone, first: true)
