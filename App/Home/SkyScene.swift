@@ -47,6 +47,8 @@ struct HouseScene: View {
     /// Height below the status bar: the square painting minus a little of its sky (a touch taller
     /// than before, so the house fills the band that sat empty above the tab bar).
     static func height(width: CGFloat) -> CGFloat { width * 0.93 }
+    /// Where its foot starts to melt into the ground below, of its height.
+    static let foot: CGFloat = 0.84
     /// How far the day card stands on the painting's ground.
     static let overlap: CGFloat = 44
     /// What the house gives up on days whose card has a season line (DayCard.hasSeasonLine). The
@@ -57,9 +59,9 @@ struct HouseScene: View {
         GeometryReader { g in
             let top = g.frame(in: .scrollView).minY
             ZStack(alignment: .top) {
-                GroundFall(painting: .house, moment: moment, from: g.size.height * 0.84, scrolled: max(0, -top))
+                GroundFall(painting: .house, moment: moment, from: g.size.height * Self.foot, scrolled: max(0, -top))
                 SkyPainting(moment: moment, size: g.size, doorOpen: doorOpen, lights: lights)
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.84),
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: Self.foot),
                                                  .init(color: .clear, location: 1)],
                                          startPoint: .top, endPoint: .bottom))
                     .overlay(alignment: .top) { SkyAbove(moment: moment) }
@@ -84,6 +86,8 @@ struct MajlisScene: View {
     var lift: CGFloat = 28
     /// How much of the picture's foot melts into the floor's colour under it.
     private static let melt = 0.07
+    /// Where that starts, in a scene this tall.
+    static func foot(height: CGFloat, lift: CGFloat = 28) -> CGFloat { max(0, height - lift) * (1 - melt) }
 
     var body: some View {
         GeometryReader { g in
@@ -92,7 +96,7 @@ struct MajlisScene: View {
             let foot = max(0, g.size.height - lift)
             ZStack(alignment: .top) {
                 // The floor goes on from where the painting's own foot starts to melt.
-                GroundFall(painting: .majlis, moment: moment, from: foot * (1 - Self.melt), scrolled: max(0, -top))
+                GroundFall(painting: .majlis, moment: moment, from: Self.foot(height: g.size.height, lift: lift), scrolled: max(0, -top))
                 ZStack {
                     room(moment.from, width: g.size.width, foot: foot)
                     room(moment.to, width: g.size.width, foot: foot).opacity(moment.mix)

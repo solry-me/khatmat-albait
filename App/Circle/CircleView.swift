@@ -131,7 +131,7 @@ struct CircleView: View {
             }
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
-            .statusBarScrim()
+            .statusBarScrim(ScreenTop(painting: .majlis, moment: moment, foot: MajlisScene.foot(height: geo.size.width * 0.94)))
             .tabBarScrim()
         }
     }
@@ -264,7 +264,7 @@ struct CircleDetail: View {
             }
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
-            .statusBarScrim()
+            .statusBarScrim(ScreenTop(painting: .majlis, moment: moment, foot: MajlisScene.foot(height: geo.size.width * 0.94)))
             .tabBarScrim()
             // Your next juz floats above the tab bar, where Home's main button is (it sat squeezed
             // between the khatmah and the family: the owner, 18 Dec 2026).

@@ -97,7 +97,7 @@ struct HomeView: View {
                     }
                     .ignoresSafeArea(edges: .top)
                     .scrollIndicators(.hidden)
-                    .statusBarScrim()
+                    .statusBarScrim(ScreenTop(painting: .house, moment: moment, foot: (geo.safeAreaInsets.top + heroHeight(geo)) * HouseScene.foot))
                     .tabBarScrim()
                     .floatingAction {
                         mainAction

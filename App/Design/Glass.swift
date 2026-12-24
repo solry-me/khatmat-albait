@@ -31,11 +31,12 @@ extension View {
         }
     }
 
-    /// A tab's scroll view without a navigation bar: once its content scrolls up, a soft frost
-    /// gathers under the status bar so the clock never sits on a card's words (Apple's edge effect
+    /// A tab's scroll view without a navigation bar: once its content scrolls up, the sky (or the page)
+    /// stands alone under the status bar so the clock never sits on a card's words (Apple's edge effect
     /// only shows under bars, and Home, the family and the lock have none). At rest it's gone, so
     /// the painting's sky runs clear to the top. Put it on the ScrollView itself.
-    func statusBarScrim() -> some View { modifier(StatusBarScrim()) }
+    /// `top`: the painting there, if the screen begins with one.
+    func statusBarScrim(_ top: ScreenTop? = nil) -> some View { modifier(StatusBarScrim(top: top)) }
 
     /// The same at the foot: what scrolls down to the tab bar melts into the page above it, so the
     /// tabs always stand on a clean page. Faces and verses showed through the glass and below it.
@@ -336,26 +337,68 @@ private struct TabBarScrim: ViewModifier {
     }
 }
 
+/// The painting at the top of a screen that scrolls: which one, its hour, and how far down its solid ground reaches.
+struct ScreenTop {
+    let painting: GroundTone.Painting
+    let moment: SkyMoment
+    let foot: CGFloat
+}
+
+/// In the painting's own colours: its sky (or ceiling) while the painting is at the top of the screen, then the ground
+/// that stays there after it (`GroundFall`). It was a frosted strip, and frost over a night sky is grey: a pale band lay
+/// behind the clock (owner, 25 Dec 2026: "why is that white").
 private struct StatusBarScrim: ViewModifier {
-    @State private var scrolled = false
+    let top: ScreenTop?
+    @State private var place = Place()
+    @Environment(\.colorScheme) private var scheme
+
+    /// Parts from 0 to 1, in twenty steps, so this is drawn again only now and then on the way.
+    private struct Place: Equatable {
+        var scrolled = false
+        /// How far the painting's sky has given way to its ground, and the ground to the page.
+        var ground = 0.0, pale = 0.0
+    }
 
     func body(content: Content) -> some View {
-        content.onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 8 } action: { _, now in
-            scrolled = now
+        let foot = top?.foot ?? 0, bar = Self.statusBarHeight, height = bar + 24
+        content.onScrollGeometryChange(for: Place.self) { g in
+            let y = g.contentOffset.y + g.contentInsets.top
+            func part(_ from: CGFloat, _ to: CGFloat) -> Double { (min(1, max(0, Double((y - from) / max(1, to - from)))) * 20).rounded() / 20 }
+            return Place(scrolled: y > 8, ground: part(foot * 0.6, foot * 0.92), pale: part(foot, foot + 260))
+        } action: { _, now in
+            place = now
         }
         .overlay(alignment: .top) {
             // The status bar's height from the window: a GeometryReader in this overlay read 0 under
             // a scroll view that ignores the top safe area, so the frost was 8 pt tall (r124).
-            Rectangle().fill(.ultraThinMaterial)
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.5),
-                                             .init(color: .clear, location: 1)],
+            tone
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: bar * 0.86 / height),
+                                             .init(color: .black.opacity(0.5), location: bar * 1.08 / height), .init(color: .clear, location: 1)],
                                      startPoint: .top, endPoint: .bottom))
-                .frame(height: Self.statusBarHeight + 8)
-                .opacity(scrolled ? 1 : 0)
-                .animation(.easeOut(duration: 0.2), value: scrolled)
+                .frame(height: height)
+                .opacity(place.scrolled ? 1 : 0)
+                .animation(.easeOut(duration: 0.2), value: place)
                 .ignoresSafeArea(edges: .top)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder private var tone: some View {
+        let dark = scheme == .dark, page = dark ? Palette.night : Palette.plainPage
+        if let top {
+            ZStack {
+                Color(GroundTone.above(top.painting, at: top.moment))
+                    // The soft light behind the family's name by day (`CircleDetail`).
+                    .overlay { if top.painting == .majlis, !dark { Color(hex: 0xFFFCF5).opacity(0.42) } }
+                LinearGradient(colors: GroundTone.ground(top.painting, at: top.moment).map { Color($0) }, startPoint: .leading, endPoint: .trailing)
+                    .overlay { page.opacity(0.4 * place.pale) }
+                    .opacity(place.ground)
+            }
+            // The painting's left is left, in an Arabic layout too.
+            .environment(\.layoutDirection, .leftToRight)
+        } else {
+            page
         }
     }
 

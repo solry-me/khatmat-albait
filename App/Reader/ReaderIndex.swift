@@ -184,8 +184,8 @@ struct ReaderIndexSheet: View {
     }
 }
 
-/// One place in the index, on a card that fills from its right edge as far as it is read: its number in the mushaf's
-/// own marker, its name, a line under it, and iOS's bare check once all of it is.
+/// One place in the index, on a card that fills from its right edge as far as it is read: its number, its
+/// name, a line under it, and iOS's bare check once all of it is.
 private struct IndexRow: View {
     let number: Int?
     let title: String
@@ -200,11 +200,10 @@ private struct IndexRow: View {
         HStack(spacing: 12) {
             Group {
                 if let number {
-                    // A fixed size, as the marker's ring is.
-                    Text(verbatim: "\u{06DD}" + number.ar).font(.custom("AmiriQuran-Regular", fixedSize: 27))
-                        .foregroundStyle(here ? Palette.amber : Color(UIColor { $0.userInterfaceStyle == .dark ? Palette.markerNight : Palette.markerPaper }))
-                        .fixedSize()
-                        .offset(y: -11)      // the face leaves more room over it than under
+                    // Alone: the ornament round a number closes a verse in the mushaf, and says nothing of a sura (owner,
+                    // 25 Dec 2026).
+                    Text(number.ar).font(Typo.display(21)).foregroundStyle(here ? Palette.ink : Palette.ink2)
+                        .lineLimit(1).minimumScaleFactor(0.6)
                 } else {
                     Image(systemName: "book.pages").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.ink)
                 }

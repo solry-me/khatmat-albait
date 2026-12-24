@@ -1,8 +1,8 @@
 import SwiftUI
 import WirdCore
 
-/// The mushaf one verse per card, read in order: the verse being read stands clear, and the few after it wait out of
-/// focus (owner, 25 Dec 2026: "you shouldnt be able to read the card your not on"). Swiping it sends it off the screen
+/// The mushaf one verse per card, read in order: the verse being read stands clear, and the few after it wait, dimmed
+/// (owner, 25 Dec 2026: "you shouldnt be able to read the card your not on"). Swiping it sends it off the screen
 /// (it's read), the next one comes up, and a slot where it stood brings it back (`BackSlot`). The first few times the
 /// card shows the gesture itself (`VerseCard.teaches`): there is no button under it (owner, 23 Dec 2026: "i though we had
 /// a swipe gesture"). A page counts toward today once all its verses are read; whoever would rather scroll through
@@ -475,7 +475,7 @@ struct ReaderSection {
 }
 
 /// One verse on a card, set as on a page of the mushaf: the whole width, and its number in the mushaf's own
-/// marker after its last word. The one being read is clear; the ones after it are out of focus until their turn.
+/// marker after its last word. The one being read is clear; the ones after it are dimmed until their turn.
 /// Marking one read is a swipe to either side (`SwipeToRead`), or its menu when held down. Until the swipe is
 /// known a line under the current one says so, and the card slides a little now and then to show the tick.
 ///
@@ -509,6 +509,7 @@ struct VerseCard: View {
     /// Set on the current verse only: the swipe, what VoiceOver's double tap does, and a press on the basmala.
     let markRead: (() -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         VStack(spacing: 8) {
@@ -561,15 +562,15 @@ struct VerseCard: View {
                     .padding(.vertical, 4)
             }
         }
-        // Out of focus, its length can be seen and not its words.
-        .blur(radius: current ? 0 : 7)
-        .opacity(current ? 1 : 0.5)
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
         .frosted(radius: 22, tint: fill)
+        // Waiting, the whole card steps back into the page, words and paper together. (They were out of focus for a
+        // morning: owner, 25 Dec 2026, "don't blur the verse just reduce their brightness".)
+        .opacity(current ? 1 : contrast == .increased ? 0.62 : 0.4)
         // A solid card on the reader's own page, paper or night whatever the app's theme (its fill
         // is opaque so the night page never shows a white card under it): it holds the Quran.
-        // The current verse is told by its words standing clear, never by a
+        // The current verse is told by the others being dimmed, never by a
         // yellow outline (owner, 18 Dec 2026: "idk whats with you and the yellow outline on the cards").
         .contentShape(Rectangle())
         .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: current)
