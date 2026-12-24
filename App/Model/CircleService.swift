@@ -540,6 +540,8 @@ final class CircleService {
                 let ends = DayKey(string: wanted.day).flatMap { dayEnds?($0) }
                 let report = Report(day: wanted.day, pages: wanted.pages, target: wanted.target, ends: ends)
                 guard lastReported[circle.id] != report else { continue }
+                // Unanswered, it may have arrived all the same: then the one before it is news again.
+                lastReported[circle.id] = nil
                 do {
                     try await sendProgress(to: circle.id) {
                         try await remote.reportProgress(circleID: circle.id, day: report.day, pages: report.pages,
