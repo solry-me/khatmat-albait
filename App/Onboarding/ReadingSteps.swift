@@ -65,7 +65,8 @@ struct TryItStep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var scheme
     @AppStorage(VerseCard.learnedKey) private var marked = 0
-    @State private var read: Set<Int> = []
+    /// In the order they were read.
+    @State private var read: [Int] = []
     @State private var focus = 1
     /// The verse just brought back.
     @State private var returning: Int?
@@ -111,11 +112,11 @@ struct TryItStep: View {
                     .padding(.top, 70)
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.7).combined(with: .opacity))
                 } else {
-                    if let last = read.max() {
+                    if let last = read.last {
                         BackSlot(name: Copy.Reader.aya(last, of: nil), label: Copy.Reader.unmarkAya(last), night: scheme == .dark) {
                             withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.86)) {
                                 returning = last
-                                read.remove(last)
+                                read.removeLast()
                                 focus = last
                             }
                             VoiceOver.later { heard = last }
@@ -127,7 +128,7 @@ struct TryItStep: View {
                             let mark = {
                                 withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.86)) {
                                     returning = nil
-                                    _ = read.insert(aya)
+                                    if !read.contains(aya) { read.append(aya) }
                                     focus = (1...count).first { !read.contains($0) } ?? count
                                 }
                                 marked += 1

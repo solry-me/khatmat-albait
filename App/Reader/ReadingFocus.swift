@@ -29,7 +29,7 @@ final class ReadingFocus {
     /// The finger has just brought them back, over the page's first lines.
     @ObservationIgnored private var cameBack = false
     /// The page in view.
-    @ObservationIgnored fileprivate var hand: ScrollHand?
+    @ObservationIgnored fileprivate var hand: ScrollHand? { didSet { cameBack = false } }
     /// A page is on its way in: where it stands says nothing until it's there.
     @ObservationIgnored var turning = false {
         didSet {

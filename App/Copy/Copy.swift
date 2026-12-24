@@ -342,6 +342,8 @@ enum Copy {
         static let unmarkBasmala = "العودة إلى البسملة"
         /// VoiceOver: the same arrow stands beside every verse read.
         static func unmarkAya(_ n: Int) -> String { "تراجُع عن الآية \(n.ar)" }
+        /// VoiceOver, on the slot that leads back to a verse passed over.
+        static func backToAya(_ n: Int) -> String { "العودة إلى الآية \(n.ar)" }
         static let nextSura = "السورة التالية"
         /// To the khatmah's place, after reading somewhere else.
         static func backTo(_ name: String) -> String { "العودة إلى \(sura(name))" }

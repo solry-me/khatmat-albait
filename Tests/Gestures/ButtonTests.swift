@@ -634,6 +634,8 @@ final class ButtonTests: XCTestCase {
         press(later, "a waiting verse")
         becomes(later, "الآية الحالية", "it moves the reading there")
         XCTAssertFalse(button("تراجُع عن الآية ٧٣").exists, "and marks nothing")
+        press(button("العودة إلى الآية ٧٣"), "the slot of the verse passed over")
+        becomes(verse("٧٣"), "الآية الحالية", "it leads back to it")
     }
 
     func testPressingTheNextSuraAndReadingItAgain() {

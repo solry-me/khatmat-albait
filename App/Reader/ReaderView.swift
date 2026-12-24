@@ -110,7 +110,7 @@ struct PageReader: View {
             ZStack {
                 ForEach(Set([leaving, page, waiting].compactMap { $0 }).sorted(), id: \.self) { p in
                     MushafPage(page: p, night: night, fontSize: model.look.fontSize,
-                               isRead: model.isReaderPageRead(p), canMark: model.readerPartChange == nil,
+                               isRead: isRead(p), canMark: model.readerPartChange == nil,
                                next: p < model.readerPages.upperBound ? p + 1 : nil,
                                before: p > model.readerPages.lowerBound ? p - 1 : nil,
                                focus: focus, inView: p == page, words: p == page ? coming : 1,
@@ -155,7 +155,7 @@ struct PageReader: View {
         // One turn at a time, and only from the page in view.
         guard turning == nil, page == model.readerPage else { return }
         let done = model.isWirdDone
-        if model.readerPartChange == nil, !model.isReaderPageRead(page) { markRead(page) }
+        if model.readerPartChange == nil, !isRead(page) { markRead(page) }
         // The day's last page: the card comes to say so (`ReadingFocus.dayDone`), and the next page makes room for it.
         if model.isWirdDone, !done { focus.show() }
         // Marking it may itself have opened another: Ramadan's khatmah begins at al-Fatiha.
@@ -176,8 +176,11 @@ struct PageReader: View {
     /// (The old one faded out, and the new one faded in from somewhere else: owner, 24 Dec 2026, "jarring".)
     private func turn(from old: Int, to new: Int) {
         let hand = feet.hand(of: new)
+        // A page too short to begin under the clock begins under the card. (One not laid out yet is asked below.)
+        if focus.on, hand.view != nil, !focus.canStand(hand) { focus.show() }
         guard !reduceMotion else {
             focus.turning = true
+            focus.stand(hand)
             heading = new
             withAnimation(.easeInOut(duration: 0.2)) { model.readerPage = new }
             turned += 1
@@ -191,8 +194,6 @@ struct PageReader: View {
             }
             return
         }
-        // A page too short to begin under the clock begins under the card. (One not laid out yet is asked below.)
-        if focus.on, hand.view != nil, !focus.canStand(hand) { focus.show() }
         /// Where a page's own top comes to rest.
         let place = (focus.on ? 0 : focus.card) + ReadingFocus.over, next = new > old
         func start(_ from: CGFloat) {
@@ -221,6 +222,10 @@ struct PageReader: View {
             // A frame to be laid out where it starts from; more if it wasn't waiting.
             guard await after(next && waiting == new ? 20 : 60) else { return }
             if focus.on {
+                // On a busy phone it takes a little longer to be laid out.
+                for _ in 0..<12 where hand.view.map({ $0.contentSize.height < 1 }) ?? true {
+                    guard await after(20) else { return }
+                }
                 if focus.canStand(hand) {
                     focus.stand(hand)
                 } else {
@@ -256,6 +261,11 @@ struct PageReader: View {
         var still = Transaction()
         still.disablesAnimations = true
         withTransaction(still) { leaving = nil; left = 0; way = 0; coming = 1; going = 1 }
+    }
+
+    /// Counted, and every verse of it still marked: one taken back from the list of those read is read with its page.
+    private func isRead(_ page: Int) -> Bool {
+        model.isReaderPageRead(page) && model.readerVerses(onPage: page).allSatisfy(model.readerMarks.contains)
     }
 
     private func markRead(_ page: Int) {

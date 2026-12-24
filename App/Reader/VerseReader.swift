@@ -27,8 +27,8 @@ struct VerseReader: View {
     @State private var basmalaRead: Set<Int> = []
     /// Verses marked with a swipe or a press so far, on this phone: after three the gesture is known.
     @AppStorage(VerseCard.learnedKey) private var marked = 0
-    /// What was marked here since the mushaf opened, latest last: the slot takes back one at a time.
-    @State private var marks: [AppModel.ReadingMark] = []
+    /// What was done here since the mushaf opened, latest last: the slot takes back one step at a time.
+    @State private var trail: [Step] = []
     /// The card just brought back, which comes in from the side it left by.
     @State private var returning: String?
     /// The row VoiceOver is sent to (`land`).
@@ -36,6 +36,22 @@ struct VerseReader: View {
 
     /// How many verses wait in sight under the one being read.
     private static let waiting = 3
+
+    /// One thing that moved the reading on.
+    private enum Step {
+        case marked(AppModel.ReadingMark)
+        case basmala(Int)
+        /// A press on a verse further down: the one left behind isn't read.
+        case left(VerseRef)
+
+        var sura: Int? {
+            switch self {
+            case .marked(let mark): return mark.verses.first?.sura
+            case .basmala(let s): return s
+            case .left(let ref): return ref.sura
+            }
+        }
+    }
 
     private enum Item: Identifiable {
         case basmala(Int)
@@ -100,7 +116,9 @@ struct VerseReader: View {
         } words: {
             ScrollView(.vertical) {
                 VStack(spacing: 12) {
-                    if let back = back(section) { BackSlot(name: back.name, label: back.label, night: night, act: back.act).transition(.opacity) }
+                    if let back = back(section) {
+                        BackSlot(name: back.name, label: back.label, read: back.read, night: night, act: back.act).transition(.opacity)
+                    }
                     ForEach(items(for: section)) { item in
                         row(item, reading: reading, basmalaCurrent: basmalaCurrent).transition(.opacity)
                     }
@@ -157,6 +175,7 @@ struct VerseReader: View {
             let first = VerseRef(s, 1)
             readingRow(id: item.id, basmala: true, text: model.quran.displayParts(first).basmala ?? "", current: true, start: first) {
                 _ = basmalaRead.insert(s)
+                trail.append(.basmala(s))
                 land()
             }
         case .page(let p):
@@ -224,6 +243,8 @@ struct VerseReader: View {
             Button(Copy.Reader.readAgain) {
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
                     basmalaRead.remove(s)
+                    // Its pages stay counted, so nothing of that reading is there to take back.
+                    trail.removeAll { $0.sura == s }
                     model.readAgain(sura: s)
                 }
                 goToSura(s)
@@ -249,7 +270,12 @@ struct VerseReader: View {
             withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.9)) {
                 // The basmala and verse 1 share an anchor. Selecting verse 1 skips the
                 // introduction without recording a verse.
-                if !basmala, start.aya == 1 { basmalaRead.insert(start.sura) }
+                if showsBasmala(ReaderSection(sura, model: model)) {
+                    basmalaRead.insert(sura)
+                    trail.append(.basmala(sura))
+                } else if let reading = ReaderSection(sura, model: model).current(from: anchor), reading != start {
+                    trail.append(.left(reading))
+                }
                 anchor = start
             }
             focus.rest()
@@ -273,9 +299,9 @@ struct VerseReader: View {
 
     private func keep(_ marked: AppModel.Marked) {
         switch marked {
-        case .mark(let mark): marks.append(mark)
+        case .mark(let mark): trail.append(.marked(mark))
         case .nothing: break
-        case .khatmah: marks = []
+        case .khatmah: trail = []
         }
     }
 
@@ -298,32 +324,43 @@ struct VerseReader: View {
 
     // MARK: The way back
 
-    /// What the slot brings back: the last verse marked here, or the basmala when that was the last card to go.
-    private func back(_ section: ReaderSection) -> (name: String, label: String, act: () -> Void)? {
-        if anchor.aya == 1, basmalaRead.contains(sura), section.unread.first?.aya == 1, model.quran.displayParts(VerseRef(sura, 1)).basmala != nil {
-            return (Copy.Reader.basmala, Copy.Reader.unmarkBasmala, {
-                let s = sura
-                bringBack(Item.basmala(s).id) { _ = basmalaRead.remove(s) }
-            })
+    /// What the slot leads back to: the last thing done here that still stands. (A verse can be put back from the list of
+    /// those read, too, or a sura begun anew.)
+    private func back(_ section: ReaderSection) -> (name: String, label: String, read: Bool, act: () -> Void)? {
+        guard model.readerPartChange == nil else { return nil }
+        let read = model.readerMarks
+        for (i, step) in trail.enumerated().reversed() {
+            switch step {
+            case .marked(let mark):
+                guard model.canUndo([mark]), let ref = mark.verses.first, read.contains(ref) else { continue }
+                return (name(ref), Copy.Reader.unmarkAya(ref.aya), true, {
+                    bringBack(Item.verse(ref).id, to: i) { model.undo(mark); sura = ref.sura; anchor = ref }
+                })
+            case .basmala(let s):
+                let first = VerseRef(s, 1)
+                guard s == sura, basmalaRead.contains(s), !read.contains(first) else { continue }
+                return (Copy.Reader.basmala, Copy.Reader.unmarkBasmala, false, {
+                    bringBack(Item.basmala(s).id, to: i) { _ = basmalaRead.remove(s); anchor = first }
+                })
+            case .left(let ref):
+                guard !read.contains(ref) else { continue }
+                return (name(ref), Copy.Reader.backToAya(ref.aya), false, {
+                    bringBack(Item.verse(ref).id, to: i) { sura = ref.sura; anchor = ref }
+                })
+            }
         }
-        guard model.canUndo(marks), let ref = marks.last?.verses.first else { return nil }
-        let name = Copy.Reader.aya(ref.aya, of: ref.sura == sura ? nil : model.quran.sura(ref.sura).name)
-        return (name, Copy.Reader.unmarkAya(ref.aya), undoLast)
+        return nil
     }
 
-    /// The last verse marked isn't read after all: its card comes back, to be read.
-    private func undoLast() {
-        guard model.canUndo(marks), let last = marks.popLast(), let first = last.verses.first else { return }
-        bringBack(Item.verse(first).id) {
-            model.undo(last)
-            sura = first.sura
-            anchor = first
-        }
+    private func name(_ ref: VerseRef) -> String {
+        Copy.Reader.aya(ref.aya, of: ref.sura == sura ? nil : model.quran.sura(ref.sura).name)
     }
 
-    private func bringBack(_ id: String, _ change: () -> Void) {
+    /// The card comes back, to be read, and the trail is as it was before it left.
+    private func bringBack(_ id: String, to step: Int, _ change: () -> Void) {
         withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85)) {
             returning = id
+            trail.removeSubrange(step...)
             change()
         }
         focus.rest()
@@ -374,11 +411,13 @@ struct VerseReader: View {
 
 /// Where the card just read stood: what it was, and the press that brings it back (owner, 25 Dec 2026: "replace the
 /// swiped cards position with a placeholder that can be clicked to rereive that card"; it was a button in the green
-/// card, far from the thumb). Hollow, the page's own colour a shade deeper: a place left empty, not one more card.
+/// card, far from the thumb). Hollow, the page's own colour a shade deeper: a place left empty, not one more card. A
+/// press on a verse further down leaves one too, without the tick: the one left behind isn't read.
 struct BackSlot: View {
     let name: String
     /// For VoiceOver, all of it: what is taken back.
     let label: String
+    var read = true
     let night: Bool
     let act: () -> Void
 
@@ -386,11 +425,11 @@ struct BackSlot: View {
         let ink = night ? Color(Palette.pageNightInk) : Palette.ink
         Button(action: act) {
             HStack(spacing: 8) {
-                ListCheck(kind: .done)
+                if read { ListCheck(kind: .done) }
                 Text(name).font(Typo.ui(15)).foregroundStyle(ink.opacity(0.8)).contentTransition(.numericText())
                 Spacer(minLength: 12)
                 Image(systemName: "arrow.uturn.backward").font(.system(size: 14, weight: .bold)).foregroundStyle(ink)
-                Text(Copy.Reader.unmarkVerse).font(Typo.ui(15, .bold)).foregroundStyle(ink)
+                Text(read ? Copy.Reader.unmarkVerse : Copy.Reader.backHome).font(Typo.ui(15, .bold)).foregroundStyle(ink)
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 46)
@@ -399,7 +438,7 @@ struct BackSlot: View {
         }
         .buttonStyle(FlatPressStyle())
         .accessibilityLabel(label)
-        .accessibilityInputLabels([Copy.Reader.unmarkVerse])
+        .accessibilityInputLabels([read ? Copy.Reader.unmarkVerse : Copy.Reader.backHome])
     }
 }
 
