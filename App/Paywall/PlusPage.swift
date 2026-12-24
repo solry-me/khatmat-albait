@@ -2,7 +2,7 @@ import SwiftUI
 import WirdCore
 
 /// The two pages that offer Plus (what it brings, then how the trial goes and the price): the painting, melting into
-/// the app's own page, one large headline, one card and the button.
+/// the app's own page as Home's does, one large headline, one card and the button.
 struct PlusPage<Top: View, Card: View, Foot: View>: View {
     let headline: String
     var headlineSize: CGFloat = 46
@@ -50,6 +50,7 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background { PlainPage(dark: dark) }
+        .environment(\.skySurface, true)
         .environment(\.colorScheme, dark ? .dark : .light)
         .environment(\.layoutDirection, .rightToLeft)
     }
@@ -66,7 +67,8 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
         return VStack(spacing: 0) {
             top.frame(maxWidth: .infinity, minHeight: painted ? headroom + height * (PlusScene.foot - cut) : 0, alignment: .top)
             VStack(spacing: 0) {
-                plusNamed(Copy.Paywall.title, plus: Palette.lilacInk)
+                // On the sand by day the lilac of «بلس» held only 3.8:1; this holds seven.
+                plusNamed(Copy.Paywall.title, plus: painted && !dark ? Color(hex: 0x3A2768) : Palette.lilacInk)
                     .font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
                 Text(headline).font(Typo.display(short ? max(min(28, headlineSize), headlineSize * 0.76) : headlineSize))
                     .foregroundStyle(Palette.ink)
@@ -88,33 +90,33 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
     }
 }
 
-/// A lane of the village Home's house stands in, after sunset, and one door open in it with the light falling out over
-/// the ground (gpt v36, from the owner's own two references, 24 Dec 2026). After Maghrib the night, before it the evening.
-///
-/// Before it: 365 squares, a street of lit houses, coloured tiles, a reading room, a bare sky, and a year of moons over the
-/// roof ("a lunar diagram slapped onto a wall").
+/// The lane of Home's house after sunset, its door open and the light falling out over the ground: the owner's own two
+/// paintings (24 Dec 2026), which set how every other one is painted (gpt v37). After Maghrib the night, before it the
+/// dusk. The ground goes on down the page and breathes, as Home's does ("they are quite bland with just the painting").
 private struct PlusScene: View {
     let dark: Bool
     let width: CGFloat
 
     /// Where the ground under the door gives way to the headline, of the painting's height.
-    static let foot: CGFloat = 0.85
-    static func height(_ width: CGFloat) -> CGFloat { width * 2 / 3 }
+    static let foot: CGFloat = 0.89
+    static func height(_ width: CGFloat) -> CGFloat { width * 857 / 1210 }
 
     var body: some View {
-        Image(dark ? Art.laneNight : Art.laneEvening).resizable()
-            .frame(width: width, height: Self.height(width))
-            // The doorstep is at 76%: whole, then the ground melts into the page.
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.78),
-                                         .init(color: .clear, location: 0.97)],
-                                 startPoint: .top, endPoint: .bottom))
-            // Its sky goes on above, behind the clock and past a page pulled down.
-            .background(alignment: .top) {
-                Color(hex: dark ? 0x100617 : 0xAB83C4).frame(height: SkyAbove.height).offset(y: 0.5 - SkyAbove.height)
-            }
-            .environment(\.layoutDirection, .leftToRight)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        let height = Self.height(width), moment = SkyMoment.still(dark ? .isha : .asr)
+        ZStack(alignment: .top) {
+            GroundFall(painting: .lane, moment: moment, from: height * 0.88)
+            Image(dark ? Art.laneNight : Art.laneEvening).resizable()
+                .frame(width: width, height: height)
+                // The foot of the door's frame is at 87%: whole, then the ground is the page's own.
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.88),
+                                             .init(color: .clear, location: 0.98)],
+                                     startPoint: .top, endPoint: .bottom))
+                // Its sky goes on above, behind the clock and past a page pulled down.
+                .overlay(alignment: .top) { SkyAbove(painting: .lane, moment: moment, melt: 24) }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -130,9 +132,9 @@ private struct PlusSheet: ViewModifier {
 }
 
 extension View {
-    /// Plus's cards: the app's own, and lilac for the plan chosen.
+    /// Plus's cards: panes of glass over the painting's ground, as Home's are; the plan chosen is stained with lilac.
     func plusCard(radius: CGFloat = Metrics.heroRadius, chosen: Bool = false) -> some View {
-        frosted(radius: radius, tint: chosen ? Color(light: 0xDCD0F1, dark: 0x443A5C) : nil)
+        frosted(radius: radius, tint: chosen ? Color(light: 0xDCD0F1, 0.92, dark: 0xBBA9E0, 0.3) : nil)
     }
     func plusSheet() -> some View { modifier(PlusSheet()) }
 }

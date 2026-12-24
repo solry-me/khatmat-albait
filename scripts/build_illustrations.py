@@ -401,12 +401,53 @@ def majlis_scene():
 MAJLIS_FLOOR_CUT = 910
 
 
+def brushwork(patch, h, w, seed, ph=96, pw=150):
+    """The strokes of a bare piece of a painting (its light taken out), laid over `h` by `w`: many small pieces of it,
+    overlapping, each the way it was painted. Turned over they made diamonds, and one piece repeated shows."""
+    soft = np.asarray(Image.fromarray(patch.astype(np.uint8)).filter(ImageFilter.GaussianBlur(12))).astype(np.float32)
+    grain = (patch - soft)[8:-8, 8:-8]
+    ph, pw = min(ph, grain.shape[0] - 2), min(pw, grain.shape[1] - 2)
+    rng = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:ph, 0:pw]
+    k = (np.sin(np.pi * (yy + .5) / ph) * np.sin(np.pi * (xx + .5) / pw))[..., None]
+    out, power = np.zeros((h + 3 * ph, w + 3 * pw, 3), np.float32), np.zeros((h + 3 * ph, w + 3 * pw, 1), np.float32)
+    for y in range(0, h + ph, max(1, ph // 3)):
+        for x in range(0, w + pw, pw // 3):
+            sy, sx = rng.integers(0, grain.shape[0] - ph), rng.integers(0, grain.shape[1] - pw)
+            oy, ox = y + rng.integers(0, max(2, ph // 6)), x + rng.integers(0, pw // 6)
+            out[oy:oy + ph, ox:ox + pw] += grain[sy:sy + ph, sx:sx + pw] * k
+            power[oy:oy + ph, ox:ox + pw] += k * k
+    return (out / np.sqrt(np.maximum(power, 1e-3)))[ph // 2:ph // 2 + h, pw // 2:pw // 2 + w]
+
+
 def lane():
-    """v36 (24 Dec 2026): a lane of the village and one open door, for the pages that offer Plus: the night, and the
-    evening for the hours of daylight."""
-    for name, f in (("night", "B-night"), ("evening", "B-day")):
-        img = Image.open(os.path.join(GPT, "v36", f + ".png")).convert("RGB").resize((1320, 880), Image.LANCZOS)
-        imageset(f"scene-lane-{name}", img, fmt="jpg", quality=88)
+    """v37 (24 Dec 2026): the owner's own two paintings, cropped to the lane and the open door, for the pages that offer
+    Plus: the night, and the dusk for the hours of daylight. More of their sky is laid on above for the clock and the
+    back button. They were painted to die away at the foot; here the page's own light goes on from there, so the ground
+    keeps the colour it has at the doorstep (`GroundTone.ground`) all the way down."""
+    x0, x1, up, step = 430, 1640, 190, 540
+    for name, f in (("night", "night"), ("evening", "day")):
+        a = np.asarray(Image.open(os.path.join(GPT, "v37", f"reference-{f}.png")).convert("RGB")).astype(np.float32)
+        base = a[:, x0:x1].copy()
+        w = x1 - x0
+        # Bare sand, in front of the long wall.
+        sand = brushwork(a[505:560, 620:1080], base.shape[0] - step, w, 11)
+        tone = np.median(base[step - 6:step + 6].reshape(-1, 3), axis=0)
+        for y in range(step, base.shape[0]):
+            away = min(1, max(0, (y - step - 14) / 46))
+            lifted = base[y] + (tone - np.median(base[y], axis=0))
+            base[y] = lifted * (1 - away) + (tone + sand[y - step]) * away
+        # Only sky; the crescent hangs lower.
+        sky = brushwork(a[0:150, 470:880], up + 40, w, 7)
+        high = np.median(a[0:14, 470:880].reshape(-1, 3), axis=0)
+        low = np.median(a[90:120, 470:880].reshape(-1, 3), axis=0)
+        rise = np.minimum(np.arange(up)[::-1], 120)[:, None, None] * 0.6
+        full = np.concatenate([high + (high - low) / 100 * rise + sky[:up], base], axis=0)
+        for i in range(36):                           # joined over the sky alone, never over a merlon
+            t = (i + .5) / 36
+            own = np.abs(base[i] - high).max(axis=1) < 26
+            full[up + i, own] = (high + sky[up + i])[own] * (1 - t) + base[i][own] * t
+        imageset(f"scene-lane-{name}", Image.fromarray(np.clip(full, 0, 255).round().astype(np.uint8)), fmt="jpg", quality=90)
 
 def main():
     os.makedirs(ASSETS, exist_ok=True)

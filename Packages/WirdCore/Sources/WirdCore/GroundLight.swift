@@ -23,6 +23,7 @@ public enum GroundLight {
         case (.majlis, .glow): return pair(0x8E3F3A, 0xD9803F)
         case (.majlis, .maghrib): return pair(0x5E2A2E, 0xA8502A)
         case (.majlis, .isha): return pair(0x3A1E24, 0x8A4A22)
+        case (.lane, _): return frame.isDark ? pair(0x43203A, 0x8A4E1C) : pair(0xD892A4, 0xF3B56C)
         }
     }
 

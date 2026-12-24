@@ -45,7 +45,8 @@ public struct Tone: Equatable, Sendable {
 /// and falls to the page (owner, 23 Dec 2026: "they should extend relative to the illustration down
 /// to the background color"), so there is never a second colour starting where the painting stops.
 public enum GroundTone {
-    public enum Painting: CaseIterable, Sendable { case house, majlis }
+    /// The lane stands on the pages that offer Plus: two pictures, the night's and the dusk's.
+    public enum Painting: CaseIterable, Sendable { case house, majlis, lane }
 
     /// Each painting's own ground at its foot, sampled by scripts/sample_ground.py. Run it again
     /// after a painting changes.
@@ -65,6 +66,7 @@ public enum GroundTone {
         case (.majlis, .glow): return Tone(hex: 0x9E5129)
         case (.majlis, .maghrib): return Tone(hex: 0x733821)
         case (.majlis, .isha): return Tone(hex: 0x46261D)
+        case (.lane, _): return Tone(hex: frame.isDark ? 0x623922 : 0xE1A97B)
         }
     }
 
@@ -90,6 +92,7 @@ public enum GroundTone {
         case (.majlis, .glow): return Tone(hex: 0x83411F)
         case (.majlis, .maghrib): return Tone(hex: 0x4D2416)
         case (.majlis, .isha): return Tone(hex: 0x211719)
+        case (.lane, _): return Tone(hex: frame.isDark ? 0x090708 : 0xC490A3)
         }
     }
 
