@@ -31,6 +31,7 @@ struct PrayerPauseFlow: View {
         .padding(.horizontal, Metrics.gutter)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .plainPage()        // its painting is a framed picture; nothing for the page to carry on
+        .settlesFirst(shown)
         .onAppear {
             minutes = model.settings.pauseMinutes
             shown = model.settings.activePause ?? model.settings.pendingPause
@@ -150,15 +151,21 @@ private struct PauseRunning: View {
                         Text(Copy.Pause.finish)      // no tick: it comes once this is pressed
                     }
                     .buttonStyle(PrimaryButtonStyle())
-                    if model.settings.pendingPause == pause {
-                        Button(Copy.Pause.dismissConfirmation, action: close)
-                            .buttonStyle(QuietButtonStyle())
-                    }
                 }
+                // It comes by itself once the time is up, so its place is there from the start: the main button moved up
+                // and this stood where the finger was going.
+                let asks = model.settings.pendingPause == pause
+                Button(Copy.Pause.dismissConfirmation, action: close)
+                    .buttonStyle(QuietButtonStyle())
+                    .frame(maxWidth: .infinity)
+                    .opacity(asks ? 1 : 0)
+                    .disabled(!asks)
+                    .accessibilityHidden(!asks)
             }
             .padding(.bottom, 12)
             .scrollIfTooTall()
         }
+        .settlesFirst(prayed)
         .sensoryFeedback(.success, trigger: prayed)
         .goesBack(close)
     }

@@ -34,15 +34,16 @@ struct YearRow: View {
 struct PlusRow: View {
     @Environment(AppModel.self) private var model
     @State private var open = false
+    /// It stays under its own page until that has gone: gone the moment Plus came on, it took the page along, and
+    /// with it «تمّ التفعيل» before it could be read; gone as the page began to close, the settings jumped behind it.
+    @State private var stays = false
 
     var body: some View {
-        // It stays under its own page until that closes: gone the moment Plus came on, it took the page along,
-        // and with it «تمّ التفعيل» before it could be read.
-        if !model.isPremium || open { row }
+        if !model.isPremium || stays { row }
     }
 
     private var row: some View {
-        Button { open = true } label: {
+        Button { stays = true; open = true } label: {
             HStack(spacing: 14) {
                 // The app's own face: a calendar here was the record's, two rows below.
                 AppIconTile(size: 44)
@@ -59,7 +60,9 @@ struct PlusRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatPressStyle())
-        .sheet(isPresented: $open) { PaywallView().plusSheet() }
+        .sheet(isPresented: $open, onDismiss: { withAnimation(.easeOut(duration: 0.25)) { stays = false } }) {
+            PaywallView().plusSheet()
+        }
     }
 }
 

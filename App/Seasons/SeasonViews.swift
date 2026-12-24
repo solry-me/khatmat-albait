@@ -515,6 +515,7 @@ struct ShawwalCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .disabled(eidDay)
             .opacity(eidDay ? 0.45 : 1)
+            .settlesFirst(kept == 6)        // with the sixth, «تراجُع» takes the place of the button just pressed
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .sticker()
@@ -541,6 +542,8 @@ struct ShawwalCard: View {
 struct FinishRamadanSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    /// Done once the sheet is out of the way: a finish chosen takes both ways off it, and it emptied on its way down.
+    let choose: (@escaping () -> Void) -> Void
 
     var body: some View {
         // Scrolls, so large text grows the buttons onto two lines instead of ending them in «…»
@@ -553,7 +556,7 @@ struct FinishRamadanSheet: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(Copy.Shawwal.keepPacePerDay(keep.perDay))
                         .font(Typo.ui(14, .medium)).foregroundStyle(Palette.inkSoft)
-                    Button { choose { model.finishAtSamePace() } } label: {
+                    Button { choose { model.finishAtSamePace() }; dismiss() } label: {
                         Text(Copy.Shawwal.keepPace(until: model.hijriDayMonth(keep.end)))
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -565,7 +568,7 @@ struct FinishRamadanSheet: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(Copy.Shawwal.keepPacePerDay(light.perDay))
                             .font(Typo.ui(14, .medium)).foregroundStyle(Palette.inkSoft)
-                        Button { choose { model.finishLighter() } } label: {
+                        Button { choose { model.finishLighter() }; dismiss() } label: {
                             Text(Copy.Shawwal.lighter(until: model.hijriDayMonth(light.end)))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -580,10 +583,5 @@ struct FinishRamadanSheet: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .environment(\.layoutDirection, .rightToLeft)
-    }
-
-    private func choose(_ action: () -> Void) {
-        withAnimation(.spring(response: 0.4)) { action() }
-        dismiss()
     }
 }

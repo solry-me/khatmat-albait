@@ -31,11 +31,8 @@ struct PlanStep: View {
         return Copy.Onboarding.khatmahEvery(pages)
     }
 
-    /// A khatmah chosen before Ramadan: these pages start on 1 Ramadan, and until then it's the warm-up.
-    private var beforeRamadan: Bool {
-        guard case .khatmahs = choice, let w = model.ramadanWindow else { return false }
-        return model.today < w.start
-    }
+    private var beforeRamadan: Bool { model.ramadanWindow.map { model.today < $0.start } ?? false }
+    private var isKhatmah: Bool { if case .khatmahs = choice { return true } else { return false } }
 
     var body: some View {
         let split = WirdPlanner.prayerSplit(pages, over: model.settings.readingSlots, shares: model.settings.shares)
@@ -48,8 +45,11 @@ struct PlanStep: View {
                     let total = new.reduce(0, +)
                     choice = model.ramadanKhatmahChoices.first { pages(khatmahs: $0) == total }.map(GoalChoice.khatmahs) ?? .daily(total)
                 }
+                // A khatmah chosen before Ramadan: these pages start on 1 Ramadan, and until then it's the warm-up. For
+                // any other number the note's room is kept: + and − moved under the finger as it came and went.
                 if beforeRamadan {
                     NoteLine(text: Copy.Onboarding.planRamadanNote, size: 14, color: Palette.inkSoft)
+                        .opacity(isKhatmah ? 1 : 0).accessibilityHidden(!isKhatmah)
                 }
             }
         }
@@ -82,7 +82,7 @@ struct TryItStep: View {
         StepScaffold(title: Copy.Onboarding.tryTitle, spokenTitle: Copy.Onboarding.tryTitleSpoken,
                      primary: Copy.Common.next, primaryDisabled: !done,
                      // Never a compulsory puzzle: the trial can be passed over.
-                     secondary: done ? nil : Copy.Common.skip, onPrimary: next, onSecondary: done ? nil : next,
+                     secondary: Copy.Common.skip, onPrimary: next, onSecondary: done ? nil : next,
                      fromTop: true) {
             VStack(spacing: 12) {
                 HStack(spacing: 8) {

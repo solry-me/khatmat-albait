@@ -17,7 +17,12 @@ struct SettingsView: View {
     @State private var confirmDelete = false
     @State private var deleteResult: String?
     @State private var restoreMessage: String?
-    @Environment(\.dismiss) private var dismiss
+    /// Neither shows that it is under way, and pressed again each answered twice: a second deletion said it had failed
+    /// while the first went on.
+    @State private var restoring = false
+    @State private var deleting = false
+    /// «مشهد الرئيسية حسب مواقيت الصلاة» as it was pressed, until the app has turned to it.
+    @State private var followsSky: Bool?
 
     var body: some View {
         @Bindable var model = model
@@ -126,8 +131,8 @@ struct SettingsView: View {
                     DashedDivider()
                     ListRow(symbol: "sun.horizon.fill", title: Copy.Settings.followSky,
                                 subtitle: Copy.Settings.followSkyHint, controlSpeaks: true) {
-                        Toggle(Copy.Settings.followSky, isOn: Binding(get: { model.settings.skyFollowsTime },
-                                                                      set: { model.settings.followSky = $0 }))
+                        Toggle(Copy.Settings.followSky, isOn: Binding(get: { followsSky ?? model.settings.skyFollowsTime },
+                                                                      set: { followsSky = $0 }))
                             .labelsHidden()
                     }
                     DashedDivider()
@@ -145,10 +150,13 @@ struct SettingsView: View {
                         DashedDivider()
                     }
                     ActionRow(symbol: "arrow.clockwise", title: Copy.Paywall.restore) {
+                        restoring = true
                         Task {
                             restoreMessage = await model.store.restore() ? Copy.Paywall.restored : model.store.lastError
+                            restoring = false
                         }
                     }
+                    .disabled(restoring)
                     .alert(restoreMessage ?? "", isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {
                         Button(Copy.Common.ok) {}
                     }
@@ -173,10 +181,13 @@ struct SettingsView: View {
                     DashedDivider()
                     ActionRow(symbol: "trash.fill", title: Copy.Settings.deleteData,
                               subtitle: Copy.Settings.deleteDataHint, role: .destructive) { confirmDelete = true }
+                        .disabled(deleting)
                 }
                 .confirmationDialog(Copy.Settings.deleteConfirmTitle, isPresented: $confirmDelete, titleVisibility: .visible) {
                     Button(Copy.Settings.deleteConfirm, role: .destructive) {
+                        deleting = true
                         Task {
+                            defer { deleting = false }
                             let ok = await model.circles.deleteMyData()
                             deleteResult = ok ? (model.circles.deletedOnPhoneOnly ? Copy.Settings.deletedOnPhone : Copy.Settings.deleted)
                                 : (model.circles.lastError ?? Copy.Circle.connectionFailed)
@@ -223,6 +234,14 @@ struct SettingsView: View {
         .tint(Palette.ink)
         .toggleStyle(SwitchStyle())
         .plainPage()
+        .task(id: followsSky) {
+            // It can turn everything from night to day: once the switch has slid across, together, as in the mushaf's
+            // settings.
+            guard followsSky != nil else { return }
+            try? await Task.sleep(for: .milliseconds(260))
+            if !Task.isCancelled { turnSky() }
+        }
+        .onDisappear(perform: turnSky)
         .sheet(isPresented: $record) { RecordView(height: RecordView.fitting(model)).paperSheet() }
         .sheet(isPresented: $widgets) { WidgetsSheet().paperSheet() }
         .sheet(isPresented: $faceSheet) { FaceSheet().paperSheet() }
@@ -247,6 +266,13 @@ struct SettingsView: View {
             if ScreenshotMode.screen == "settings-face" { faceSheet = true }
             if ScreenshotMode.screen == "settings-pages" { pagesSheet = true }
         }
+    }
+
+    private func turnSky() {
+        guard let follows = followsSky else { return }
+        followsSky = nil
+        guard follows != model.settings.skyFollowsTime else { return }
+        Dissolve.over { model.settings.followSky = follows }
     }
 
     private var header: some View {
@@ -330,7 +356,7 @@ struct CalculationSheet: View {
                 }
             }
             .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 12)       // the sheet adds the home indicator's room
+            .padding(.bottom, 24)
         }
         .tint(Palette.ink)
         .toggleStyle(SwitchStyle())
@@ -381,7 +407,7 @@ struct GoalEditor: View {
                 .padding(.top, 8)
             }
             .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 16)
+            .padding(.bottom, 24)
         }
         .sheet(isPresented: $pages) { PagesSheet().paperSheet() }
     }

@@ -4,11 +4,12 @@ import WirdCore
 /// What «بيوتي» asks the family tab to do once house settings close.
 enum HouseChoice: Equatable {
     case house(String), create, join
+    /// Left while the sheet was still open, the house emptied it on its way down.
+    case leave
 }
 
 struct HouseSettingsSheet: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     let circleID: String
     var choose: (HouseChoice) -> Void = { _ in }
     @State private var paywall = false
@@ -65,9 +66,7 @@ struct HouseSettingsSheet: View {
         .presentationDetents(ScreenshotMode.screen?.hasPrefix("circle-houses") == true ? [.large] : [.medium, .large])
         .sheet(isPresented: $paywall) { PaywallView().plusSheet() }
         .confirmationDialog(Copy.Circle.leaveConfirm, isPresented: $leaving, titleVisibility: .visible) {
-            Button(Copy.Circle.leave, role: .destructive) {
-                if model.circles.leave(circleID) { dismiss() }
-            }
+            Button(Copy.Circle.leave, role: .destructive) { choose(.leave) }
         } message: { Text(Copy.Circle.leaveBody) }
         .confirmationDialog(Copy.Circle.rotateCode, isPresented: $rotating, titleVisibility: .visible) {
             Button(Copy.Circle.rotateCode) { perform { await model.circles.rotateCode(circleID) } }

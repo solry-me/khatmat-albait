@@ -8,6 +8,9 @@ struct CreateCircleSheet: View {
     @State private var myName = ""
     @State private var dedication = ""
     @State private var avatar: AvatarKind?
+    /// Asked as the form opened: chosen, the faces left it as it closed.
+    @State private var asksFace = false
+    @State private var asksName = false
 
     private var trimmedName: String { myName.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -17,9 +20,9 @@ struct CreateCircleSheet: View {
                 ScreenHeader(title: Copy.Circle.createTitle).padding(.bottom, 4)
                 FormField(label: Copy.Circle.nameLabel) { FieldBox(placeholder: Copy.Circle.namePlaceholder, text: $name, label: Copy.Circle.nameLabel) }
                 FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName, label: Copy.Circle.yourNameLabel) }
-                if trimmedName.isEmpty { NameHint() }
+                if asksName || trimmedName.isEmpty { NameHint(waits: trimmedName.isEmpty) }
                 // Already picked in setup, it isn't asked again (settings change it).
-                if model.myFace == nil {
+                if asksFace {
                     FormField(label: Copy.Circle.avatarTitle, fieldSpeaks: false) { AvatarPicker(selection: $avatar) }
                 }
                 FormField(label: Copy.Circle.dedicationLabel) { FieldBox(placeholder: Copy.Circle.dedicationPlaceholder, text: $dedication, label: Copy.Circle.dedicationLabel) }
@@ -50,17 +53,23 @@ struct CreateCircleSheet: View {
         .onAppear {
             myName = model.settings.displayName
             avatar = model.myFace
+            asksFace = avatar == nil
+            asksName = myName.isEmpty
         }
     }
 
 }
 
-/// Under an empty name field: why the main button waits, said once and quietly.
+/// Under an empty name field: why the main button waits, said once and quietly. Opened without a name, the form keeps
+/// its place: everything under it jumped up at the first letter.
 private struct NameHint: View {
+    let waits: Bool
+
     var body: some View {
         Text(Copy.Circle.yourNameHint).font(Typo.small).foregroundStyle(Palette.inkSoft)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, -6)
+            .opacity(waits ? 1 : 0).accessibilityHidden(!waits)
     }
 }
 
@@ -106,6 +115,9 @@ struct JoinCircleSheet: View {
     @State private var code = ""
     @State private var myName = ""
     @State private var avatar: AvatarKind?
+    /// As in the form for a new house.
+    @State private var asksFace = false
+    @State private var asksName = false
     @State private var joining = false
     /// Joining is taking its time: said, or the spinner alone looks stuck.
     @State private var slow = false
@@ -137,9 +149,9 @@ struct JoinCircleSheet: View {
                 }
                 if unreadablePaste { Text(Copy.Circle.codeUnreadable).font(Typo.captionBold).foregroundStyle(Palette.ink) }
                 FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName, label: Copy.Circle.yourNameLabel) }
-                if trimmedName.isEmpty { NameHint() }
+                if asksName || trimmedName.isEmpty { NameHint(waits: trimmedName.isEmpty) }
                 // Already picked in setup, it isn't asked again (settings change it).
-                if model.myFace == nil {
+                if asksFace {
                     FormField(label: Copy.Circle.avatarTitle, fieldSpeaks: false) { AvatarPicker(selection: $avatar) }
                 }
                 Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
@@ -206,6 +218,8 @@ struct JoinCircleSheet: View {
         .onAppear {
             myName = model.settings.displayName
             avatar = model.myFace
+            asksFace = avatar == nil
+            asksName = myName.isEmpty
         }
     }
 

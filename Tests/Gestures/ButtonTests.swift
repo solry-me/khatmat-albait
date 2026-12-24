@@ -106,6 +106,13 @@ final class ButtonTests: XCTestCase {
         control.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
+    /// Two quick taps in the same place, as an impatient thumb does it: the second must not press what the first brought.
+    private func pressTwice(_ control: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        appears(control, "\(name) is not on the screen", file: file, line: line)
+        sleep(1)
+        control.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).doubleTap()
+    }
+
     /// For an undo that stays only ten seconds: a slow machine could spend them on the questions `press` asks.
     private func hurry(_ undo: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(soon { undo.exists }, "\(name) is not on the screen", file: file, line: line)
@@ -772,14 +779,39 @@ final class ButtonTests: XCTestCase {
         let free = text("لا يُخصم شيء اليوم")
         press(plusPage, "the button on Plus's first page")
         appears(free, "the second page opens, with the trial")
-        press(button(starting: "شهري"), "the monthly plan")
+        let monthly = button(starting: "شهري")
+        appears(monthly, "the monthly plan is not on the page")
+        sleep(1)        // the page still coming in
+        let stood = monthly.frame.midY
+        press(monthly, "the monthly plan")
         appears(text("بلس كاملًا من اليوم"), "the page is about the monthly plan")
+        XCTAssertEqual(monthly.frame.midY, stood, accuracy: 1, "and the plans stay under the finger")
         appears(button("الاشتراك الآن"), "its button too")
         press(button(starting: "سنوي"), "the yearly plan")
         appears(free, "the page is about the yearly plan's trial again")
         press(button("رجوع"), "the back button on Plus's second page")
         appears(plusPage, "the back button goes back to the first page")
         pullDown(plusTitle, plusPage, "Plus")
+    }
+
+    /// The links stand where the first page's button was: two quick taps on it opened the terms in Safari.
+    func testPressingTwiceOnPlus() {
+        open("paywall")
+        pressTwice(plusPage, "the button on Plus's first page")
+        appears(text("لا يُخصم شيء اليوم"), "the second page opens")
+        sleep(1)
+        XCTAssertEqual(app.state, .runningForeground, "and nothing else")
+    }
+
+    /// Pulled down once Plus is on, its sheet left the prices standing under it.
+    func testPullingDownPlusForFree() {
+        open("paywall-price")
+        let trial = button("بدء التجربة المجانية"), done = button("تمّ")
+        press(button("لا أستطيع الدفع الآن"), "«لا أستطيع الدفع الآن»")
+        press(button("تفعيل بلس مجانًا"), "«تفعيل بلس مجانًا»")
+        appears(done, "Plus is on")
+        pullDown("تمّ التفعيل. نسأل الله أن ينفع به.", done, "the sheet that gave Plus")
+        goes(trial, "the prices go with it")
     }
 
     func testPressingPlusForFree() {
@@ -808,6 +840,21 @@ final class ButtonTests: XCTestCase {
         press(back, "«العودة», once the prayer is ticked")
         goes(back, "«العودة» goes back to Home")
         becomes(button(starting: "العشاء "), "سُجّلت الصلاة", "the prayer is ticked on Home")
+    }
+
+    /// «أنهيتُ صلاتي» comes up near where «بدء الوقفة» was, and «العودة» in its place.
+    func testPressingTwiceInThePause() {
+        open("home-t2130")
+        let finish = button("أنهيتُ صلاتي"), back = button("العودة")
+        press(button(starting: "وقفة"), "Home's big button")
+        pressTwice(button("بدء الوقفة"), "«بدء الوقفة»")
+        appears(finish, "the pause begins")
+        sleep(1)
+        XCTAssertTrue(finish.exists && !back.exists, "and the second tap doesn't log the prayer")
+        pressTwice(finish, "«أنهيتُ صلاتي»")
+        appears(back, "the prayer is logged")
+        sleep(1)
+        XCTAssertTrue(back.exists, "and the second tap doesn't leave the page")
     }
 
     // MARK: Setup
@@ -895,8 +942,22 @@ final class ButtonTests: XCTestCase {
         open("onboarding-plan")
         let khatmah = anything(saying: "ختمة كاملة في رمضان")
         appears(khatmah, "the plan starts at one khatmah")
-        stepPages(after: "الظهر", more: { self.goes(khatmah, "with a page more, the day is no longer one khatmah's") })
+        let row = anything("بعد الظهر"), stood = row.frame.midY
+        stepPages(after: "الظهر", more: {
+            self.goes(khatmah, "with a page more, the day is no longer one khatmah's")
+            XCTAssertEqual(row.frame.midY, stood, accuracy: 1, "and the row stays under the finger")
+        })
         appears(khatmah, "with the page taken back, it is one khatmah again")
+    }
+
+    /// The way on from Plus stands where «لاحقًا» was: two quick taps passed the page over and ended setup.
+    func testPressingTwiceInSetup() {
+        open("onboarding-notify")
+        reaches(Step.reminders)
+        pressTwice(button("لاحقًا"), "«لاحقًا» under the reminders")
+        reaches(Step.plus)
+        sleep(1)
+        XCTAssertTrue(text(Step.plus).exists, "the page about Plus stays")
     }
 
     func testPressingTheCodeInSetup() {

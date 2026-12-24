@@ -47,7 +47,7 @@ struct PrayerStrip: View {
         }
         .sensoryFeedback(.selection, trigger: model.prayersPrayed)
         .sheet(isPresented: $showTimes) {
-            PrayerTimesSheet().presentationDetents([.height(520), .large]).paperSheet()
+            PrayerTimesSheet().paperSheet()
         }
         .task {
             guard ScreenshotMode.screen?.hasPrefix("home-times") == true else { return }

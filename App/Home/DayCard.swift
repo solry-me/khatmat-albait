@@ -11,6 +11,7 @@ struct DayCard: View {
     let zoom: Namespace.ID
     /// «إكمال ختمة رمضان», from the leftover row on Eid and Shawwal days.
     @State private var showFinish = false
+    @State private var finish: (() -> Void)?
 
     /// Days that are different get a line at the top of the card (see `seasonLine`); the house
     /// above gives up `HouseScene.seasonLineRoom` for it, so the pray button stays above the tray.
@@ -83,8 +84,12 @@ struct DayCard: View {
         .sticker(radius: Metrics.heroRadius)
         // The sighting just chosen: its button goes, and the result stands in its place.
         .speaks(model.moonChangedAt == nil ? nil : model.eidMoonLength.map(moonResult))
-        .sheet(isPresented: $showFinish) {
-            FinishRamadanSheet().presentationDetents([.medium, .large]).paperSheet()
+        .sheet(isPresented: $showFinish, onDismiss: {
+            guard let chosen = finish else { return }
+            finish = nil
+            withAnimation(.spring(response: 0.4), chosen)
+        }) {
+            FinishRamadanSheet { finish = $0 }.presentationDetents([.medium, .large]).paperSheet()
         }
         .task {
             // "eid-finish", "eid-finish-two", "shawwal-finish": the sheet open over Home.

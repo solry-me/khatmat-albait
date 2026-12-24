@@ -86,7 +86,8 @@ private struct LockScreenPreview: View {
         .accessibilityLabel(Copy.Onboarding.notifyPreview)
         .task {
             guard arrived == 0 else { return }
-            if reduceMotion { arrived = 2; return }
+            // At the largest text each one makes the page longer.
+            if reduceMotion || typeSize.isAccessibilitySize { arrived = 2; return }
             for wait in [0.5, 1.3] {
                 try? await Task.sleep(for: .seconds(wait))
                 if Task.isCancelled { return }

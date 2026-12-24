@@ -412,12 +412,17 @@ final class AppModel {
 
     /// From Ramadan 29 to the first week of Shawwal: this year's Ramadan length can be set in
     /// Settings, for anyone who missed the 29th evening's question on Home (the computed calendar
-    /// had decided, and Eid could land a day off).
+    /// had decided, and Eid could land a day off). Asked of every shift the date's − and + can make: they
+    /// brought the row and took it away, and the sheet grew and shrank under the finger.
     var ramadanLengthYear: Int? {
-        let d = hijriToday
-        if d.month == HijriDate.ramadan && d.day >= 29 { return d.year }
-        if d.month == HijriDate.shawwal && d.day <= 7 { return d.year }
-        return nil
+        ([settings.hijriAdjustment] + Array(-2...2)).lazy.compactMap { shift -> Int? in
+            var shifted = self.settings
+            shifted.hijriAdjustment = shift
+            let d = shifted.hijri.date(for: self.civilToday)
+            if d.month == HijriDate.ramadan && d.day >= 29 { return d.year }
+            if d.month == HijriDate.shawwal && d.day <= 7 { return d.year }
+            return nil
+        }.first
     }
 
     /// This year's sighting was chosen on this phone. Home then states the result plainly
@@ -866,10 +871,17 @@ final class AppModel {
         notificationStatus = request ? await notifications.authorization(request: true) : status
     }
 
+    /// A reminder's switch as it was last pressed, while iOS is asked: turned on and off again at once, the first press
+    /// was answered last, and it came on by itself.
+    private var pressedReminders: [PartialKeyPath<AppSettings>: Bool] = [:]
+
     func reminderBinding(_ key: WritableKeyPath<AppSettings, Bool>) -> Binding<Bool> {
-        Binding(get: { self.remindersAllowed && self.settings[keyPath: key] }, set: { enabled in
+        Binding(get: { self.pressedReminders[key] ?? (self.remindersAllowed && self.settings[keyPath: key]) }, set: { enabled in
+            self.pressedReminders[key] = enabled
             Task {
                 if enabled { await self.updateNotificationPermission(request: true) }
+                guard self.pressedReminders[key] == enabled else { return }     // pressed again since
+                self.pressedReminders[key] = nil
                 self.settings[keyPath: key] = enabled
                 // A previously denied preference may already be true.
                 if enabled { await self.rescheduleNotifications() }

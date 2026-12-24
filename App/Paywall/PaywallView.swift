@@ -19,6 +19,7 @@ struct PaywallView: View {
     /// On to the trial and the price.
     @State private var onward = ["paywall-price", "paywall-monthly"].contains { ScreenshotMode.screen?.hasPrefix($0) == true }
     @State private var purchasing = false
+    @State private var restoring = false
     @State private var finished = false
     @State private var showCantAfford = false
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -93,9 +94,11 @@ struct PaywallView: View {
                 .padding(.bottom, 16)
             }
         }
-        .sheet(isPresented: $showCantAfford) {
+        // Pulled down instead of closed with «تمّ», it left the prices standing for whoever has Plus already.
+        .sheet(isPresented: $showCantAfford, onDismiss: { if model.settings.cantAffordGranted { finish() } }) {
             CantAffordSheet { finish() }.plusSheet()
         }
+        .settlesFirst(onward)       // the links stand where the first page's button was
         .onChange(of: onward) { _, _ in VoiceOver.screenChanged() }
         // Plus can come while the page waits: a parent approves, or it was bought on another phone.
         .onChange(of: model.store.hasPlus) { _, has in if has { finish() } }
@@ -145,6 +148,7 @@ struct PaywallView: View {
 
     @ViewBuilder private func firstLinks(wide: Bool) -> some View {
         Button { Task { await restore() } } label: { footLink(Copy.Paywall.restore, wide: wide) }
+            .disabled(restoring)
         Link(destination: Config.termsURL) { footLink(Copy.Paywall.terms, wide: wide) }
     }
 
@@ -167,18 +171,26 @@ struct PaywallView: View {
         .padding(.top, 12)
     }
 
+    private func smallPrint(of p: Plan) -> String {
+        p == .monthly ? Copy.Paywall.smallPrint(monthlyPrice, period: Copy.Paywall.monthlyPeriod)
+            : trialOffered ? Copy.Paywall.smallPrintTrial(yearlyPrice, duration: model.store.trialLength)
+            : Copy.Paywall.smallPrint(yearlyPrice, period: Copy.Paywall.yearlyPeriod)
+    }
+
     @ViewBuilder private var terms: some View {
         if selectedAvailable {
-            Text(trial ? Copy.Paywall.smallPrintTrial(yearlyPrice, duration: model.store.trialLength)
-                 : Copy.Paywall.smallPrint(plan == .yearly ? yearlyPrice : monthlyPrice,
-                                           period: plan == .yearly ? Copy.Paywall.yearlyPeriod : Copy.Paywall.monthlyPeriod))
-                // The terms are what Apple reads first: ink 2 held only 4.6:1 on this thin foot
-                // over the Asr wash, and less over a deeper hour.
-                .font(Typo.small).foregroundStyle(Palette.inkSoft)
-                .multilineTextAlignment(.center)
-                .lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
+            // As tall as the longer of the two, whichever is chosen: a line more or less moved the plans under the finger.
+            ZStack(alignment: .top) {
+                if !yearlyPrice.isEmpty { Text(smallPrint(of: .yearly)).opacity(plan == .yearly ? 1 : 0).accessibilityHidden(plan != .yearly) }
+                if !monthlyPrice.isEmpty { Text(smallPrint(of: .monthly)).opacity(plan == .monthly ? 1 : 0).accessibilityHidden(plan != .monthly) }
+            }
+            // The terms are what Apple reads first: ink 2 held only 4.6:1 on this thin foot
+            // over the Asr wash, and less over a deeper hour.
+            .font(Typo.small).foregroundStyle(Palette.inkSoft)
+            .multilineTextAlignment(.center)
+            .lineSpacing(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 10)
         }
     }
 
@@ -284,8 +296,11 @@ struct PaywallView: View {
     }
 
     private func restore() async {
-        guard !demo else { return }
-        if await model.store.restore() { finish() }
+        guard !demo, !restoring else { return }
+        restoring = true
+        let ok = await model.store.restore()
+        restoring = false
+        if ok { finish() }
     }
 
     /// Once: what is bought here ends the page twice over, by the button and by Plus coming on.
@@ -299,37 +314,37 @@ struct PaywallView: View {
 struct CantAffordSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var typeSize
     var done: () -> Void
     @State private var granted = false
     /// «بلا دفع» isn't the whole truth for them: the payment that failed can still be taken.
     @State private var charging = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // The same header as every other sheet: the title (the handle closes it).
-            ScreenHeader(title: granted ? Copy.Paywall.cantAffordThanks : Copy.Paywall.cantAffordTitle)
-            Group {
-                if !granted { Text(Copy.Paywall.cantAffordBody) } else if charging { Text(Copy.Paywall.stillCharging) }
-            }
-            .font(Typo.body).foregroundStyle(Palette.inkSoft)
-            .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
-            Spacer()
-            Button(granted ? Copy.Common.done : Copy.Paywall.cantAffordButton) {
-                if granted { dismiss(); done() } else {
-                    model.settings.cantAffordGranted = true
-                    Analytics.track(.cantAffordUsed)
-                    withAnimation { granted = true }
+        FittedSheet(about: 310) {
+            VStack(alignment: .leading, spacing: 16) {
+                // The same header as every other sheet: the title (the handle closes it).
+                ScreenHeader(title: granted ? Copy.Paywall.cantAffordThanks : Copy.Paywall.cantAffordTitle)
+                // The words before keep their room, so the sheet keeps its height once Plus is on.
+                ZStack(alignment: .topLeading) {
+                    Text(Copy.Paywall.cantAffordBody).opacity(granted ? 0 : 1).accessibilityHidden(granted)
+                    if granted && charging { Text(Copy.Paywall.stillCharging) }
                 }
+                .font(Typo.body).foregroundStyle(Palette.inkSoft)
+                .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+                Button(granted ? Copy.Common.done : Copy.Paywall.cantAffordButton) {
+                    if granted { dismiss(); done() } else {
+                        model.settings.cantAffordGranted = true
+                        Analytics.track(.cantAffordUsed)
+                        withAnimation { granted = true }
+                    }
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .padding(.top, 8)
             }
-            .buttonStyle(PrimaryButtonStyle())
+            .padding(24)
+            .settlesFirst(granted)
         }
-        .padding(24)
-        .scrollIfTooTall()
         .speaks(granted ? Copy.Paywall.cantAffordThanks : nil)
         .task { charging = await model.store.isStillTryingToCharge() }
-        .plainPage()
-        .environment(\.layoutDirection, .rightToLeft)
-        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(340)])
     }
 }

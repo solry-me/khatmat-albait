@@ -9,6 +9,8 @@ struct CircleView: View {
     @State private var joining = false
     /// On screen: a sync can fail while another tab is open.
     @State private var shown = false
+    /// The id the house on the page was first shown under.
+    @State private var shownID = ""
 
     var body: some View {
         let phase = model.skyPhase
@@ -19,7 +21,8 @@ struct CircleView: View {
                 if let circle = model.circles.current {
                     CircleDetail(circle: circle, moment: moment, openReaderAt: openReaderAt,
                                  startCreate: { creating = true }, startJoin: { joining = true })
-                        .id(circle.id)
+                        .id(identity(of: circle))
+                        .onChange(of: circle.id, initial: true) { shownID = identity(of: circle) }
                 } else {
                     emptyState(moment: moment)
                 }
@@ -69,6 +72,12 @@ struct CircleView: View {
         }
         // Like Today, the house follows the hour: after Maghrib its page turns to the night theme.
         .environment(\.colorScheme, phase.isDark ? .dark : .light)
+    }
+
+    /// One page for each house, and the same one when the server gives a house made here its real id: it was made anew
+    /// then, and whatever had been opened over it closed by itself.
+    private func identity(of circle: ReadingCircle) -> String {
+        model.circles.resolvedID(shownID) == circle.id ? shownID : circle.id
     }
 
     /// What the houses had to say is on the page, and nothing lies over it: under the form for joining another house, the
@@ -168,6 +177,9 @@ struct CircleDetail: View {
     /// The same, down to the family's own card where it comes first.
     @State private var heightThroughFamily: CGFloat = 0
     @State private var actionHeight: CGFloat = 0
+    /// What a line about the connection takes while it stands: it comes and goes by itself, and must not change the
+    /// order of the cards.
+    @State private var errorRoom: CGFloat = 0
 
     var body: some View {
         let myID = model.circles.myID
@@ -192,7 +204,7 @@ struct CircleDetail: View {
             // The majlis extends behind the status bar. The action (including its bottom gap)
             // takes room only while there's a juz to read.
             let available = geo.size.height + geo.safeAreaInsets.top - (next == nil && !alone ? 0 : actionHeight)
-            let familyFirst = heightThroughCards > available
+            let familyFirst = heightThroughCards - errorRoom > available
             // A next card that would show no more than its edge over the floating button waits below it (a white
             // sliver on an SE). Showing its title, it says there is more.
             let peek = available - heightThroughFamily - 12
@@ -240,6 +252,7 @@ struct CircleDetail: View {
                         if let error = model.circles.lastError {
                             Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft)
                                 .frame(maxWidth: .infinity, alignment: .leading)
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { errorRoom = $0 + 12 }
                         }
                         if !familyFirst { family }
                     }
@@ -276,6 +289,7 @@ struct CircleDetail: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionHeight = $0 }
             }
         }
+        .onChange(of: model.circles.lastError == nil) { _, gone in if gone { errorRoom = 0 } }
         .sensoryFeedback(.success, trigger: circle.juzDoneCount)
         .onChange(of: circle.juzDoneCount) { old, new in if new > old { GroundGlow.shared.swell() } }
         .sheet(isPresented: $settingsOpen, onDismiss: {
@@ -285,6 +299,7 @@ struct CircleDetail: View {
             case .house(let id): model.circles.select(id)
             case .create: startCreate()
             case .join: startJoin()
+            case .leave: _ = model.circles.leave(circle.id)      // what goes wrong is said on this page
             }
         }) {
             HouseSettingsSheet(circleID: circle.id) { choice in

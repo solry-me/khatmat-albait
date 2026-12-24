@@ -286,7 +286,9 @@ struct RootView: View {
         .onChange(of: tab) { previous, _ in
             if previous == .mushaf, model.readerPart != nil { model.openReaderAtBookmark() }
         }
-        .background { WindowLight(tab: tab) }
+        // The finished khatmah's page has Home's light, whatever the mushaf's under it: over a paper mushaf at night the
+        // clock stood dark on its night sky.
+        .background { WindowLight(tab: model.khatmahJustDone ? .today : tab) }
     }
 
     /// Screenshot mode only: a sheet asked for during the first layout (Home measures its cards

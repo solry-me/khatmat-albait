@@ -127,5 +127,8 @@ struct KhatmahDoneView: View {
         .opacity(opened ? 1 : 0)
         // The words rise into place; with Reduce Motion they only fade in.
         .offset(y: opened || reduceMotion ? 0 : 20)
+        // Not before they can be read: this page comes over the button that finished the mushaf, and a second press there
+        // left it unseen.
+        .settlesFirst(opened, for: 900)
     }
 }
