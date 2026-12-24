@@ -23,7 +23,7 @@ The `~/.codex-images` folder is signed into the paid plan. The default `~/.codex
 | `scene-majlis-*`, `scene-majlis-above-*` | v28, `scripts/build_ceiling.py` | The family tab |
 | `afternoon` and `glow` frames of both | `scripts/build_sky_between.py` | The hours between Dhuhr, Asr and Maghrib |
 | `scene-lastten`, `scene-lastten-lit` | v15 | The last ten nights |
-| `scene-moons-night`, `-evening` | v35 (`B2`) | The pages that offer Plus |
+| `scene-lane-night`, `-evening` | v36 (`B`) | The pages that offer Plus |
 | `glyph-qiyam`, `-dua`, `-sadaqah` | v22, `scripts/build_glyphs.py` | The last ten nights' deeds |
 | `avatar-*` | `gpt/` | The six faces |
 | `sprite-sun`, `sprite-moon` | v10 | The sun and moon over the house |

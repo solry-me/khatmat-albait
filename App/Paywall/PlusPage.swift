@@ -6,7 +6,7 @@ import WirdCore
 struct PlusPage<Top: View, Card: View, Foot: View>: View {
     let headline: String
     var headlineSize: CGFloat = 46
-    /// Sky left clear over the moons for what stands there (setup's own header).
+    /// More sky over the roofs, for what stands there (setup's own header).
     var headroom: CGFloat = 0
     /// Over the painting's sky.
     @ViewBuilder let top: Top
@@ -22,25 +22,27 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
         GeometryReader { geo in
             let width = geo.size.width
             // Scrolled, the prices are far enough down on a small phone without it.
-            let scrolled = page(dark, width, shown: geo.size.height > 740 ? 0.66 : 0, row: 68)
+            let scrolled = page(dark, width, painted: geo.size.height > 740, row: 68)
             Group {
                 if typeSize.isAccessibilitySize {
                     scrolling(scrolled)
                 } else {
-                    // As much of the painting and as tall rows as the phone has room for, so the page is full on every
-                    // one of them; the prices and the terms are never squeezed. A small phone's price page does without
-                    // the painting, and where even that doesn't fit, the page scrolls.
+                    // As tall rows as the phone has room for, so the page is full on every one of them; then a little
+                    // less of the painting's sky. The prices and the terms are never squeezed: a small phone's price
+                    // page does without the painting (never with half a door), and where even that doesn't fit, the
+                    // page scrolls.
                     ViewThatFits(in: .vertical) {
-                        page(dark, width, shown: 0.84, row: 92)
-                        page(dark, width, shown: 0.84, row: 80)
-                        page(dark, width, shown: 0.84, row: 70)
-                        page(dark, width, shown: 0.84, row: 60)
-                        page(dark, width, shown: 0.76, row: 60)
-                        page(dark, width, shown: 0.66, row: 56)
-                        page(dark, width, shown: 0.66, row: 48)
-                        page(dark, width, shown: 0.56, row: 48)
-                        page(dark, width, shown: 0, row: 58)
-                        page(dark, width, shown: 0, row: 48)
+                        page(dark, width, row: 92)
+                        page(dark, width, row: 80)
+                        page(dark, width, row: 70)
+                        page(dark, width, row: 60)
+                        page(dark, width, cut: 0.1, row: 60)
+                        page(dark, width, cut: 0.1, row: 54)
+                        page(dark, width, cut: 0.1, row: 48)
+                        page(dark, width, painted: false, row: 80)
+                        page(dark, width, painted: false, row: 68)
+                        page(dark, width, painted: false, row: 58)
+                        page(dark, width, painted: false, row: 48)
                         scrolling(scrolled)
                     }
                 }
@@ -58,11 +60,11 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
             .scrollBounceBehavior(.basedOnSize)
     }
 
-    /// `shown`: how far down the painting goes before the headline.
-    private func page(_ dark: Bool, _ width: CGFloat, shown: CGFloat, row: CGFloat) -> some View {
-        let short = row < 66, large = typeSize.isAccessibilitySize
+    /// `cut`: how much of the painting's sky is left out, of its height.
+    private func page(_ dark: Bool, _ width: CGFloat, painted: Bool = true, cut: CGFloat = 0, row: CGFloat) -> some View {
+        let short = row < 66, large = typeSize.isAccessibilitySize, height = PlusScene.height(width)
         return VStack(spacing: 0) {
-            top.frame(maxWidth: .infinity, minHeight: shown > 0 ? headroom + PlusScene.height(width) * shown : 0, alignment: .top)
+            top.frame(maxWidth: .infinity, minHeight: painted ? headroom + height * (PlusScene.foot - cut) : 0, alignment: .top)
             VStack(spacing: 0) {
                 plusNamed(Copy.Paywall.title, plus: Palette.lilacInk)
                     .font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
@@ -81,34 +83,34 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
             foot
         }
         .background(alignment: .top) {
-            if shown > 0 { PlusScene(dark: dark, width: width, shown: shown).offset(y: headroom) }
+            if painted { PlusScene(dark: dark, width: width).offset(y: headroom - height * cut) }
         }
     }
 }
 
-/// «لتكتمل ختمتك», painted: over Home's own house the moon grows from a crescent on the right until it is complete, the
-/// word Arabic has for a full moon and a finished khatmah alike, and month follows month (gpt v35). After Maghrib the
-/// night, before it the evening: there is no daylight in which nine moons show.
+/// A lane of the village Home's house stands in, after sunset, and one door open in it with the light falling out over
+/// the ground (gpt v36, from the owner's own two references, 24 Dec 2026). After Maghrib the night, before it the evening.
 ///
-/// (Owner, 24 Dec 2026, after 365 squares, a street of lit houses, coloured tiles, a reading room and a bare sky:
-/// "a painting would look nice, but we need a good painting".)
+/// Before it: 365 squares, a street of lit houses, coloured tiles, a reading room, a bare sky, and a year of moons over the
+/// roof ("a lunar diagram slapped onto a wall").
 private struct PlusScene: View {
     let dark: Bool
     let width: CGFloat
-    let shown: CGFloat
 
+    /// Where the ground under the door gives way to the headline, of the painting's height.
+    static let foot: CGFloat = 0.85
     static func height(_ width: CGFloat) -> CGFloat { width * 2 / 3 }
 
     var body: some View {
-        Image(dark ? Art.moonsNight : Art.moonsEvening).resizable()
+        Image(dark ? Art.laneNight : Art.laneEvening).resizable()
             .frame(width: width, height: Self.height(width))
-            // The lowest crescents stand whole however little shows (down to 46%).
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: max(0.46, shown - 0.12)),
-                                         .init(color: .clear, location: min(1, shown + 0.1))],
+            // The doorstep is at 76%: whole, then the ground melts into the page.
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.78),
+                                         .init(color: .clear, location: 0.97)],
                                  startPoint: .top, endPoint: .bottom))
             // Its sky goes on above, behind the clock and past a page pulled down.
             .background(alignment: .top) {
-                Color(hex: dark ? 0x160B1F : 0x8C6797).frame(height: SkyAbove.height).offset(y: 0.5 - SkyAbove.height)
+                Color(hex: dark ? 0x100617 : 0xAB83C4).frame(height: SkyAbove.height).offset(y: 0.5 - SkyAbove.height)
             }
             .environment(\.layoutDirection, .leftToRight)
             .allowsHitTesting(false)

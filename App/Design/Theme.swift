@@ -268,9 +268,9 @@ enum Art {
         "scene-house-\(frame.rawValue)" + (open ? "-open" : "")
     }
     static let houseSky = "scene-house-sky"
-    /// The same house under the moons of month after month, on the pages that offer Plus (gpt v35).
-    static let moonsNight = "scene-moons-night"
-    static let moonsEvening = "scene-moons-evening"
+    /// A lane of the same village with a door open in it, on the pages that offer Plus (gpt v36).
+    static let laneNight = "scene-lane-night"
+    static let laneEvening = "scene-lane-evening"
     static let sun = "sprite-sun"
     static let moon = "sprite-moon"
 

@@ -401,12 +401,12 @@ def majlis_scene():
 MAJLIS_FLOOR_CUT = 910
 
 
-def moons():
-    """v35 (24 Dec 2026): Home's house under a year of moons, for the pages that offer Plus: the night, and the evening
-    for the hours of daylight."""
-    for name, f in (("night", "B2-night"), ("evening", "B2-day")):
-        img = Image.open(os.path.join(GPT, "v35", f + ".png")).convert("RGB").resize((1206, 804), Image.LANCZOS)
-        imageset(f"scene-moons-{name}", img, fmt="jpg", quality=88)
+def lane():
+    """v36 (24 Dec 2026): a lane of the village and one open door, for the pages that offer Plus: the night, and the
+    evening for the hours of daylight."""
+    for name, f in (("night", "B-night"), ("evening", "B-day")):
+        img = Image.open(os.path.join(GPT, "v36", f + ".png")).convert("RGB").resize((1320, 880), Image.LANCZOS)
+        imageset(f"scene-lane-{name}", img, fmt="jpg", quality=88)
 
 def main():
     os.makedirs(ASSETS, exist_ok=True)
@@ -418,7 +418,7 @@ def main():
     house_scene()
     lastten_scene()
     majlis_scene()
-    moons()
+    lane()
     # Retired pictures (the doors, the cut-outs, the cartoon icons, the old scenes) are no longer
     # built: no screen draws them, and they were half the app's size (23 Dec 2026). Their sources
     # stay in design/illustrations.
