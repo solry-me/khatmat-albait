@@ -26,10 +26,19 @@ public struct SyncNotice: Sendable, Equatable {
     private var seenAt: Date?
     public init() {}
 
-    public mutating func raise(_ text: String) { self.text = text; seenAt = nil }
+    /// Beside what no one has read yet, or in the place of what has been.
+    public mutating func raise(_ text: String) {
+        if let waiting = unseen {
+            if !waiting.contains(text) { self.text = waiting + "\n" + text }
+        } else {
+            self.text = text; seenAt = nil
+        }
+    }
     /// The family screen is showing it now.
     public mutating func seen(at now: Date) { if text != nil, seenAt == nil { seenAt = now } }
     public mutating func clear() { text = nil }
+    /// Something new was asked for, which answers what was read; what no one has read yet still waits for them.
+    public mutating func answered() { if seenAt != nil { clear() } }
 
     /// What no one has been shown yet, for the app to keep.
     public var unseen: String? { seenAt == nil ? text : nil }

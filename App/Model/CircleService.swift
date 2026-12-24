@@ -368,7 +368,7 @@ final class CircleService {
         var failed = false
         var rejected = false
         var houseLimit = false
-        var removedFrom: String?
+        var removedFrom: [String] = []
         var contested: [Action] = []
         var refusedLeaves: Set<String> = []
         // Houses with a change the server turned away for now: their later changes wait behind it.
@@ -513,7 +513,7 @@ final class CircleService {
             }
             // A house gone from the server's list without being left: its owner removed this member. It
             // used to vanish without a word.
-            removedFrom = shown.first { house in !isLeaving(house.id) && !fetched.contains { $0.id == house.id } }?.name
+            removedFrom = shown.filter { house in !isLeaving(house.id) && !fetched.contains { $0.id == house.id } }.map(\.name)
             let provisional = circles.filter { circle in pending.contains { $0.kind == "create" && $0.circleID == circle.id } }
             let retained = Set((fetched + provisional).map(\.id))
             juzLedger = juzLedger.filter { retained.contains(String($0.key.prefix { $0 != "|" })) }
@@ -522,7 +522,7 @@ final class CircleService {
             applyReport()
             // Written before the houses are: closed while the reports below are on their way, the app would open
             // without the house and without a word.
-            if let removedFrom { notice.raise(Copy.Circle.membershipEnded(removedFrom)) }
+            if !removedFrom.isEmpty { notice.raise(removedFrom.map(Copy.Circle.membershipEnded).joined(separator: "\n")) }
             save()
 
             // Only this fresh response can confirm membership. Recheck consent after
@@ -552,7 +552,7 @@ final class CircleService {
         // from a house, raised above, comes before any of it.
         let event = houseLimit ? Copy.Circle.houseLimit : rejected ? Copy.Circle.rejected
             : changedOwner ? Copy.Circle.takenElsewhere : nil
-        if removedFrom == nil, let event { notice.raise(event) }
+        if removedFrom.isEmpty, let event { notice.raise(event) }
         lastError = writeFailed ? writeError
             : notice.standing(at: .now)
             ?? (failed ? Copy.Circle.offline : waiting.isEmpty ? nil : Copy.Circle.notAccepted)
@@ -589,7 +589,7 @@ final class CircleService {
         guard !unavailable, !deleting else { return }
         // Trying again answers the last notice; it mustn't stand over a change that worked. What the app sends
         // by itself (Plus's larger houses, at every opening) answers nothing.
-        if !["upgrade", "avatar"].contains(action.kind) { notice.clear() }
+        if !["upgrade", "avatar"].contains(action.kind) { notice.answered() }
         if remote != nil { pending.append(action) }
         apply(action)
         save()
