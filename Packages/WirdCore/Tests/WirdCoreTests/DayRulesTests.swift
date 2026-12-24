@@ -126,20 +126,20 @@ final class DayRulesTests: XCTestCase {
 
     // MARK: The lit house
 
-    func testVentsLightInFifths() {
+    func testWindowsLightInThirds() {
         func lit(_ pages: Int, of target: Int) -> Int? {
             var record = DayRecord(target: target)
             record.pages = Array(1..<(pages + 1))
-            return record.litVents
+            return record.litWindows
         }
         XCTAssertNil(lit(3, of: 0))
-        XCTAssertEqual([0, 4, 5, 12, 20, 21, 30].map { lit($0, of: 21) }, [0, 0, 1, 2, 4, 5, 5])
+        XCTAssertEqual([0, 6, 7, 13, 14, 20, 21, 30].map { lit($0, of: 21) }, [0, 0, 1, 1, 2, 2, 3, 3])
     }
 
     func testAFinishedDayStaysLitWhenItsTargetGrows() {
         var record = DayRecord(target: 20)
         record.pages = [1, 2]
         record.completedAt = at(day, 12)
-        XCTAssertEqual(record.litVents, 5)
+        XCTAssertEqual(record.litWindows, DayRecord.windows)
     }
 }

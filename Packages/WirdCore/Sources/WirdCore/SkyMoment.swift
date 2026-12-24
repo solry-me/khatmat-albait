@@ -22,7 +22,7 @@ public enum SkyFrame: String, CaseIterable, Sendable {
 }
 
 /// Where the sky is at a given moment: a blend between two neighbouring frames, the sun on its
-/// one path from right to left, and the moon after dusk. Everything moves with the real clock,
+/// one path from right to left. (The evening's crescent is in the night's own painting.) Everything moves with the real clock,
 /// so the house changes gradually through the day instead of jumping between five pictures.
 public struct SkyMoment: Equatable, Sendable {
     public struct Point: Equatable, Sendable {
@@ -38,31 +38,29 @@ public struct SkyMoment: Equatable, Sendable {
     public var sun: Point?
     /// 0 at midday (pale), 1 on the horizon (deep orange).
     public var sunWarmth: Double
-    /// 0 by day, 1 at night.
-    public var moon: Double
 
-    public init(from: SkyFrame, to: SkyFrame, mix: Double, sun: Point?, sunWarmth: Double, moon: Double) {
-        self.from = from; self.to = to; self.mix = mix; self.sun = sun; self.sunWarmth = sunWarmth; self.moon = moon
+    public init(from: SkyFrame, to: SkyFrame, mix: Double, sun: Point?, sunWarmth: Double) {
+        self.from = from; self.to = to; self.mix = mix; self.sun = sun; self.sunWarmth = sunWarmth
     }
 
-    /// The sky at the moment a prayer's time begins: that prayer's frame alone, with the sun or moon
-    /// where `at` puts them then. The pause card for a prayer draws this, so at each prayer's time
+    /// The sky at the moment a prayer's time begins: that prayer's frame alone, with the sun
+    /// where `at` puts it then. The pause card for a prayer draws this, so at each prayer's time
     /// Home and the card show the same picture. (Also the still frame when Home follows the system
     /// appearance instead of the clock.)
     public static func still(_ frame: SkyFrame) -> SkyMoment {
         switch frame {
-        case .fajr: return SkyMoment(from: .fajr, to: .fajr, mix: 0, sun: nil, sunWarmth: 1, moon: 0)
-        case .dhuhr: return SkyMoment(from: .dhuhr, to: .dhuhr, mix: 0, sun: sunPath[1].point, sunWarmth: sunPath[1].warmth, moon: 0)
-        case .asr: return SkyMoment(from: .asr, to: .asr, mix: 0, sun: sunPath[2].point, sunWarmth: sunPath[2].warmth, moon: 0)
-        case .maghrib: return SkyMoment(from: .maghrib, to: .maghrib, mix: 0, sun: sunPath[3].point, sunWarmth: sunPath[3].warmth, moon: 0)
-        case .isha: return SkyMoment(from: .isha, to: .isha, mix: 0, sun: nil, sunWarmth: 1, moon: 1)
+        case .fajr: return SkyMoment(from: .fajr, to: .fajr, mix: 0, sun: nil, sunWarmth: 1)
+        case .dhuhr: return SkyMoment(from: .dhuhr, to: .dhuhr, mix: 0, sun: sunPath[1].point, sunWarmth: sunPath[1].warmth)
+        case .asr: return SkyMoment(from: .asr, to: .asr, mix: 0, sun: sunPath[2].point, sunWarmth: sunPath[2].warmth)
+        case .maghrib: return SkyMoment(from: .maghrib, to: .maghrib, mix: 0, sun: sunPath[3].point, sunWarmth: sunPath[3].warmth)
+        case .isha: return SkyMoment(from: .isha, to: .isha, mix: 0, sun: nil, sunWarmth: 1)
         // No prayer begins at these two; their suns are halfway between their neighbours'.
-        case .afternoon: return SkyMoment(from: .afternoon, to: .afternoon, mix: 0, sun: Point(x: 0.43, y: 0.36), sunWarmth: 0.2, moon: 0)
-        case .glow: return SkyMoment(from: .glow, to: .glow, mix: 0, sun: Point(x: 0.17, y: 0.52), sunWarmth: 0.8, moon: 0)
+        case .afternoon: return SkyMoment(from: .afternoon, to: .afternoon, mix: 0, sun: Point(x: 0.34, y: 0.35), sunWarmth: 0.2)
+        case .glow: return SkyMoment(from: .glow, to: .glow, mix: 0, sun: Point(x: 0.17, y: 0.57), sunWarmth: 0.8)
         }
     }
 
-    /// Two moments look the same: the same frame alone (or the same blend), sun and moon in the same place.
+    /// Two moments look the same: the same frame alone (or the same blend), the sun in the same place.
     public func looksLike(_ other: SkyMoment, tolerance: Double = 0.001) -> Bool {
         func shown(_ m: SkyMoment) -> (SkyFrame, SkyFrame, Double) {
             if m.mix < tolerance { return (m.from, m.from, 0) }
@@ -70,7 +68,7 @@ public struct SkyMoment: Equatable, Sendable {
             return (m.from, m.to, m.mix)
         }
         let a = shown(self), b = shown(other)
-        guard a.0 == b.0, a.1 == b.1, abs(a.2 - b.2) < tolerance, abs(moon - other.moon) < tolerance else { return false }
+        guard a.0 == b.0, a.1 == b.1, abs(a.2 - b.2) < tolerance else { return false }
         switch (sun, other.sun) {
         case (nil, nil): return true
         case let (p?, q?): return abs(p.x - q.x) < tolerance && abs(p.y - q.y) < tolerance && abs(sunWarmth - other.sunWarmth) < tolerance
@@ -84,16 +82,16 @@ public struct SkyMoment: Equatable, Sendable {
     public var dominant: SkyFrame { mix < (from == .asr && to == .glow ? 0.64 : 0.5) ? from : to }
     public var phase: SkyPhase { dominant.phase }
 
-    /// The sun's path, keyed to the day's times: it comes up on the right, is high just right of
-    /// centre at Dhuhr, low on the left at Asr, and sets behind the far-left roofs at Maghrib.
-    /// The low roofs' crenellations sit at about y 0.57: a sun there is half hidden by the houses.
+    /// The sun's path, keyed to the day's times: it comes up on the right behind the house, is high near the middle at
+    /// Dhuhr, over the lane on the left at Asr, and sets behind the hills at the end of the lane at Maghrib (they stand at
+    /// about y 0.65).
     static let sunPath: [(point: Point, warmth: Double)] = [
-        (Point(x: 0.93, y: 0.565), 1.0),  // sunrise
-        (Point(x: 0.60, y: 0.31), 0.0),   // Dhuhr
-        (Point(x: 0.26, y: 0.43), 0.45),  // Asr
-        (Point(x: 0.12, y: 0.565), 1.0),  // Maghrib
+        (Point(x: 0.90, y: 0.47), 1.0),   // sunrise
+        (Point(x: 0.47, y: 0.30), 0.0),   // Dhuhr
+        (Point(x: 0.21, y: 0.47), 0.45),  // Asr
+        (Point(x: 0.14, y: 0.645), 1.0),  // Maghrib
     ]
-    /// How far the sun sinks behind the roofs in the minutes around sunrise and sunset.
+    /// How far the sun sinks out of sight in the minutes around sunrise and sunset.
     static let sink = 0.06
 
     public static func at(_ date: Date, times t: PrayerTimesDay) -> SkyMoment {
@@ -137,7 +135,7 @@ public struct SkyMoment: Equatable, Sendable {
                 let p = sunPath[0].point
                 sun = Point(x: p.x, y: p.y + sink * (1 - span(rise, t.sunrise)))
             } else if date >= t.maghrib {
-                // Sinking behind the roofs on the far left.
+                // Sinking behind the hills at the end of the lane.
                 let p = sunPath[3].point
                 sun = Point(x: p.x, y: p.y + sink * span(t.maghrib, set))
             } else {
@@ -153,13 +151,6 @@ public struct SkyMoment: Equatable, Sendable {
             }
         }
 
-        // Moon: comes out after sunset, stays through the night, fades as the dawn comes.
-        let moon: Double
-        if date >= t.isha || date < lastNight { moon = 1 }
-        else if date >= t.maghrib { moon = smooth(span(t.maghrib.addingTimeInterval(15 * minute), t.isha)) }
-        else if date < t.fajr { moon = 1 - dawn }
-        else { moon = 0 }
-
-        return SkyMoment(from: from, to: to, mix: mix, sun: sun, sunWarmth: warmth, moon: moon)
+        return SkyMoment(from: from, to: to, mix: mix, sun: sun, sunWarmth: warmth)
     }
 }

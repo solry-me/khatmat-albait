@@ -112,7 +112,7 @@ struct LastTenView: View {
             }
             .scrollIndicators(.hidden)
         }
-        .background(LinearGradient(colors: [Color(hex: 0x10172B), DuneWash.foot], startPoint: .top, endPoint: .bottom)
+        .background(LinearGradient(colors: [Color(hex: 0x1C1118), DuneWash.foot], startPoint: .top, endPoint: .bottom)
             .ignoresSafeArea())
         // The nights' painting above: its deeds are frosted glass, like Home's cards over its sky.
         .environment(\.skySurface, true)
@@ -401,12 +401,12 @@ struct TrailLight: View, Animatable {
     }
 }
 
-/// The page under the trail painting: the dunes' own blue-grey carried down the page, deepening to
+/// The page under the trail painting: the dunes' own umber carried down the page, deepening to
 /// the night, so the sheet is one scene from the sky to its foot as the other screens are over
 /// their sky (owner, 17 Dec 2026: "make this screen have a gradient downwards like the others").
 struct DuneWash: View {
     let side: CGFloat
-    static let duneTone = Tone(hex: 0x36384A)
+    static let duneTone = Tone(hex: 0x42282A)
     static let dune = Color(duneTone)
     static let foot = Palette.night
 

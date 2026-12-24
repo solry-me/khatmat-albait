@@ -19,7 +19,7 @@ final class WidgetTimelineTests: XCTestCase {
     func testNow() {
         let m = WidgetTimeline.moment(snapshot(), at: date(day, 17, 5))
         XCTAssertEqual(m.pagesLeft, 9)
-        XCTAssertEqual(m.litVents, 2)
+        XCTAssertEqual(m.litWindows, 1)
         XCTAssertFalse(m.isDone)
         XCTAssertEqual(m.current, .asr)
         XCTAssertEqual(m.next?.slot, .maghrib)
@@ -40,7 +40,7 @@ final class WidgetTimelineTests: XCTestCase {
         XCTAssertEqual(morning.target, 22)
         XCTAssertEqual(morning.pagesLeft, 22)
         XCTAssertEqual(morning.prayed, [])
-        XCTAssertEqual(morning.litVents, 0)
+        XCTAssertEqual(morning.litWindows, 0)
     }
 
     func testMidnightReset() {

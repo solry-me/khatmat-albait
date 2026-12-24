@@ -3,7 +3,7 @@
 
 A widget has about 30 MB of memory and iOS refuses large images in it, so Extensions/Widgets has its
 own catalog with the same names as the app's, sized for the largest place they're drawn (a 170 pt
-square, 510 px). Run again after the house, its vents or the sun and moon change:
+square, 510 px). Run again after the house, its windows or the sun change:
 
     python3 -I scripts/build_widget_assets.py
 """
@@ -20,8 +20,8 @@ SIDE = 540
 
 FRAMES = ["fajr", "dhuhr", "afternoon", "asr", "glow", "maghrib", "isha"]
 NAMES = ([f"scene-house-{f}{o}" for f in FRAMES for o in ("", "-open")]
-         + [f"vents-dark-{i}" for i in range(1, 6)]
-         + ["scene-house-sky", "sprite-sun", "sprite-moon"])
+         + [f"window-dark-{i}" for i in range(1, 4)]
+         + ["scene-house-sky", "sprite-sun"])
 
 
 def write(path, value):

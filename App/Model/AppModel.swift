@@ -330,8 +330,8 @@ final class AppModel {
     var isPausedToday: Bool { state.pausedDays.contains(today) }
     var pagesLeftToday: Int { max(0, targetToday - pagesReadToday) }
     var isWirdDone: Bool { todayRecord.isComplete }
-    /// The house's lit vents, right to left as Arabic reads (GLASS.md).
-    var litVents: Int? { todayRecord.litVents }
+    /// The windows lit in Home's painting, right to left as Arabic reads: the house's own, then its neighbours' down the lane.
+    var litWindows: Int? { todayRecord.litWindows }
     var streak: Int { state.streak(asOf: today) }
     /// Nights stay on their evening's record through midnight, until Fajr.
     var nightDay: DayKey {

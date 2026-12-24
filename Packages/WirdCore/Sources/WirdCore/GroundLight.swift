@@ -4,25 +4,25 @@ import Foundation
 /// is tilted, and a warm swell when something is done. Only the maths is here; the app feeds it.
 public enum GroundLight {
     /// The colours either side of the ground, left and right on screen, taken from that painting's
-    /// sky or lamp: gold and terracotta at Asr, ember and plum at Maghrib, moonlight at Isha. Each is
+    /// sky or lamp: gold and terracotta at Asr, ember and plum at Maghrib, plum and lamplight at Isha. Each is
     /// as bright as the cards over it can carry: a brighter one costs the small text its contrast.
     static func pools(_ painting: GroundTone.Painting, _ frame: SkyFrame) -> (left: Tone, right: Tone) {
         func pair(_ a: UInt32, _ b: UInt32) -> (Tone, Tone) { (Tone(hex: a), Tone(hex: b)) }
         switch (painting, frame) {
-        case (.house, .fajr): return pair(0xE7A2A0, 0x8E7CC4)
-        case (.house, .dhuhr): return pair(0xFFE0A8, 0xBFD4F2)
-        case (.house, .afternoon): return pair(0xFFD08A, 0xE2C3AC)
-        case (.house, .asr): return pair(0xFFC766, 0xE3874E)
-        case (.house, .glow): return pair(0xD69637, 0x96324E)
-        case (.house, .maghrib): return pair(0xF26A3A, 0x7A3468)
-        case (.house, .isha): return pair(0x2C3350, 0x5B6B94)
-        case (.majlis, .fajr): return pair(0x7E5A78, 0x9A6A7A)
-        case (.majlis, .dhuhr): return pair(0xC79F80, 0xEBD3B4)
-        case (.majlis, .afternoon): return pair(0xC98A5C, 0xEBB77E)
-        case (.majlis, .asr): return pair(0xCB6C39, 0xFFB667)
-        case (.majlis, .glow): return pair(0x8E3F3A, 0xD9803F)
-        case (.majlis, .maghrib): return pair(0x5E2A2E, 0xA8502A)
-        case (.majlis, .isha): return pair(0x3A1E24, 0x8A4A22)
+        case (.house, .fajr): return pair(0x7A4E86, 0x4E4A92)
+        case (.house, .dhuhr): return pair(0xF7DDB0, 0xC3D8F2)
+        case (.house, .afternoon): return pair(0xF2C79A, 0xD8B4BC)
+        case (.house, .asr): return pair(0xD98F9E, 0xF0AE6A)
+        case (.house, .glow): return pair(0xB9566A, 0xD9793E)
+        case (.house, .maghrib): return pair(0x8E2F45, 0xB2501F)
+        case (.house, .isha): return pair(0x3A1C34, 0x6E3E1C)
+        case (.majlis, .fajr): return pair(0x5F4A63, 0x7A5A62)
+        case (.majlis, .dhuhr): return pair(0xE0B98A, 0xF0DCBC)
+        case (.majlis, .afternoon): return pair(0xD79B66, 0xEBC08E)
+        case (.majlis, .asr): return pair(0xB5622E, 0xE8A055)
+        case (.majlis, .glow): return pair(0x9A4F2E, 0xD08A4C)
+        case (.majlis, .maghrib): return pair(0x8E4A34, 0xC4773E)
+        case (.majlis, .isha): return pair(0x2A1420, 0x7A4420)
         case (.lane, _): return frame.isDark ? pair(0x43203A, 0x8A4E1C) : pair(0xD892A4, 0xF3B56C)
         }
     }

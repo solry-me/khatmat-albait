@@ -260,24 +260,21 @@ enum Art {
     /// shown along the path as far as the nights are kept (scripts/build_illustrations.py).
     static let lastTen = "scene-lastten"
     static let lastTenLit = "scene-lastten-lit"
-    /// The big house on Home, one frame per prayer (see SkyMoment), plus the sky-only mask and the
-    /// painted sun and moon laid over it.
-    /// Home's house at one prayer's light; `open`: the same frame with its main (left) door open,
-    /// once today's reading is done (only the doorway differs, so the two blend cleanly).
+    /// Home's house and its lane (the owner's own painting, scripts/build_village.py), one frame per prayer (see SkyMoment), plus the sky-only mask and the
+    /// painted sun laid over it. `open`: the same frame with its door open, once today's reading is done (only
+    /// the doorway differs, so the two blend cleanly).
     static func house(_ frame: SkyFrame, open: Bool = false) -> String {
         "scene-house-\(frame.rawValue)" + (open ? "-open" : "")
     }
     static let houseSky = "scene-house-sky"
-    /// A lane of the same village with a door open in it, on the pages that offer Plus (gpt v36).
+    /// A lane of the same village with a door open in it, on the pages that offer Plus: the owner's own paintings (gpt v37).
     static let laneNight = "scene-lane-night"
     static let laneEvening = "scene-lane-evening"
     static let sun = "sprite-sun"
-    static let moon = "sprite-moon"
 
-    /// The family tab's painting in one prayer's light: inside the same house, its majlis (gpt
-    /// v28), front-on like Home's house. The roof is over us (the tamarisk beams whose ends poke out
-    /// of Home's walls, palm-frond matting between them); in the back wall one window with open
-    /// shutters shows the hour's sky, and by day its light falls on the floor. The family's
+    /// The family tab's painting in one prayer's light: inside the same house, its majlis (gpt v37). The roof is over us;
+    /// in the back wall one window with open shutters shows the village's roofs and the hour's sky, and by day its light
+    /// falls on the floor. The family's
     /// cushions are round the mushaf on the rug, and at Isha the lantern beside it is the room's
     /// only light.
     static func majlis(_ frame: SkyFrame) -> String { "scene-majlis-\(frame.rawValue)" }

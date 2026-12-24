@@ -245,56 +245,16 @@ def app_icon():
             face.save(os.path.join(shield, f"shield-icon@{scale}x.png"), "PNG", optimize=True)
     imageset("AppIconPreview", img.resize((120, 120), Image.LANCZOS))
 
-def house_scene():
-    """v10: the big house on Home (see SkyMoment). Five frames, one per prayer; a sky-only mask from
-    the midday frame so the sun sets behind the roofs; the painted sun and moon on black (drawn with
-    a screen blend, so the black disappears). Run scripts/build_vents.py --clean after it: the Isha
-    frame was painted with two streaks of light no lamp casts."""
-    src = os.path.join(GPT, "v10")
-    # Frames lined up on the midday geometry by scripts/align_house_frames.py.
-    aligned = os.path.join(src, "aligned")
-    for f in ["fajr", "dhuhr", "asr", "maghrib", "isha"]:
-        p = os.path.join(aligned, f"house-{f}.png")
-        if not os.path.exists(p):
-            p = os.path.join(src, f"house-{f}.png")
-        if os.path.exists(p):
-            imageset(f"scene-house-{f}", Image.open(p).convert("RGB"), fmt="jpg", quality=86)
-        # The same frame with the main door open, once today's reading is done (v14; made by
-        # scripts/compose_open_door.py, which changes only the doorway).
-        q = os.path.join(GPT, "v14", f"house-{f}-open.png")
-        if os.path.exists(q):
-            imageset(f"scene-house-{f}-open", Image.open(q).convert("RGB"), fmt="jpg", quality=86)
-    noon = os.path.join(src, "house-dhuhr.png")
-    if os.path.exists(noon):
-        img = Image.open(noon).convert("RGB").resize((512, 512), Image.LANCZOS)
-        px = img.load(); m = Image.new("L", img.size, 0); mp = m.load()
-        w, h = img.size
-        for y in range(h):
-            for x in range(w):
-                r, g, b = px[x, y]
-                # Sky is blue (b above r); plaster, doors and ground are warm.
-                mp[x, y] = 255 if b > r + 8 and y < h * 0.7 else 0
-        # Fill the sky from the top only, so blue-ish specks on the walls never let the sun through.
-        from PIL import ImageDraw as D
-        filled = m.copy(); D.floodfill(filled, (w // 2, 2), 128)
-        m = filled.point(lambda v: 255 if v == 128 else 0).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(1.2))
-        mask = Image.new("RGBA", img.size, (255, 255, 255, 0)); mask.putalpha(m)
-        imageset("scene-house-sky", mask)
-    sprites = os.path.join(src, "sprites.png")
-    if os.path.exists(sprites):
-        img = Image.open(sprites).convert("RGB")
-        w, h = img.size
-        for name, box in [("sprite-sun", (0, 0, w // 2, h)), ("sprite-moon", (w // 2, 0, w, h))]:
-            half = img.crop(box)
-            # Square crop centred on the brightest area, big enough for the glow.
-            gray = half.convert("L").point(lambda v: 255 if v > 24 else 0)
-            bb = gray.getbbox() or (0, 0, half.size[0], half.size[1])
-            cx, cy = (bb[0] + bb[2]) // 2, (bb[1] + bb[3]) // 2
-            r = max(bb[2] - bb[0], bb[3] - bb[1]) // 2 + 12
-            sq = half.crop((cx - r, cy - r, cx + r, cy + r)).resize((240, 240), Image.LANCZOS)
-            # The sun's glow reaches the square's edge; the moon's crescent tips do too, but its
-            # background is already black, so only the sun is feathered.
-            imageset(name, feather_to_black(sq) if name == "sprite-sun" else sq, fmt="jpg", quality=90)
+def sun():
+    """v10: the painted sun on black (drawn with a screen blend, so the black disappears)."""
+    img = Image.open(os.path.join(GPT, "v10", "sprites.png")).convert("RGB")
+    half = img.crop((0, 0, img.size[0] // 2, img.size[1]))
+    # Square crop centred on the brightest area, big enough for the glow.
+    bb = half.convert("L").point(lambda v: 255 if v > 24 else 0).getbbox()
+    cx, cy = (bb[0] + bb[2]) // 2, (bb[1] + bb[3]) // 2
+    r = max(bb[2] - bb[0], bb[3] - bb[1]) // 2 + 12
+    sq = half.crop((cx - r, cy - r, cx + r, cy + r)).resize((240, 240), Image.LANCZOS)
+    imageset("sprite-sun", feather_to_black(sq), fmt="jpg", quality=90)
 
 def feather_to_black(img, inner=0.62):
     """Fades a sprite to pure black towards its edge. The sprites are drawn with a screen blend, so
@@ -308,14 +268,13 @@ def feather_to_black(img, inner=0.62):
     return Image.fromarray(a.astype(np.uint8))
 
 def lastten_scene():
-    """v15: the Last Ten as a trail (`gpt/v15/lastten-trail-a.png`): a night path through the dunes
-    to the Eid crescent. The app places the ten nights on the path (owner, 15 Dec 2026: a mushaf
-    on a wall "looks dumb"; he asked for a trail of progression)."""
-    path = os.path.join(GPT, "v15", "lastten-trail-a.png")
-    if os.path.exists(path):
-        base, lit = lastten_light(Image.open(path).convert("RGB"))
-        imageset("scene-lastten", base, fmt="jpg", quality=86)
-        imageset("scene-lastten-lit", lit, fmt="jpg", quality=86)
+    """v37 over v15: the last ten nights as a path out of the village and through the dunes. The app places the nights on
+    it (owner, 15 Dec 2026: a mushaf on a wall "looks dumb"; he asked for a trail of progression), so a new painting
+    must keep the path's course."""
+    img = Image.open(os.path.join(GPT, "v37", "lastten.png")).convert("RGB").resize((1024, 1024), Image.LANCZOS)
+    base, lit = lastten_light(img)
+    imageset("scene-lastten", base, fmt="jpg", quality=88)
+    imageset("scene-lastten-lit", lit, fmt="jpg", quality=88)
 
 def lastten_light(img):
     """The trail painting twice: moonlit, its path a little dimmer and cooler than painted, so the
@@ -329,18 +288,18 @@ def lastten_light(img):
     s = a.shape[0]
     lum = a @ np.array([0.299, 0.587, 0.114], np.float32)
     # The path: the pale sand below the horizon, joined up, the piece that reaches the foot.
-    m = (lum > 0.36)
+    m = (lum > 0.42)
     m[: int(0.372 * s)] = False
     m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
     _, lab = cv2.connectedComponents(m)
     path = (lab == lab[int(0.986 * s), int(0.49 * s)]).astype(np.float32)
-    soft = np.clip((lum - 0.30) / 0.12, 0, 1)
+    soft = np.clip((lum - 0.34) / 0.12, 0, 1)
     pm = cv2.GaussianBlur(np.minimum(cv2.dilate(path, np.ones((7, 7), np.uint8)), soft), (0, 0), 1.0)[..., None]
     # How near the middle of the path each pixel is (1 on the centre line).
     dist = cv2.distanceTransform((path > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
     core = np.clip(dist / (cv2.dilate(dist, np.ones((41, 41), np.uint8)) + 1e-3), 0, 1)[..., None]
-    # Moonlit: 72% as bright, a third of the way to the dunes' blue-grey.
-    dune = np.array([0.27, 0.27, 0.33], np.float32)
+    # Moonlit: 72% as bright, a third of the way to the dunes' own umber.
+    dune = np.array([0.29, 0.22, 0.24], np.float32)
     base = a * (1 - pm) + (a * 0.72 * 0.65 + dune * 0.35) * pm
     # Lit: the sand's own texture in lamplight, whiter along the middle, with a warm bloom.
     t = (lum / np.median(lum[path > 0.5]))[..., None]
@@ -354,52 +313,6 @@ def lastten_light(img):
     lit = 1 - (1 - lit) * (1 - np.array([1.0, 0.70, 0.38], np.float32) * bloom)
     out = lambda x: Image.fromarray((np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8))
     return out(base), out(lit)
-
-def plain_wall(img):
-    """The strip of wall between the beams and the window, plain. v28 painted Home's three vents in
-    its middle, exactly where the family's name sits on the screen, so an ordinary name ran into them
-    (23 Dec 2026). The plaster comes from the same strip, a little to the left, on the light the wall
-    has either side of the vents."""
-    a = np.asarray(img).astype(np.float32)
-    x0, x1, y0, y1, pad = 452, 572, 264, 346, 12
-    soft = np.asarray(img.filter(ImageFilter.GaussianBlur(9))).astype(np.float32)
-    left, right = soft[y0:y1, x0 - 6:x0 + 2].mean(axis=1), soft[y0:y1, x1 - 2:x1 + 6].mean(axis=1)
-    t = np.linspace(0, 1, x1 - x0)[None, :, None]
-    light = left[:, None] * (1 - t) + right[:, None] * t
-    shift = 140
-    grain = a[y0:y1, x0 - shift:x1 - shift] - soft[y0:y1, x0 - shift:x1 - shift]
-    ys, xs = np.mgrid[0:y1 - y0, 0:x1 - x0]
-    edge = np.minimum.reduce([xs, x1 - x0 - 1 - xs, ys, y1 - y0 - 1 - ys]) / pad
-    m = np.clip(edge, 0, 1)[..., None]
-    a[y0:y1, x0:x1] = a[y0:y1, x0:x1] * (1 - m) + (light + grain) * m
-    return Image.fromarray(np.clip(a, 0, 255).round().astype(np.uint8))
-
-
-def majlis_scene():
-    """The family tab's painting, built under the `scene-majlis-*` names the app reads, one frame
-    per prayer. History: v17 (a flat orange courtyard) and v20 (a rich 3/4 majlis) were rejected
-    for not matching Home's painting; v21-v26 painted the house's courtyard from Home's own frames
-    (one wall, then towers and doors, then v26's roofed gallery on mud columns). the owner, 18 Dec 2026,
-    on v26: "i still dont get the logic of this": a front-on facade reads as standing outside
-    another building, however correct the courtyard is.
-    v28 (gpt-brief-v28-majlis-inside.md) is inside the majlis: the roof over us (the tamarisk beams
-    whose ends poke out of Home's walls, running toward us, with palm-frond matting between them),
-    the back wall front-on with one window whose open shutters show the hour's sky, and the
-    family's rug, cushions, rehal and lantern on the floor. By day the window's light falls on the
-    floor; at Isha the lantern is the room's only light. The painting is laid out for the screen's
-    crop (MajlisScene: bottom-aligned in a 402x334pt window), so the plain floor below the rug is
-    trimmed here and the beams stay in view under the clock."""
-    for f in ["fajr", "dhuhr", "asr", "maghrib", "isha"]:
-        path = os.path.join(GPT, "v28", f"majlis-{f}.png")
-        img = Image.open(path).convert("RGB").resize((1024, 1024), Image.LANCZOS)
-        img = plain_wall(img).crop((0, 0, 1024, MAJLIS_FLOOR_CUT))
-        imageset(f"scene-majlis-{f}", img, fmt="jpg", quality=86)
-
-
-# Where the majlis painting stops: the plain floor below the rug (whose foot is at about 84%) would
-# only push the ceiling off the top of the Family screen.
-MAJLIS_FLOOR_CUT = 910
-
 
 def brushwork(patch, h, w, seed, ph=96, pw=150):
     """The strokes of a bare piece of a painting (its light taken out), laid over `h` by `w`: many small pieces of it,
@@ -427,11 +340,13 @@ def lane():
     keeps the colour it has at the doorstep (`GroundTone.ground`) all the way down."""
     x0, x1, up, step = 430, 1640, 190, 540
     for name, f in (("night", "night"), ("evening", "day")):
-        a = np.asarray(Image.open(os.path.join(GPT, "v37", f"reference-{f}.png")).convert("RGB")).astype(np.float32)
+        a = np.asarray(Image.open(os.path.join(GPT, "v37", f"reference-{f}.png")).convert("RGB")).astype(np.float32).copy()
+        bare = a[505:560, 620:1080].copy()             # his sand, in front of the long wall
+        # With its roof corner and its low wall put right, as on Home (scripts/build_village.py, run first).
+        a[:, 380:1880] = np.asarray(Image.open(os.path.join(GPT, "v38", f"whole-{f}.png")).convert("RGB"))
         base = a[:, x0:x1].copy()
         w = x1 - x0
-        # Bare sand, in front of the long wall.
-        sand = brushwork(a[505:560, 620:1080], base.shape[0] - step, w, 11)
+        sand = brushwork(bare, base.shape[0] - step, w, 11)
         tone = np.median(base[step - 6:step + 6].reshape(-1, 3), axis=0)
         for y in range(step, base.shape[0]):
             away = min(1, max(0, (y - step - 14) / 46))
@@ -455,11 +370,10 @@ def main():
               open(os.path.join(ASSETS, "Contents.json"), "w"), indent=2)
     for a in ["avatar-baba", "avatar-mama", "avatar-son", "avatar-daughter", "avatar-jadd", "avatar-jaddah"]:
         avatar(a)
-    # The v2 hero paintings are retired: onboarding draws Home's house (SkyPainting).
-    house_scene()
+    sun()
     lastten_scene()
-    majlis_scene()
     lane()
+    # Home's house and its majlis: scripts/build_village.py.
     # Retired pictures (the doors, the cut-outs, the cartoon icons, the old scenes) are no longer
     # built: no screen draws them, and they were half the app's size (23 Dec 2026). Their sources
     # stay in design/illustrations.

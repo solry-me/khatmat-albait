@@ -10,11 +10,11 @@ private extension View {
     func widgetText() -> some View { dynamicTypeSize(...DynamicTypeSize.xxLarge) }
 }
 
-/// Today's reading at the hour's own house, small: the pages left in its sky, a vent lit for each
+/// Today's reading at the hour's own house, small: the pages left in its sky, a window lit for each
 /// fifth read at night, and the door open once it's done, as on Home.
 struct WirdSmallFace: View {
     let moment: WidgetMoment
-    /// A tinted or clear Home Screen takes the picture away: a bar stands in for the vents.
+    /// A tinted or clear Home Screen takes the picture away: a bar stands in for the windows.
     var bare = false
 
     var body: some View {
@@ -195,8 +195,8 @@ private struct WidgetBar: View {
     }
 }
 
-/// Home's house at this hour, square: its vents lit with the reading, its door open once done. No
-/// sun or moon: the words sit in that sky.
+/// Home's house at this hour, square: its windows lit with the reading, its door open once done. No
+/// sun: the words sit in that sky.
 struct HousePicture: View {
     let moment: WidgetMoment
     let side: CGFloat
@@ -204,9 +204,8 @@ struct HousePicture: View {
     var body: some View {
         var sky = moment.sky
         sky.sun = nil
-        sky.moon = 0
         return SkyPainting(moment: sky, size: CGSize(width: side, height: side), doorOpen: moment.isDone,
-                           lights: moment.litVents, fixed: true)
+                           lights: moment.litWindows, fixed: true)
     }
 }
 

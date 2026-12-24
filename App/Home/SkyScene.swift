@@ -3,8 +3,7 @@ import WirdCore
 
 // The Today screen follows the real time of day. The big house painting blends through five
 // frames, one per prayer, reaching each at its prayer's time (when it looks exactly like that
-// prayer's pause card); the sun crosses on one path from right to left and the moon comes out
-// after dusk. The phase of the frame that shows most sets the page
+// prayer's pause card); the sun crosses on one path from right to left. The phase of the frame that shows most sets the page
 // colour and the light or night theme.
 
 extension AppModel {
@@ -34,7 +33,7 @@ struct HouseScene: View {
     let moment: SkyMoment
     /// Today's reading is done: the main door stands open (the promise onboarding makes).
     var doorOpen = false
-    /// At night, how many vent clusters are lit (today's reading in fifths); nil: as painted.
+    /// At night, how many windows are lit (today's reading in fifths); nil: as painted.
     var lights: Int? = nil
 
     /// Height below the status bar: the square painting minus a little of its sky (a touch taller

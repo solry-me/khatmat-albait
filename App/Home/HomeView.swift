@@ -38,8 +38,8 @@ struct HomeView: View {
                             // and the date. It blends through the five prayer frames as the day goes on.
                             ZStack(alignment: .top) {
                                 let band = heroHeight(geo)
-                                HouseScene(moment: Self.sky(moment, band: typeSize.isAccessibilitySize ? 0 : band, width: geo.size.width),
-                                           doorOpen: model.isWirdDone, lights: model.litVents)
+                                HouseScene(moment: moment,
+                                           doorOpen: model.isWirdDone, lights: model.litWindows)
                                     .frame(height: geo.safeAreaInsets.top + band)
                                 header(dark: moment.dominant.isDark)
                                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
@@ -192,7 +192,7 @@ struct HomeView: View {
     }
 
     /// "-screenshot motion" (CI records it as video): the pause grows out of the main button and
-    /// shrinks back into it; then the day is read in fifths, so the house's vents light right to
+    /// shrinks back into it; then the day is read in thirds, so the windows light right to
     /// left, and with the last fifth the door opens.
     private func playMotionDemo() async {
         // Slow enough that CI's frame burst (a frame every ~2 s) catches every state.
@@ -204,22 +204,13 @@ struct HomeView: View {
         await wait(2.5)
         var page = 400                                      // unread in the demo (it has read ~260)
         let target = model.targetToday
-        for k in 1...5 {
-            let goal = Int((Double(target) * Double(k) / 5).rounded(.up))
+        for k in 1...DayRecord.windows {
+            let goal = Int((Double(target) * Double(k) / Double(DayRecord.windows)).rounded(.up))
             withAnimation(.easeInOut(duration: 0.8)) {
                 while model.pagesReadToday < goal { model.markRead(page: page); page += 1 }
             }
             await wait(2.6)
         }
-    }
-
-    /// The moon rides high in the painting. On a short band (an SE, or a catch-up day) it landed
-    /// on the date (r60), so there it is left out, as it is at the largest text, whose date is two lines.
-    private static func sky(_ moment: SkyMoment, band: CGFloat, width: CGFloat) -> SkyMoment {
-        guard band < width * 0.8 else { return moment }
-        var shorter = moment
-        shorter.moon = 0
-        return shorter
     }
 
     /// The house fills the room the day card and the floating action leave, a little more than
@@ -258,7 +249,7 @@ struct HomeView: View {
         let peek: CGFloat = 44
         let fill = geo.size.height - bar - card - max(extra + unsaved, peek) + HouseScene.overlap
         // The square painting fills the band by its height, so a taller band crops its sides; at
-        // 1.06 × width all five vent clusters (x 8%–94% of the painting) stay in view to light.
+        // 1.06 × width all three windows (x 4%–98% of the painting) stay in view to light.
         let cap = geo.size.width * 1.06 - geo.safeAreaInsets.top
         let minimum = geo.size.width * 0.62
         let growth = max(0, card - 255 - (seasonLine ? 46 : 0)) + max(0, actionHeight - 56)

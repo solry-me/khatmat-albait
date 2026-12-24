@@ -12,14 +12,14 @@ struct PrayerSky: View {
         // tile held four paintings, so Home's five held twenty (24 Dec 2026).
         SkyPainting(moment: .still(SkyFrame(rawValue: slot.rawValue) ?? .dhuhr), size: CGSize(width: side, height: side), fixed: true)
             // One flat picture, so fading it (a prayer not prayed, a prayer not chosen) can't show
-            // the sun's and moon's screen-blended sprites as dark boxes.
+            // the sun's screen-blended sprite as dark boxes.
             .compositingGroup()
     }
 }
 
-/// The house painting at one moment: two neighbouring frames blended, the moon after dusk, and the
-/// painted sun laid over the sky only, so it sets behind the roofs. The square painting fills
-/// `size`, bottom-aligned, and the sun and moon are placed and sized in its own 0–1 coordinates.
+/// The house painting at one moment (the lane of the owner's own paintings, gpt v37): two neighbouring frames blended, and
+/// the painted sun laid over the sky only, so it sets at the end of the lane. The square painting fills
+/// `size`, bottom-aligned, and the sun is placed and sized in its own 0–1 coordinates.
 /// Home and the pause card both draw this, so at a prayer's time they show the same picture.
 struct SkyPainting: View {
     let moment: SkyMoment
@@ -27,8 +27,8 @@ struct SkyPainting: View {
     /// The main door open (Home and the pause card once today's reading is done; the prayer minis
     /// stay closed). The open frames differ only in the doorway, so this fades just the door.
     var doorOpen = false
-    /// At Isha the house's five vent clusters glow. With `lights`, only that many are lit, right to
-    /// left: Home lights them as today's reading goes on (a fifth each), so the house fills with
+    /// At Isha there is a lamp behind each of the three windows. With `lights`, only that many are lit, right to
+    /// left: Home lights them as today's reading goes on (a third each), so the lane fills with
     /// light as you read, and the door opens when it's done. nil keeps the painting as painted.
     var lights: Int? = nil
     /// Drawn once and never animated (a widget): only the layers that show. The app keeps both
@@ -42,20 +42,13 @@ struct SkyPainting: View {
         ZStack(alignment: .topLeading) {
             if !fixed || !doorOpen { frames(open: false) }
             if !fixed || doorOpen { frames(open: true).opacity(doorOpen ? 1 : 0) }
-            // Unlit vents over the Isha frame, for the clusters not lit yet (scripts/build_vents.py).
-            if let lights, lights < 5, ishaWeight > 0 {
+            // The dark window over the Isha frame, for each not lit yet (scripts/build_village.py).
+            if let lights, lights < DayRecord.windows, ishaWeight > 0 {
                 ZStack {
-                    ForEach(lights..<5, id: \.self) { i in painting("vents-dark-\(i + 1)") }
+                    ForEach(lights..<DayRecord.windows, id: \.self) { i in painting("window-dark-\(i + 1)") }
                 }
                 .opacity(ishaWeight)
                 .animation(.easeInOut(duration: 0.8), value: lights)
-            }
-            if moment.moon > 0 {
-                Image(Art.moon).resizable()
-                    .frame(width: side * 0.11, height: side * 0.11)
-                    .position(at(.init(x: 0.83, y: 0.37)))
-                    .opacity(moment.moon)
-                    .blendMode(.screen)
             }
             if let sun = moment.sun {
                 ZStack(alignment: .topLeading) {

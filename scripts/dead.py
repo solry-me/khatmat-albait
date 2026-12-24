@@ -32,6 +32,6 @@ for m in sorted(set(re.findall(r'static (?:let|func|var) (\w+)',theme))):
 print('== assets never named')
 for d in sorted(glob.glob(R+'App/Resources/Assets.xcassets/Illustrations/*.imageset')):
     n=os.path.basename(d)[:-9]
-    dyn=[r'sky-',r'scene-house-',r'scene-majlis-',r'backdrop-',r'avatar-',r'vents-dark-']
+    dyn=[r'sky-',r'scene-house-',r'scene-majlis-',r'backdrop-',r'avatar-',r'window-dark-']
     if any(n.startswith(x) for x in dyn): continue
     if f'"{n}"' not in allsrc: print(' ',n, sum(os.path.getsize(os.path.join(d,x)) for x in os.listdir(d))//1024,'KB')

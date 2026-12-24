@@ -46,7 +46,7 @@ struct PrayerPauseFlow: View {
             PauseHeader(title: Copy.Pause.title, subtitle: Copy.Pause.subtitle(model.currentPrayer), close: { dismiss() })
             VStack(spacing: 24) {
                 PausePanes(slot: model.currentPrayer, filled: [0, 0, 0], minutes: PausePanes.minutes(of: minutes),
-                           doorOpen: model.isWirdDone, lights: model.litVents)
+                           doorOpen: model.isWirdDone, lights: model.litWindows)
                 VStack(spacing: 14) {
                     Text(Copy.Pause.howLong).font(Typo.display(22)).foregroundStyle(Palette.ink)
                         .multilineTextAlignment(.center)
@@ -177,7 +177,7 @@ private struct PauseRunning: View {
         let filled = done ? [1, 1, 1] : PausePanes.filled(elapsed: elapsed, minutes: minutes)
         return PausePanes(slot: pause.slot, filled: filled, minutes: minutes,
                           current: done ? nil : filled.firstIndex { $0 < 1 } ?? 2,
-                          whole: prayed, doorOpen: model.isWirdDone, lights: model.litVents)
+                          whole: prayed, doorOpen: model.isWirdDone, lights: model.litWindows)
     }
 
     /// The time left (display only). Prayed: the palm tick (done) where it was.

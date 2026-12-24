@@ -1,7 +1,7 @@
 import SwiftUI
 import WirdCore
 
-/// The whole mushaf finished: Home's own house at this hour, its door swinging open and every vent lit.
+/// The whole mushaf finished: Home's own house at this hour, its door swinging open and every window lit.
 /// Only for that. A day's reading done had this page too, and it stopped people who wanted to read on (owner,
 /// 24 Dec 2026: "its quite annoying, if someone wants to keep reading let them").
 struct KhatmahDoneView: View {
@@ -63,11 +63,11 @@ struct KhatmahDoneView: View {
         }
     }
 
-    /// The house as on Home (bottom-aligned, the sky giving way at the top), every vent lit.
+    /// The house as on Home (bottom-aligned, the sky giving way at the top), every window lit.
     private func painting(_ moment: SkyMoment, geo: GeometryProxy, house: CGFloat) -> some View {
         SkyPainting(moment: moment,
                     size: CGSize(width: geo.size.width, height: geo.safeAreaInsets.top + house),
-                    doorOpen: opened, lights: 5)
+                    doorOpen: opened, lights: DayRecord.windows)
             .animation(.easeInOut(duration: 1.4), value: opened)
             .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.86),
                                          .init(color: .clear, location: 1)],

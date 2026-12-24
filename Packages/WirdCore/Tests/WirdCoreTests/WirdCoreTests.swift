@@ -198,8 +198,6 @@ final class PlannerTests: XCTestCase {
             }
         }
         XCTAssertNil(SkyMoment.at(t.isha, times: t).sun)
-        XCTAssertEqual(SkyMoment.at(t.isha, times: t).moon, 1)
-        XCTAssertEqual(SkyMoment.at(t.dhuhr, times: t).moon, 0)
     }
 
     func testCatchUp() {

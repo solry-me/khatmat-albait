@@ -51,7 +51,7 @@ def turn(a, b, t=0.5):
     return to_rgb(np.stack([light, chroma * np.cos(hue), chroma * np.sin(hue)], -1))
 
 
-def warm_from_below(a, b, horizon=0.52):
+def warm_from_below(a, b, horizon=0.66):
     """Dhuhr to Asr: blue overhead, gold at the horizon, and everything below it halfway."""
     y = np.linspace(0, 1, a.shape[0])[:, None, None]
     s = np.clip((y - 0.02) / (horizon - 0.02), 0, 1)

@@ -22,7 +22,7 @@ struct PausePanes: View {
     var whole = false
     /// Today's reading is done, so the house's door is open, as on Home.
     var doorOpen = false
-    /// The vents lit so far today, as on Home (at Isha, the same house as Home's).
+    /// The windows lit so far today, as on Home (at Isha, the same house as Home's).
     var lights: Int? = nil
 
     @ScaledMetric(relativeTo: .body) private var footHeight: CGFloat = 60
@@ -41,10 +41,11 @@ struct PausePanes: View {
         }
     }
 
-    /// The part of the painting shown, across, and the two cuts, on the corners of its towers: each
-    /// card holds a whole piece (the small door, the wall between, the big door), never half a doorway.
-    private static let left = 0.085, right = 0.885, bottom = 0.935
-    private static let cuts = [0.621, 0.420]
+    /// The part of the painting shown, across, and the two cuts, in the plain wall either side of the door: each card
+    /// holds a whole piece (the house's window, its door, the lane), never half a doorway. They come out small, larger
+    /// and largest, in the order of their minutes.
+    private static let left = 0.03, right = 1.0, bottom = 0.945
+    private static let cuts = [0.828, 0.505]
 
     private var frame: SkyFrame { slot.flatMap { SkyFrame(rawValue: $0.rawValue) } ?? .dhuhr }
 

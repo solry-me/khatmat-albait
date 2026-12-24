@@ -2,7 +2,7 @@ import SwiftUI
 import WirdCore
 
 /// A finished khatmah as a picture to send (WhatsApp, a status): the house at the hour it was
-/// finished, its door open and every vent lit, the words in its sky and the app's name on its
+/// finished, its door open and every window lit, the words in its sky and the app's name on its
 /// ground. No numbers and no invitation: it is someone's khatmah, not an advert.
 struct KhatmahShareCard: View {
     let title: String
@@ -23,10 +23,10 @@ struct KhatmahShareCard: View {
 
     var body: some View {
         let dark = moment.dominant.isDark
-        // No sun or moon: the words stand in that sky.
-        let sky: SkyMoment = { var m = moment; m.sun = nil; m.moon = 0; return m }()
+        // No sun: the words stand in that sky.
+        let sky: SkyMoment = { var m = moment; m.sun = nil; return m }()
         ZStack {
-            SkyPainting(moment: sky, size: Self.size, doorOpen: true, lights: 5, fixed: true)
+            SkyPainting(moment: sky, size: Self.size, doorOpen: true, lights: DayRecord.windows, fixed: true)
             VStack(spacing: 0) {
                 Text(title).font(Typo.display(38))
                     .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
