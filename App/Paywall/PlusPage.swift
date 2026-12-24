@@ -3,18 +3,32 @@ import WirdCore
 
 /// The two pages that offer Plus (what it brings, then how the trial goes and the price): the painting, melting into
 /// the app's own page as Home's does, one large headline, one card and the button.
-struct PlusPage<Top: View, Card: View, Foot: View>: View {
-    let headline: String
-    var headlineSize: CGFloat = 46
-    /// More sky over the roofs, for what stands there (setup's own header).
-    var headroom: CGFloat = 0
-    /// Over the painting's sky.
-    @ViewBuilder let top: Top
-    /// Told how tall its rows can be.
-    @ViewBuilder let card: (_ row: CGFloat) -> Card
-    @ViewBuilder let foot: Foot
+///
+/// What it is given, and each way it can be laid out, is held as `AnyView`, one word long. Twelve whole pages with the
+/// prices in each went by value through every layer of SwiftUI: more than the 1 MB of stack an iPhone's main thread has,
+/// so opening Plus closed the app on the owner's phone and on no simulator, whose stack is 8 MB (25 Dec 2026; the
+/// simulator's is now an iPhone's too: project.yml).
+struct PlusPage: View {
+    private let headline: String
+    private let headlineSize: CGFloat
+    private let headroom: CGFloat
+    private let top: AnyView
+    private let card: (_ row: CGFloat) -> AnyView
+    private let foot: AnyView
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// `headroom`: more sky over the roofs, for what stands there (setup's own header). `top`: over the painting's sky.
+    /// `card`: told how tall its rows can be.
+    init(headline: String, headlineSize: CGFloat = 46, headroom: CGFloat = 0, @ViewBuilder top: () -> some View,
+         @ViewBuilder card: @escaping (_ row: CGFloat) -> some View, @ViewBuilder foot: () -> some View) {
+        self.headline = headline
+        self.headlineSize = headlineSize
+        self.headroom = headroom
+        self.top = AnyView(top())
+        self.card = { AnyView(card($0)) }
+        self.foot = AnyView(foot())
+    }
 
     var body: some View {
         let dark = model.skyPhase.isDark
@@ -54,16 +68,16 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
         .environment(\.layoutDirection, .rightToLeft)
     }
 
-    private func scrolling(_ page: some View) -> some View {
-        ScrollView { page.pullsNoFurther() }
+    private func scrolling(_ page: AnyView) -> AnyView {
+        AnyView(ScrollView { page.pullsNoFurther() }
             .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
+            .scrollBounceBehavior(.basedOnSize))
     }
 
     /// `cut`: how much of the painting's sky is left out, of its height.
-    private func page(_ dark: Bool, _ width: CGFloat, painted: Bool = true, cut: CGFloat = 0, row: CGFloat) -> some View {
+    private func page(_ dark: Bool, _ width: CGFloat, painted: Bool = true, cut: CGFloat = 0, row: CGFloat) -> AnyView {
         let short = row < 66, large = typeSize.isAccessibilitySize, height = PlusScene.height(width)
-        return VStack(spacing: 0) {
+        return AnyView(VStack(spacing: 0) {
             top.frame(maxWidth: .infinity, minHeight: painted ? headroom + height * (PlusScene.foot - cut) : 0, alignment: .top)
             VStack(spacing: 0) {
                 // On the sand by day the lilac of «بلس» held only 3.8:1; this holds seven.
@@ -85,7 +99,7 @@ struct PlusPage<Top: View, Card: View, Foot: View>: View {
         }
         .background(alignment: .top) {
             if painted { PlusScene(dark: dark, width: width).offset(y: headroom - height * cut) }
-        }
+        })
     }
 }
 

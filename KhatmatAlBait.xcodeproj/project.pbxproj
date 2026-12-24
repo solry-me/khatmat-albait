@@ -892,6 +892,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				"OTHER_LDFLAGS[sdk=iphonesimulator*]" = "$(inherited) -Wl,-stack_size,0xfc000";
 				PRODUCT_BUNDLE_IDENTIFIER = app.khatmatalbait.ios;
 				PRODUCT_NAME = KhatmatAlBait;
 				SDKROOT = iphoneos;
@@ -1058,6 +1059,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				"OTHER_LDFLAGS[sdk=iphonesimulator*]" = "$(inherited) -Wl,-stack_size,0xfc000";
 				PRODUCT_BUNDLE_IDENTIFIER = app.khatmatalbait.ios;
 				PRODUCT_NAME = KhatmatAlBait;
 				SDKROOT = iphoneos;
