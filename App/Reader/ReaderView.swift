@@ -59,7 +59,7 @@ struct ReaderView: View {
             try? await Task.sleep(for: .milliseconds(2600))
             focus.toggle()
         }
-        .task { if let screen = ScreenshotMode.screen, screen.hasPrefix("reader-settings") || screen == "reader-verses" { showSettings = true } }
+        .task { if let screen = ScreenshotMode.screen, screen.hasPrefix("reader"), screen.contains("-settings") || screen == "reader-verses" { showSettings = true } }
     }
 
     private func openSettings(_ suras: [Int]) {

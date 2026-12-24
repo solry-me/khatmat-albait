@@ -70,7 +70,7 @@ struct ReaderIndexSheet: View {
         }
         .environment(\.layoutDirection, .rightToLeft)
         .speaks(hits.isEmpty ? Copy.Reader.indexNothing : nil)
-        .task { if ScreenshotMode.screen?.hasPrefix("reader-index-juz") == true { tab = .parts } }
+        .task { if ScreenshotMode.screen?.contains("-index-juz") == true { tab = .parts } }
         .task { if ScreenshotMode.screen == "reader-index-search" { query = "٣٠" } }
     }
 

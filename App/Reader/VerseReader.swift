@@ -140,10 +140,10 @@ struct VerseReader: View {
             .presentationDetents([.large])
             .paperSheet()
         }
-        .task { if ScreenshotMode.screen?.hasPrefix("reader-index") == true { showIndex = true } }
+        .task { if ScreenshotMode.screen?.contains("-index") == true { showIndex = true } }
         .task {
             // "reader-back": a verse read a moment ago, its slot over the next one.
-            guard ScreenshotMode.screen?.hasPrefix("reader-back") == true else { return }
+            guard ScreenshotMode.screen?.contains("-back") == true else { return }
             try? await Task.sleep(for: .milliseconds(1200))
             if let ref = ReaderSection(sura, model: model).current(from: anchor) { markRead(ref) }
         }
