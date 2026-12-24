@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""App Store screenshots (1290x2796): the app's own paintings, one per hour, with the phone
-floating over them in glass and a headline in the painted sky.
+"""App Store screenshots (1290x2796): the phone in the light of the hour its screen shows, under a headline in that
+hour's painted sky. The day runs from Fajr to the Last Ten nights across the six frames.
 
-Each frame is a real painting at the hour its screen shows: the day runs from Fajr to the Last Ten nights across the
-six frames.
+Behind the phone there is only sky, and the ground's colour it falls to, as on the app's own pages: the house is on the phone's screen, and pieces of it out of focus at the edges said nothing (25 Dec 2026).
 
     ~/.venvs/cv/bin/python -I design/appstore/compose.py <shots-dir> <out-dir>
 
@@ -27,22 +26,22 @@ FONTS = os.path.join(ROOT, "App", "Resources", "Fonts")
 
 CREAM, INK = (245, 237, 223), (30, 27, 46)
 
-# (capture, painting, dark sky?, headline, subline). Order and copy after a Codex conversion
-# review (17 Dec 2026): the family house leads (what no other Qur'an app has), dawn and night Home
+# (capture, painting, how much of it from the top is clear sky, dark?, headline, subline). Order and copy after a Codex
+# conversion review (17 Dec 2026): the family house leads (what no other Qur'an app has), dawn and night Home
 # side by side show the scene following the day, reading said plainly. No frame advertises the
 # lock or the prayer pause's locked apps until Family Controls is granted (FeatureFlags.lockEntitled).
 FRAMES = [
-    ("circle", "scene-majlis-asr", False,
+    ("circle", "scene-house-asr", 0.42, False,
      "ختمة تجمع العائلة", "نوزّع أجزاء القرآن الثلاثين بينكم تلقائيًا"),
-    ("home-dawn", "scene-house-fajr", True,
+    ("home-dawn", "scene-house-fajr", 0.42, True,
      "قراءتك بعد كل صلاة", "خطة رمضان توزّع صفحاتك على صلواتك الخمس"),
-    ("home-night", "scene-house-isha", True,
+    ("home-night", "scene-house-isha", 0.42, True,
      "بيتك يتبع يومك", "من الفجر إلى العشاء، على مواقيت مدينتك"),
-    ("reader-focus", "scene-house-dhuhr", False,
+    ("reader-pages-focus", "scene-house-dhuhr", 0.42, False,
      "مصحف بلا إعلانات", "بالرسم العثماني، ويحفظ موضع قراءتك"),
-    ("completion-khatmah", "scene-house-maghrib-open", True,
+    ("completion-khatmah", "scene-house-maghrib", 0.42, True,
      "ينفتح باب البيت", "حين تكتمل ختمتك"),
-    ("lastten", "scene-lastten", True,
+    ("lastten", "scene-lastten", 0.34, True,
      "درب العشر الأواخر", "تضيء كل ليلة على الدرب حين تُسجَّل أعمالها"),
 ]
 
@@ -57,20 +56,28 @@ def painting(name):
     return Image.open(os.path.join(folder, f)).convert("RGB")
 
 
-def background(name):
-    """The painting full-bleed: scaled to the frame's height, its centre kept, bottom-aligned like
-    the app's scenes (the ground never crops, the sky gives way at the top)."""
-    art = painting(name)
-    s = H / art.height
-    big = art.resize((round(art.width * s), H), Image.LANCZOS)
-    x = (big.width - W) // 2
-    img = big.crop((x, 0, x + W, H))
-    # The house's doors and vents, ~2.7x life size at the margins, competed with the same house
-    # inside the phone: soften them, fading in below the sky so the headline's sky stays crisp.
-    soft = img.filter(ImageFilter.GaussianBlur(9))
-    ramp = np.clip((np.arange(H, dtype=np.float32) - 900) / 500, 0, 1)
-    mask = Image.fromarray((np.repeat(ramp[:, None], W, axis=1) * 255).astype(np.uint8))
-    return Image.composite(soft, img, mask)
+def background(name, sky):
+    """The painting's sky across the top, as large as the frame is wide or larger, going down into the
+    colour the painting stands on."""
+    art = np.asarray(painting(name)).astype(np.float32)
+    ground = np.median(art[int(len(art) * 0.93):].reshape(-1, 3), axis=0)
+    top = Image.fromarray(art[:int(len(art) * sky)].astype(np.uint8))
+    tall = 1500
+    s = max(W / top.width, tall / top.height)
+    top = top.resize((round(top.width * s), round(top.height * s)), Image.LANCZOS)
+    x = (top.width - W) // 2
+    top = np.asarray(top.crop((x, top.height - tall, x + W, top.height))).astype(np.float32)
+    # Its last colour runs on down, and from there to the ground's.
+    low = np.median(top[-60:].reshape(-1, 3), axis=0)
+    down = np.clip((np.arange(H, dtype=np.float32) - 1100) / 1300, 0, 1)
+    down = (down * down * (3 - 2 * down))[:, None, None]
+    img = np.broadcast_to(low * (1 - down) + ground * down, (H, W, 3)).copy()
+    fade = np.clip((tall - np.arange(tall, dtype=np.float32)) / 700, 0, 1)
+    fade = (fade * fade * (3 - 2 * fade))[:, None, None]
+    img[:tall] = top * fade + img[:tall] * (1 - fade)
+    # A little grain, or the long fall shows its steps.
+    img += np.random.default_rng(7).normal(0, 1.1, (H, W, 1))
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 
 
 def rounded_mask(size, radius, scale=4):
@@ -127,8 +134,8 @@ def text_block(draw, text, font, y, fill, max_w):
     return y
 
 
-def frame(capture, art, dark, head, sub):
-    img = background(art).convert("RGBA")
+def frame(capture, art, sky, dark, head, sub):
+    img = background(art, sky).convert("RGBA")
     # A soft wash of the sky's own tone behind the words, so they read over clouds and stars
     # without a visible box.
     top = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -162,7 +169,7 @@ def frame(capture, art, dark, head, sub):
 
 def main(shots, out):
     os.makedirs(out, exist_ok=True)
-    for i, (cap, art, dark, head, sub) in enumerate(FRAMES, 1):
+    for i, (cap, art, sky, dark, head, sub) in enumerate(FRAMES, 1):
         # "<screen>+ship" captures show the app as it ships (no lock until it is granted).
         path = os.path.join(shots, cap + "+ship.png")
         if not os.path.exists(path):
@@ -171,7 +178,7 @@ def main(shots, out):
                 print("missing", cap)
                 continue
             print("note:", cap, "is a design-review capture (lock shown); capture", cap + "+ship for the store")
-        frame(path, art, dark, head, sub).save(os.path.join(out, f"{i:02d}-{cap}.png"), optimize=True)
+        frame(path, art, sky, dark, head, sub).save(os.path.join(out, f"{i:02d}-{cap}.png"), optimize=True)
         print("wrote", cap)
 
 
