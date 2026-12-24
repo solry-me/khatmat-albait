@@ -227,8 +227,10 @@ final class Smoothness: NSObject {
     /// Screenshots only: "home-pulled", the page held pulled down past its top; "reader-pages-foot", its end.
     static func place(_ screen: String) async {
         // Once the page is there to be moved: on a slow build machine it wasn't yet.
-        var found = longest(over: 40)
-        for _ in 0..<40 where found == nil && screen.hasPrefix("reader") { try? await Task.sleep(for: .milliseconds(250)); found = longest(over: 40) }
+        // (Verse by verse, a page is no longer than the screen.)
+        let room: CGFloat = screen.hasPrefix("reader") ? -200 : 40
+        var found = longest(over: room)
+        for _ in 0..<40 where found == nil && screen.hasPrefix("reader") { try? await Task.sleep(for: .milliseconds(250)); found = longest(over: room) }
         guard let view = found ?? longest(over: -2000) else { return }
         let end = view.contentSize.height + view.adjustedContentInset.bottom - view.bounds.height
         let y = screen.contains("-foot") ? end : screen.hasSuffix("-pulled") ? -view.adjustedContentInset.top - 300      // as far as it goes

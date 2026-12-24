@@ -144,12 +144,19 @@ final class GestureTests: XCTestCase {
         }
     }
 
-    /// A tap does either, and not a line moves.
+    /// A tap does either, and in the middle of a page not a line moves. (At its top they make way: the test below.)
     func testTappingThePageLeavesTheWordsAlone() {
-        for screen in ["reader-mid", "reader-pages-mid"] {
+        for screen in ["reader-long-next", "reader-pages-mid"] {
             open(screen)
             bars(true, "\(screen) opens with them")
-            let word = screen == "reader-mid" ? verse("٧٥")
+            if screen == "reader-long-next" {
+                // Partway down a verse taller than the screen, with the bars called back.
+                scroll(-300)
+                bars(false, "\(screen): reading on, they go")
+                scroll(130)
+                bars(true, "\(screen): scrolling back, they return")
+            }
+            let word = screen == "reader-long-next" ? verse("٢٨٢")
                 : app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "قرأتُ صفحة")).firstMatch
             XCTAssertTrue(word.waitForExistence(timeout: 10))
             let before = word.frame.minY
