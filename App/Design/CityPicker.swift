@@ -22,6 +22,7 @@ struct CityPicker: View {
                 .padding(.horizontal, Metrics.gutter).padding(.top, 22)
             // The app's placeholder ink (the system's grey prompt was unmeasured on the white field).
             TextField(text: $query, prompt: Text(Copy.Common.search).foregroundStyle(Palette.placeholder)) { Text(Copy.Common.search) }
+                .accessibilityLabel(Copy.Common.search)
                 .font(Typo.body)
                 .padding(14)
                 .frosted(radius: 24)

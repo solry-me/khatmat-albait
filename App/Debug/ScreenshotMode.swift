@@ -199,6 +199,10 @@ struct DemoScenario {
         }
         if readInRamadan == nil && !screen.hasPrefix("preramadan") && !isEid && !screen.hasPrefix("shawwal") && !screen.hasPrefix("onboarding") {
             for _ in 0..<(behind ? 4 : readToday) { state.markRead(page: page, day: day); page += 1 }
+            if screen.hasPrefix("completion-khatmah") {      // finished in truth: the next one begins at al-Fatiha
+                state.markRead(page: Quran.pageCount, day: day)
+                _ = state.confirmPaperReading(on: day)
+            }
             if screen.hasSuffix("-friday") { for p in 293...304 { state.markRead(page: p, day: day) } }
             // Only prayers whose time has come are logged (Riyadh, 19 Feb 2027: 5:06, 12:07, 3:24 pm, 5:50 pm).
             let mins = hour * 60 + minute

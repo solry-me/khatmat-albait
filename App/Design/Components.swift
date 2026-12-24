@@ -494,7 +494,17 @@ struct ListRow<Icon: View, Trailing: View>: View {
         .padding(.vertical, 10)
         // A name alone, with no icon (a city), came to 42 pt.
         .frame(minHeight: 44)
-        .contentShape(Rectangle())
+        .modifier(RowTouch(whole: !controlSpeaks))
+    }
+}
+
+/// The whole of a row answers when the row itself is what is pressed. Where its control is (a switch, a menu), only
+/// that: with one thing in it to speak of, iOS gave a menu the whole row's frame, and a press in the middle of it, as
+/// VoiceOver's, landed on nothing (24 Dec 2026).
+private struct RowTouch: ViewModifier {
+    let whole: Bool
+    func body(content: Content) -> some View {
+        if whole { content.contentShape(Rectangle()) } else { content.accessibilityElement(children: .contain) }
     }
 }
 
@@ -918,7 +928,8 @@ struct StreakTile: View {
                 } else {
                     NajdiStar().modifier(Fading(on: fading))
                 }
-                Text(days == 0 ? 0.ar : Copy.Common.days(days))
+                // «٠» alone is a dot: with no days yet it is named for what it opens.
+                Text(days == 0 ? Copy.Record.title : Copy.Common.days(days))
                     .font(Typo.display(17))
                     .foregroundStyle(Palette.ink)
                     // The header's glass is a fixed 46 pt: large text shrinks inside it.

@@ -71,6 +71,7 @@ struct ReaderIndexSheet: View {
             TextField(text: $query, prompt: Text(Copy.Reader.indexSearch).foregroundStyle(Palette.placeholder)) {
                 Text(Copy.Reader.indexSearch)
             }
+            .accessibilityLabel(Copy.Reader.indexSearch)
             .font(Typo.body)
             .autocorrectionDisabled()
             .submitLabel(.search)

@@ -83,7 +83,7 @@ struct FormField<Field: View>: View {
 
 /// The one text box: card fill, control edge, an example as the placeholder. `label` is the field's
 /// spoken name (its caption above): the example alone told VoiceOver «مثلًا: …» with no purpose
-/// (r39 #17).
+/// (r39 #17). Given outright: with an example of its own, iOS drops the box's label (iOS 26, 24 Dec 2026).
 struct FieldBox: View {
     let placeholder: String
     @Binding var text: String
@@ -91,6 +91,7 @@ struct FieldBox: View {
 
     var body: some View {
         TextField(text: $text, prompt: Text(placeholder).foregroundStyle(Palette.placeholder)) { Text(label ?? placeholder) }
+            .accessibilityLabel(label ?? placeholder)
             .font(Typo.body)
             .padding(14)
             .frosted(radius: 18)
@@ -124,6 +125,7 @@ struct JoinCircleSheet: View {
                         get: { Copy.Circle.formattedCode(code) },
                         set: { code = normalizedCode($0); unreadablePaste = InviteCode.isUnreadablePaste($0) }
                     ), prompt: Text(Copy.Circle.codePlaceholder).font(Typo.body).foregroundStyle(Palette.placeholder)) { Text(Copy.Circle.codeLabel) }
+                        .accessibilityLabel(Copy.Circle.codeLabel)
                         // Text styles (footnote 13, title2 22) so the code scales with Dynamic Type.
                         .font(.system(.title2, design: .monospaced, weight: .bold))
                         .textInputAutocapitalization(.characters)

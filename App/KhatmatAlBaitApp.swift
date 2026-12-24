@@ -212,8 +212,12 @@ struct RootView: View {
                 closeWhatIsOpen()
                 tab = .circle
                 Task {
-                    // Once that has gone: two sheets can't change places in one breath.
-                    try? await Task.sleep(for: .milliseconds(300))
+                    // Once that has gone, however long it takes: a sheet asked for while another leaves never comes.
+                    for _ in 0..<40 {
+                        try? await Task.sleep(for: .milliseconds(100))
+                        if !somethingIsOpen { break }
+                    }
+                    try? await Task.sleep(for: .milliseconds(200))
                     joinCode = code
                 }
             }
@@ -234,12 +238,16 @@ struct RootView: View {
     /// Whatever is open would stay over the page asked for: the record, the pause, the mushaf's index, any sheet on
     /// any tab.
     private func closeWhatIsOpen() {
-        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-            scene.keyWindow?.rootViewController?.dismiss(animated: false)
-        }
+        for root in Self.roots { root.dismiss(animated: false) }
         showSettings = false
         paywall = false
     }
+
+    private static var roots: [UIViewController] {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }
+    }
+
+    private var somethingIsOpen: Bool { Self.roots.contains { $0.presentedViewController != nil } }
 
     private var tabs: some View {
         // Apple's tab bar, floating on glass (GLASS.md). Owner's order: home, lock, family, then

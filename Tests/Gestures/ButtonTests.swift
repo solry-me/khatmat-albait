@@ -367,6 +367,7 @@ final class ButtonTests: XCTestCase {
                 appears(control, "«\(name)» is not on \(screen)")
                 XCTAssertTrue(soon { control.isHittable }, "«\(name)» on \(screen) can't be touched")
             }
+            XCTAssertFalse(text("ا").exists, "a stray letter would be read out on \(screen)")
         }
     }
 

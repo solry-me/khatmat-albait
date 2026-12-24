@@ -120,6 +120,7 @@ struct NameStep: View {
                 TextField(text: $name, prompt: Text(Copy.Onboarding.namePlaceholder).foregroundStyle(Palette.placeholder)) {
                     Text(Copy.Onboarding.nameTitle)
                 }
+                    .accessibilityLabel(Copy.Onboarding.nameTitle)
                     .font(Typo.display(22, bold: false))
                     .multilineTextAlignment(.center)
                     .focused($focused)

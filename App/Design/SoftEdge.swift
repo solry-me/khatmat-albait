@@ -57,6 +57,8 @@ private struct SystemEdge: UIViewRepresentable {
             isUserInteractionEnabled = false
             label.text = "ا"
             label.textColor = .clear
+            // Not a letter to read, at the top and the foot of every page.
+            accessibilityElementsHidden = true
             label.isAccessibilityElement = false
             addSubview(label)
             request.edge = edge == .top ? .top : .bottom

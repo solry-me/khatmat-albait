@@ -93,7 +93,7 @@ final class Smoothness: NSObject {
 
     private func mushaf(_ layout: AppSettings.ReaderLayout) async {
         let name = layout == .pages ? "pages" : "verses"
-        model.openPersonalReader(at: 10)        // al-Baqara, the longest sura
+        model.openPersonalReader(at: 282)       // al-Isra, long and all of it still to read
         await step("\(name): layout") { model.look.layout = layout }
         await step("\(name): open the tab") { go(.mushaf) }
         // As a person does it: with the settings open, on whose switch it is chosen. First what shows, then the
@@ -113,10 +113,10 @@ final class Smoothness: NSObject {
         await scroll("\(name): scroll down", 900)
         await scroll("\(name): scroll up", -900)
         if layout == .pages {
-            for page in 11...14 { await step("pages: turn to \(page)") { model.readerPage = page } }
+            for page in 283...286 { await step("pages: turn to \(page)") { model.readerPage = page } }
             await step("pages: mark one read") { model.markRead(page: model.readerPage) }
         } else {
-            for ref in model.quran.verses(onPage: 12).prefix(3) {
+            for ref in model.quran.verses(onPage: 282).prefix(3) {
                 await step("verses: mark \(ref.aya) read") { withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { model.toggleVerse(ref) } }
             }
         }
