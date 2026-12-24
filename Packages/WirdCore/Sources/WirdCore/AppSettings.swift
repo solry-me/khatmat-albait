@@ -55,7 +55,7 @@ public struct AppSettings: Codable, Equatable {
     }
 
     public enum ResetRule: String, Codable, CaseIterable { case afterFajr, midnight }
-    public enum ReaderTheme: String, Codable, CaseIterable { case auto, paper, night }
+    public enum ReaderTheme: String, Codable, CaseIterable, Sendable { case auto, paper, night }
 
     public var onboardingDone = false
     public var displayName = ""
@@ -129,7 +129,7 @@ public struct AppSettings: Codable, Equatable {
     public var resetRule: ResetRule = .afterFajr
     public var readerFontSize: Double = 25
     public var readerTheme: ReaderTheme = .auto
-    public enum ReaderLayout: String, Codable, CaseIterable { case verses, pages }
+    public enum ReaderLayout: String, Codable, CaseIterable, Sendable { case verses, pages }
     /// Verse cards (swipe to mark read) or whole mushaf pages. nil = verses.
     public var readerLayoutChoice: ReaderLayout?
     public var readerLayout: ReaderLayout { readerLayoutChoice ?? .verses }

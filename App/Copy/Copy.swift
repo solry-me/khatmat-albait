@@ -718,6 +718,12 @@ enum Copy {
             case .singapore: return "سنغافورة"
             case .tehran: return "طهران"
             case .moonsightingCommittee: return "لجنة رؤية الهلال"
+            case .oman: return "عُمان"
+            case .bahrain: return "البحرين"
+            case .jordan: return "الأردن"
+            case .morocco: return "المغرب"
+            case .algeria: return "الجزائر"
+            case .malaysia: return "ماليزيا"
             }
         }
     }
