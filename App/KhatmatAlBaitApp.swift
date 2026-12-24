@@ -161,6 +161,7 @@ struct RootView: View {
             }
         }
         .sheet(isPresented: $paywall) { PaywallView().plusSheet() }
+        .onChange(of: Smoothness.Hand.shared.plus) { _, open in paywall = open }
         .onAppear(perform: applyScreenshotRoute)
         // The family path ends in the house (create it, or join with a code).
         .onChange(of: model.settings.onboardingDone) { _, done in

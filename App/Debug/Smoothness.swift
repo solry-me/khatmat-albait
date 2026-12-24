@@ -18,6 +18,7 @@ final class Smoothness: NSObject {
     @MainActor @Observable final class Hand {
         static let shared = Hand()
         var readerSettings = false
+        var plus = false
     }
 
     private let model: AppModel
@@ -64,6 +65,17 @@ final class Smoothness: NSObject {
                 await scroll("Home: scroll down", 500)
                 await scroll("Home: scroll up", -500)
             }
+        case "smooth-plus":
+            // Opened, then left alone: the time held while nothing happens is what the page costs just by being there.
+            go(.today)
+            await rest(1)
+            for n in 1...3 {
+                await step("Plus opens, \(n)", 1.5) { Hand.shared.plus = true }
+                await step("Plus left alone 3 s, \(n)", 3) {}
+                await step("Plus closes, \(n)", 1.2) { Hand.shared.plus = false }
+                await step("Home left alone 3 s, \(n)", 3) {}
+            }
+            return finish()
         case "smooth-tabs":
             while !Task.isCancelled {
                 await step("to the family", 1) { go(.circle) }
