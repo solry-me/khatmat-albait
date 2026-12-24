@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import StoreKit
+import WirdCore
 
 /// StoreKit 2 subscriptions. Prices come from App Store Connect (or Products.storekit when run
 /// from Xcode). RevenueCat can wrap this later for price tests without changing the paywall.
@@ -12,9 +13,10 @@ final class StoreService {
     static let productIDs = [yearlyID, monthlyID]
 
     private(set) var products: [Product] = []
-    private(set) var hasPlus = false
-    /// Active introductory trial, including restored and deferred purchases.
-    private(set) var lastTrialEnd: Date?
+    /// The App Store's last answer, kept between launches: a subscriber's first screens were drawn without Plus
+    /// every time, and with a slow connection stayed so until the prices had been given up on.
+    private(set) var hasPlus: Bool
+    private static let hadPlus = "plus"
     private(set) var trialEligible = false
     private(set) var trialDuration: String?
     private(set) var trialHasReminderWindow = false
@@ -27,12 +29,15 @@ final class StoreService {
     @ObservationIgnored private var updates: Task<Void, Never>? = nil
 
     init() {
+        hasPlus = ScreenshotMode.screen == nil && UserDefaults.standard.bool(forKey: Self.hadPlus)
         updates = Task { [weak self] in
             for await result in Transaction.updates {
                 if case .verified(let t) = result { await t.finish() }
                 await self?.refreshEntitlements()
             }
         }
+        // Without waiting for the prices, which a bad line can hold up for a minute.
+        Task { [weak self] in await self?.refreshEntitlements() }
     }
 
     /// A copy put on a phone by hand, with no App Store behind it (`TEST_COPY`, set only by that build): it
@@ -72,20 +77,39 @@ final class StoreService {
         await refreshEntitlements()
     }
 
+    /// One at a time, and the last one asked for decides: begun before a purchase and ending after it, an older
+    /// answer took Plus away again.
+    @ObservationIgnored private let queue = RebuildQueue()
+
     func refreshEntitlements() async {
-        var active = false
-        var trialEnd: Date?
+        await queue.run { [weak self] in await self?.readEntitlements() }
+    }
+
+    private func readEntitlements() async {
+        var held: [PlusPurchase] = [], trialGroup: String?
         for await result in Transaction.currentEntitlements {
-            if case .verified(let t) = result, Self.productIDs.contains(t.productID), t.revocationDate == nil {
-                active = true
-                if t.offerType == .introductory, let ends = t.expirationDate, ends > .now {
-                    trialEnd = max(trialEnd ?? .distantPast, ends)
-                }
-            }
+            guard case .verified(let t) = result, Self.productIDs.contains(t.productID) else { continue }
+            let trial = t.offerType == .introductory
+            if trial { trialGroup = t.subscriptionGroupID }
+            held.append(PlusPurchase(expires: t.expirationDate, revoked: t.revocationDate != nil, freeTrial: trial))
         }
-        hasPlus = active
-        lastTrialEnd = trialEnd
-        await onTrialChanged?(trialEnd)
+        // At once: whether a trial goes on can take the App Store a while to say.
+        let active = PlusStanding(held, now: .now).active
+        if hasPlus != active { hasPlus = active }
+        if ScreenshotMode.screen == nil { UserDefaults.standard.set(active, forKey: Self.hadPlus) }
+        if let trialGroup, let renews = await renews(trialGroup) {
+            for i in held.indices { held[i].renews = renews }
+        }
+        await onTrialChanged?(PlusStanding(held, now: .now).trialEnds)
+    }
+
+    /// Whether the subscription running now goes on by itself. Nil when the App Store can't say.
+    private func renews(_ group: String) async -> Bool? {
+        guard let statuses = try? await Product.SubscriptionInfo.status(for: group) else { return nil }
+        for status in statuses where status.state == .subscribed || status.state == .inGracePeriod {
+            if case .verified(let info) = status.renewalInfo { return info.willAutoRenew }
+        }
+        return nil
     }
 
     /// Returns true when the purchase went through. Otherwise `lastError` says why, unless it was called off.

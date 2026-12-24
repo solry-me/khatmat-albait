@@ -1019,5 +1019,6 @@ extension Copy.Onboarding {
 
 extension Copy.Notify {
     static let trialTitle = "بقي يومان على نهاية تجربة بلس"
-    static let trialBody = "لإيقاف التجديد، يمكن إلغاء الاشتراك من إعدادات حساب Apple قبل نهاية التجربة بما لا يقلّ عن ٢٤ ساعة."
+    /// True as well for whoever has cancelled in iOS's settings without opening the app since.
+    static let trialBody = "يبدأ الاشتراك بعدها، إلا إذا أُلغي من إعدادات حساب Apple قبل نهاية التجربة بما لا يقلّ عن ٢٤ ساعة."
 }
