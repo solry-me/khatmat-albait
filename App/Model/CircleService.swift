@@ -743,8 +743,11 @@ final class CircleService {
     /// Drops what is still waiting to be said about a part: only its last word matters. Offline, a tick and its
     /// «تراجُع» went out one after the other, and the tick alone could finish the whole family's khatmah.
     /// One being sent this moment stays, and what follows it answers it.
-    private func withdraw(_ juz: Int, in circleID: String, round: Int) {
-        pending.removeAll { $0.kind == "set" && $0.circleID == circleID && $0.juz == juz && $0.round == round && $0.id != sendingID }
+    private func withdraw(_ juz: Int, in circleID: String, round: Int, ticksOnly: Bool = false) {
+        pending.removeAll {
+            $0.kind == "set" && $0.circleID == circleID && $0.juz == juz && $0.round == round && $0.id != sendingID
+                && (!ticksOnly || $0.done == true)
+        }
     }
 
     func assignment(_ part: FamilyPart) -> JuzSlot? {
@@ -819,7 +822,7 @@ final class CircleService {
             let part = resolved(credit.part)
             // First, even when the part is no longer this reader's: a tick still waiting would take it back
             // from whoever holds it now and mark it read.
-            if credit.finished { withdraw(part.juz, in: part.circleID, round: part.round); changed = true }
+            if credit.finished { withdraw(part.juz, in: part.circleID, round: part.round, ticksOnly: true); changed = true }
             // A relative's by now, it can still come back.
             let slot = assignment(part)
             guard slot?.done != true || credit.finished, juzLedger[part.key] != nil else { continue }
