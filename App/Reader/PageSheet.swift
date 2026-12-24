@@ -42,6 +42,7 @@ final class PageSheet: NSObject {
     /// The end the page has been pulled past, and where it and the finger were then.
     private var passed: (end: End, finger: CGFloat, page: CGFloat)?
     private var shown: Int?, ready = false
+    private let ordinary = HeldPull()
     private(set) var sliding = false
     private let tap = UIImpactFeedbackGenerator(style: .medium)
 
@@ -142,6 +143,8 @@ final class PageSheet: NSObject {
     /// The page has moved, by the finger, the glide or the spring back.
     private func moved() {
         guard !holding, !sliding, let view = scroll else { return }
+        // A scroll that ran into the top only gives a little, as everywhere (`pullsNoFurther`).
+        if !fromTop { ordinary.hold(view) }
         let y = view.contentOffset.y, end = lowest(view), top = -view.adjustedContentInset.top
         if view.isTracking, let to = given(y, top: top, end: end, view), abs(to - y) > 0.25 {
             holding = true
@@ -186,8 +189,6 @@ final class PageSheet: NSObject {
                 return max(limit, to)
             }
         }
-        // A scroll that ran into the top: a little sky, as everywhere (`pullsNoFurther`).
-        if y < top { return top - 72 * (1 - exp((y - top) / 72)) }
         return nil
     }
 

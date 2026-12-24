@@ -1,49 +1,57 @@
 import SwiftUI
 import UIKit
+import WirdCore
 
 extension View {
-    /// On what is inside a scroll view: pulled down past its top, the page gives less and less and stops, as far as
-    /// there is anything to see. iOS lets go of it only at half the screen, and Home was all sky, its house gone (owner,
-    /// 25 Dec 2026: "this drag effect is getting out of hand make it impossible to drag further than needed").
-    /// `free`: this far it follows the finger as iOS has it, for a page whose pull does something.
-    func pullsNoFurther(than limit: CGFloat = 72, free: CGFloat = 0) -> some View {
-        background(alignment: .top) {
-            PullLimit(limit: limit, free: free).frame(height: 1).allowsHitTesting(false).accessibilityHidden(true)
-        }
+    /// On what is inside a scroll view: pulled down past its top, the page gives less and less (`PullResistance`), as far
+    /// as there is anything to see. iOS lets go of it only at half the screen, and Home was all sky, its house gone
+    /// (owner, 25 Dec 2026: "make it impossible to drag further than needed").
+    func pullsNoFurther() -> some View {
+        background(alignment: .top) { PullLimit().frame(height: 1).allowsHitTesting(false).accessibilityHidden(true) }
     }
 }
 
 private struct PullLimit: UIViewRepresentable {
-    let limit, free: CGFloat
-
     func makeUIView(context: Context) -> Holder { Holder() }
-    func updateUIView(_ view: Holder, context: Context) {
-        view.limit = limit
-        view.free = free
-    }
+    func updateUIView(_ view: Holder, context: Context) {}
 
     final class Holder: InScroll {
-        var limit: CGFloat = 72, free: CGFloat = 0
         private var watch: NSKeyValueObservation?
-        private var holding = false
+        private let pull = HeldPull()
 
         override func found(_ scroll: UIScrollView) {
             watch = scroll.observe(\.contentOffset) { [weak self] scroll, _ in
-                MainActor.assumeIsolated { self?.hold(scroll) }
+                MainActor.assumeIsolated { self?.pull.hold(scroll) }
             }
         }
+    }
+}
 
-        private func hold(_ scroll: UIScrollView) {
-            let top = -scroll.adjustedContentInset.top, past = top - scroll.contentOffset.y
-            guard !holding, past > free else { return }
-            let room = max(1, limit - free), over = past - free
-            // Under the finger it gives less the further it goes. Let go, it comes back as iOS has it, from there.
-            let given = scroll.isTracking ? free + room * (1 - exp(-over / room)) : min(limit, past)
-            guard abs(given - past) > 0.1 else { return }
-            holding = true
-            scroll.contentOffset.y = top - given
-            holding = false
+/// A finger's pull past the top of a page. Let go, the page comes back as iOS has it, from there. (A class: moving the page
+/// calls this again before it has returned.)
+@MainActor
+final class HeldPull {
+    /// The finger's own place when the page was at its very top.
+    private var from: CGFloat?
+    private var holding = false
+
+    func hold(_ scroll: UIScrollView) {
+        guard !holding else { return }
+        let top = -scroll.adjustedContentInset.top, past = top - scroll.contentOffset.y
+        guard scroll.isTracking else { from = nil; return }
+        let finger = scroll.panGestureRecognizer.translation(in: nil).y
+        if from == nil {
+            guard past > 0 else { return }
+            from = finger - PullResistance.finger(page: past)
         }
+        guard let start = from else { return }
+        let pulled = finger - start
+        guard pulled > 0 else { from = nil; return }
+        let given = PullResistance.page(finger: pulled)
+        guard abs(given - past) > 0.1 else { return }
+        holding = true
+        scroll.contentOffset.y = top - given
+        holding = false
     }
 }
 

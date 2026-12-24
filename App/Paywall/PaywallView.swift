@@ -4,8 +4,8 @@ import WirdCore
 
 /// «ختمة البيت بلس»: one page, in a sheet and as the last step of setup. First what Plus brings, under the painting; then,
 /// a press later, how the trial goes, the two plans and the terms. Between the two everything moves up together as one
-/// long sheet: the painting out of sight, its ground to the top of the page, the first card after it and the second from
-/// below, while the button stays (owner, 25 Dec 2026: "the gradient could slide up and the painting could slide out of
+/// long sheet: the painting out of sight, its ground to the top of the page, the first card over it and the second from
+/// behind the button, which stays (owner, 25 Dec 2026: "the gradient could slide up and the painting could slide out of
 /// view"). It was a page tried in twelve layouts, and a few points less of sheet dropped the painting from the second
 /// step alone: the owner saw two different paywalls. Now it is laid out once, and only its rows give way.
 ///
@@ -28,6 +28,8 @@ struct PaywallView: View {
     @State private var purchasing = false
     @State private var restoring = false
     @State private var finished = false
+    /// How far a step too long for the page has been scrolled: the painting goes with it.
+    @State private var run = Run()
     @State private var showCantAfford = false
     @Environment(\.dynamicTypeSize) private var typeSize
     /// iOS's Differentiate Without Colour: a bare check by the chosen plan's name as well as its fill.
@@ -78,47 +80,44 @@ struct PaywallView: View {
         // stands there instead, over the loading line or «إعادة المحاولة».
         let priced = onward && selectedAvailable, dark = model.skyPhase.isDark
         GeometryReader { geo in
-            let short = geo.size.height < 700
+            let width = geo.size.width, tall = geo.size.height, short = tall < 700, large = typeSize.isAccessibilitySize
             // On a short phone the painting gives up some of its sky, never its door.
-            let sky = PlusScene.height(geo.size.width) * (short ? 0.12 : 0), top = (inSetup ? 24 : 0) - sky
+            let sky = PlusScene.height(width) * (short ? 0.12 : 0), top = (inSetup ? 24 : 0) - sky
             let bar: CGFloat = inSetup ? 61 : 64
-            let room = max(0, top + PlusScene.height(geo.size.width) * PlusScene.foot - bar)
+            let room = max(0, top + PlusScene.height(width) * PlusScene.foot - bar)
             // The painting has gone by when its ground stands at the very top, behind the clock in setup.
-            let slide = top + PlusScene.height(geo.size.width) * PlusScene.melts + 14 + geo.safeAreaInsets.top
-            ScrollView {
-                VStack(spacing: 0) {
-                    header.frame(height: bar)
-                    Color.clear.frame(height: priced ? 0 : room)
-                    title(priced: priced, short: short)
-                    Spacer(minLength: 10).frame(maxHeight: 26)
-                    if priced {
-                        VStack(spacing: 14) {
-                            PlusSteps(steps: steps, short: short)
-                            plans
+            let slide = top + PlusScene.height(width) * PlusScene.melts + 14 + geo.safeAreaInsets.top
+            // The two steps hang one under the other, a whole page apart, which is further than the painting goes: they are
+            // nearer. Nothing of the one ever lies over the other (they faded through each other where they stood; owner,
+            // 25 Dec 2026: "you can see the bad parts clearly if you look at it frame by frame").
+            let along = ScreenshotMode.held ?? (priced ? 1 : 0)
+            ZStack(alignment: .top) {
+                PlusScene(dark: dark, width: width).modifier(GoesWith(run: run)).offset(y: top - slide * along)
+                ZStack(alignment: .top) {
+                    step(prices: false, above: bar + room, tall: tall, short: short)
+                        .offset(y: -tall * along)
+                        .allowsHitTesting(!priced).accessibilityHidden(priced)
+                    step(prices: true, above: bar, tall: tall, short: short)
+                        .offset(y: tall * (1 - along))
+                        .allowsHitTesting(priced).accessibilityHidden(!priced)
+                }
+                // They go out of sight softly under the page's header and behind the button, which stays.
+                .mask {
+                    VStack(spacing: 0) {
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: bar)
+                        Color.black
+                        if !large {
+                            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 14)
+                            foot(onward).hidden()
                         }
-                        .padding(.horizontal, Metrics.gutter)
-                        .layoutPriority(1)      // the rows take what room there is, before the gap under them
-                        .transition(.offset(y: slide).combined(with: .opacity))
-                    } else {
-                        PlusBenefits(short: short)
-                            .padding(.horizontal, Metrics.gutter)
-                            .layoutPriority(1)
-                            .transition(.offset(y: -slide).combined(with: .opacity))
-                        if onward { waiting.padding(.horizontal, Metrics.gutter).padding(.top, 14) }
                     }
-                    Spacer(minLength: 14)
-                    foot(priced: priced)
                 }
-                // As tall as the page, so the button rests at its foot; what doesn't fit scrolls.
-                .frame(minHeight: geo.size.height)
-                .background(alignment: .top) {
-                    PlusScene(dark: dark, width: geo.size.width).offset(y: top - (priced ? slide : 0))
-                }
-                .pullsNoFurther()
+                header.frame(maxWidth: .infinity).frame(height: bar)
+                if !large { foot(onward).frame(maxHeight: .infinity, alignment: .bottom) }
             }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollClipDisabled()       // the painting's sky goes on behind the clock
+            .frame(width: width, height: tall, alignment: .top)
+            // The prices can also come by themselves, once the App Store has answered.
+            .animation(reduceMotion ? nil : Self.glide, value: priced)
         }
         .background { PlainPage(dark: dark) }
         .environment(\.skySurface, true)
@@ -146,9 +145,48 @@ struct PaywallView: View {
         }
     }
 
+    /// One step: its words and its card, and the room the button takes under them. What doesn't fit scrolls.
+    private func step(prices: Bool, above: CGFloat, tall: CGFloat, short: Bool) -> AnyView {
+        let large = typeSize.isAccessibilitySize
+        return AnyView(ScrollView {
+            VStack(spacing: 0) {
+                Color.clear.frame(height: above)
+                title(prices: prices, short: short)
+                Spacer(minLength: 10).frame(maxHeight: 26)
+                // The rows take what room there is, before the gap under them.
+                Group {
+                    if prices {
+                        VStack(spacing: 14) {
+                            PlusSteps(steps: steps, short: short)
+                            plans
+                        }
+                    } else {
+                        PlusBenefits(short: short)
+                    }
+                }
+                .padding(.horizontal, Metrics.gutter)
+                .layoutPriority(1)
+                if !prices, onward, !selectedAvailable { waiting.padding(.horizontal, Metrics.gutter).padding(.top, 14) }
+                Spacer(minLength: 14)
+                // At the largest text it is too tall to stand still: there it goes with the page.
+                if large { foot(prices || onward) } else { foot(prices || onward && !selectedAvailable).hidden() }
+            }
+            .frame(minHeight: tall)
+            .pullsNoFurther()
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, y in
+            if prices == (onward && selectedAvailable) { run.y = y }
+        })
+    }
+
+    private static let glide = Animation.smooth(duration: 0.65)
+
     /// To the prices, and back.
     private func turn(_ on: Bool) {
-        withAnimation(reduceMotion ? nil : .smooth(duration: 0.6)) { onward = on }
+        run.y = 0
+        withAnimation(reduceMotion ? nil : Self.glide) { onward = on }
     }
 
     @ViewBuilder private var header: some View {
@@ -158,7 +196,7 @@ struct PaywallView: View {
                 .padding(.horizontal, 20)
         } else {
             HStack {
-                if onward { BackTile { turn(false) }.transition(.opacity) }
+                if onward { BackTile { turn(false) }.transition(.inTurn) }
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, Metrics.gutter)
@@ -166,9 +204,9 @@ struct PaywallView: View {
         }
     }
 
-    private func title(priced: Bool, short: Bool) -> some View {
+    private func title(prices: Bool, short: Bool) -> some View {
         let large = typeSize.isAccessibilitySize
-        let words = !priced ? Copy.Paywall.headline : trial ? Copy.Paywall.nothingToday : Copy.Paywall.allFromToday
+        let words = !prices ? Copy.Paywall.headline : trial ? Copy.Paywall.nothingToday : Copy.Paywall.allFromToday
         return VStack(spacing: 0) {
             // On the sand by day the lilac of «بلس» held only 3.8:1; this holds seven.
             plusNamed(Copy.Paywall.title, plus: model.skyPhase.isDark ? Palette.lilacInk : Color(hex: 0x3A2768))
@@ -176,15 +214,16 @@ struct PaywallView: View {
             ZStack {
                 // Smaller over the prices: App Review can refuse a page where the free week is louder than what
                 // will be charged after it.
-                Text(words).font(Typo.display(priced ? 28 : short ? 36 : 46))
+                Text(words).font(Typo.display(prices ? 28 : short ? 36 : 46))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(large ? nil : 1).minimumScaleFactor(large ? 1 : 0.6)
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
                     .modifier(ClosesSheet())
                     .id(words)
-                    .transition(.opacity)
+                    .transition(.inTurn)
             }
+            .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: words)
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, Metrics.gutter)
@@ -276,16 +315,16 @@ struct PaywallView: View {
 
     /// The button, the same one in both steps; under the prices what it costs, word for word, and the links; in setup the
     /// way on that costs nothing.
-    private func foot(priced: Bool) -> some View {
+    private func foot(_ onward: Bool) -> AnyView {
         let words = !onward ? (trialOffered ? Copy.Paywall.freeFor(model.store.trialLength) : Copy.Paywall.seeOptions)
             : trial ? Copy.Paywall.ctaTrial : Copy.Paywall.ctaBuy
-        return VStack(spacing: 0) {
+        return AnyView(VStack(spacing: 0) {
             Button {
                 if onward { Task { await buy() } } else { turn(true) }
             } label: {
                 // Words only: sparkles meant nothing the words don't say.
                 ZStack {
-                    if purchasing { ProgressView().tint(Palette.onAccent) } else { Text(words).id(words).transition(.opacity) }
+                    if purchasing { ProgressView().tint(Palette.onAccent) } else { Text(words).id(words).transition(.inTurn) }
                 }
             }
             .buttonStyle(PrimaryButtonStyle(fill: Palette.lilacButton))
@@ -303,7 +342,7 @@ struct PaywallView: View {
                     terms
                     links
                 }
-                .transition(.opacity)
+                .transition(.inTurn)
             }
             if inSetup {
                 Button(Copy.Onboarding.continueFree) { finish() }
@@ -311,7 +350,7 @@ struct PaywallView: View {
             }
         }
         .padding(.horizontal, Metrics.gutter)
-        .padding(.bottom, onward || inSetup ? 4 : 16)
+        .padding(.bottom, onward || inSetup ? 4 : 16))
     }
 
     private var links: some View {
@@ -436,4 +475,23 @@ struct CantAffordSheet: View {
         .speaks(granted ? Copy.Paywall.cantAffordThanks : nil)
         .task { charging = await model.store.isStillTryingToCharge() }
     }
+}
+
+extension AnyTransition {
+    /// One after the other in the same place, never both at once: what goes is gone before what comes is there.
+    static var inTurn: AnyTransition {
+        .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.24).delay(0.16)), removal: .opacity.animation(.easeIn(duration: 0.12)))
+    }
+}
+
+@MainActor
+@Observable
+private final class Run {
+    var y: CGFloat = 0
+}
+
+/// Read here and nowhere else, so that a scroll moves the painting and makes nothing again.
+private struct GoesWith: ViewModifier {
+    let run: Run
+    func body(content: Content) -> some View { content.offset(y: -run.y) }
 }
