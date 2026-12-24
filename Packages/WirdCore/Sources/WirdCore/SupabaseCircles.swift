@@ -247,12 +247,16 @@ public actor SupabaseCircles {
     /// a relative has read it too.
     public func reclaimJuz(circleID: String, juz: Int, khatmah: Int) async throws -> Bool {
         let me = try await userID()
-        guard let house = try await myCircles().first(where: { $0.id == circleID }), house.khatmahsCompleted == khatmah,
-              let slot = house.khatmah.first(where: { $0.juz == juz }), !slot.done else { return false }
-        if slot.memberID != me {
-            guard try await takeJuz(circleID: circleID, juz: juz, expected: slot.memberID, khatmah: khatmah) else { return false }
+        // The parts can be shared out once more between two of these requests: then it looks again.
+        for _ in 0..<3 {
+            guard let house = try await myCircles().first(where: { $0.id == circleID }), house.khatmahsCompleted == khatmah,
+                  let slot = house.khatmah.first(where: { $0.juz == juz }), !slot.done else { return false }
+            if slot.memberID != me {
+                guard try await takeJuz(circleID: circleID, juz: juz, expected: slot.memberID, khatmah: khatmah) else { continue }
+            }
+            if try await setJuzDone(circleID: circleID, juz: juz, done: true, khatmah: khatmah) { return true }
         }
-        return try await setJuzDone(circleID: circleID, juz: juz, done: true, khatmah: khatmah)
+        return false
     }
 
     /// Takes a part from the holder the reader saw (nil: a free part), only in the round the

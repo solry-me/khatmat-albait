@@ -91,11 +91,21 @@ final class FamilySyncTests: XCTestCase {
             XCTAssertFalse(ticked)
             XCTAssertEqual(ScriptedHTTP.seen().map(\.path), ["my_circles"], "a look, never a take")
         }
-        // Someone else took it between the look and the take: theirs stands.
-        ScriptedHTTP.reset([(200, house(holder: "other")), (200, "false")])
-        let late = try await client().reclaimJuz(circleID: "house", juz: 25, khatmah: 0)
-        XCTAssertFalse(late)
-        XCTAssertEqual(ScriptedHTTP.seen().map(\.path), ["my_circles", "take_juz"])
+    }
+
+    /// Someone joins or leaves between the look, the take and the tick: the part moves again, and was read all the same.
+    func testAPartThatMovesAgainMeanwhileIsLookedForAgain() async throws {
+        ScriptedHTTP.reset([(200, house(holder: "other")), (200, "false"), (200, house(holder: nil)), (200, "true"), (200, "false"),
+                            (200, house(holder: "mine")), (200, "true")])
+        let ticked = try await client().reclaimJuz(circleID: "house", juz: 25, khatmah: 0)
+        XCTAssertTrue(ticked)
+        XCTAssertEqual(ScriptedHTTP.seen().map(\.path),
+                       ["my_circles", "take_juz", "my_circles", "take_juz", "set_juz_done", "my_circles", "set_juz_done"])
+        // Never for ever.
+        ScriptedHTTP.reset(Array(repeating: [(200, house(holder: "other")), (200, "false")], count: 9).flatMap { $0 })
+        let never = try await client().reclaimJuz(circleID: "house", juz: 25, khatmah: 0)
+        XCTAssertFalse(never)
+        XCTAssertEqual(ScriptedHTTP.seen().count, 6)
     }
 
     // MARK: When a reading day ends
