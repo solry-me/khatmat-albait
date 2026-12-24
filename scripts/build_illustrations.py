@@ -355,13 +355,17 @@ def lane():
         a[:, 380:1880] = np.asarray(Image.open(os.path.join(GPT, "v38", f"whole-{f}.png")).convert("RGB"))
         base = a[:, x0:x1].copy()
         w = x1 - x0
-        sand = brushwork(bare, base.shape[0] - step, w, 11)
+        first = 470                                    # above the highest foot of a wall: his sand wherever ground is laid
+        laid = np.concatenate([np.zeros((first, w, 3)), brushwork(bare, base.shape[0] - first, w, 11)])
+        sand = laid[step:]
         tone = np.median(base[step - 6:step + 6].reshape(-1, 3), axis=0)
         # By night his sand was already going dark along the walls: a black band, with this light under it.
         y, x = np.mgrid[0:base.shape[0], 0:w]
         foot = np.interp(x, [0, 226, 482, 732, 782, 1062, 1110, 1126, w], [424, 474, 510, 532, 548, 566, 560, 452, 440])
         own = np.clip((y - foot) / 8, 0, 1) * np.clip((y - 484) / 44, 0, 1)
-        least = tone * own[..., None] + np.concatenate([np.zeros((step, w, 3)), sand])[:base.shape[0]] * own[..., None]
+        # With its strokes from the first row on: a strip without them lay across the lane (owner, 25 Dec 2026: "don't
+        # match the texture of the painting").
+        least = (tone + laid) * own[..., None]
         base = np.where((least.sum(axis=2) > base.sum(axis=2))[..., None], least, base).astype(np.float32)
         for y in range(step, base.shape[0]):
             away = min(1, max(0, (y - step - 14) / 46))

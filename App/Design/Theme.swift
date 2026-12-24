@@ -272,6 +272,9 @@ enum Art {
     /// A lane of the same village with a door open in it, on the pages that offer Plus: the owner's own paintings (gpt v37).
     static let laneNight = "scene-lane-night"
     static let laneEvening = "scene-lane-evening"
+    /// The strokes the ground is painted with, laid over the colour that goes on under a painting (scripts/build_grain.py).
+    static let groundSand = "ground-sand"
+    static let groundFloor = "ground-floor"
     static let sun = "sprite-sun"
 
     /// The family tab's painting in one prayer's light: inside the same house, its majlis (gpt v37). The roof is over us;

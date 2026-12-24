@@ -33,6 +33,16 @@ struct GroundFall: View {
                 .frame(height: reach)
                 .breathes()
         }
+        // The painting's own strokes run on down over the colour and die away in it: flat from the painting's last row,
+        // the join showed however well the colours met (owner, 25 Dec 2026: "don't match the texture of the painting").
+        .overlay(alignment: .top) {
+            Image(painting == .majlis ? Art.groundFloor : Art.groundSand).resizable().aspectRatio(contentMode: .fit)
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black.opacity(0.86), location: 0.3),
+                                             .init(color: .black.opacity(0.36), location: 0.62), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+                .blendMode(.softLight)
+                .padding(.top, from - 20)
+        }
         // The painting's left is left, in an Arabic layout too.
         .environment(\.layoutDirection, .leftToRight)
         .overlay { (dark ? Palette.night : Palette.plainPage).opacity(0.4 * min(1, past / 260)) }

@@ -18,7 +18,7 @@ final class Smoothness: NSObject {
     @MainActor @Observable final class Hand {
         static let shared = Hand()
         var readerSettings = false
-        var plus = false
+        var plus = false, prices = false
     }
 
     private let model: AppModel
@@ -72,6 +72,9 @@ final class Smoothness: NSObject {
             for n in 1...3 {
                 await step("Plus opens, \(n)", 1.5) { Hand.shared.plus = true }
                 await step("Plus left alone 3 s, \(n)", 3) {}
+                await step("Plus slides to the prices, \(n)", 0.8) { Hand.shared.prices = true }
+                await step("The prices left alone 3 s, \(n)", 3) {}
+                await step("and back, \(n)", 0.8) { Hand.shared.prices = false }
                 await step("Plus closes, \(n)", 1.2) { Hand.shared.plus = false }
                 await step("Home left alone 3 s, \(n)", 3) {}
             }

@@ -83,7 +83,6 @@
 		A3C04031E7B78DF9FD2AC017 /* HouseSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98AC9068890EBF91C8A194E6 /* HouseSettings.swift */; };
 		A72E9DBD58B62709F1B69C03 /* WidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10D202324B7C88D56BCFE2C8 /* WidgetViews.swift */; };
 		A860487CAB1DD6809A76E72A /* IBMPlexSansArabic-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BE9A5022057C890DE3424AFA /* IBMPlexSansArabic-Bold.ttf */; };
-		AA6E6EDC18A91B71F7370718 /* PlusStep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C5F22147F2471570F0D24F5 /* PlusStep.swift */; };
 		AAFE57F54632ED6AACC48177 /* QuranPageContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46BCFB8836A37FC7AFCFC0B9 /* QuranPageContent.swift */; };
 		AEBA5348C8CB67BE323C939B /* TabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F7B29D1EAC9426276FD94EB /* TabBar.swift */; };
 		AFF8D20FBF763C9E88BB138E /* ReadingProgressBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D810A5E2AAA019EE2BEE6A69 /* ReadingProgressBar.swift */; };
@@ -177,7 +176,6 @@
 		3394C8D56C98AED1BB21B10D /* ScreenshotMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotMode.swift; sourceTree = "<group>"; };
 		33967F315E5594DE4CCD3F0A /* GroundGlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroundGlow.swift; sourceTree = "<group>"; };
 		3A0C737D936FFE81A3983614 /* PrayerPause.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerPause.swift; sourceTree = "<group>"; };
-		3C5F22147F2471570F0D24F5 /* PlusStep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlusStep.swift; sourceTree = "<group>"; };
 		3E2EB0104D98E2CB436EAF09 /* PlusPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlusPage.swift; sourceTree = "<group>"; };
 		3E67B3CACBAA5ADA2524F676 /* Smoothness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Smoothness.swift; sourceTree = "<group>"; };
 		3ECA279FD660820999C22C2E /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
@@ -290,7 +288,6 @@
 				9F270324CAC0342EF1A7C887 /* LockStep.swift */,
 				E958C566E2012DADA5DD732E /* NotifyStep.swift */,
 				960FADCA87A7916889520CA4 /* OnboardingFlow.swift */,
-				3C5F22147F2471570F0D24F5 /* PlusStep.swift */,
 				9DEAFA7F3E857F08574FBFDC /* ReadingSteps.swift */,
 				69932C116C35F3516600A3E1 /* StepScaffold.swift */,
 				80A2DDA8AB7ED79479E7E84E /* WelcomeStep.swift */,
@@ -777,7 +774,6 @@
 				067698CFD044CEF2F441BC21 /* PausePanes.swift in Sources */,
 				BC062ED24C26B4B94CC2FB13 /* PaywallView.swift in Sources */,
 				F56B525A3D42FF2684361D17 /* PlusPage.swift in Sources */,
-				AA6E6EDC18A91B71F7370718 /* PlusStep.swift in Sources */,
 				1CDCB2B0909876D42070AC67 /* PrayerPause.swift in Sources */,
 				3F7BF413547D9ACA2B94E78C /* PrayerStrip.swift in Sources */,
 				E51C72C2F670B02C3A7B8DD9 /* PrayerTimesSheet.swift in Sources */,

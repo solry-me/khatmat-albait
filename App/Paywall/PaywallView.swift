@@ -2,22 +2,29 @@ import StoreKit
 import SwiftUI
 import WirdCore
 
-/// «ختمة البيت بلس» on two pages (`PlusPage`): what Plus brings, then how the trial goes, the two plans and the
-/// button with its terms. Setup shows the first itself and opens this at the second. Tools only; worship is
-/// always free. Never forced: the sheet always closes with its handle, and «لا أستطيع الدفع الآن» gives Plus
-/// for free. Shows the price, the period, the trial and what follows it, auto-renewal, how to cancel, restore
-/// and the links, as Apple requires (guideline 3.1.2).
+/// «ختمة البيت بلس»: one page, in a sheet and as the last step of setup. First what Plus brings, under the painting; then,
+/// a press later, how the trial goes, the two plans and the terms. Between the two everything moves up together as one
+/// long sheet: the painting out of sight, its ground to the top of the page, the first card after it and the second from
+/// below, while the button stays (owner, 25 Dec 2026: "the gradient could slide up and the painting could slide out of
+/// view"). It was a page tried in twelve layouts, and a few points less of sheet dropped the painting from the second
+/// step alone: the owner saw two different paywalls. Now it is laid out once, and only its rows give way.
+///
+/// Tools only; worship is always free. Never forced: the sheet always closes with its handle, setup goes on for free, and
+/// «لا أستطيع الدفع الآن» gives Plus for free. Shows the price, the period, the trial and what follows it, auto-renewal,
+/// how to cancel, restore and the links, as Apple requires (guideline 3.1.2).
 struct PaywallView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.onboardingNav) private var nav
+    /// Setup's last step: its own header over the painting, and a way on that costs nothing in sight.
+    var inSetup = false
     var onFinish: (() -> Void)? = nil
-    /// Setup has already shown what Plus brings.
-    var fromSetup = false
 
     enum Plan { case yearly, monthly }
     @State private var plan: Plan = ScreenshotMode.screen?.hasPrefix("paywall-monthly") == true ? .monthly : .yearly
     /// On to the trial and the price.
-    @State private var onward = ["paywall-price", "paywall-monthly"].contains { ScreenshotMode.screen?.hasPrefix($0) == true }
+    @State private var onward = ["paywall-price", "paywall-monthly", "onboarding-plus-price"].contains { ScreenshotMode.screen?.hasPrefix($0) == true }
     @State private var purchasing = false
     @State private var restoring = false
     @State private var finished = false
@@ -67,43 +74,68 @@ struct PaywallView: View {
     }
 
     var body: some View {
-        let price = fromSetup || onward
         // Until the App Store has answered there is no price to state and no trial to promise: what Plus brings
         // stands there instead, over the loading line or «إعادة المحاولة».
-        let priced = price && selectedAvailable
-        PlusPage(headline: !priced ? Copy.Paywall.headline : trial ? Copy.Paywall.nothingToday : Copy.Paywall.allFromToday,
-                 // Smaller than the prices: App Review can refuse a page where the free week is louder than what
-                 // will be charged after it.
-                 headlineSize: price ? 28 : 46) {
-            HStack {
-                if onward && !fromSetup { BackTile { withAnimation(.smooth(duration: 0.4)) { onward = false } } }
-                Spacer(minLength: 0)
-            }
-            .frame(height: 46)
-            .padding(.horizontal, Metrics.gutter)
-            .padding(.top, 18)
-        } card: { row in
-            if priced { PlusSteps(steps: steps, row: row) } else { PlusBenefits(row: row) }
-        } foot: {
-            if price { purchaseSection } else {
-                Button(trialOffered ? Copy.Paywall.freeFor(model.store.trialLength) : Copy.Paywall.seeOptions) {
-                    withAnimation(.smooth(duration: 0.4)) { onward = true }
+        let priced = onward && selectedAvailable, dark = model.skyPhase.isDark
+        GeometryReader { geo in
+            let short = geo.size.height < 700
+            // On a short phone the painting gives up some of its sky, never its door.
+            let sky = PlusScene.height(geo.size.width) * (short ? 0.12 : 0), top = (inSetup ? 24 : 0) - sky
+            let bar: CGFloat = inSetup ? 61 : 64
+            let room = max(0, top + PlusScene.height(geo.size.width) * PlusScene.foot - bar)
+            // The painting has gone by when its ground stands at the very top, behind the clock in setup.
+            let slide = top + PlusScene.height(geo.size.width) * PlusScene.melts + 14 + geo.safeAreaInsets.top
+            ScrollView {
+                VStack(spacing: 0) {
+                    header.frame(height: bar)
+                    Color.clear.frame(height: priced ? 0 : room)
+                    title(priced: priced, short: short)
+                    Spacer(minLength: 10).frame(maxHeight: 26)
+                    if priced {
+                        VStack(spacing: 14) {
+                            PlusSteps(steps: steps, short: short)
+                            plans
+                        }
+                        .padding(.horizontal, Metrics.gutter)
+                        .layoutPriority(1)      // the rows take what room there is, before the gap under them
+                        .transition(.offset(y: slide).combined(with: .opacity))
+                    } else {
+                        PlusBenefits(short: short)
+                            .padding(.horizontal, Metrics.gutter)
+                            .layoutPriority(1)
+                            .transition(.offset(y: -slide).combined(with: .opacity))
+                        if onward { waiting.padding(.horizontal, Metrics.gutter).padding(.top, 14) }
+                    }
+                    Spacer(minLength: 14)
+                    foot(priced: priced)
                 }
-                .buttonStyle(PrimaryButtonStyle(fill: Palette.lilacButton))
-                .padding(.horizontal, Metrics.gutter)
-                .padding(.bottom, 16)
+                // As tall as the page, so the button rests at its foot; what doesn't fit scrolls.
+                .frame(minHeight: geo.size.height)
+                .background(alignment: .top) {
+                    PlusScene(dark: dark, width: geo.size.width).offset(y: top - (priced ? slide : 0))
+                }
+                .pullsNoFurther()
             }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollClipDisabled()       // the painting's sky goes on behind the clock
         }
+        .background { PlainPage(dark: dark) }
+        .environment(\.skySurface, true)
+        .environment(\.colorScheme, dark ? .dark : .light)
+        .environment(\.layoutDirection, .rightToLeft)
+        .goesBack { if onward { turn(false) } else if inSetup { nav.back?() } else { dismiss() } }
         // Pulled down instead of closed with «تمّ», it left the prices standing for whoever has Plus already.
         .sheet(isPresented: $showCantAfford, onDismiss: { if model.settings.cantAffordGranted { finish() } }) {
             CantAffordSheet { finish() }.plusSheet()
         }
-        .settlesFirst(onward)       // the links stand where the first page's button was
+        .settlesFirst(onward)       // the links come where the first step's way on was
         .onChange(of: onward) { _, _ in VoiceOver.screenChanged() }
+        .onChange(of: Smoothness.Hand.shared.prices) { _, open in turn(open) }
         // Plus can come while the page waits: a parent approves, or it was bought on another phone.
         .onChange(of: model.store.hasPlus) { _, has in if has { finish() } }
         // Said where it is shown: under the button.
-        .speaks(price && !demo ? model.store.lastError : nil)
+        .speaks(onward && !demo ? model.store.lastError : nil)
         .task {
             if ScreenshotMode.screen == "paywall-cantafford" { showCantAfford = true }
             Analytics.track(.paywallShown); await model.store.load()
@@ -112,6 +144,50 @@ struct PaywallView: View {
         .onChange(of: model.store.yearly == nil && model.store.monthly != nil, initial: true) { _, alone in
             if alone { plan = .monthly }
         }
+    }
+
+    /// To the prices, and back.
+    private func turn(_ on: Bool) {
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.6)) { onward = on }
+    }
+
+    @ViewBuilder private var header: some View {
+        if inSetup {
+            OnboardingHeader()
+                .environment(\.onboardingNav, OnboardingNav(index: nav.index, total: nav.total, back: onward ? { turn(false) } : nav.back))
+                .padding(.horizontal, 20)
+        } else {
+            HStack {
+                if onward { BackTile { turn(false) }.transition(.opacity) }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.top, 18)
+        }
+    }
+
+    private func title(priced: Bool, short: Bool) -> some View {
+        let large = typeSize.isAccessibilitySize
+        let words = !priced ? Copy.Paywall.headline : trial ? Copy.Paywall.nothingToday : Copy.Paywall.allFromToday
+        return VStack(spacing: 0) {
+            // On the sand by day the lilac of «بلس» held only 3.8:1; this holds seven.
+            plusNamed(Copy.Paywall.title, plus: model.skyPhase.isDark ? Palette.lilacInk : Color(hex: 0x3A2768))
+                .font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
+            ZStack {
+                // Smaller over the prices: App Review can refuse a page where the free week is louder than what
+                // will be charged after it.
+                Text(words).font(Typo.display(priced ? 28 : short ? 36 : 46))
+                    .foregroundStyle(Palette.ink)
+                    .lineLimit(large ? nil : 1).minimumScaleFactor(large ? 1 : 0.6)
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                    .modifier(ClosesSheet())
+                    .id(words)
+                    .transition(.opacity)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, Metrics.gutter)
     }
 
     @ViewBuilder private var plans: some View {
@@ -127,10 +203,14 @@ struct PaywallView: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
-        } else if model.store.isLoading {
-            Text(Copy.Paywall.loading).font(Typo.body).foregroundStyle(Palette.inkSoft)
         }
-        if !selectedAvailable && !model.store.isLoading {
+    }
+
+    /// In the prices' place until there are some.
+    @ViewBuilder private var waiting: some View {
+        if model.store.isLoading {
+            Text(Copy.Paywall.loading).font(Typo.body).foregroundStyle(Palette.inkSoft)
+        } else {
             Button(Copy.Common.retry) { Task { await model.store.load(force: true) } }
                 .buttonStyle(SecondaryButtonStyle())
         }
@@ -194,53 +274,62 @@ struct PaywallView: View {
         }
     }
 
-    /// The plans, the button and what it costs stay together and in sight: scrolled with the page, the
-    /// prices lay behind the button.
-    private var purchaseSection: some View {
-        let words = trial ? Copy.Paywall.ctaTrial : Copy.Paywall.ctaBuy
+    /// The button, the same one in both steps; under the prices what it costs, word for word, and the links; in setup the
+    /// way on that costs nothing.
+    private func foot(priced: Bool) -> some View {
+        let words = !onward ? (trialOffered ? Copy.Paywall.freeFor(model.store.trialLength) : Copy.Paywall.seeOptions)
+            : trial ? Copy.Paywall.ctaTrial : Copy.Paywall.ctaBuy
         return VStack(spacing: 0) {
-            VStack(spacing: 10) { plans }.padding(.bottom, 12)
             Button {
-                Task { await buy() }
+                if onward { Task { await buy() } } else { turn(true) }
             } label: {
                 // Words only: sparkles meant nothing the words don't say.
-                if purchasing { ProgressView().tint(Palette.onAccent) } else { Text(words) }
+                ZStack {
+                    if purchasing { ProgressView().tint(Palette.onAccent) } else { Text(words).id(words).transition(.opacity) }
+                }
             }
             .buttonStyle(PrimaryButtonStyle(fill: Palette.lilacButton))
             .accessibilityLabel(words)       // while the spinner stands for it, too
-            .disabled(purchasing || !selectedAvailable)
-
-            if typeSize.isAccessibilitySize { terms }
-
-            // A purchase or restore error stays with the controls.
-            if let error = model.store.lastError, !demo {
-                Text(error).font(Typo.caption).foregroundStyle(Palette.inkSoft)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 8)
-            }
-
-            if !typeSize.isAccessibilitySize { terms }
-
-            Group {
-                if typeSize.isAccessibilitySize {
-                    linksInColumns
-                } else if typeSize > .large {
-                    // Larger text, before the accessibility sizes: «لا أستطيع الدفع الآن» ended in «…» on an SE.
-                    ViewThatFits(in: .horizontal) {
-                        linksInRow
-                        linksInColumns
+            .disabled(onward && (purchasing || !selectedAvailable))
+            if onward {
+                VStack(spacing: 0) {
+                    // A purchase or restore error stays with the controls.
+                    if let error = model.store.lastError, !demo {
+                        Text(error).font(Typo.caption).foregroundStyle(Palette.inkSoft)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 8)
                     }
-                } else {
-                    linksInRow
+                    terms
+                    links
                 }
+                .transition(.opacity)
             }
-            .buttonStyle(.plain)
-            .font(Typo.ui(12, .bold)).foregroundStyle(Palette.ink)
+            if inSetup {
+                Button(Copy.Onboarding.continueFree) { finish() }
+                    .buttonStyle(QuietButtonStyle())
+            }
         }
         .padding(.horizontal, Metrics.gutter)
-        .padding(.top, 6)
-        .padding(.bottom, 4)
+        .padding(.bottom, onward || inSetup ? 4 : 16)
+    }
+
+    private var links: some View {
+        Group {
+            if typeSize.isAccessibilitySize {
+                linksInColumns
+            } else if typeSize > .large {
+                // Larger text, before the accessibility sizes: «لا أستطيع الدفع الآن» ended in «…» on an SE.
+                ViewThatFits(in: .horizontal) {
+                    linksInRow
+                    linksInColumns
+                }
+            } else {
+                linksInRow
+            }
+        }
+        .buttonStyle(.plain)
+        .font(Typo.ui(12, .bold)).foregroundStyle(Palette.ink)
     }
 
     /// The two plans side by side, the price largest. A plan is a choice like any other: the chosen one

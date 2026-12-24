@@ -70,7 +70,7 @@ struct OnboardingFlow: View {
             case .tryIt: TryItStep(next: { advance(from: .tryIt) })
             case .notify: NotifyStep(next: { advance(from: .notify) })
             case .lock: LockStep(next: { advance(from: .lock) })
-            case .plus: PlusStep { finish() }
+            case .plus: PaywallView(inSetup: true) { finish() }
             }
         }
         .settlesFirst(step)

@@ -974,9 +974,11 @@ final class ButtonTests: XCTestCase {
         open("onboarding-plus")
         let trial = button("بدء التجربة المجانية")
         press(plusPage, "the button about Plus in setup")
-        appears(trial, "the trial and the price open")
-        pullDown("لا يُخصم شيء اليوم", trial, "the page with the price")
-        press(button("متابعة بالنسخة المجانية"), "«متابعة بالنسخة المجانية», after the page with the price")
+        appears(trial, "the page goes on to the trial and the price")
+        XCTAssertTrue(button("متابعة بالنسخة المجانية").exists, "and the way on that costs nothing stays")
+        press(button("رجوع"), "the back button, over the prices")
+        appears(plusPage, "back to what Plus brings, not to the step before")
+        press(button("متابعة بالنسخة المجانية"), "«متابعة بالنسخة المجانية»")
         appears(button("إعدادات البيت"), "setup ends")
     }
 
