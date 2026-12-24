@@ -8,12 +8,12 @@ enum ScreenshotMode {
     static var screen: String? {
         raw.map { $0.hasSuffix(shipSuffix) ? String($0.dropLast(shipSuffix.count)) : $0 }
     }
-    /// Nothing moves by itself, so every shot of a screen is the same; measuring the app's smoothness is the exception.
     /// "paywall-held30", "paywall-price-held70": the slide between the two steps of Plus, stopped on its way.
     static var held: CGFloat? {
         guard let screen, let at = screen.range(of: "-held[0-9]{2}$", options: .regularExpression) else { return nil }
         return Double(screen[at].dropFirst(5)).map { CGFloat($0 / 100) }
     }
+    /// Nothing moves by itself, so every shot of a screen is the same; measuring the app's smoothness is the exception.
     static var still: Bool { screen != nil && !Smoothness.isOn }
     /// "home+ship": the screen as the shipping app shows it. Screenshot builds otherwise always
     /// show the lock for design review; App Store captures must not until Family Controls is
