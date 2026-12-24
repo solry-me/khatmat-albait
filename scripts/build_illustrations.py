@@ -254,7 +254,16 @@ def sun():
     cx, cy = (bb[0] + bb[2]) // 2, (bb[1] + bb[3]) // 2
     r = max(bb[2] - bb[0], bb[3] - bb[1]) // 2 + 12
     sq = half.crop((cx - r, cy - r, cx + r, cy + r)).resize((240, 240), Image.LANCZOS)
-    imageset("sprite-sun", feather_to_black(sq), fmt="jpg", quality=90)
+    # Laid on a blue sky with a screen blend the painted disc came out pink, like a moon by day: its face nearly white,
+    # and a wide warm glow around it.
+    a = np.asarray(feather_to_black(sq)).astype(np.float32) / 255
+    y, x = np.mgrid[0:240, 0:240]
+    far = np.hypot(x - 119.5, y - 119.5) / 120
+    face = np.clip((a.max(axis=2) - .5) / .35, 0, 1)[..., None]
+    a = a * (1 - face) + (1 - (1 - a) * .22) * face
+    glow = (np.exp(-(far / .42) ** 2) * .5 * np.clip((1 - far) / .3, 0, 1))[..., None] * np.array([1, .9, .68])
+    a = 1 - (1 - a) * (1 - glow)
+    imageset("sprite-sun", Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), fmt="jpg", quality=92)
 
 def feather_to_black(img, inner=0.62):
     """Fades a sprite to pure black towards its edge. The sprites are drawn with a screen blend, so
@@ -348,6 +357,12 @@ def lane():
         w = x1 - x0
         sand = brushwork(bare, base.shape[0] - step, w, 11)
         tone = np.median(base[step - 6:step + 6].reshape(-1, 3), axis=0)
+        # By night his sand was already going dark along the walls: a black band, with this light under it.
+        y, x = np.mgrid[0:base.shape[0], 0:w]
+        foot = np.interp(x, [0, 226, 482, 732, 782, 1062, 1110, 1126, w], [424, 474, 510, 532, 548, 566, 560, 452, 440])
+        own = np.clip((y - foot) / 8, 0, 1) * np.clip((y - 484) / 44, 0, 1)
+        least = tone * own[..., None] + np.concatenate([np.zeros((step, w, 3)), sand])[:base.shape[0]] * own[..., None]
+        base = np.where((least.sum(axis=2) > base.sum(axis=2))[..., None], least, base).astype(np.float32)
         for y in range(step, base.shape[0]):
             away = min(1, max(0, (y - step - 14) / 46))
             lifted = base[y] + (tone - np.median(base[y], axis=0))

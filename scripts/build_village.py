@@ -301,7 +301,9 @@ def house():
     house_there, house_limed = (slice(290, 322), slice(410, 530)), (slice(282, 290), slice(412, 470))
     low_wall = shape([(280, 384), (531, 392), (528, 519), (275, 484)], 1.2)
     # The long wall's corner and foot, plain now, with stones and a stub before them in the others.
-    long_foot = np.minimum(shape([(541, 316), (556, 316), (552, 380), (820, 440), (826, 580), (528, 540)], 20), shape([(541, 300), (900, 300), (806, 556), (528, 520)], 1))
+    # It ends at the door's limewashed frame, and melts into the wall above it.
+    long_foot = np.minimum(shape([(541, 316), (552, 316), (556, 392), (752, 452), (764, 600), (520, 600)], 16),
+                           shape([(541, 300), (795, 300), (779, 541), (528, 520)], 1))
     behind = shape([(437, 324), (543, 312), (533, 394), (324, 388), (326, 383), (354, 381), (356, 362), (437, 362)], 1.2)
     # Palms, houses and hills down the lane: too small to take a light by halves, so each hour's own picture.
     afar = shape([(-60, -60), (552, -60), (551, 215), (541, 316), (437, 328), (437, 366), (354, 366), (353, 383), (262, 384), (-60, 424)], 1.2)
@@ -357,10 +359,11 @@ def house():
     rows = slice(MORE_SKY + y0, MORE_SKY + y1)
     k = soft((y1 - y0, x1 - x0), (0, 0, x1 - x0, y1 - y0), 16)
     skies["fajr"][rows, x0:x1] = over(skies["fajr"][rows, x0:x1], skies["fajr"][rows, x0 + 90:x1 + 90], k)
-    # Night's sand: the sunset's, as dark as it lies before the shut door.
-    sill = (slice(556, 584), slice(860, 1100))
-    ground["isha"] = as_sand(low["maghrib"], dark_crop, sill)
-    base = relight(low["maghrib"], lampless, blind + mist, sky)
+    # Night's sand: the sunset's, in the light the walls have. (His own dies away to black there.) The right wall's foot
+    # lay under that same dark: plain mud, as the wall above it.
+    mud = np.median(night[mud_there].reshape(-1, 3), 0)
+    ground["isha"] = low["maghrib"] * (mud * .78) / np.median(low["maghrib"][before].reshape(-1, 3), 0)
+    base = painted(night.astype(np.float64), mud_there, limed, foot, .92)
     walls["isha"], opened["isha"] = (over(over(v, ground["isha"], sand), base, foot) for v in (night_shut, night_whole))
     # What the lamp in the yard adds when the door stands open, to the frame, the wall and the sand before it: his own
     # night's, dying away from the sill.
@@ -382,14 +385,17 @@ def house():
         clear = skies[f][rows, left] * np.median(skies[f][there, x0:x1], (0, 1)) / np.maximum(np.median(skies[f][there, left], (0, 1)), 1)
         k = soft((y1 - y0, x1 - x0), (-1, 0, x1 - x0 + 60, y1 - y0 + 60), 24)
         skies[f][rows, x0:x1] = over(skies[f][rows, x0:x1], clear, k)
-    for f in FRAMES:
-        put(f"scene-house-{f}", canvas(walls[f], skies[f], sky, ground[f]))
-        put(f"scene-house-{f}-open", canvas(opened[f], skies[f], sky, ground[f]))
     # The two paintings put right, for the pages that offer Plus (build_illustrations.lane).
     open_night = canvas(opened["isha"], skies["isha"], sky, ground["isha"])[UP:UP + TALL]
     for name, v in (("day", over(whole, canvas(opened["asr"], skies["asr"], sky, ground["asr"])[UP:UP + TALL], k_corner)),
                     ("night", over(over(unseen(night.astype(np.float64), night.astype(np.float64)), night_whole, long_foot), open_night, k_corner))):
         cv2.imwrite(os.path.join(GPT, "v38", f"whole-{name}.png"), np.clip(v, 0, 255).round().astype(np.uint8))
+    # On Home the night is seen small, in a lit room and beside bright cards: its walls a little lighter than painted.
+    for v in (walls, opened):
+        v["isha"] = 255 - (255 - np.clip(v["isha"], 0, 255)) * (1 - np.clip(v["isha"], 0, 255) / 255 * .34)
+    for f in FRAMES:
+        put(f"scene-house-{f}", canvas(walls[f], skies[f], sky, ground[f]))
+        put(f"scene-house-{f}-open", canvas(opened[f], skies[f], sky, ground[f]))
     # What the sun is laid over.
     mask = np.zeros((SIDE_OF, WIDE), np.uint8)
     mask[:UP] = 255

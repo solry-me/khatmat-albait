@@ -72,7 +72,10 @@ struct MajlisScene: View {
     let moment: SkyMoment
     /// How far the cards below stand on the picture: the painting ends this far above the band's
     /// foot, so the gathering on the majlis floor sits just above the cards, not under them.
-    var lift: CGFloat = HouseScene.overlap
+    /// The rug ends just over them, and the window stays clear of the family's name.
+    var lift: CGFloat = 28
+    /// How much of the picture's foot melts into the floor's colour under it.
+    private static let melt = 0.07
 
     var body: some View {
         GeometryReader { g in
@@ -81,7 +84,7 @@ struct MajlisScene: View {
             let foot = max(0, g.size.height - lift)
             ZStack(alignment: .top) {
                 // The floor goes on from where the painting's own foot starts to melt.
-                GroundFall(painting: .majlis, moment: moment, from: foot * 0.88, scrolled: max(0, -top))
+                GroundFall(painting: .majlis, moment: moment, from: foot * (1 - Self.melt), scrolled: max(0, -top))
                 ZStack {
                     room(moment.from, width: g.size.width, foot: foot)
                     room(moment.to, width: g.size.width, foot: foot).opacity(moment.mix)
@@ -108,7 +111,7 @@ struct MajlisScene: View {
             Image(Art.majlis(frame)).resizable().frame(width: width, height: tall)
                 // Its own foot melts away into the floor's colour under it (GroundFall).
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0),
-                                             .init(color: .black, location: 1 - 0.12 * foot / max(1, tall)),
+                                             .init(color: .black, location: 1 - Self.melt * foot / max(1, tall)),
                                              .init(color: .clear, location: 1)],
                                      startPoint: .top, endPoint: .bottom))
         }

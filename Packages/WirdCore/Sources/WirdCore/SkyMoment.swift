@@ -55,7 +55,7 @@ public struct SkyMoment: Equatable, Sendable {
         case .maghrib: return SkyMoment(from: .maghrib, to: .maghrib, mix: 0, sun: sunPath[3].point, sunWarmth: sunPath[3].warmth)
         case .isha: return SkyMoment(from: .isha, to: .isha, mix: 0, sun: nil, sunWarmth: 1)
         // No prayer begins at these two; their suns are halfway between their neighbours'.
-        case .afternoon: return SkyMoment(from: .afternoon, to: .afternoon, mix: 0, sun: Point(x: 0.34, y: 0.35), sunWarmth: 0.2)
+        case .afternoon: return SkyMoment(from: .afternoon, to: .afternoon, mix: 0, sun: Point(x: 0.34, y: 0.39), sunWarmth: 0.2)
         case .glow: return SkyMoment(from: .glow, to: .glow, mix: 0, sun: Point(x: 0.17, y: 0.57), sunWarmth: 0.8)
         }
     }
@@ -87,7 +87,7 @@ public struct SkyMoment: Equatable, Sendable {
     /// about y 0.65).
     static let sunPath: [(point: Point, warmth: Double)] = [
         (Point(x: 0.90, y: 0.47), 1.0),   // sunrise
-        (Point(x: 0.47, y: 0.30), 0.0),   // Dhuhr
+        (Point(x: 0.47, y: 0.36), 0.0),   // Dhuhr, clear of Home's buttons
         (Point(x: 0.21, y: 0.47), 0.45),  // Asr
         (Point(x: 0.14, y: 0.645), 1.0),  // Maghrib
     ]

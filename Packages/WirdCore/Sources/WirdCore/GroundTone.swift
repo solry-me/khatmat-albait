@@ -58,7 +58,7 @@ public enum GroundTone {
         case (.house, .asr): return Tone(hex: 0xD79C84)
         case (.house, .glow): return Tone(hex: 0x9B6151)
         case (.house, .maghrib): return Tone(hex: 0x622B24)
-        case (.house, .isha): return Tone(hex: 0x221512)
+        case (.house, .isha): return Tone(hex: 0x3B2417)
         case (.majlis, .fajr): return Tone(hex: 0x6F4F59)
         case (.majlis, .dhuhr): return Tone(hex: 0xE6C794)
         case (.majlis, .afternoon): return Tone(hex: 0xDEAB78)
