@@ -15,5 +15,9 @@ for hour, name in (("asr", "join-day"), ("isha", "join-night")):
     scene = f"scene-house-{hour}-open"
     with Image.open(os.path.join(ART, f"{scene}.imageset", f"{scene}.jpg")) as im:
         out = os.path.join(ROOT, "docs", f"{name}.jpg")
-        im.convert("RGB").crop((0, 392, 1024, 930)).save(out, quality=72, optimize=True, progressive=True)
+        # From a little sky over the roof to the sand before the door.
+        tall = round(im.width * 538 / 1024)
+        foot = round(im.height * 0.905)
+        im.convert("RGB").crop((0, foot - tall, im.width, foot)).resize((1024, 538), Image.LANCZOS).save(
+            out, quality=74, optimize=True, progressive=True)
         print(os.path.relpath(out, ROOT), os.path.getsize(out) // 1024, "KB")
