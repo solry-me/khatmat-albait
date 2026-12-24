@@ -75,6 +75,15 @@ final class PartChangeTests: XCTestCase {
         XCTAssertFalse(unticked.khatmah[2].done)
     }
 
+    /// Taken from m2, who left while it waited: the part isn't shown with someone no longer in the house.
+    func testARefusedTakeFromSomeoneWhoLeftIsNoOnes() {
+        var house = house()
+        XCTAssertTrue(house.apply(change(12, .take(from: "m2")), by: "me", finishesRound: false))
+        house.members.removeAll { $0.id == "m2" }
+        XCTAssertTrue(house.revert(change(12, .take(from: "m2")), by: "me"))
+        XCTAssertEqual(house.khatmah[11], JuzSlot(juz: 12, memberID: nil, done: false))
+    }
+
     func testTheLastTickFinishesTheRoundOnlyInAHouseOnThisPhoneAlone() {
         let almost = house { slots in for i in slots.indices where i != 2 { slots[i].done = true } }
         var alone = almost

@@ -65,7 +65,8 @@ extension ReadingCircle {
             khatmah[j].done = !done
         case .take(let holder):
             guard khatmah[j].memberID == me, holder != me, !khatmah[j].done else { return false }
-            khatmah[j].memberID = holder
+            // Its holder may have left the house since: then it's no one's.
+            khatmah[j].memberID = members.contains { $0.id == holder } ? holder : nil
         case .release:
             guard khatmah[j].memberID == nil, !khatmah[j].done else { return false }
             khatmah[j].memberID = me
