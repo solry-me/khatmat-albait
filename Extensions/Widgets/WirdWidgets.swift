@@ -33,8 +33,10 @@ struct WirdProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<WirdEntry>) -> Void) {
         guard let snapshot else {
-            // The app reloads the widgets itself once it has something to show.
-            return completion(Timeline(entries: [entry(nil, at: .now)], policy: .never))
+            // The app reloads the widgets itself once it has something to show, but this is also what a phone just
+            // restarted answers until it is first unlocked. The app then has nothing new to say, so it reloads
+            // nothing, and «يلزم فتح التطبيق أولًا» stood there until the next page was read. Ask again in an hour.
+            return completion(Timeline(entries: [entry(nil, at: .now)], policy: .after(.now.addingTimeInterval(3600))))
         }
         let moments = WidgetTimeline.moments(snapshot, from: .now)
         completion(Timeline(entries: moments.map { WirdEntry(moment: $0, hijri: snapshot.dateLine(at: $0.date), city: snapshot.location.cityName ?? "") }, policy: .atEnd))
@@ -72,6 +74,11 @@ private struct WirdWidgetEntry: View {
     @Environment(\.showsWidgetContainerBackground) private var picture
 
     var body: some View {
+        // On every size: the Lock Screen's had no link, and a tap opened whichever tab was left open.
+        content.widgetURL(URL(string: "khatmatalbait://read"))
+    }
+
+    @ViewBuilder private var content: some View {
         if let moment = entry.moment {
             switch family {
             case .accessoryCircular:
@@ -98,11 +105,10 @@ private struct WirdWidgetEntry: View {
                     .containerBackground(for: .widget) { Color.clear }
             case .systemMedium:
                 WirdMediumFace(moment: moment, bare: !picture)
-                    .modifier(PageFace(moment: moment, link: "read"))
+                    .modifier(PageFace(moment: moment))
             default:
                 WirdSmallFace(moment: moment, bare: !picture)
-                    .arabic(moment.scheme)
-                    .widgetURL(URL(string: "khatmatalbait://read"))
+                    .arabic(picture ? moment.scheme : nil)
                     .containerBackground(for: .widget) {
                         GeometryReader { g in HousePicture(moment: moment, side: max(g.size.width, g.size.height)) }
                     }
@@ -124,7 +130,9 @@ private struct PrayersWidgetEntry: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.showsWidgetContainerBackground) private var picture
 
-    var body: some View {
+    var body: some View { content.widgetURL(URL(string: "khatmatalbait://today")) }
+
+    @ViewBuilder private var content: some View {
         if let moment = entry.moment {
             switch family {
             case .accessoryRectangular:
@@ -139,11 +147,10 @@ private struct PrayersWidgetEntry: View {
                 Text(line(moment)).containerBackground(for: .widget) { Color.clear }
             case .systemMedium:
                 PrayersMediumFace(moment: moment, date: entry.hijri, city: entry.city, bare: !picture)
-                    .modifier(PageFace(moment: moment, link: "today"))
+                    .modifier(PageFace(moment: moment))
             default:
                 PrayerSmallFace(moment: moment, bare: !picture)
-                    .arabic(moment.scheme)
-                    .widgetURL(URL(string: "khatmatalbait://today"))
+                    .arabic(picture ? moment.scheme : nil)
                     .containerBackground(for: .widget) {
                         GeometryReader { g in HousePicture(moment: moment, side: max(g.size.width, g.size.height)) }
                     }
@@ -161,12 +168,11 @@ private struct PrayersWidgetEntry: View {
 /// The medium widgets stand on the app's plain page, night ink after Maghrib.
 private struct PageFace: ViewModifier {
     let moment: WidgetMoment
-    let link: String
+    @Environment(\.showsWidgetContainerBackground) private var picture
 
     func body(content: Content) -> some View {
         content
-            .arabic(moment.scheme)
-            .widgetURL(URL(string: "khatmatalbait://\(link)"))
+            .arabic(picture ? moment.scheme : nil)
             .containerBackground(for: .widget) {
                 moment.scheme == .dark ? Palette.plainCardNight : Color(hex: 0xFFFCF5)
             }
@@ -191,7 +197,9 @@ private struct EmptyFace: View {
 }
 
 private extension View {
-    /// Arabic and right to left whatever the phone's language, as in the app.
+    /// Arabic and right to left whatever the phone's language, as in the app. `scheme` only where the widget
+    /// stands on its own picture or page: StandBy takes that away and leaves black, where the day's dark ink
+    /// couldn't be read, so there the ink is iOS's to choose.
     func arabic(_ scheme: ColorScheme? = nil) -> some View {
         environment(\.layoutDirection, .rightToLeft)
             .environment(\.locale, Locale(identifier: "ar"))
