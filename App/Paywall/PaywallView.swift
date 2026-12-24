@@ -98,6 +98,7 @@ struct PaywallView: View {
         .sheet(isPresented: $showCantAfford, onDismiss: { if model.settings.cantAffordGranted { finish() } }) {
             CantAffordSheet { finish() }.plusSheet()
         }
+        .settlesFirst(onward)       // the links stand where the first page's button was
         .onChange(of: onward) { _, _ in VoiceOver.screenChanged() }
         // Plus can come while the page waits: a parent approves, or it was bought on another phone.
         .onChange(of: model.store.hasPlus) { _, has in if has { finish() } }
@@ -341,6 +342,7 @@ struct CantAffordSheet: View {
                 .padding(.top, 8)
             }
             .padding(24)
+            .settlesFirst(granted)
         }
         .speaks(granted ? Copy.Paywall.cantAffordThanks : nil)
         .task { charging = await model.store.isStillTryingToCharge() }

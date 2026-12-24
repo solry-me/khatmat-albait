@@ -31,6 +31,7 @@ struct PrayerPauseFlow: View {
         .padding(.horizontal, Metrics.gutter)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .plainPage()        // its painting is a framed picture; nothing for the page to carry on
+        .settlesFirst(shown)
         .onAppear {
             minutes = model.settings.pauseMinutes
             shown = model.settings.activePause ?? model.settings.pendingPause
@@ -164,6 +165,7 @@ private struct PauseRunning: View {
             .padding(.bottom, 12)
             .scrollIfTooTall()
         }
+        .settlesFirst(prayed)
         .sensoryFeedback(.success, trigger: prayed)
         .goesBack(close)
     }

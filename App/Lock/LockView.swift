@@ -223,9 +223,11 @@ struct LockView: View {
     /// same setting in «الإعدادات».
     @ViewBuilder private var controlsCard: some View {
         let lock = model.lock
-        let short = lock.shieldsUp && !lock.progress.inPrayerPause
         // Off, the status card's «تفعيل القفل» is the one way on.
         let on = model.settings.lockEnabled
+        // It stays while the five minutes run, though it can't be pressed: gone with the press, it left the lock's own
+        // switch under the finger.
+        let short = (lock.shieldsUp || on && lock.progress.inEmergency) && !lock.progress.inPrayerPause
         if short || on {
             GroupCard {
                 if short {

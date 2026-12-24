@@ -515,6 +515,7 @@ struct ShawwalCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .disabled(eidDay)
             .opacity(eidDay ? 0.45 : 1)
+            .settlesFirst(kept == 6)        // with the sixth, «تراجُع» takes the place of the button just pressed
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .sticker()

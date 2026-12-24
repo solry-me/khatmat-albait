@@ -73,6 +73,7 @@ struct OnboardingFlow: View {
             case .plus: PlusStep { finish() }
             }
         }
+        .settlesFirst(step)
         .goesBack { back?() }
         .environment(\.onboardingNav, OnboardingNav(index: index, total: path.count - 1, back: back))
         .sheet(isPresented: $joining) {
