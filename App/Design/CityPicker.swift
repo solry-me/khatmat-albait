@@ -46,19 +46,18 @@ struct CityPicker: View {
             // The app's own group card and rows (dashed between), not the system list.
             ScrollViewReader { proxy in
                 ScrollView {
+                    // Forty rows, all of them made: a lazy list only guessed how far down the chosen one is.
                     GroupCard {
-                        LazyVStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(list.enumerated()), id: \.element.id) { i, city in
-                                if i > 0 { DashedDivider() }
-                                Button { pick(city) } label: {
-                                    ListRow(title: city.name, icon: { EmptyView() }) {
-                                        if city.name == current { ListCheck(kind: .chosen) }
-                                    }
+                        ForEach(Array(list.enumerated()), id: \.element.id) { i, city in
+                            if i > 0 { DashedDivider() }
+                            Button { pick(city) } label: {
+                                ListRow(title: city.name, icon: { EmptyView() }) {
+                                    if city.name == current { ListCheck(kind: .chosen) }
                                 }
-                                .buttonStyle(.plain)
-                                .accessibilityAddTraits(city.name == current ? .isSelected : [])
-                                .id(city.id)
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(city.name == current ? .isSelected : [])
+                            .id(city.id)
                         }
                     }
                     .padding(.horizontal, Metrics.gutter)
