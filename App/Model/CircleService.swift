@@ -428,7 +428,9 @@ final class CircleService {
                             }
                         }
                     case "set":
-                        if memberships?.contains(action.circleID) == true, sharesProgress(action.circleID) {
+                        // Leaving, only what takes a tick back still goes.
+                        if memberships?.contains(action.circleID) == true,
+                           sharesProgress(action.circleID) || (action.done == false && isLeaving(action.circleID)) {
                             guard let juz = action.juz, let done = action.done, let round = action.round else { break }
                             var accepted = try await sendProgress(to: action.circleID) {
                                 try await remote.setJuzDone(circleID: action.circleID, juz: juz, done: done, khatmah: round)
@@ -902,8 +904,9 @@ final class CircleService {
             return false
         }
         if sending?.circleID == circleID { sending?.cancel() }
-        // Keep a pending create so its idempotent retry can recover the real id for leave.
-        pending.removeAll { $0.circleID == circleID && $0.kind != "create" }
+        // Keep a pending create so its idempotent retry can recover the real id for leave, and a tick taken back:
+        // the house would count a part no one has read.
+        pending.removeAll { $0.circleID == circleID && $0.kind != "create" && $0.done != false }
         enqueue(Action(kind: "leave", circleID: circleID))
         return !writeFailed
     }
