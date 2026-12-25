@@ -20,13 +20,13 @@ struct KhatmahCard: View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(title: Copy.Circle.khatmahTitle)
             if let d = circle.dedication, !d.isEmpty {
-                Text(d).font(Typo.caption).foregroundStyle(Palette.inkSoft).padding(.top, 2)
+                Text(d).font(Typo.caption).foregroundStyle(Palette.ink2).padding(.top, 2)
             }
             JuzBar(circle: circle, showsFinished: finished).padding(.top, 14)
             let summary = Text(finished ? Copy.Circle.completed : Copy.Circle.juzReadSummary(circle.juzDoneCount))
                 .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
             let mine = circle.khatmah.filter { $0.memberID == myID }.map(\.juz).sorted()
-            let parts = Text(Copy.Circle.myParts(mine)).font(Typo.small).foregroundStyle(Palette.inkSoft)
+            let parts = Text(Copy.Circle.myParts(mine)).font(Typo.small).foregroundStyle(Palette.ink2)
             // Just finished, the line's other end goes on to the next khatmah instead of naming your parts in it: the
             // floating button sends the news.
             let next = Group {

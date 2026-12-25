@@ -97,15 +97,8 @@ struct TryItStep: View {
                         .transition(.inTurn)
                 }
                 if done {
-                    VStack(spacing: 18) {
-                        Image(systemName: "checkmark").font(.system(size: 50, weight: .heavy))
-                            .foregroundStyle(Palette.onAccent)
-                            .frame(width: 116, height: 116)
-                            .background(Palette.palm, in: Circle())
-                            .accessibilityHidden(true)
-                        Text(Copy.Onboarding.tryDone).font(Typo.display(27)).foregroundStyle(Palette.ink)
-                            .accessibilityFocused($heard, equals: 0)
-                    }
+                    SuraDone(text: Copy.Onboarding.tryDone, ink: Palette.ink)
+                        .accessibilityFocused($heard, equals: 0)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 70)
                     // It stands where the basmala and the last verse's place were: once they have gone.

@@ -84,7 +84,7 @@ private struct PlusLine: View {
             IconTile(symbol: symbol, size: Self.tile(short))
             VStack(alignment: .leading, spacing: tight ? -4 : 0) {
                 Text(name).font(Typo.display(short ? 16 : 19)).foregroundStyle(Palette.ink)
-                Text(about).font(Typo.ui(short ? 12.5 : 14)).foregroundStyle(Palette.inkSoft)
+                Text(about).font(Typo.ui(short ? 12.5 : 14)).foregroundStyle(Palette.ink2)
             }
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)

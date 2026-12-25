@@ -77,6 +77,7 @@ struct ReaderSettingsSheet: View {
 /// its arrow, to put it back.
 struct ReadVersesSheet: View {
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var scheme
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     /// The verse VoiceOver goes on to when a row leaves.
@@ -140,12 +141,11 @@ struct ReadVersesSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityLabel(Text(verbatim: Copy.Reader.spokenVerse(ref.aya, words)))
                 .accessibilityFocused($heard, equals: ref)
-            Text(ref.aya.ar)
-                .font(Typo.display(12))
-                .lineLimit(1).minimumScaleFactor(0.5)      // a fixed 30 pt disc
-                .foregroundStyle(Palette.ink)       // soft fills carry ink (cream at night)
-                .frame(width: 30, height: 30)
-                .background(Circle().fill(Palette.palmSoft))
+            // The mushaf's own marker, as at the end of the verse on its card.
+            Text(verbatim: "\u{06DD}" + ref.aya.ar)
+                .font(Typo.quran(22))
+                .foregroundStyle(Color(scheme == .dark ? Palette.markerNight : Palette.markerPaper))
+                .fixedSize()
                 .accessibilityHidden(true)      // said with its verse
             // Not every hand can swipe, and a verse read before the mushaf was opened has no other way back.
             Button { takeBack(ref) } label: {

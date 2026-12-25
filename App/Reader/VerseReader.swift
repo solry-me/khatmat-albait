@@ -615,8 +615,8 @@ struct PageDivider: View {
     }
 }
 
-/// A sura read to its end, in the words and the large tick of a prayer just marked.
-private struct SuraDone: View {
+/// A sura read to its end, in the words and the large tick of a prayer just marked: in the mushaf, and in setup's trial.
+struct SuraDone: View {
     let text: String
     let ink: Color
     @State private var seen = false
@@ -647,7 +647,6 @@ struct NextSuraRow: View {
         Button(action: go) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    // At 60% the ink is only 4.4:1 on the saffron-soft row.
                     Text(Copy.Reader.nextSura).font(Typo.smallBold).foregroundStyle(ink.opacity(0.7))
                     Text(Copy.Reader.sura(name)).font(Typo.display(20)).foregroundStyle(ink)
                 }
@@ -656,7 +655,8 @@ struct NextSuraRow: View {
                     .accessibilityHidden(true)
             }
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(night ? Color(hex: 0x37322E) : Color(hex: 0xF6E0B0)))
+            // As the verses' own cards: soft saffron is a thing chosen.
+            .frosted(radius: 22, tint: Palette.pageCard(night: night))
         }
         .buttonStyle(.borderless)
         .padding(.vertical, 10)

@@ -429,7 +429,7 @@ private struct HelpRow: View {
         row {
             VStack(alignment: .leading, spacing: 3) {
                 Text(Copy.Circle.allMineDone).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                Text(Copy.Circle.helpBody).font(Typo.caption).foregroundStyle(Palette.inkSoft)
+                Text(Copy.Circle.helpBody).font(Typo.caption).foregroundStyle(Palette.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !large { Spacer(minLength: 0) }
