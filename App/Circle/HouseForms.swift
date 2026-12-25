@@ -128,16 +128,16 @@ struct FormField<Field: View>: View {
 }
 
 /// The one text box: card fill, control edge, an example as the placeholder. `label` is the field's
-/// spoken name (its caption above): the example alone told VoiceOver «مثلًا: …» with no purpose
-/// (r39 #17). Given outright: with an example of its own, iOS drops the box's label (iOS 26, 24 Dec 2026).
+/// spoken name (its caption above), given outright: beside an example iOS drops the box's own (iOS 26), and the example
+/// alone told VoiceOver «مثلًا: …» with no purpose.
 struct FieldBox: View {
     let placeholder: String
     @Binding var text: String
-    var label: String? = nil
+    let label: String
 
     var body: some View {
-        TextField(text: $text, prompt: Text(placeholder).foregroundStyle(Palette.placeholder)) { Text(label ?? placeholder) }
-            .accessibilityLabel(label ?? placeholder)
+        TextField(text: $text, prompt: Text(placeholder).foregroundStyle(Palette.placeholder)) { Text(label) }
+            .accessibilityLabel(label)
             .font(Typo.body)
             .padding(14)
             .frosted(radius: 18)

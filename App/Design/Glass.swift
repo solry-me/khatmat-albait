@@ -13,11 +13,11 @@ import WirdCore
 extension View {
     /// A control's glass, in `shape`: Liquid Glass on iOS 26, a frosted material before it.
     /// `tint` stains the glass for the one main action or a choice that's on (saffron); everything
-    /// else is clear. `interactive` makes it flex and light up under the finger.
+    /// else is clear. It flexes and lights up under the finger.
     @ViewBuilder
-    func glassSurface<S: Shape>(in shape: S, tint: Color? = nil, interactive: Bool = true) -> some View {
+    func glassSurface<S: Shape>(in shape: S, tint: Color? = nil) -> some View {
         if #available(iOS 26.0, *) {
-            self.glassEffect(Glass.regular.tint(tint).interactive(interactive), in: shape)
+            self.glassEffect(Glass.regular.tint(tint).interactive(), in: shape)
         } else {
             self.background {
                 if let tint {

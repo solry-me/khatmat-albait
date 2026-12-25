@@ -88,7 +88,8 @@ struct LockView: View {
             Button(Copy.Lock.allow) { setOn(true) }
                 .buttonStyle(PrimaryButtonStyle(height: 50))
         }
-        .sticker()
+        .padding(16)
+        .frosted()
     }
 
     /// What the lock is doing now: locked with pages left, open (done), briefly open, or off.
@@ -228,7 +229,8 @@ struct LockView: View {
                     .font(Typo.small).foregroundStyle(Palette.ink2)
             }
         }
-        .sticker()
+        .padding(16)
+        .frosted()
     }
 
     /// The two quiet things, one row each: five minutes when they're needed (twice a day, three times

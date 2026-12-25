@@ -4,25 +4,6 @@ import WirdCore
 
 // MARK: Cards
 
-/// A card: frosted glass over the sky backdrop (GLASS.md), rounded concentric with the screen, a
-/// bright rim along its top. No ink outline and no step: those said "sticker" and "press me".
-struct StickerCard: ViewModifier {
-    var padding: CGFloat = 16
-    var radius: CGFloat = Metrics.cardRadius
-
-    func body(content: Content) -> some View {
-        content
-            .padding(padding)
-            .frosted(radius: radius)
-    }
-}
-
-extension View {
-    func sticker(padding: CGFloat = 16, radius: CGFloat = Metrics.cardRadius) -> some View {
-        modifier(StickerCard(padding: padding, radius: radius))
-    }
-}
-
 extension View {
     /// Keep compact screens and sheets in place when they fit. With larger text, make the
     /// entire stack reachable instead of compressing it into the fixed presentation height.
@@ -43,7 +24,6 @@ extension View {
 /// dark words on it. The glass flexes and lights up under the finger.
 struct PrimaryButtonStyle: ButtonStyle {
     var fill: Color = Palette.saffron
-    var text: Color = Palette.onAccent
     var height: CGFloat = 56
     @Environment(\.isEnabled) private var isEnabled
 
@@ -51,7 +31,7 @@ struct PrimaryButtonStyle: ButtonStyle {
         let pressed = configuration.isPressed
         configuration.label
             .font(Typo.display(18))
-            .foregroundStyle(text)
+            .foregroundStyle(Palette.onAccent)
             .padding(.top, 2)       // Baloo sits high in its line box
             // A floor, not a fixed height: with large text the words wrap and the capsule grows
             // with them instead of spilling over its edges. At the default size nothing changes.
@@ -112,7 +92,6 @@ struct SecondaryButtonStyle: ButtonStyle {
 /// the stain slides between them.
 struct ChoiceChipStyle: ButtonStyle {
     var on: Bool
-    var height: CGFloat = 44
     /// iOS's Differentiate Without Color: the chosen chip also wears a bare check, since saffron
     /// and sand are only 1.5:1 apart by day (r39 #14).
     @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColour
@@ -132,8 +111,7 @@ struct ChoiceChipStyle: ButtonStyle {
             .minimumScaleFactor(0.6)
             .padding(.horizontal, 4)
             .frame(maxWidth: .infinity)
-            // Never under Apple's 44 pt touch target (settings' prayer chips asked for 36).
-            .frame(minHeight: max(44, height))
+            .frame(minHeight: 44)       // Apple's minimum touch target
             .contentShape(Capsule())
             .glassSurface(in: Capsule(), tint: on ? Palette.saffron : Palette.control)
             .modifier(PressGive(pressed: configuration.isPressed))
@@ -144,12 +122,11 @@ struct ChoiceChipStyle: ButtonStyle {
 /// Back, at the top of a flow (onboarding, the pause): a round glass button with the chevron, the
 /// same everywhere. Sheets have none; they close with their handle (`paperSheet`).
 struct BackTile: View {
-    var symbol = "chevron.right"      // points right: "back" in Arabic
-    var label: String = Copy.Common.back
     var action: () -> Void
 
     var body: some View {
-        GlassIconButton(symbol: symbol, label: label, size: 46, action: action)
+        // Points right: "back" in Arabic.
+        GlassIconButton(symbol: "chevron.right", label: Copy.Common.back, action: action)
     }
 }
 
@@ -249,34 +226,21 @@ extension View {
 
 // MARK: One look for each job (design/CONSISTENCY.md). Screens build from these; they don't restyle them.
 
-/// The top of a screen: its title (always `Typo.screenTitle`) and an optional line under it, laid
-/// out like Home's header and Sukoon's: the title at the start. On a sheet there's no tile (the
-/// sheet's handle closes it); in a flow there's the back tile (the sky chevron), which points back,
-/// so it comes first, before the title. Nothing ever stacks under a tile.
+/// The top of a screen: its title (always `Typo.screenTitle`) at the start, and an optional line under it. On a sheet
+/// that is all (its handle closes it); in a flow the way back comes before the title, because it points back. Nothing
+/// ever stacks under it.
 struct ScreenHeader: View {
-    enum Tile {
-        case none
-        case back(() -> Void)
-    }
-
     let title: String
     var subtitle: String? = nil
-    var tile: Tile = .none
-
-    private var hasTile: Bool {
-        if case .back = tile { return true }
-        return false
-    }
+    var back: (() -> Void)? = nil
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
-            if case let .back(action) = tile {
-                BackTile(action: action)
-            }
+            if let back { BackTile(action: back) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(Typo.screenTitle).foregroundStyle(Palette.ink)
                     .accessibilityAddTraits(.isHeader)
-                    .modifier(ClosesSheet(offered: !hasTile))
+                    .modifier(ClosesSheet(offered: back == nil))
                     .takesTurns(title, at: .leading)
                 if let subtitle {
                     // Ink, a little softened: grey ink2 sinks into a coloured sky.
@@ -484,7 +448,8 @@ struct GroupCard<Content: View>: View {
                 .padding(.top, title == nil ? 0 : 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .sticker(padding: title == nil ? 12 : 18, radius: Metrics.heroRadius)
+        .padding(title == nil ? 12 : 18)
+        .frosted(radius: Metrics.heroRadius)
     }
 }
 
@@ -620,23 +585,14 @@ struct DashedDivider: View {
     }
 }
 
-/// Every switch in the app: Apple's own (it turns to glass while you drag it), palm when on.
-/// The label is drawn only when asked (`showsLabel`); otherwise it is the switch's spoken name.
+/// Every switch in the app: Apple's own (it turns to glass while you drag it), palm when on. Its label is only spoken.
 struct SwitchStyle: ToggleStyle {
-    var showsLabel = false
-
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 12) {
-            if showsLabel {
-                configuration.label
-                Spacer(minLength: 8)
-            }
-            Toggle(isOn: configuration.$isOn) { configuration.label }
-                .toggleStyle(.switch)
-                .labelsHidden()
-                .tint(Palette.palm)
-        }
-        .sensoryFeedback(.selection, trigger: configuration.isOn)
+        Toggle(isOn: configuration.$isOn) { configuration.label }
+            .toggleStyle(.switch)
+            .labelsHidden()
+            .tint(Palette.palm)
+            .sensoryFeedback(.selection, trigger: configuration.isOn)
     }
 }
 
@@ -659,10 +615,9 @@ struct OutArrow: View {
 
 /// The streak's mark, everywhere it appears: the Najdi star, cream with an ink line.
 struct NajdiStar: View {
-    var size: CGFloat = 19
     var body: some View {
         StarShape().fill(Palette.onNight).overlay(StarShape().stroke(Palette.onAccent, lineWidth: 2))
-            .frame(width: size, height: size)
+            .frame(width: 19, height: 19)
             .accessibilityHidden(true)
     }
 }

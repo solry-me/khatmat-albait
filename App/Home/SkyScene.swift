@@ -83,24 +83,23 @@ struct HouseScene: View {
 /// floor melts into the page, and pulling the page down shows the ceiling going on over our heads.
 struct MajlisScene: View {
     let moment: SkyMoment
-    /// How far the cards below stand on the picture: the painting ends this far above the band's
-    /// foot, so the gathering on the majlis floor sits just above the cards, not under them.
-    /// The rug ends just over them, and the window stays clear of the family's name.
-    var lift: CGFloat = 28
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The painting ends this far above the scene's own foot, on which the cards stand: the rug ends just over them, and
+    /// the window stays clear of the family's name.
+    private static let lift: CGFloat = 28
     /// How much of the picture's foot melts into the floor's colour under it.
     private static let melt = 0.07
     /// Where that starts, in a scene this tall.
-    static func foot(height: CGFloat, lift: CGFloat = 28) -> CGFloat { max(0, height - lift) * (1 - melt) }
+    static func foot(height: CGFloat) -> CGFloat { max(0, height - lift) * (1 - melt) }
 
     var body: some View {
         GeometryReader { g in
             let lag = reduceMotion ? 0 : Depth.lag
             // The painting's foot, on the floor above the cards.
-            let foot = max(0, g.size.height - lift)
+            let foot = max(0, g.size.height - Self.lift)
             ZStack(alignment: .top) {
                 // The floor goes on from where the painting's own foot starts to melt.
-                GroundFall(painting: .majlis, moment: moment, from: Self.foot(height: g.size.height, lift: lift), lag: lag)
+                GroundFall(painting: .majlis, moment: moment, from: Self.foot(height: g.size.height), lag: lag)
                 ZStack {
                     room(moment.from, width: g.size.width, foot: foot)
                     room(moment.to, width: g.size.width, foot: foot).opacity(moment.mix)
@@ -114,7 +113,7 @@ struct MajlisScene: View {
                 .animation(.easeInOut(duration: 1.5), value: moment)
                 .frame(width: g.size.width, height: g.size.height, alignment: .top)
                 .farAway(lag: lag)
-                GivesWay(dark: moment.dominant.isDark, from: Self.foot(height: g.size.height, lift: lift), lag: lag)
+                GivesWay(dark: moment.dominant.isDark, from: Self.foot(height: g.size.height), lag: lag)
             }
         }
         .allowsHitTesting(false)

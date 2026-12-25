@@ -8,11 +8,10 @@ struct SoftEdge: View {
     let edge: VerticalEdge
     /// The night page or the day's.
     let dark: Bool
-    /// How deep the page stands alone, and how far the words take to come clear of it.
+    /// How deep the page stands alone. The words come clear of it over `tail`.
     let solid: CGFloat
     /// Out of focus as well: the mushaf. It needs `softEdges()` on the page it lies over.
-    var blurs = false
-    var tail: CGFloat = 52
+    let blurs: Bool
 
     var body: some View {
         let page = dark ? Palette.night : Palette.plainPage
@@ -24,7 +23,7 @@ struct SoftEdge: View {
                                        .init(color: page.opacity(0.5), location: 0.5), .init(color: page.opacity(0.16), location: 0.75),
                                        .init(color: page.opacity(0), location: 1)], startPoint: away, endPoint: near)
             }
-            .frame(height: tail)
+            .frame(height: Self.tail)
         VStack(spacing: 0) {
             if edge == .top { bar; words } else { words; bar }
         }
@@ -34,6 +33,7 @@ struct SoftEdge: View {
 
     /// Past the screen's own edge, wherever it's moved to.
     private static let beyond: CGFloat = 120
+    private static let tail: CGFloat = 52
 }
 
 extension View {

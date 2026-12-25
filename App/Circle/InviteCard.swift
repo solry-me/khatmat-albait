@@ -4,10 +4,10 @@ import WirdCore
 /// The house for the shareable card: Home's house at night, and how much of the khatmah is read under it.
 struct HouseView: View {
     let circle: ReadingCircle
-    var width: CGFloat = 348
+    private static let width: CGFloat = 348
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous)
+        let width = Self.width, shape = RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous)
         VStack(spacing: 12) {
             SkyPainting(moment: .still(.isha), size: CGSize(width: width, height: width * 0.62))
                 .frame(width: width, height: width * 0.62)

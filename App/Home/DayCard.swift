@@ -15,7 +15,7 @@ struct DayCard: View {
 
     /// Days that are different get a line at the top of the card (see `seasonLine`); the house
     /// above gives up `HouseScene.seasonLineRoom` for it, so the pray button stays above the tray.
-    static func hasSeasonLine(_ season: Season, awaitsEidMoon: Bool, ramadanLeftover: Bool = false) -> Bool {
+    static func hasSeasonLine(_ season: Season, awaitsEidMoon: Bool, ramadanLeftover: Bool) -> Bool {
         switch season {
         case .preRamadan, .eid: return true
         // Later in Shawwal, only Ramadan's leftover row (r36 #7).
@@ -82,7 +82,8 @@ struct DayCard: View {
                 .transition(.inTurn)
             }
         }
-        .sticker(radius: Metrics.heroRadius)
+        .padding(16)
+        .frosted(radius: Metrics.heroRadius)
         // The sighting just chosen: its button goes, and the result stands in its place.
         .speaks(model.moonChangedAt == nil ? nil : model.eidMoonLength.map(moonResult))
         .sheet(isPresented: $showFinish, onDismiss: {

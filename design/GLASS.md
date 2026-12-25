@@ -62,7 +62,7 @@ Apple now builds every screen from two layers. We follow it exactly:
 | Two or three options in settings | Apple's segmented control (its thumb turns to glass as you slide) | `Segments` |
 | A switch | Apple's switch, palm when on | `SwitchStyle` |
 | Controls in a screen's corner (settings, the streak, back) | Round or capsule **clear glass**, ink glyph, grouped when side by side | `GlassIconButton`, `HeaderTile`, `StreakTile`, `BackTile` |
-| A card, a group of rows, a display | **Content**: an opaque card on the plain page (a clear pane with a bright top rim on a painted screen), rounded, **no outline and no step** | `.sticker()`, `GroupCard`, `.panel()`, `.frosted()` |
+| A card, a group of rows, a display | **Content**: an opaque card on the plain page (a clear pane with a bright top rim on a painted screen), rounded, **no outline and no step** | `GroupCard`, `.panel()`, `.frosted()` |
 | A chosen option | Soft saffron by day, a brighter charcoal at night, a bare check at the end (no ring), in the same place on every option | `OptionCard` |
 | A tile you tap in the content (a prayer, a deed) | Its picture under a clear glass rim (bright top-left, fainter bottom-right, a soft sheen inside); it gives a little when pressed. A prayer's sky is faded until prayed, then lights up; a deed's tile fills palm when done. Nothing on its corner | `PrayerStep` + `glassRim`, `DeedTile` |
 | A sheet | Apple's sheet with its handle and swipe to close; no ✕. Full height, its face is the plain page. A short sheet (the reader's settings) has the same plain face: over glass its words sat on the blurred verses behind | `paperSheet()` |

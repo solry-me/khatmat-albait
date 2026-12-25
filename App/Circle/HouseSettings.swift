@@ -11,7 +11,7 @@ enum HouseChoice: Equatable {
 struct HouseSettingsSheet: View {
     @Environment(AppModel.self) private var model
     let circleID: String
-    var choose: (HouseChoice) -> Void = { _ in }
+    var choose: (HouseChoice) -> Void
     @State private var paywall = false
     @State private var leaving = false
     @State private var rotating = false

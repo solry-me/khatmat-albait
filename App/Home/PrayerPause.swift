@@ -53,7 +53,9 @@ struct PrayerPauseFlow: View {
         let left = pause.map { model.remainingTime(for: $0) } ?? 0
         let done = pause != nil && (prayed || left <= 0)
         return VStack(alignment: .leading, spacing: 0) {
-            PauseHeader(title: title(pause, done: done), subtitle: subtitle(pause)) { close(pause) }
+            // No icon beside them: a lone glyph in a header reads as a button.
+            ScreenHeader(title: title(pause, done: done), subtitle: subtitle(pause), back: { close(pause) })
+                .padding(.top, 12)
             // The cards and what stands under them as one group, centred between the header and the button.
             VStack(spacing: 0) {
                 panes(pause, left: left, done: done)
@@ -281,17 +283,5 @@ struct PrayerPauseFlow: View {
     private func clock(_ t: TimeInterval) -> String {
         let s = Int(t.rounded(.up))
         return String(format: "%d:%02d", s / 60, s % 60).arabicDigits
-    }
-}
-
-/// Back button, title and subtitle. No icon beside them: a lone glyph in a header reads as a button.
-private struct PauseHeader: View {
-    let title: String
-    let subtitle: String
-    var close: () -> Void
-
-    var body: some View {
-        ScreenHeader(title: title, subtitle: subtitle, tile: .back(close))
-            .padding(.top, 12)
     }
 }

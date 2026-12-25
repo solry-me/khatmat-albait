@@ -13,7 +13,8 @@ struct GroundFall: View {
     /// How far down the painting its foot starts to fade: solid ground above, the fall below.
     let from: CGFloat
     /// The fall's length: about half a screen, so it ends near the main button.
-    var reach: CGFloat = 430
+    static let usual: CGFloat = 430
+    var reach: CGFloat = GroundFall.usual
     /// On a screen that scrolls: how much of the scroll the scene stays behind by (`Depth`). Nil where nothing scrolls.
     var lag: CGFloat?
 
@@ -93,7 +94,6 @@ struct GivesWay: View {
     let dark: Bool
     /// As in `GroundFall`.
     let from: CGFloat
-    var reach: CGFloat = 430
     let lag: CGFloat
 
     static func most(dark: Bool) -> Double { dark ? 0.34 : 0.42 }
@@ -104,7 +104,7 @@ struct GivesWay: View {
         let page = dark ? Palette.night : Palette.plainPage, most = Self.most(dark: dark), from = from, lag = lag
         VStack(spacing: 0) {
             page.frame(height: max(0, from))
-            page.mask(LinearGradient(stops: GroundFall.fades(dark), startPoint: .top, endPoint: .bottom)).frame(height: reach)
+            page.mask(LinearGradient(stops: GroundFall.fades(dark), startPoint: .top, endPoint: .bottom)).frame(height: GroundFall.usual)
         }
         .visualEffect { veil, place in
             veil.offset(y: Depth.ground(place, from: from, lag: lag).shift)
