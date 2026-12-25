@@ -8,15 +8,16 @@ import WirdCore
 struct DayDoneMark: View {
     let focus: ReadingFocus
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The light's way round: whether it is on it, its tail and its head.
+    /// The light's way round: whether it is on it, how far it has come, and how thick it is.
     @State private var ring = false
-    @State private var tail: CGFloat = 0
     @State private var head: CGFloat = 0
+    @State private var thick: CGFloat = DayDoneMark.light
     /// The black of the island: there at all, and grown.
     @State private var out = false
     @State private var open = false
     @State private var closed = 0
 
+    private static let light: CGFloat = 2.4
     private static let island = CGSize(width: 126, height: 37)
     /// Beside the clock and the battery with room to spare.
     private static let wide: CGFloat = 176
@@ -38,10 +39,9 @@ struct DayDoneMark: View {
                         .offset(y: y)
                 }
                 if hasIsland, ring {
-                    Capsule(style: .continuous).trim(from: tail, to: head)
-                        .stroke(Palette.saffron, style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
-                        // Round from the right, as reading goes.
-                        .scaleEffect(x: -1)
+                    // Round from the right, as reading goes.
+                    Capsule(style: .continuous).trim(from: 0, to: head)
+                        .stroke(Palette.saffron, style: StrokeStyle(lineWidth: thick, lineCap: .round))
                         .frame(width: Self.island.width + 6, height: Self.island.height + 6)
                         .offset(y: y - 3)
                 }
@@ -71,28 +71,26 @@ struct DayDoneMark: View {
         .dynamicTypeSize(.large)
     }
 
+    /// One thing after the other, each begun when the last has truly ended and not when it should have: on a slow phone,
+    /// timed by the clock, the light was still on its way round as the island grew, and crossed the words.
     private func say() async {
         clear()
         ring = !reduceMotion
         // The page that was turned comes to rest first.
         guard await wait(0.55) else { return clear() }
-        if !reduceMotion {
-            withAnimation(.easeInOut(duration: 0.85)) { head = 1 }
-            guard await wait(0.85) else { return clear() }
-        }
+        if !reduceMotion { guard await move(.easeInOut(duration: 0.85), 0.85, { head = 1 }) else { return clear() } }
         closed += 1
-        if focus.on {
-            out = true
-            // Seen as the island first, or there would be nothing for it to grow from.
-            guard await wait(0.05) else { return clear() }
-            withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.78)) { open = true }
+        if !reduceMotion {
+            // The circle is closed: it is seen so, and is gone before the island moves.
+            guard await wait(0.14), await move(.easeIn(duration: 0.16), 0.16, { thick = 0 }) else { return clear() }
+            ring = false
         }
-        withAnimation(reduceMotion ? nil : .easeIn(duration: 0.4)) { tail = 1 }
-        if open {
-            guard await wait(2.6) else { return clear() }
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.34)) { open = false }
-        }
-        _ = await wait(0.45)
+        guard focus.on else { return clear() }
+        out = true
+        // Seen as the island first, or there would be nothing for it to grow from.
+        guard await wait(0.05), await move(.spring(response: 0.42, dampingFraction: 0.78), 0.6, { open = true }),
+              await wait(2.2) else { return clear() }
+        _ = await move(.smooth(duration: 0.34), 0.34, { open = false })
         clear()
     }
 
@@ -101,10 +99,20 @@ struct DayDoneMark: View {
         return !Task.isCancelled
     }
 
+    /// A movement, to its end. False if the reader has gone meanwhile.
+    private func move(_ animation: Animation, _ seconds: Double, _ change: () -> Void) async -> Bool {
+        final class End { var reached = false }
+        let end = End()
+        withAnimation(reduceMotion ? nil : animation, change) { end.reached = true }
+        // An end that iOS never tells of mustn't leave the black over the page.
+        for _ in 0..<Int(seconds * 15 / 0.02) where !end.reached && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(20)) }
+        return !Task.isCancelled
+    }
+
     private func clear() {
         ring = false
-        tail = 0
         head = 0
+        thick = Self.light
         out = false
         open = false
     }

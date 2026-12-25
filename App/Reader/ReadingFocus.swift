@@ -126,6 +126,11 @@ struct ReaderStage<Card: View, Words: View>: View {
     @ViewBuilder let card: Card
     @ViewBuilder let words: Words
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The card is on the page or on its way, and how far over its place it stands. Moved by hand: as a transition iOS
+    /// kept it in its place and faded it in, see-through over the Quran's words.
+    @State private var here = true
+    @State private var over: CGFloat = 0
+    private var away: CGFloat { -focus.card - 80 }
 
     var body: some View {
         words.background {
@@ -137,13 +142,35 @@ struct ReaderStage<Card: View, Words: View>: View {
                 }
         }
         .overlay(alignment: .top) {
-            if !focus.on {
+            if here {
                 card.scrollIfTooTall()
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { focus.card = $0 }
                     // Even a wrapped family notice, in the largest text, must leave room for the verses.
                     .padding(.bottom, 144)
                     .frame(maxHeight: .infinity, alignment: .top)
-                    .transition(reduceMotion ? .opacity : .offset(y: -focus.card - 80).combined(with: .opacity))
+                    .offset(y: over)
+                    .transition(reduceMotion ? .opacity : .identity)
+            }
+        }
+        .onAppear { here = !focus.on }
+        .onChange(of: focus.on) { _, on in
+            guard !reduceMotion else {
+                over = 0
+                return withAnimation(.easeInOut(duration: 0.2)) { here = !on }
+            }
+            if on {
+                withAnimation(.smooth(duration: 0.34)) { over = away } completion: { if focus.on { here = false } }
+            } else {
+                if !here {
+                    var still = Transaction()
+                    still.disablesAnimations = true
+                    withTransaction(still) {
+                        over = away
+                        here = true
+                    }
+                }
+                // Once it stands out of sight, or it would have nowhere to come from.
+                Task { if !focus.on { withAnimation(.smooth(duration: 0.34)) { over = 0 } } }
             }
         }
     }
