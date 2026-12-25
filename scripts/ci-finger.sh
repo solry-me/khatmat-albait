@@ -33,7 +33,10 @@ if [ "$SLOW" = true ]; then
   # clearly if you look at it frame by frame"). Not for telling whether a test passes: its waits are for the real speed.
   NAME=com.apple.UIKit.SimulatorSlowMotionAnimationState
   xcrun simctl spawn "$UDID" notifyutil -w $NAME > /dev/null 2>&1 &      # the state lasts while someone listens for it
-  xcrun simctl spawn "$UDID" notifyutil -s $NAME 1 -p $NAME
+  # Said again and again: an app hears it only while it runs, and every test starts its own (said once, the first films
+  # were at full speed; 25 Dec 2026).
+  ( while :; do xcrun simctl spawn "$UDID" notifyutil -s $NAME 1 -p $NAME > /dev/null 2>&1; sleep 2; done ) &
+  SLOWS=$!
   date +%s > gestures/film-start
   xcrun simctl io "$UDID" recordVideo --codec h264 --force gestures/film.mp4 > gestures/film.log 2>&1 &
 else
@@ -55,7 +58,7 @@ FILM=$!
 TRAP=$!
 xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$UDID" $ONLY $AGAIN > gestures/test.log 2>&1
 CODE=$?
-kill $TRAP
+kill $TRAP $SLOWS
 if [ "$SLOW" = true ]; then kill -INT $FILM; wait $FILM; else kill $FILM; fi      # stopped any harder, a film has no end and won't open
 sudo chmod a+r gestures/stall-*.txt 2> /dev/null
 xcrun simctl spawn "$UDID" log show --last 2h --style compact --predicate 'category == "swipe"' > gestures/app.log 2>&1 || true
