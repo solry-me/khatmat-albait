@@ -32,6 +32,8 @@ public struct PlannedReminder: Equatable, Sendable {
         /// The evening nudge for a reading day that still has pages waiting.
         case wird
         case night(number: Int)
+        /// The evening before Ramadan, in place of its nudge, for a khatmah waiting to begin with it.
+        case ramadanEve
         /// After the last planned prayer reminder (or reading nudge, with no prayers on): open the app
         /// so the reminders carry on.
         case reopen
@@ -42,6 +44,8 @@ public struct PlannedReminder: Equatable, Sendable {
     public let date: Date
     /// The day a prayer belongs to (Isha after midnight is still the evening's); nil for the rest.
     public var day: DayKey? = nil
+    /// Without a sound, and without lighting the screen: Friday's Dhuhr, whose reminder comes in the khutbah.
+    public var quiet = false
 }
 
 /// The settings the reminders depend on (a plain copy of the app's own).
@@ -58,10 +62,14 @@ public struct ReminderOptions: Equatable, Sendable {
     public var resetsAtFajr: Bool
     /// Pages set by hand for each prayer (nil = shared out evenly).
     public var shares: [PrayerSlot: Int]?
+    /// The day the person last had the app in front of them (nil: not known, and counted as today).
+    public var openedOn: DayKey?
 
     public init(location: PrayerLocation, method: PrayerMethod, hanafiAsr: Bool, prayerReminders: Bool,
                 splitAfterPrayers: Bool, readingSlots: Set<PrayerSlot>, scheduledGoal: WirdGoal?, resetsAtFajr: Bool,
-                readingReminders: Bool = true, nightReminderMinute: Int? = nil, shares: [PrayerSlot: Int]? = nil) {
+                readingReminders: Bool = true, nightReminderMinute: Int? = nil, shares: [PrayerSlot: Int]? = nil,
+                openedOn: DayKey? = nil) {
+        self.openedOn = openedOn
         self.shares = shares
         self.nightReminderMinute = nightReminderMinute
         self.readingReminders = readingReminders
@@ -78,6 +86,8 @@ public struct ReminderOptions: Equatable, Sendable {
 public enum ReminderPlanner {
     /// The most requests the app hands iOS: its limit of 64 less a small margin.
     public static let requestCap = 60
+    /// Reading is asked for this many days, the one the app was last opened on among them.
+    public static let readingDays = 7
     /// How long after the last planned daily reminder the "open the app" notice comes, at the least.
     public static let reopenDelay: TimeInterval = 30 * 60
     /// Where that is in the night, it comes at this hour the next morning.
@@ -150,6 +160,15 @@ public enum ReminderPlanner {
         }
     }
 
+    /// The free week's notice: two days before it ends, ahead of the 24 hours Apple wants for cancelling. Between 22:00 and
+    /// 09:00 it goes to the 20:00 before that, never later.
+    public static func trialNotice(ends: Date, in zone: TimeZone) -> Date {
+        let notice = ends.addingTimeInterval(-48 * 3600), day = DayKey(notice, timeZone: zone)
+        func at(_ hour: Int, _ day: DayKey) -> Date { WirdClock(timeZone: zone, resetMinute: hour * 60).start(of: day) }
+        if notice < at(9, day) { return at(20, day.previous) }
+        return notice < at(22, day) ? notice : at(20, day)
+    }
+
     /// A reminder's instant as iOS wants it. The calendar goes with the parts: they carry a Gregorian
     /// year, and a phone set to Saudi Arabia counts in Umm al-Qura's, where 2027 is centuries away.
     public static func triggerComponents(for date: Date, timeZone: TimeZone) -> DateComponents {
@@ -168,9 +187,12 @@ public enum ReminderPlanner {
         (hijri.isRamadan(day) || hijri.isRamadan(day.next) ? 2 : 1) * 60 * 60
     }
 
-    /// Whether a reminder that comes while the app is open is shown over it. Not the evening's: it asks for the app to be
-    /// opened, and came over the pages being read.
-    public static func showsOverOpenApp(_ id: String) -> Bool { !id.hasPrefix("wird-") }
+    /// Whether a reminder that comes while the app is open is shown over it. Not the evening's, nor the one before Ramadan
+    /// that takes its place: it asks for the app to be opened, and came over the pages being read.
+    public static func showsOverOpenApp(_ id: String) -> Bool { !id.hasPrefix("wird-") && !id.hasPrefix("ramadan-eve-") }
+    /// Of those, the one kept in the phone's list for later: the line before Ramadan comes once a year, and whoever was
+    /// reading at that minute never had it.
+    public static func waitsInTheList(_ id: String) -> Bool { id.hasPrefix("ramadan-eve-") }
 
     /// The evening nudge: `nudgeDelay` after Isha, or by `latestNudgeHour` where Isha is late, but after
     /// Maghrib while its day lasts (the sun can set close to midnight).
@@ -232,11 +254,13 @@ public enum ReminderPlanner {
     /// who last opened the app on the 18th never heard of the 27th. Prayer reminders carry on past
     /// `days` too, whole days only, while they fit, and a last notice after them (after the nudges
     /// when prayers are off) asks for the app to be opened so they continue. The count comes from the
-    /// plan itself, so fewer nudges leave prayers more days.
+    /// plan itself, so fewer nudges leave prayers more days. Pages are asked for in the week after the app was
+    /// last opened (`ReminderOptions.openedOn`), and `days` never adds to it.
     public static func plan(_ o: ReminderOptions, state: WirdState, hijri: HijriCalendar, now: Date, days: Int = 7,
                             budget: Int? = nil) -> [PlannedReminder] {
         let rule = ReadingDayRule(location: o.location, method: o.method, hijri: hijri, resetsAtFajr: o.resetsAtFajr)
         let civilToday = DayKey(now, timeZone: o.location.timeZone)
+        let opened = o.openedOn ?? civilToday
 
         var cache: [DayKey: PrayerTimesDay?] = [:]
         func times(_ day: DayKey) -> PrayerTimesDay? {
@@ -247,19 +271,30 @@ public enum ReminderPlanner {
             return t
         }
 
-        func pagesLeft(_ day: DayKey) -> Int {
+        /// The pages still due on `day`, and whether the prayers' reminders name them: a day grown past twice the plan's
+        /// pace is a number no one could read after a prayer (604 after Isha on Ramadan's last day), only a reproach.
+        func pagesLeft(_ day: DayKey) -> (count: Int, named: Bool) {
+            // Nothing asks for pages on Eid's three days, whatever Ramadan left, nor of someone who hasn't come back in a
+            // week: iOS running the app out of sight planned another week each time.
+            guard o.readingReminders, !hijri.isEid(day), day.days(since: opened) < readingDays else { return (0, false) }
             let record = state.existingRecord(for: day)
+            var goal = state.goal
             let target: Int
             if let scheduled = o.scheduledGoal, case let .khatmah(_, start, _, _) = scheduled, day >= start {
                 // Activation starts a fresh round (startFreshRound), so nothing carries over from the warm-up.
+                goal = scheduled
                 target = WirdPlanner.target(for: scheduled, on: day, pagesReadBefore: 0)
             } else {
                 // Confirming paper reading leaves today's fixed wird untouched. Future
                 // days naturally get a zero target once the whole plan is covered.
-                target = record?.target ?? WirdPlanner.target(for: state.goal, on: day, pagesReadBefore: state.goalPagesCovered)
+                target = record?.target ?? WirdPlanner.target(for: goal, on: day, pagesReadBefore: state.goalPagesCovered)
             }
-            guard !state.pausedDays.contains(day), record?.isComplete != true else { return 0 }
-            return max(0, target - (record?.pages.count ?? 0))
+            guard !state.pausedDays.contains(day), record?.isComplete != true else { return (0, false) }
+            return (max(0, target - (record?.pages.count ?? 0)), WirdPlanner.pace(of: goal).map { target <= 2 * $0 } ?? true)
+        }
+
+        func evening(of day: DayKey) -> Date {
+            nudgeTime(on: day, times: times(day), rule: rule, besidePrayers: o.prayerReminders, nextFajr: times(day.next)?.fajr)
         }
 
         var out: [PlannedReminder] = []
@@ -275,6 +310,17 @@ public enum ReminderPlanner {
                 out.append(reminder)
             }
         }
+        // Before the prayers as well, and however far ahead: set up in January and not opened again, the app has fallen
+        // silent weeks before the khatmah it was set up for.
+        var ramadanEve: DayKey?
+        if o.readingReminders, case let .khatmah(_, start, _, _)? = o.scheduledGoal, hijri.isRamadan(start) {
+            let eve = start.previous
+            let fire = evening(of: eve)
+            if fire > now {
+                ramadanEve = eve
+                out.append(PlannedReminder(id: "ramadan-eve-\(start)", kind: .ramadanEve, date: fire))
+            }
+        }
         let lastOffset = budget != nil && o.prayerReminders ? max(days, maxPrayerDays) : days
         for offset in -1..<lastOffset {
             // Past `days` only the prayers are planned.
@@ -283,7 +329,7 @@ public enum ReminderPlanner {
             let t = times(day)
             // The prayer record of `day` owns its five prayers, Isha after midnight included.
             let record = state.existingRecord(for: day)
-            let left = o.readingReminders ? pagesLeft(day) : 0
+            let (left, named) = pagesLeft(day)
             var prayers: [PlannedReminder] = []
             if o.prayerReminders, let t {
                 let nextFajr = times(day.next)?.fajr
@@ -293,11 +339,12 @@ public enum ReminderPlanner {
                           fire > now else { continue }
                     // The app may stay closed until the alert. Project Home's split at that
                     // prayer, not at scheduling time. Each new page rebuilds the queue.
-                    let pages = left > 0 && rule.day(at: fire) == day
+                    let pages = left > 0 && named && rule.day(at: fire) == day
                         ? prayerSplit(target: record?.target ?? left, remaining: left, options: o, day: day,
                                       times: t, nextFajr: nextFajr, now: fire, prayed: record?.prayers ?? [])[i]
                         : 0
-                    prayers.append(PlannedReminder(id: "prayer-\(day)-\(slot.rawValue)", kind: .prayer(slot, pages: pages), date: fire, day: day))
+                    prayers.append(PlannedReminder(id: "prayer-\(day)-\(slot.rawValue)", kind: .prayer(slot, pages: pages), date: fire, day: day,
+                                                   quiet: slot == .dhuhr && day.weekday == DayKey.friday))
                 }
             }
             // A further day goes in whole, with room left for the closing notice, or not at all.
@@ -305,8 +352,8 @@ public enum ReminderPlanner {
             out += prayers
             // The evening nudge is only meaningful while its reading day is still open and waiting
             // for pages; one that would land after the day turned is dropped.
-            let nudge = nudgeTime(on: day, times: t, rule: rule, besidePrayers: o.prayerReminders, nextFajr: times(day.next)?.fajr)
-            if !extra, nudge > now, rule.day(at: nudge) == day, left > 0 {
+            let nudge = evening(of: day)
+            if !extra, nudge > now, rule.day(at: nudge) == day, left > 0, day != ramadanEve {
                 out.append(PlannedReminder(id: "wird-\(day)", kind: .wird, date: nudge, day: day))
             }
         }
@@ -316,12 +363,16 @@ public enum ReminderPlanner {
         // The notice follows the last prayer, even with a night of the last ten still ahead of it:
         // the prayers stop there. With none planned, it follows the last nudge.
         let prayers = out.filter { if case .prayer = $0.kind { return true } else { return false } }
-        let daily = prayers.isEmpty ? out.filter { $0.kind == .wird } : prayers
+        var daily = prayers.isEmpty ? out.filter { $0.kind == .wird } : prayers
+        // Or the last of the week, already rung: iOS may run the app between the two.
+        if daily.isEmpty, let end = (0..<readingDays).reversed().map({ opened.adding(days: $0) }).first(where: { pagesLeft($0).count > 0 }) {
+            daily = [PlannedReminder(id: "wird-\(end)", kind: .wird, date: evening(of: end), day: end)]
+        }
         if budget > 0, let last = daily.max(by: { $0.date < $1.date }) {
             // No sooner after Isha than the evening's nudge: in Ramadan it came during Taraweeh.
             let evening = last.day.flatMap { day in times(day)?.isha.addingTimeInterval(nudgeDelay(on: day, hijri: hijri)) }
             let fire = noticeTime(max(last.date.addingTimeInterval(reopenDelay), evening ?? .distantPast), in: o.location.timeZone)
-            out.append(PlannedReminder(id: "reopen-\(DayKey(fire, timeZone: o.location.timeZone))", kind: .reopen, date: fire))
+            if fire > now { out.append(PlannedReminder(id: "reopen-\(DayKey(fire, timeZone: o.location.timeZone))", kind: .reopen, date: fire)) }
         }
         return out
     }

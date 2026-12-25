@@ -930,6 +930,14 @@ final class AppModel {
         Task { await rescheduleNotifications() }
     }
 
+    /// The person has the app in front of them: the reading's reminders last a week from this day. Said by the window
+    /// alone (RootView, and the end of setup), never by a run iOS starts out of sight.
+    func noteOpened() {
+        guard frozenNow == nil, !storage.hasBlocked, settings.onboardingDone else { return }
+        let day = DayKey(.now, timeZone: timeZone)
+        if settings.openedOn != day { settings.openedOn = day }
+    }
+
     func rescheduleNotifications() async {
         // Never plan from the empty defaults of a run that couldn't read its files yet: that removes every pending
         // reminder.

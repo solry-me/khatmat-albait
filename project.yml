@@ -71,7 +71,7 @@ targets:
           - IBMPlexSansArabic-Medium.ttf
           - IBMPlexSansArabic-Bold.ttf
         NSLocationDefaultAccuracyReduced: true
-        NSLocationWhenInUseUsageDescription: نستخدم موقعك التقريبي مرة واحدة لحساب مواقيت الصلاة، وتحدّد خدمة Apple اسم المدينة.
+        NSLocationWhenInUseUsageDescription: نستخدم موقعك التقريبي لحساب مواقيت الصلاة، ومرة أخرى بعد السفر إلى منطقة زمنية أخرى، وتحدّد خدمة Apple اسم المدينة.
         CFBundleURLTypes:
           - CFBundleURLName: app.khatmatalbait.invite
             CFBundleURLSchemes: [khatmatalbait]

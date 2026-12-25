@@ -109,8 +109,56 @@ final class ReminderHorizonTests: XCTestCase {
         // Nudges stay inside the old week: today and the six days after it.
         let nudgeDays = Set(withReading.filter { $0.kind == .wird }.map { DayKey($0.date, timeZone: tz) })
         XCTAssertEqual(nudgeDays, Set((0..<7).map { day.adding(days: $0) }))
-        // Prayers past the week still carry the day's projected pages, as the week's own do.
-        XCTAssertTrue(withReading.contains { $0.id == "prayer-\(day.adding(days: 7))-isha" && $0.kind != .prayer(.isha, pages: 0) })
+        // Past the week the prayers go on, without pages.
+        XCTAssertTrue(withReading.contains { $0.id == "prayer-\(day.adding(days: 6))-isha" && $0.kind != .prayer(.isha, pages: 0) })
+        XCTAssertTrue(withReading.contains { $0.id == "prayer-\(day.adding(days: 7))-isha" && $0.kind == .prayer(.isha, pages: 0) })
+    }
+
+    func testReadingRemindersStopAWeekAfterTheAppWasLastOpened() throws {
+        // iOS ran the app every other night, and each time the week began again: six reminders a day for seven weeks to
+        // someone who had never come back.
+        let tz = riyadh.timeZone, opened = DayKey(year: 2027, month: 6, day: 25)
+        var o = options(riyadh, prayers: true, reading: true, night: nil)
+        o.openedOn = opened
+        for later in 0..<20 {
+            let today = opened.adding(days: later), p = plan(o, now: at(today, 3, 0, tz)), label = "\(later) days later"
+            let asked = Set((0..<7).map { opened.adding(days: $0) }.filter { $0 >= today })
+            XCTAssertEqual(Set(p.filter { $0.kind == .wird }.compactMap(\.day)), asked, label)
+            for r in p where r.day ?? today >= today {
+                guard case let .prayer(_, pages) = r.kind else { continue }
+                XCTAssertEqual(pages > 0, asked.contains(r.day!), "\(label) \(r.id)")
+            }
+            // The prayers' own reminders go on as far as there is room, and end with the notice.
+            XCTAssertGreaterThanOrEqual(prayerDays(p, tz).count, 9, label)
+            XCTAssertEqual(p.last?.kind, .reopen, label)
+        }
+        // Opened again, it is a week from then; and as before when no opening is known (an older save).
+        for known in [opened.adding(days: 12), nil] {
+            o.openedOn = known
+            XCTAssertEqual(plan(o, now: at(opened.adding(days: 12), 9, 0, tz)).filter { $0.kind == .wird }.count, 7)
+        }
+        // The line before Ramadan doesn't wait for an opening.
+        o.openedOn = DayKey(year: 2027, month: 1, day: 1)
+        o.scheduledGoal = .khatmah(count: 1, start: DayKey(year: 2027, month: 2, day: 8), end: DayKey(year: 2027, month: 3, day: 8))
+        XCTAssertEqual(plan(o, now: at(DayKey(year: 2027, month: 1, day: 20), 3, 0, tz)).filter { $0.kind == .ramadanEve || $0.kind == .wird }.map(\.kind), [.ramadanEve])
+    }
+
+    func testTheNoticeAfterTheLastReadingReminderSurvivesARunInBetween() throws {
+        // Only the reading reminders: iOS running the app after the week's last one, and before the notice, planned the
+        // week without either.
+        let tz = riyadh.timeZone, opened = DayKey(year: 2027, month: 6, day: 25)
+        var o = options(riyadh, prayers: false, reading: true, night: nil)
+        o.openedOn = opened
+        let first = plan(o, now: at(opened, 12, 0, tz)), notice = try XCTUnwrap(first.last), last = try XCTUnwrap(first.last { $0.kind == .wird })
+        XCTAssertEqual(notice.kind, .reopen)
+        XCTAssertEqual(last.day, opened.adding(days: 6))
+        XCTAssertEqual(plan(o, now: last.date.addingTimeInterval(60)), [notice])
+        XCTAssertEqual(plan(o, now: notice.date), [])
+        XCTAssertEqual(plan(o, now: at(opened.adding(days: 9), 3, 0, tz)), [])
+        // Nothing was due by then: nothing to carry on.
+        var done = WirdState(goal: .khatmah(count: 1, start: opened, end: opened.adding(days: 2)))
+        for page in 1...604 { done.markRead(page: page, day: opened) }
+        XCTAssertEqual(plan(o, now: at(opened.next, 3, 0, tz), state: done), [])
     }
 
     func testWithoutABudgetThePlanIsTheWeekAsBefore() {
@@ -206,6 +254,46 @@ final class ReminderHorizonTests: XCTestCase {
                 XCTAssertEqual(notice.timeIntervalSince(t.isha), 2 * 3600, "\(location.timeZoneID) \(evening)")
             }
         }
+    }
+
+    func testTheEveningBeforeRamadanIsAnnouncedToWhoeverHasAKhatmahWaiting() throws {
+        // Set up in January and not opened again, the app fell silent on 4 February and Ramadan began without a word.
+        let tz = riyadh.timeZone, start = DayKey(year: 2027, month: 2, day: 8), eve = start.previous
+        let isha = try XCTUnwrap(PrayerCalculator.times(on: eve, at: riyadh, method: .ummAlQura)).isha
+        func lines(_ p: [PlannedReminder]) -> [PlannedReminder] { p.filter { $0.kind == .ramadanEve } }
+        let waiting = WirdGoal.khatmah(count: 1, start: start, end: DayKey(year: 2027, month: 3, day: 8), deadline: .ramadan(year: 1448, extraDays: 0))
+        for day in [DayKey(year: 2026, month: 12, day: 25), DayKey(year: 2027, month: 1, day: 25), DayKey(year: 2027, month: 2, day: 5), eve] {
+            for prayers in [true, false] {
+                for night in [nil, 150] as [Int?] {
+                    let label = "\(day) prayers=\(prayers) night=\(String(describing: night))", now = at(day, 12, 0, tz)
+                    var o = options(riyadh, prayers: prayers, reading: true, night: night)
+                    XCTAssertEqual(lines(plan(o, now: now)), [], label)
+                    o.scheduledGoal = waiting
+                    let p = plan(o, now: now, budget: ReminderPlanner.requestCap - 1)
+                    XCTAssertEqual(lines(p).map(\.date), [isha.addingTimeInterval(2 * 3600)], label)
+                    XCTAssertLessThanOrEqual(p.count, ReminderPlanner.requestCap - 1, label)
+                    XCTAssertEqual(Set(p.map(\.id)).count, p.count, label)
+                    // In place of that evening's own; the ones before it stay.
+                    XCTAssertFalse(p.contains { $0.id == "wird-\(eve)" }, label)
+                    if day.next.next == eve { XCTAssertTrue(p.contains { $0.id == "wird-\(day)" }, label) }
+                    // It comes once: over an open app it isn't shown, but waits in the phone's list. The nudge doesn't.
+                    for r in p where !ReminderPlanner.showsOverOpenApp(r.id) {
+                        XCTAssertEqual(ReminderPlanner.waitsInTheList(r.id), r.kind == .ramadanEve, r.id)
+                    }
+                    XCTAssertTrue(lines(p).allSatisfy { !ReminderPlanner.showsOverOpenApp($0.id) && ReminderPlanner.waitsInTheList($0.id) })
+                    o.readingReminders = false
+                    XCTAssertEqual(lines(plan(o, now: now)), [], label)
+                }
+            }
+        }
+        // The day's pages read, it still comes; once it has, or Ramadan has begun, it doesn't again.
+        var o = options(riyadh, prayers: true, reading: true, night: nil)
+        o.scheduledGoal = waiting
+        var read = WirdState(goal: .daily(pages: 1))
+        read.markRead(page: 1, day: eve)
+        XCTAssertEqual(lines(plan(o, now: at(eve, 20, 0, tz), state: read)).count, 1)
+        XCTAssertEqual(lines(plan(o, now: at(eve, 22, 0, tz))), [])
+        XCTAssertEqual(lines(plan(o, now: at(start, 12, 0, tz))), [])
     }
 
     func testATinyBudgetStillEndsWithTheNotice() {

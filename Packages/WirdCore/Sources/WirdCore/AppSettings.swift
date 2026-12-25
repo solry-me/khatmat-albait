@@ -12,6 +12,7 @@ public struct AppSettings: Codable, Equatable {
         case pauseLength, activePause, pauseDeadline, pendingPause, lockEnabled, emergencyUnlocksUsed
         case cantAffordGranted, trialEndsAt, onboardingAnswers, pendingIntent
         case prayerShares
+        case openedOn
     }
 
     /// Every field on its own: a value this version can't read (an unknown case, a changed type)
@@ -52,6 +53,7 @@ public struct AppSettings: Codable, Equatable {
         onboardingAnswers = c.optional(.onboardingAnswers)
         pendingIntent = c.optional(.pendingIntent)
         prayerShares = c.optional(.prayerShares)
+        openedOn = c.optional(.openedOn)
     }
 
     public enum ResetRule: String, Codable, CaseIterable { case afterFajr, midnight }
@@ -123,6 +125,16 @@ public struct AppSettings: Codable, Equatable {
             : Dictionary(uniqueKeysWithValues: zip(slots.map(\.rawValue), split).filter { $1 > 0 })
     }
 
+    /// The city the phone found for itself and has since left: the one to look for again.
+    public func cityLeftBehind(in zone: TimeZone) -> PrayerLocation? {
+        location.flatMap { $0.needsRefresh(in: zone) ? $0 : nil }
+    }
+
+    /// The phone's new answer, if there is one and the city is still the one it was asked about.
+    public mutating func follow(_ fix: PrayerLocation?, from city: PrayerLocation) {
+        if let fix, location == city { location = fix }
+    }
+
     // Wird
     /// A Ramadan khatmah chosen before Ramadan: it replaces the warm-up goal on 1 Ramadan.
     public var scheduledGoal: WirdGoal?
@@ -151,6 +163,10 @@ public struct AppSettings: Codable, Equatable {
     /// The Today screen follows the real time of day (dawn, day, Asr, sunset, night).
     public var followSky: Bool?
     public var skyFollowsTime: Bool { followSky ?? true }
+
+    /// The day the person last had the app in front of them (`AppModel.noteOpened`), for the reading reminders. Never
+    /// from a run iOS starts out of sight. Optional: later than 1.0.
+    public var openedOn: DayKey?
 
     // Last ten nights
     public var nightReminders: Bool?

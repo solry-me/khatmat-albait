@@ -45,12 +45,12 @@ final class NotificationScheduler {
         let options = settings.reminderOptions
         let away = location.nameWhenAway(in: .current)
         var requests: [UNNotificationRequest] = []
-        // Two days before expiry: ahead of Apple's 24-hour cancellation deadline.
-        if settings.trialEnabled, let ends = settings.trialEndsAt, ends.addingTimeInterval(-48 * 3600) > .now {
+        if settings.trialEnabled, let ends = settings.trialEndsAt,
+           case let notice = ReminderPlanner.trialNotice(ends: ends, in: location.timeZone), notice > .now {
             let content = UNMutableNotificationContent()
             content.title = Copy.Notify.trialTitle
             content.body = Copy.Notify.trialBody
-            requests.append(request("trial-reminder", content, at: ends.addingTimeInterval(-48 * 3600), tz: location.timeZone))
+            requests.append(request("trial-reminder", content, at: notice, tz: location.timeZone))
         }
         let budget = ReminderPlanner.requestCap - requests.count
         for planned in ReminderPlanner.plan(options, state: state, hijri: hijri, now: Date(), budget: budget) {
@@ -64,13 +64,19 @@ final class NotificationScheduler {
                 content.userInfo["slot"] = slot.rawValue
                 content.userInfo["day"] = planned.day?.description
                 content.body = pages > 0 ? Copy.Notify.prayerWithPages(slot, in: away, pages: pages) : Copy.Notify.prayer(slot, in: away)
-                content.sound = .default
+                content.sound = planned.quiet ? nil : .default
+                if planned.quiet { content.interruptionLevel = .passive }
             case .wird:
                 // With a run behind it the evening's reminder says what tonight would end. For a day ahead
                 // the run only counts if every day before it is done, so it is never a guess.
                 let run = planned.day.map { state.streak(asOf: $0) } ?? 0
                 content.title = run >= 2 ? Copy.Notify.runEnds(run) : Copy.Notify.wirdTitle
                 content.body = run >= 2 ? Copy.Notify.runEndsBody : Copy.Notify.wirdBody
+            case .ramadanEve:
+                content.title = Copy.Notify.ramadanEveTitle
+                content.body = Copy.Notify.ramadanEveBody
+                // It opens on Home, which counts the days: the mushaf is still at the warm-up's page.
+                content.userInfo = [:]
             case let .night(number):
                 content.title = Copy.LastTen.reminder
                 content.body = Copy.Season.lastTenNight(number)

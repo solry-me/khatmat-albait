@@ -49,7 +49,7 @@ public enum WirdPlanner {
             if remaining == 0 { return 0 }
             // An accepted finish sets its own pace for the remaining pages.
             if day > end {
-                return min(remaining, goal.acceptedPace ?? pagesPerDay(khatmahs: count, days: end.days(since: start) + 1))
+                return min(remaining, pace(of: goal) ?? remaining)
             }
             let from = max(day, start)
             let daysLeft = max(1, end.days(since: from) + 1)
@@ -66,12 +66,18 @@ public enum WirdPlanner {
         max(1, Int((Double(khatmahs * Quran.pageCount) / Double(max(1, days))).rounded()))
     }
 
+    /// The even pace a khatmah was planned at, or the one accepted with a later finish. A daily goal has none to fall
+    /// behind.
+    static func pace(of goal: WirdGoal) -> Int? {
+        guard case let .khatmah(count, start, end, _) = goal else { return nil }
+        return goal.acceptedPace ?? pagesPerDay(khatmahs: count, days: end.days(since: start) + 1)
+    }
+
     /// When someone has fallen behind a khatmah, the plan has already spread the missed pages over
     /// the days left. This says so kindly, with the numbers, so the bigger target isn't a surprise.
     /// Nil when on pace (a page or so above pace is just rounding).
     public static func catchUp(for goal: WirdGoal, on day: DayKey, pagesReadBefore: Int) -> CatchUp? {
-        guard case let .khatmah(count, start, end, _) = goal, day >= start, day <= end else { return nil }
-        let pace = goal.acceptedPace ?? pagesPerDay(khatmahs: count, days: end.days(since: start) + 1)
+        guard case let .khatmah(count, start, end, _) = goal, day >= start, day <= end, let pace = pace(of: goal) else { return nil }
         let today = target(for: goal, on: day, pagesReadBefore: pagesReadBefore)
         guard today >= pace + 2 else { return nil }
         let daysLeft = end.days(since: day) + 1

@@ -13,8 +13,9 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     private var completion: ((PrayerLocation?) -> Void)?
     var locating: Bool { manager != nil }
 
-    /// A fresh manager identifies each request, even if an old delegate callback is in flight.
-    func locate(_ completion: @escaping (PrayerLocation?) -> Void) {
+    /// A fresh manager identifies each request, even if an old delegate callback is in flight. Not `asking`, it answers
+    /// only with the permission already given.
+    func locate(asking: Bool = true, _ completion: @escaping (PrayerLocation?) -> Void) {
         guard !locating else { return }
         let manager = CLLocationManager()
         self.manager = manager
@@ -22,6 +23,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyKilometer
         if manager.authorizationStatus == .notDetermined {
+            guard asking else { return finish(nil, from: manager) }
             manager.requestWhenInUseAuthorization()
         } else {
             requestIfAllowed(manager)
