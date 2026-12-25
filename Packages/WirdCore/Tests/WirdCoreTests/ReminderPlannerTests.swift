@@ -381,6 +381,32 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertEqual(plan(isha.date.addingTimeInterval(60)).first { $0.kind == .wird }, nudge)
     }
 
+    /// Someone who hadn't opened the app all Ramadan read «وبعدها ٦٠٤ صفحات للقراءة» at Isha on the 29th. A day past twice
+    /// the plan's own pace leaves the number out of the prayers' reminders; the evening's, which has none, still comes.
+    func testANumberNoOneCouldReadIsLeftOut() throws {
+        let tz = riyadh.timeZone, hijri = HijriCalendar(timeZone: tz)
+        let start = DayKey(year: 2027, month: 2, day: 8), end = DayKey(year: 2027, month: 3, day: 8)
+        func amounts(_ goal: WirdGoal, on day: DayKey) -> (pages: [Int], nudge: Bool) {
+            let plan = ReminderPlanner.plan(options(riyadh, .ummAlQura), state: WirdState(goal: goal), hijri: hijri, now: at(day, 4, 0, tz), days: 1)
+            return (plan.compactMap { pages($0) }, plan.contains { $0.kind == .wird })
+        }
+        let ramadan = WirdGoal.khatmah(count: 1, start: start, end: end)
+        var named = 0
+        for offset in 0..<29 {
+            let day = start.adding(days: offset), target = WirdPlanner.target(for: ramadan, on: day, pagesReadBefore: 0)
+            let (pages, nudge) = amounts(ramadan, on: day)
+            XCTAssertEqual(pages.count, 5, "\(day)")
+            XCTAssertEqual(pages.last, target <= 42 ? target : 0, "\(day): \(target) pages")
+            XCTAssertEqual(pages.contains { $0 > 0 }, target <= 42, "\(day)")
+            XCTAssertTrue(nudge, "\(day)")
+            if target <= 42 { named += 1 }
+        }
+        XCTAssertEqual(named, 15)
+        // As many pages, but chosen: a khatmah begun with two days left, or sixty pages a day.
+        XCTAssertEqual(amounts(.khatmah(count: 1, start: end.previous, end: end), on: end.previous).pages.last, 302)
+        XCTAssertEqual(amounts(.daily(pages: 60), on: end).pages.last, 60)
+    }
+
     /// It asks for the app to be opened. With the app open it came over the very pages it asks for, every night to someone
     /// who reads after Taraweeh. A prayer's reminder still comes.
     func testOnlyTheEveningNudgeStaysAwayFromAnOpenApp() {

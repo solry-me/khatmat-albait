@@ -247,19 +247,23 @@ public enum ReminderPlanner {
             return t
         }
 
-        func pagesLeft(_ day: DayKey) -> Int {
+        /// The pages still due on `day`, and whether the prayers' reminders name them: a day grown past twice the plan's
+        /// pace is a number no one could read after a prayer (604 after Isha on Ramadan's last day), only a reproach.
+        func pagesLeft(_ day: DayKey) -> (count: Int, named: Bool) {
             let record = state.existingRecord(for: day)
+            var goal = state.goal
             let target: Int
             if let scheduled = o.scheduledGoal, case let .khatmah(_, start, _, _) = scheduled, day >= start {
                 // Activation starts a fresh round (startFreshRound), so nothing carries over from the warm-up.
+                goal = scheduled
                 target = WirdPlanner.target(for: scheduled, on: day, pagesReadBefore: 0)
             } else {
                 // Confirming paper reading leaves today's fixed wird untouched. Future
                 // days naturally get a zero target once the whole plan is covered.
-                target = record?.target ?? WirdPlanner.target(for: state.goal, on: day, pagesReadBefore: state.goalPagesCovered)
+                target = record?.target ?? WirdPlanner.target(for: goal, on: day, pagesReadBefore: state.goalPagesCovered)
             }
-            guard !state.pausedDays.contains(day), record?.isComplete != true else { return 0 }
-            return max(0, target - (record?.pages.count ?? 0))
+            guard !state.pausedDays.contains(day), record?.isComplete != true else { return (0, false) }
+            return (max(0, target - (record?.pages.count ?? 0)), WirdPlanner.pace(of: goal).map { target <= 2 * $0 } ?? true)
         }
 
         var out: [PlannedReminder] = []
@@ -283,7 +287,7 @@ public enum ReminderPlanner {
             let t = times(day)
             // The prayer record of `day` owns its five prayers, Isha after midnight included.
             let record = state.existingRecord(for: day)
-            let left = o.readingReminders ? pagesLeft(day) : 0
+            let (left, named) = o.readingReminders ? pagesLeft(day) : (0, false)
             var prayers: [PlannedReminder] = []
             if o.prayerReminders, let t {
                 let nextFajr = times(day.next)?.fajr
@@ -293,7 +297,7 @@ public enum ReminderPlanner {
                           fire > now else { continue }
                     // The app may stay closed until the alert. Project Home's split at that
                     // prayer, not at scheduling time. Each new page rebuilds the queue.
-                    let pages = left > 0 && rule.day(at: fire) == day
+                    let pages = left > 0 && named && rule.day(at: fire) == day
                         ? prayerSplit(target: record?.target ?? left, remaining: left, options: o, day: day,
                                       times: t, nextFajr: nextFajr, now: fire, prayed: record?.prayers ?? [])[i]
                         : 0
