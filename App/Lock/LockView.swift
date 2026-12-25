@@ -3,10 +3,10 @@ import FamilyControls
 import SwiftUI
 import WirdCore
 
-/// «القفل»: the apps you chose stay locked each day until today's reading is done.
-/// Top to bottom: what the lock is doing right now (with today's pages and the way to the mushaf),
-/// the chosen apps, then the short unlock and the switch. Before Screen Time access is granted, a card
-/// explains it first (Apple asks twice).
+/// «القفل»: the apps you chose stay locked each day until today's reading is done and, with Plus, at each prayer's time.
+/// Top to bottom: what the lock is doing right now (with the one thing that opens it: today's pages, or the prayer), the
+/// chosen apps, then the short unlock and the two switches. Before Screen Time access is granted, a card explains it first
+/// (Apple asks twice).
 struct LockView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -14,11 +14,11 @@ struct LockView: View {
     @State private var picking = false
     @State private var draft = FamilyActivitySelection()
     @State private var paywall = false
+    /// Plus's page was opened by the switch for the prayers: with Plus, it comes on.
+    @State private var wantsPrayers = false
 
-    /// Holding the apps now. The app's clock decides Eid (the screenshots' too); a prayer pause still locks on Eid.
-    private var locked: Bool {
-        model.lock.shieldsUp && !(model.inEidQuiet && !model.lock.progress.inPrayerPause)
-    }
+    /// Holding the apps now.
+    private var locked: Bool { model.lock.shieldsUp }
 
     var body: some View {
         let lock = model.lock
@@ -49,6 +49,8 @@ struct LockView: View {
             // The switch too, with the apps open anyway (today's reading done, Eid): nothing moved then, and the last card
             // went half transparent over the one that had jumped down onto it.
             .animation(moves.onceGone, value: model.settings.lockEnabled)
+            .animation(moves.onceGone, value: model.locksAtPrayers)
+            .animation(moves.onceGone, value: lock.heldPrayer)
         }
         .scrollIndicators(.hidden)
         .statusBarScrim()
@@ -60,7 +62,10 @@ struct LockView: View {
             if !lock.choose(draft, premium: model.isPremium) { paywall = true }
             model.syncLock()
         }
-        .sheet(isPresented: $paywall) { PaywallView().plusSheet() }
+        .sheet(isPresented: $paywall, onDismiss: {
+            if wantsPrayers, model.isPremium { setPrayers(true) }
+            wantsPrayers = false
+        }) { PaywallView().plusSheet() }
         .speaks(model.lock.lastError)
         // Like Home and the family's house, the page follows the hour: after Maghrib it turns to
         // the night theme (it stayed on the noon sky and cream cards at Isha).
@@ -92,10 +97,11 @@ struct LockView: View {
         .panel()
     }
 
-    /// What the lock is doing now: locked with pages left, open (done), briefly open, or off.
+    /// What the lock is doing now: locked with pages left or for a prayer, open (done), briefly open, or off.
     private var statusCard: some View {
         let lock = model.lock
-        let on = model.settings.lockEnabled
+        let on = model.settings.lockEnabled, atPrayers = model.locksAtPrayers
+        let held = lock.heldPrayer
         let done = model.isWirdDone
         let brief = lock.progress.inEmergency
         let cream = Palette.onNight
@@ -104,11 +110,16 @@ struct LockView: View {
         // Open because today's reading is done: the only state drawn in palm (palm means done).
         var doneOpen = false
         if pause { status = (Copy.Lock.prayerTitle, Copy.Lock.prayerBody) }
-        else if !on { status = (Copy.Lock.offTitle, Copy.Lock.offBody) }
+        else if let held, let until = lock.held?.end {
+            status = (Copy.Lock.heldTitle(held), Copy.Lock.heldBody(until.clock(model.timeZone).arabicDigits))
+        }
+        else if !on && !atPrayers { status = (Copy.Lock.offTitle, Copy.Lock.offBody) }
         else if lock.access != .approved { status = (Copy.Lock.noAccessTitle, Copy.Lock.noAccessBody) }
         else if lock.chosenCount == 0 { status = (Copy.Lock.noAppsTitle, Copy.Lock.noAppsBody) }
+        else if lock.isBriefAtPrayer { status = (Copy.Lock.briefTitle, Copy.Lock.briefBody) }
         else if on && model.inEidQuiet { status = (Copy.Lock.eidTitle, Copy.Lock.eidBody) }
         else if lock.progress.isPausedToday { status = (Copy.Lock.pausedTitle, Copy.Lock.pausedBody) }
+        else if !on { status = (Copy.Lock.openTitle, lock.nextPrayer.map(Copy.Lock.untilPrayer) ?? "") }
         else if model.targetToday == 0 { status = (Copy.Lock.openTitle, Copy.Lock.noReadingBody) }
         else if done { status = (Copy.Lock.openTitle, Copy.Lock.openBody); doneOpen = true }
         else if brief { status = (Copy.Lock.briefTitle, Copy.Lock.briefBody) }
@@ -133,23 +144,30 @@ struct LockView: View {
             // The card states what the lock is doing; its on/off switch lives in the settings card below. Beside «مقفلة
             // الآن» it would read as a one-tap way out, and beside «مفتوحة في أيام العيد» as "Eid opening: on". Off,
             // the way back on is this card's one action.
-            if !on && lock.access == .approved && !pause {
+            if !on && !atPrayers && lock.access == .approved && !pause {
                 Button(Copy.Lock.turnOn) { setOn(true) }
                     .buttonStyle(PrimaryButtonStyle())
                     .transition(.inTurn)
             }
-            if on && lock.progress.isPausedToday && !pause {
+            if (on || atPrayers) && lock.progress.isPausedToday && !pause {
                 Button(Copy.Lock.resumeToday) { model.pauseToday() }
                     .buttonStyle(SecondaryButtonStyle())
                     .transition(.inTurn)
             }
-            if locked && !pause {
+            if held != nil {
+                Button(Copy.Notify.logPrayer) {
+                    if let slot = model.logHeldPrayer() { VoiceOver.say(Copy.Pause.logged(slot)) }
+                }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .transition(.inTurn)
+            } else if locked && !pause {
                 SlimProgress(value: model.todayRecord.progress).transition(.inTurn)
                 Button(Copy.Reader.keepReading, action: openReader)
                     .buttonStyle(PrimaryButtonStyle())
                     .transition(.inTurn)
             }
         }
+        .settlesFirst(held)
         // The mushaf's green, solid: seen through, the cream line and the saffron were too faint by day.
         .panel(tint: locked ? Palette.teal : (doneOpen ? Palette.palmSoft.opacity(0.6) : nil))
     }
@@ -222,16 +240,17 @@ struct LockView: View {
         .panel()
     }
 
-    /// The two quiet things, one row each: five minutes when they're needed (twice a day, three times with Plus), and
-    /// the lock's own switch, last, so it's never the first thing in reach.
+    /// The quiet things, one row each: five minutes when they're needed (twice a day, three times with Plus), the lock at
+    /// each prayer, and the reading's lock, last, so it's never the first thing in reach.
     @ViewBuilder private var controlsCard: some View {
         let lock = model.lock
-        // Off, the status card's «تفعيل القفل» is the one way on.
-        let on = model.settings.lockEnabled
+        let atPrayers = model.locksAtPrayers, prayers = lock.access == .approved || atPrayers
+        // With both off, the status card's «تفعيل القفل» is the one way on.
+        let on = model.settings.lockEnabled || atPrayers
         // It stays while the five minutes run, though it can't be pressed: gone with the press, it left the lock's own
         // switch under the finger.
         let short = (lock.shieldsUp || on && lock.progress.inEmergency) && !lock.progress.inPrayerPause
-        if short || on {
+        if short || on || prayers {
             GroupCard {
                 if short {
                     let left = lock.progress.emergencyLeft
@@ -248,7 +267,15 @@ struct LockView: View {
                     }
                     .transition(.inTurn)
                 }
-                if short && on { RowDivider().transition(.inTurn) }
+                if short && (on || prayers) { RowDivider().transition(.inTurn) }
+                if prayers {
+                    ListRow(symbol: "clock.fill", title: Copy.Lock.prayersTitle, controlSpeaks: true) {
+                        Toggle(Copy.Lock.prayersTitle, isOn: Binding(get: { model.locksAtPrayers }, set: { setPrayers($0) }))
+                            .labelsHidden()
+                            .toggleStyle(SwitchStyle())
+                    }
+                }
+                if prayers && on { RowDivider().transition(.inTurn) }
                 if on {
                     ListRow(symbol: "lock.fill", title: Copy.Lock.enableTitle, controlSpeaks: true) {
                         Toggle(Copy.Lock.enableTitle, isOn: Binding(get: { model.settings.lockEnabled }, set: { setOn($0) }))
@@ -263,6 +290,13 @@ struct LockView: View {
     }
 
     // MARK: Actions
+
+    /// Plus's: without it the switch opens the page about Plus, and stays where it was.
+    private func setPrayers(_ on: Bool) {
+        guard !on || model.isPremium else { wantsPrayers = true; paywall = true; return }
+        model.settings.prayerLock = on
+        if on, model.lock.chosenCount == 0, model.lock.live { picking = true }
+    }
 
     private func setOn(_ on: Bool) {
         model.settings.lockEnabled = on

@@ -5,8 +5,8 @@ import Foundation
 import ManagedSettings
 
 /// The shields themselves: which apps were chosen, and putting the shields up or taking them
-/// down. Shared by the app, the monitor extension (new day, end of a short unlock) and the
-/// shield-action extension (the short-unlock button).
+/// down. Shared by the app, the monitor extension (a new day, a prayer's time, the end of a short unlock) and the
+/// shield-action extension (its buttons).
 enum LockShield {
     private static let selectionKey = "lockSelection"
     static let wirdDay = DeviceActivityName("wirdDay")
@@ -28,10 +28,10 @@ enum LockShield {
         AppGroup.defaults?.set(data, forKey: selectionKey)
     }
 
-    /// Puts the shields up or takes them down to match today's progress.
-    static func sync(_ progress: SharedProgress = .load()) {
+    /// Puts the shields up or takes them down to match what holds at `now`.
+    static func sync(_ progress: SharedProgress = .load(), at now: Date = Date()) {
         let store = ManagedSettingsStore()
-        guard progress.shouldShield else {
+        guard progress.shouldShield(at: now) else {
             store.clearAllSettings()
             return
         }
@@ -39,6 +39,43 @@ enum LockShield {
         store.shield.applications = selection.applicationTokens.isEmpty ? nil : selection.applicationTokens
         store.shield.applicationCategories = selection.categoryTokens.isEmpty ? nil : .specific(selection.categoryTokens)
         store.shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens
+    }
+
+    /// What the monitor does at every call of iOS's, whichever it was for: the calls come only once the phone is used, in no
+    /// promised order, and one also comes when hours still running are stopped or replaced, which ends nothing. So none of
+    /// them is taken at its word: the clock and the app's own list say what holds.
+    ///
+    /// Asked of a few seconds on: iOS has the hours in whole seconds and may call a moment early, and the call at the end
+    /// of something would otherwise find it still holding, with no other to come.
+    static func settle() {
+        let progress = SharedProgress.load(), now = Date().addingTimeInterval(5)
+        sync(progress, at: now)
+        followPrayers(progress.prayers, at: now)
+    }
+
+    /// Asks iOS to wake the monitor at each prayer's next hours: five activities of the twenty an app may have, renewed as
+    /// each ends (by the monitor, with the app closed) from the week the app left. What iOS has already isn't asked again:
+    /// hours that are running would end and begin at once, and call the monitor, which asks here.
+    static func followPrayers(_ prayers: [LockedPrayer], at now: Date = Date()) {
+        let center = DeviceActivityCenter(), running = Set(center.activities)
+        let next = LockedPrayer.hours(of: prayers, at: now)
+        for slot in ["fajr", "dhuhr", "asr", "maghrib", "isha"] {
+            let activity = DeviceActivityName("prayer-\(slot)"), key = "hours-\(slot)"
+            guard let hours = next[slot] else {
+                if running.contains(activity) { center.stopMonitoring([activity]) }
+                continue
+            }
+            if running.contains(activity), AppGroup.defaults?.string(forKey: key) == hours.mark { continue }
+            // Marked first: the monitor can be called before this returns. Refused, it is asked again at the next call.
+            AppGroup.defaults?.set(hours.mark, forKey: key)
+            do {
+                try center.startMonitoring(activity, during: DeviceActivitySchedule(
+                    intervalStart: hours.start, intervalEnd: hours.end, repeats: true,
+                    warningTime: DateComponents(minute: LockedPrayer.Hours.spare)))
+            } catch {
+                AppGroup.defaults?.removeObject(forKey: key)
+            }
+        }
     }
 
     /// A short unlock: the shields come down now and go back up after `emergencyMinutes`.
@@ -65,14 +102,6 @@ enum LockShield {
         return true
     }
 
-    /// Ends a short unlock (the monitor calls this; so does the app if it notices the time passed).
-    static func endEmergency() {
-        var progress = SharedProgress.load()
-        progress.emergencyUntil = nil
-        progress.save()
-        sync(progress)
-    }
-
     /// A prayer pause: the chosen apps lock now and open again by themselves after `minutes`
     /// (the monitor ends it, even if the app is closed).
     static func startPrayerPause(minutes: Int, now: Date = Date()) {
@@ -91,7 +120,7 @@ enum LockShield {
         try? center.startMonitoring(prayerPause, during: schedule)
     }
 
-    /// Ends a prayer pause (when its time is up, or early from the app).
+    /// Ends a prayer pause from the app, early or once its time is up.
     static func endPrayerPause() {
         var progress = SharedProgress.load()
         progress.prayerPauseUntil = nil
@@ -123,7 +152,7 @@ enum LockShield {
 
     private static let scheduledMinuteKey = "wirdDayMinute"
 
-    /// Stops the reading lock; an independent prayer pause keeps its shields and monitor.
+    /// Stops the locks that come by themselves; an independent prayer pause keeps its shields and monitor.
     static func stopAll() {
         DeviceActivityCenter().stopMonitoring([wirdDay, emergency])
         AppGroup.defaults?.removeObject(forKey: scheduledMinuteKey)

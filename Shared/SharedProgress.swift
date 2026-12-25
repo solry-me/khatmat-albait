@@ -29,19 +29,38 @@ struct SharedProgress: Codable, Equatable {
     /// When the app last registered the daily schedule: iOS can start an interval the moment it's registered, and that
     /// mustn't begin a new reading day in the middle of one.
     var registeredAt: Date?
+    /// The week's prayers the apps lock for by themselves; none with that switch off. Kept under a key of its own,
+    /// which only the app writes: an extension saving its part just as a prayer is ticked would put it back.
+    var prayers: [LockedPrayer] = []
 
     static let emergencyMinutes = 5
 
     var pagesLeft: Int { max(0, target - pagesRead) }
     var isDone: Bool { target > 0 && pagesRead >= target }
     var emergencyLeft: Int { max(0, emergencyPerDay - emergencyUsed) }
-    var inEmergency: Bool { (emergencyUntil ?? .distantPast) > Date() }
-    var inPrayerPause: Bool { (prayerPauseUntil ?? .distantPast) > Date() }
     var isPausedToday: Bool { pausedDay != nil && pausedDay == day }
-    var inQuiet: Bool { quiet?.contains { $0.contains(Date()) } ?? false }
-    /// Whether the chosen apps should be shielded right now: during a prayer pause, or until today's
-    /// reading is done (a short unlock lifts only the reading lock, never a prayer pause).
-    var shouldShield: Bool { inPrayerPause || (lockOn && target > 0 && !isPausedToday && !isDone && !inEmergency && !inQuiet) }
+    /// One of the two locks that come by themselves is on: until the reading is done, or at each prayer.
+    var isOn: Bool { lockOn || !prayers.isEmpty }
+
+    var inEmergency: Bool { inEmergency(at: Date()) }
+    var inPrayerPause: Bool { inPrayerPause(at: Date()) }
+    var shouldShield: Bool { shouldShield(at: Date()) }
+
+    func inEmergency(at now: Date) -> Bool { (emergencyUntil ?? .distantPast) > now }
+    func inPrayerPause(at now: Date) -> Bool { (prayerPauseUntil ?? .distantPast) > now }
+    /// The prayer the apps are locked for. Of two that stand close together, the later: its time has come.
+    func prayer(at now: Date) -> LockedPrayer? { prayers.filter { $0.holds(at: now) }.max { $0.start < $1.start } }
+    /// Until today's reading is done; not on Eid, nor on a day given to rest.
+    func readingHolds(at now: Date) -> Bool {
+        lockOn && target > 0 && !isPausedToday && !isDone && !(quiet?.contains { $0.contains(now) } ?? false)
+    }
+    /// Whether the chosen apps should be shielded at that moment. It hangs on the clock and on what is written here, never
+    /// on which of iOS's calls came last, so they can come late, twice or in any order. A short unlock lifts both locks
+    /// that come by themselves (without it the only quick way out at a prayer would be to tick one not prayed), but never
+    /// a pause begun by hand.
+    func shouldShield(at now: Date) -> Bool {
+        inPrayerPause(at: now) || !inEmergency(at: now) && (prayer(at: now) != nil || readingHolds(at: now))
+    }
 
     /// A date's key in `upcoming`, on the phone's own Gregorian calendar.
     static func dayKey(_ date: Date) -> String {
@@ -52,14 +71,24 @@ struct SharedProgress: Codable, Equatable {
     }
 
     static func load() -> SharedProgress {
-        guard let data = AppGroup.defaults?.data(forKey: "progress"),
-              let p = try? JSONDecoder().decode(SharedProgress.self, from: data) else { return SharedProgress() }
+        func saved<T: Decodable>(_ key: String) -> T? {
+            AppGroup.defaults?.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+        }
+        var p: SharedProgress = saved("progress") ?? SharedProgress()
+        p.prayers = saved("prayers") ?? []
         return p
     }
 
+    /// All but the prayers.
     func save() {
         guard let data = try? JSONEncoder().encode(self) else { return }
         AppGroup.defaults?.set(data, forKey: "progress")
+    }
+
+    /// The app's alone.
+    func savePrayers() {
+        guard let data = try? JSONEncoder().encode(prayers) else { return }
+        AppGroup.defaults?.set(data, forKey: "prayers")
     }
 }
 
@@ -67,6 +96,7 @@ struct SharedProgress: Codable, Equatable {
 // reads what the old app wrote (synthesized decoding failed the whole blob, and the lock stayed off until the app was
 // opened). In an extension, the memberwise init stays.
 extension SharedProgress {
+    /// Not `prayers` (see there).
     enum CodingKeys: String, CodingKey {
         case day, pagesRead, target, pausedDay, lockOn, emergencyPerDay, emergencyUsed, emergencyUntil
         case prayerPauseUntil, quiet, upcoming, registeredAt

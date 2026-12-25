@@ -11,9 +11,26 @@ extension AppModel {
         // left a phone that stayed closed afterwards without its lock. A day with no target shields nothing anyway, and
         // the days of Eid are passed to the extension as quiet intervals.
         lock.sync(day: today, pagesRead: pagesCounted,
-                  target: targetToday, on: settings.lockEnabled, paused: isPausedToday,
+                  target: targetToday, on: settings.lockEnabled, prayers: prayersToLock, paused: isPausedToday,
                   quiet: eidQuiet, upcoming: plannedTargets(days: 7), emergencyPerDay: isPremium ? 3 : 2,
                   resetLocal: resetOnDeviceClock)
+    }
+
+    /// «قفل تلقائي عند كل صلاة»: Plus's, so without it the switch keeps its place and nothing locks.
+    var locksAtPrayers: Bool { settings.prayerLock == true && isPremium }
+
+    /// The week ahead, from each adhan for the length of the person's own pause. A prayer ticked isn't in it, so ticking one
+    /// opens the apps (every tick calls `syncLock`), and one taken back locks them again while its time runs.
+    private var prayersToLock: [PrayerWindow] {
+        guard locksAtPrayers else { return [] }
+        return PrayerWindow.ahead(settings.reminderOptions, minutes: settings.pauseMinutes, state: state, hijri: hijri, now: now)
+    }
+
+    /// «تسجيل الصلاة» on the lock's card: ticks the prayer the apps are locked for, and so opens them. Says which it was.
+    func logHeldPrayer() -> PrayerSlot? {
+        guard let slot = lock.heldPrayer, !prayersPrayed.contains(slot) else { return nil }
+        togglePrayer(slot)
+        return slot
     }
 
     /// Inside the days of Eid now, on the app's clock (the lock card says so).

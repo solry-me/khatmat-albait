@@ -23,13 +23,20 @@ final class LockController {
     /// Mirrors the shared progress for the screens (refreshed on every sync).
     private(set) var progress: SharedProgress
     private var scheduledReset: Int?
+    /// A demo's clock stands still at the hour it shows.
+    private let stopped: Date?
+    private var now: Date { stopped ?? Date() }
+    private var syncedAt: Date
 
     /// Free locks up to this many picks (an app, a category or a site each count one); Plus is unlimited.
     static let freeLimit = 3
 
-    init(demo: Bool) {
-        let live = FeatureFlags.lockEntitled && !demo
+    /// - Parameter demo: the hour a screenshot demo shows.
+    init(demo: Date?) {
+        let live = FeatureFlags.lockEntitled && demo == nil
         self.live = live
+        stopped = demo
+        syncedAt = demo ?? Date()
         if live {
             access = Self.map(AuthorizationCenter.shared.authorizationStatus)
             selection = LockShield.loadSelection()
@@ -46,8 +53,17 @@ final class LockController {
         live ? selection.applicationTokens.count + selection.categoryTokens.count + selection.webDomainTokens.count : 3
     }
 
-    /// The same truth used by the status card for reading locks and prayer pauses.
-    var shieldsUp: Bool { access == .approved && chosenCount > 0 && progress.shouldShield }
+    /// The same truth used by the status card for reading locks, prayers and prayer pauses.
+    var shieldsUp: Bool { access == .approved && chosenCount > 0 && progress.shouldShield(at: now) }
+    /// The prayer the apps are locked for by themselves, if it is one, and until when.
+    var held: LockedPrayer? { shieldsUp && !progress.inPrayerPause(at: now) ? progress.prayer(at: now) : nil }
+    var heldPrayer: PrayerSlot? { held.flatMap { PrayerSlot(rawValue: $0.slot) } }
+    /// Open for five minutes over a prayer's time.
+    var isBriefAtPrayer: Bool { progress.inEmergency(at: now) && progress.prayer(at: now) != nil }
+    /// The next prayer they will lock for.
+    var nextPrayer: PrayerSlot? {
+        progress.prayers.filter { $0.start > now }.min { $0.start < $1.start }.flatMap { PrayerSlot(rawValue: $0.slot) }
+    }
 
     /// Refresh changes made in Settings or by the shield extensions.
     func refresh() {
@@ -57,8 +73,9 @@ final class LockController {
         progress = SharedProgress.load()
     }
 
-    /// A short unlock whose five minutes have passed while the app was open.
-    func shortUnlockIsOver(at now: Date) -> Bool { progress.emergencyUntil.map { $0 <= now } ?? false }
+    /// The clock alone has changed what holds since the last sync, with the app open: a short unlock is over, a prayer's time
+    /// has come or gone.
+    func hasTurned(at now: Date) -> Bool { progress.shouldShield(at: syncedAt) != progress.shouldShield(at: now) }
 
     /// Whether a prayer pause can lock anything: Screen Time access and at least one chosen app.
     var canPausePrayer: Bool { access == .approved && chosenCount > 0 }
@@ -74,7 +91,7 @@ final class LockController {
             LockShield.startPrayerPause(minutes: minutes)
             progress = SharedProgress.load()
         } else {
-            progress.prayerPauseUntil = Date().addingTimeInterval(TimeInterval(minutes * 60))
+            progress.prayerPauseUntil = now.addingTimeInterval(TimeInterval(minutes * 60))
         }
     }
 
@@ -114,10 +131,12 @@ final class LockController {
 
     /// Writes today's reading for the extensions and puts the shields up or down.
     /// - Parameters:
+    ///   - prayers: the week's windows to lock in; none with that switch off.
     ///   - resetLocal: the daily reset as hour and minute on the device's clock.
-    func sync(day: DayKey, pagesRead: Int, target: Int, on: Bool, paused: Bool, quiet: [DateInterval],
+    func sync(day: DayKey, pagesRead: Int, target: Int, on: Bool, prayers: [PrayerWindow], paused: Bool, quiet: [DateInterval],
               upcoming: [DayKey: Int], emergencyPerDay: Int, resetLocal: (hour: Int, minute: Int)) {
         refresh()
+        syncedAt = now
         var p = live ? SharedProgress.load() : progress
         if p.day != day.description {
             p.day = day.description
@@ -130,21 +149,22 @@ final class LockController {
         p.quiet = quiet.isEmpty ? nil : quiet
         p.upcoming = upcoming.isEmpty ? nil : Dictionary(uniqueKeysWithValues: upcoming.map { ($0.key.description, $0.value) })
         p.lockOn = on && access == .approved
-        if !p.lockOn { p.emergencyUntil = nil }
+        let before = p.prayers
+        p.prayers = access == .approved ? prayers.map { LockedPrayer(slot: $0.slot.rawValue, start: $0.start, end: $0.end) } : []
+        if !p.isOn || !p.inEmergency(at: now) { p.emergencyUntil = nil }
         p.emergencyPerDay = emergencyPerDay
         progress = p
         guard live else { return }
         p.save()
-        if let until = p.emergencyUntil, until <= Date() {
-            LockShield.endEmergency()
-        } else {
-            LockShield.sync(p)
-        }
+        if p.prayers != before { p.savePrayers() }
+        LockShield.sync(p)
+        LockShield.followPrayers(p.prayers)
+        // The new day comes for either lock: with the reading's off it still brings the short unlocks back.
         let reset = resetLocal.hour * 60 + resetLocal.minute
-        if p.lockOn, scheduledReset != reset {
+        if p.isOn, scheduledReset != reset {
             LockShield.scheduleDaily(hour: resetLocal.hour, minute: resetLocal.minute)
             scheduledReset = reset
-        } else if !p.lockOn {
+        } else if !p.isOn {
             LockShield.stopAll()
             scheduledReset = nil
         }
@@ -153,7 +173,7 @@ final class LockController {
     /// A five-minute unlock from inside the app.
     @discardableResult
     func shortUnlock() -> Bool {
-        guard shieldsUp, !progress.inPrayerPause, live else { return false }
+        guard shieldsUp, !progress.inPrayerPause(at: now), live else { return false }
         let ok = LockShield.startEmergency()
         progress = SharedProgress.load()
         return ok

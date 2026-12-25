@@ -30,6 +30,7 @@ final class TestDesk {
         ("Start", [Stop(name: "Setup, from the first page", screen: "onboarding-welcome")]),
         ("The lock (acted: Apple hasn't allowed the real one yet)", [
             Stop(name: "The lock, on", screen: "lock"), Stop(name: "The lock, off", screen: "lock-off"),
+            Stop(name: "The lock at a prayer, with Plus", screen: "lock-prayer-plus"),
         ]),
         ("Reading", [
             Stop(name: "The day's last page, page by page", screen: "reader-pages-last"),

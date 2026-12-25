@@ -4,20 +4,33 @@ import Foundation
 /// Runs in the background on iOS's schedule:
 /// - at the daily reset (after Fajr by default) a new reading day starts: today's pages go back to
 ///   zero, the short unlocks refill, and the chosen apps lock again;
+/// - at each prayer's adhan they lock, and its time up they open, with that switch on;
 /// - five minutes into a short unlock (the interval's warning), the apps lock again;
-/// - when a prayer pause's time is up, its shields come down (unless the reading lock holds them).
+/// - when a prayer pause's time is up, its shields come down.
+/// Only the new day needs to know which call it was. Everything else is worked out anew each time (`LockShield.settle`).
 final class WirdMonitor: DeviceActivityMonitor {
     override func intervalDidStart(for activity: DeviceActivityName) {
         super.intervalDidStart(for: activity)
-        guard activity == LockShield.wirdDay else { return }
+        if activity == LockShield.wirdDay { startDay() }
+        LockShield.settle()
+    }
+
+    override func intervalWillEndWarning(for activity: DeviceActivityName) {
+        super.intervalWillEndWarning(for: activity)
+        LockShield.settle()
+    }
+
+    override func intervalDidEnd(for activity: DeviceActivityName) {
+        super.intervalDidEnd(for: activity)
+        LockShield.settle()
+    }
+
+    private func startDay() {
         var progress = SharedProgress.load()
         let now = Date()
         // Started because the app just registered the schedule (a cold launch, Fajr's minute
         // moving): today's reading, unlocks and shields stay as they are.
-        if let registered = progress.registeredAt, abs(now.timeIntervalSince(registered)) < 120 {
-            LockShield.sync(progress)
-            return
-        }
+        if let registered = progress.registeredAt, abs(now.timeIntervalSince(registered)) < 120 { return }
         progress.day = ""                 // the app writes the real day key when it next opens
         progress.pagesRead = 0
         progress.emergencyUsed = 0
@@ -25,17 +38,5 @@ final class WirdMonitor: DeviceActivityMonitor {
         // The plan's own target for today, when the app left one.
         if let target = progress.upcoming?[SharedProgress.dayKey(now)] { progress.target = target }
         progress.save()
-        LockShield.sync(progress)
-    }
-
-    override func intervalWillEndWarning(for activity: DeviceActivityName) {
-        super.intervalWillEndWarning(for: activity)
-        if activity == LockShield.emergency { LockShield.endEmergency() }
-    }
-
-    override func intervalDidEnd(for activity: DeviceActivityName) {
-        super.intervalDidEnd(for: activity)
-        if activity == LockShield.emergency { LockShield.endEmergency() }
-        if activity == LockShield.prayerPause { LockShield.endPrayerPause() }
     }
 }
