@@ -4,6 +4,7 @@ import UIKit
 import XCTest
 
 public struct XCUIGestureVelocity: RawRepresentable, Hashable, Sendable, ExpressibleByFloatLiteral, ExpressibleByIntegerLiteral { public init(_ value: CGFloat) ; public init(rawValue: CGFloat) ; public init(floatLiteral: Double) ; public init(integerLiteral: Int) ; public let rawValue: CGFloat ; public static let `default`: XCUIGestureVelocity, slow: XCUIGestureVelocity, fast: XCUIGestureVelocity }
+public struct XCUIKeyboardKey: RawRepresentable, Hashable, Sendable { public init(_ rawValue: String) ; public init(rawValue: String) ; public let rawValue: String ; public static let delete: XCUIKeyboardKey, `return`: XCUIKeyboardKey, space: XCUIKeyboardKey, tab: XCUIKeyboardKey, escape: XCUIKeyboardKey }
 @preconcurrency @MainActor public protocol XCUIElementTypeQueryProvider {
   var firstMatch: XCUIElement { get }
   var buttons: XCUIElementQuery { get }

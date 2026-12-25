@@ -56,6 +56,10 @@ public enum InviteCode {
         code.count == length && code.allSatisfy { alphabet.contains($0) }
     }
 
+    /// Whether the field may be rewritten to show `code` as the app writes it: once it is whole, or when there is none.
+    /// Never halfway: rewritten between two quick keys, the field lost the second.
+    public static func isSettled(_ code: String) -> Bool { code.isEmpty || isValid(code) }
+
     /// A pasted message or link with no certain code: the join form says why Join stays off.
     public static func isUnreadablePaste(_ input: String) -> Bool { read(input) == .unreadable }
 

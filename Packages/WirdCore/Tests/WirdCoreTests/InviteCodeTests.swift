@@ -56,6 +56,18 @@ final class InviteCodeTests: XCTestCase {
         XCTAssertEqual(InviteCode.extract(from: "دعوة"), "")
     }
 
+    /// Typed letter by letter, or deleted again, the field is left to whoever is typing; whole or pasted, it's rewritten.
+    func testTheFieldIsRewrittenOnlyOnceTheCodeIsWhole() {
+        let shown = "K7Q2 MXAF"
+        for n in 1..<shown.count {
+            XCTAssertFalse(InviteCode.isSettled(InviteCode.extract(from: String(shown.prefix(n)))), "\(n) typed or left")
+        }
+        for whole in [shown, "k7q2mxaf", "الرمز: K7Q2MXAF — khatmatalbait://join/K7Q2MXAF", "", "أهلًا وسهلًا بكم"] {
+            XCTAssertTrue(InviteCode.isSettled(InviteCode.extract(from: whole)), whole)
+        }
+        XCTAssertFalse(InviteCode.isSettled("K7Q2MXAF9"), "one too many stays in sight")
+    }
+
     func testSentenceWithoutCodeIsFlagged() {
         XCTAssertTrue(InviteCode.isUnreadablePaste("دعوة للانضمام إلى بيتنا في «ختمة البيت»"))
         XCTAssertFalse(InviteCode.isUnreadablePaste("K7Q2"))   // still typing, not a paste

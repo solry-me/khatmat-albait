@@ -168,6 +168,8 @@ struct JoinCircleSheet: View {
     @Binding var pendingJoinCode: String?
     var onJoined: () -> Void = {}
     @State private var code = ""
+    /// What stands in the field: whatever is typed or pasted, until `take` has read it.
+    @State private var typed = ""
     @State private var me = Me()
     /// The name was refused, until it is typed again.
     @State private var refused = false
@@ -185,10 +187,8 @@ struct JoinCircleSheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ScreenHeader(title: Copy.Circle.joinButton).onSheet(over: 14)
                     FormField(label: Copy.Circle.codeLabel) {
-                        TextField(text: Binding(
-                            get: { Copy.Circle.formattedCode(code) },
-                            set: { code = normalizedCode($0); unreadablePaste = InviteCode.isUnreadablePaste($0) }
-                        ), prompt: Text(Copy.Circle.codePlaceholder).font(Typo.body).foregroundStyle(Palette.placeholder)) { Text(Copy.Circle.codeLabel) }
+                        TextField(text: $typed, prompt: Text(Copy.Circle.codePlaceholder).font(Typo.body).foregroundStyle(Palette.placeholder)) { Text(Copy.Circle.codeLabel) }
+                            .onChange(of: typed) { _, now in if now != Copy.Circle.formattedCode(code) { take(now) } }
                             .accessibilityLabel(Copy.Circle.codeLabel)
                             // Text styles (footnote 13, title2 22) so the code scales with Dynamic Type.
                             .font(.system(.title2, design: .monospaced, weight: .bold))
@@ -268,13 +268,19 @@ struct JoinCircleSheet: View {
         .onChange(of: me.name) { _, _ in refused = false }
         .onChange(of: pendingJoinCode, initial: true) { _, incoming in
             guard let incoming else { return }
-            code = normalizedCode(incoming)
+            take(incoming)
             pendingJoinCode = nil
-            message = nil
         }
         .onAppear { me = Me(model) }
     }
 
-    /// The bare code, its link or the whole WhatsApp invitation all give the same eight characters.
-    private func normalizedCode(_ input: String) -> String { InviteCode.extract(from: input) }
+    /// The bare code, its link or the whole WhatsApp invitation all give the same eight characters, and the field shows
+    /// those (`InviteCode.isSettled`). Done once the field has changed: rewritten by its binding, it sometimes went on
+    /// showing the message, the end of its link in place of the code.
+    private func take(_ input: String) {
+        code = InviteCode.extract(from: input)
+        typed = InviteCode.isSettled(code) ? Copy.Circle.formattedCode(code) : input
+        unreadablePaste = InviteCode.isUnreadablePaste(input)
+        message = nil       // it was about the code before this one
+    }
 }

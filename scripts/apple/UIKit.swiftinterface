@@ -615,6 +615,10 @@ public enum UIStatusBarStyle: Int, Sendable { case `default`, lightContent, dark
   open func dismiss(animated: Bool, completion: (() -> Void)? = nil)
   open func setNeedsStatusBarAppearanceUpdate()
 }
+@preconcurrency @MainActor open class UIAlertController: UIViewController {
+  public enum Style: Int, Sendable { case actionSheet, alert }
+  public convenience init(title: String?, message: String?, preferredStyle: UIAlertController.Style)
+}
 @preconcurrency @MainActor open class UISheetPresentationController: NSObject { open var prefersGrabberVisible: Bool { get set } ; open var preferredCornerRadius: CGFloat? { get set } }
 @preconcurrency @MainActor open class UINavigationController: UIViewController {
   public override init(nibName: String?, bundle: Bundle?)

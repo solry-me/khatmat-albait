@@ -16,6 +16,9 @@ enum ScreenshotMode {
     /// Nothing moves by itself, so every shot of a screen is the same; measuring the app's smoothness is an exception, and
     /// "circle-empty-alive": all that moves on a person's phone moves, for what no still picture can show.
     static var still: Bool {
+        #if DEBUG
+        if LiveTest.mode != nil { return true }
+        #endif
         #if DEBUG || TEST_COPY
         if TestDesk.screen != nil { return false }
         #endif
