@@ -66,7 +66,7 @@ struct HouseScene: View {
                     .animation(.easeInOut(duration: 1.5), value: moment)
                     .animation(.easeInOut(duration: 1.2), value: doorOpen)
                     .farAway(lag: lag)
-                GivesWay(dark: moment.dominant.isDark, from: g.size.height * Self.foot, lag: lag)
+                GivesWay(painting: .house, moment: moment, from: g.size.height * Self.foot, lag: lag)
             }
         }
         .allowsHitTesting(false)
@@ -116,7 +116,7 @@ struct MajlisScene: View {
                 .animation(.easeInOut(duration: 1.5), value: moment)
                 .frame(width: g.size.width, height: g.size.height, alignment: .top)
                 .farAway(lag: lag)
-                GivesWay(dark: moment.dominant.isDark, from: Self.foot(height: g.size.height), lag: lag)
+                GivesWay(painting: .majlis, moment: moment, from: Self.foot(height: g.size.height), lag: lag)
             }
         }
         .allowsHitTesting(false)

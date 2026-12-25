@@ -84,30 +84,54 @@ enum Depth {
     }
 }
 
-/// The more of a painting the cards cover, the more it and the ground under it give way to the page, or the small words on
-/// the glass can't be read over the house's walls (measured on all fourteen paintings: 2.8:1 at the darkest, 4.6 so). Laid
-/// over both, so that no join between them shows.
+@MainActor
+extension PaneLight {
+    private static var known: [GroundTone.Painting: (moment: SkyMoment, shade: Double)] = [:]
+
+    /// `shade`, worked out once for each hour: it is asked for again and again as a page scrolls.
+    static func shadeNow(_ painting: GroundTone.Painting, at moment: SkyMoment) -> Double {
+        if let last = known[painting], last.moment == moment { return last.shade }
+        let now = shade(painting, at: moment)
+        known[painting] = (moment, now)
+        return now
+    }
+}
+
+/// The cards are only light over what is behind them (`PaneLight`), so that is what gives way to the page for their words:
+/// a bright floor falls into shade where they begin, and the more of the painting they cover, the more all of it goes. Laid
+/// over the painting and the ground under it, so that no join between them shows.
 struct GivesWay: View {
-    let dark: Bool
+    let painting: GroundTone.Painting
+    let moment: SkyMoment
     /// As in `GroundFall`.
     let from: CGFloat
     let lag: CGFloat
 
-    static func most(dark: Bool) -> Double { dark ? 0.6 : 0.42 }
-    /// How far the page is scrolled when it is all there. Sooner at night, when the cards are clearer (`NightPane`) and a lit
-    /// door is behind them.
-    static func over(dark: Bool) -> CGFloat { dark ? 110 : 180 }
+    static func most(dark: Bool) -> Double { dark ? 0.7 : 0.42 }
+    /// How far the page is scrolled when it is all there. Sooner at night, when a lit door is behind the cards.
+    static func over(dark: Bool) -> CGFloat { dark ? 100 : 180 }
+    /// How far over the painting's foot the shade begins.
+    private static let rise: CGFloat = 90
 
     var body: some View {
-        let page = dark ? Palette.night : Palette.plainPage, most = Self.most(dark: dark), over = Self.over(dark: dark), from = from, lag = lag
-        VStack(spacing: 0) {
-            page.frame(height: max(0, from))
-            page.mask(LinearGradient(stops: GroundFall.fades(dark), startPoint: .top, endPoint: .bottom)).frame(height: GroundFall.usual)
+        let dark = moment.dominant.isDark, page = dark ? Palette.night : Palette.plainPage, shade = PaneLight.shadeNow(painting, at: moment)
+        let most = Self.most(dark: dark), over = Self.over(dark: dark), from = from, lag = lag
+        ZStack(alignment: .top) {
+            VStack(spacing: 0) {
+                page.frame(height: max(0, from))
+                page.mask(LinearGradient(stops: GroundFall.fades(dark), startPoint: .top, endPoint: .bottom)).frame(height: GroundFall.usual)
+            }
+            .visualEffect { veil, place in veil.opacity(lag > 0 ? most * min(1, Depth.scrolled(place) / over) : 0) }
+            if shade > 0, from > Self.rise {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [page.opacity(0), page], startPoint: .top, endPoint: .bottom).frame(height: Self.rise)
+                    page.frame(height: GroundFall.usual)
+                }
+                .padding(.top, from - Self.rise)
+                .opacity(shade)
+            }
         }
-        .visualEffect { veil, place in
-            veil.offset(y: Depth.ground(place, from: from, lag: lag).shift)
-                .opacity(lag > 0 ? most * min(1, Depth.scrolled(place) / over) : 0)
-        }
+        .visualEffect { all, place in all.offset(y: Depth.ground(place, from: from, lag: lag).shift) }
     }
 }
 

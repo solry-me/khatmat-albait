@@ -103,7 +103,7 @@ struct LastTenView: View {
         .background(LinearGradient(colors: [Color(hex: 0x1C1118), DuneWash.foot], startPoint: .top, endPoint: .bottom)
             .ignoresSafeArea())
         // The nights' painting above: its deeds are frosted glass, like Home's cards over its sky.
-        .environment(\.nightPane, DuneWash.pane)
+        .environment(\.paneLight, PaneLight.tone(over: DuneWash.duneTone))
         .environment(\.skySurface, true)
         .environment(\.colorScheme, .dark)
         .environment(\.layoutDirection, .rightToLeft)
@@ -395,8 +395,6 @@ struct DuneWash: View {
     static let duneTone = Tone(hex: 0x42282A)
     static let dune = Color(duneTone)
     static let foot = Palette.night
-    /// Its cards: the dunes' plum on one side and the trail's light on the other.
-    static let pane = NightPane(ground: [duneTone], pools: (Tone(hex: 0x5C3646), Tone(hex: 0x7A5030)), strength: 0.3)
 
     var body: some View {
         VStack(spacing: 0) {

@@ -97,7 +97,7 @@ struct GroundPools: View {
     var body: some View {
         let glow = GroundGlow.shared
         let pools = GroundLight.pools(painting, at: moment), places = GroundLight.places(painting), dark = moment.dominant.isDark
-        let strength = painting == .majlis ? 0.6 : dark ? 0.8 : 0.76
+        let strength = GroundLight.strength(painting, dark: dark)
         GeometryReader { g in
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !glow.awake || scenePhase != .active)) { time in
                 let light = glow.light(at: time.date)
@@ -109,19 +109,16 @@ struct GroundPools: View {
                     pool(pools.right, width: w * places.right.width, opacity: strength)
                         .position(x: w * places.right.x + 210 * light.x, y: h * places.right.y + 110 * light.y)
                     if light.swell > 0 {
-                        // Deep lamplight at night, and half as strong: the cards let it through, and at the top of the swell
-                        // the small grey text must still read.
-                        pool(Tone(hex: dark ? 0xC97F2B : 0xFFD98A), width: w * (1.5 + 0.6 * light.swell), opacity: (dark ? 0.45 : 0.8) * light.swell)
+                        // Deep lamplight at night, and fainter: the cards only add light to it, and at the top of the swell the
+                        // small grey text must still read.
+                        pool(Tone(hex: dark ? 0xC97F2B : 0xFFD98A), width: w * (1.5 + 0.6 * light.swell), opacity: (dark ? 0.3 : 0.8) * light.swell)
                             .position(x: w * 0.5 + 70 * light.x, y: h * 0.24)
                     }
                 }
                 .frame(width: w, height: h)
             }
         }
-        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.17),
-                                     .init(color: .black, location: 0.34), .init(color: .black.opacity(0.5), location: 0.62),
-                                     .init(color: .clear, location: 1)],
-                             startPoint: .top, endPoint: .bottom))
+        .mask(LinearGradient(stops: GroundLight.stops.map { .init(color: .black.opacity($0.share), location: $0.at) }, startPoint: .top, endPoint: .bottom))
         // Painting coordinates: left is left, in an Arabic layout too.
         .environment(\.layoutDirection, .leftToRight)
         .onAppear { glow.appear() }

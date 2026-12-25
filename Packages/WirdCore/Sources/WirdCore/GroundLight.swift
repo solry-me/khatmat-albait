@@ -33,6 +33,16 @@ public enum GroundLight {
         return (a.left.faded(to: b.left, moment.mix), a.right.faded(to: b.right, moment.mix))
     }
 
+    /// How strongly they lie on the ground: quieter once it is dark, when the cards over them are only light (`PaneLight`).
+    public static func strength(_ painting: GroundTone.Painting, dark: Bool) -> Double { dark ? 0.4 : painting == .majlis ? 0.6 : 0.76 }
+
+    /// Where down the fall they are, and how much of them: gone before the painting and before the page.
+    public static let stops: [(at: Double, share: Double)] = [(0, 0), (0.17, 1), (0.34, 1), (0.62, 0.5), (1, 0)]
+    static func reach(at t: Double) -> Double {
+        for (a, b) in zip(stops, stops.dropFirst()) where t <= b.at { return a.share + (b.share - a.share) * (t - a.at) / (b.at - a.at) }
+        return 0
+    }
+
     /// Where the two stand, across the ground and down it, and how wide they are, all parts of its width or height. In
     /// the majlis the light is the lantern's, so it falls under the lantern; outdoors it comes from the sky's two sides.
     public static func places(_ painting: GroundTone.Painting) -> (left: Place, right: Place) {

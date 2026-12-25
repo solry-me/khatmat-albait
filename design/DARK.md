@@ -11,7 +11,7 @@ The night theme is not optional polish. Home turns to it by itself after Maghrib
 | Page, the mushaf's night page | `night` | `#0B0A0A` |
 | Cards on a plain page | `plainCardNight` | `#1E1B1A` |
 | A second action, a chip | `control` | `#37322E` |
-| A card on a painted screen | `NightPane` | the hour's light over the ground's own colour gone deep, only as much of it as the small text needs: 18% over Home at Isha, 44% at Maghrib and Fajr, about three quarters in the majlis at sunset |
+| A card on a painted screen | `PaneLight` | 12% of the ground's own colour made light; the ground is what goes quiet for the words, never the card |
 | Empty controls | `controlEdge` | `#9A9087` |
 | Text | `ink` / `ink2` / `ink3` | `#F6EFE4` / `#D6CFC5` / `#B3AAA0` (15.0 / 11.1 / 7.5:1 on a plain card) |
 | Done | `palm` / `palmSoft` | `#86C79A` / `#1E3227` |
