@@ -131,7 +131,8 @@ struct CircleView: View {
                             .padding(.top, 14).padding(.horizontal, 20)
                     }
                     .padding(.horizontal, Metrics.gutter)
-                    .padding(.top, 4)
+                    // On a short phone the words come up onto the floor under the rug, or their last line fades behind the tab bar.
+                    .padding(.top, geo.size.height < 620 ? -16 : 4)
                     .padding(.bottom, 24)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { waysHeight = $0 }
                 }
