@@ -350,6 +350,7 @@ enum Copy {
             read == 0 ? "اليوم: \(Common.pages(target))" : "اليوم \(read.ar) من \(Common.pages(target, afterPreposition: true))"
         }
         static let readTitle = "الآيات المقروءة"
+        static let readEmpty = "لا آيات مقروءة هنا بعد."
         static let readHint = "سحب الآية جانبًا أو زر التراجُع يُلغي علامة القراءة."
     }
 

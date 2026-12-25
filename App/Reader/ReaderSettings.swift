@@ -91,19 +91,24 @@ struct ReadVersesSheet: View {
         let sections = suras.map { ReaderSection($0, model: model) }
         let any = sections.contains { !$0.read.isEmpty }
         VStack(alignment: .leading, spacing: 0) {
-            ScreenHeader(title: Copy.Reader.readTitle, subtitle: typeSize.isAccessibilitySize ? nil : Copy.Reader.readHint)
+            ScreenHeader(title: Copy.Reader.readTitle, subtitle: any && !typeSize.isAccessibilitySize ? Copy.Reader.readHint : nil)
                 .onSheet(over: Self.rowRoom.top)
                 .padding(.horizontal, Metrics.gutter)
             List {
-                if typeSize.isAccessibilitySize {
+                if !any {
+                    NoteLine(text: Copy.Reader.readEmpty, color: Palette.inkSoft)
+                        .frame(maxWidth: .infinity)
+                        .transition(.inTurn)
+                        .listRowInsets(Self.rowRoom)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                } else if typeSize.isAccessibilitySize {
                     // Scroll the summary with the verses so it can't crowd out the undo actions.
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(sections, id: \.sura) { section in
                             Text(section.summary).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                         }
-                        if any {
-                            Text(Copy.Reader.readHint).font(Typo.caption).foregroundStyle(Palette.inkSoft)
-                        }
+                        Text(Copy.Reader.readHint).font(Typo.caption).foregroundStyle(Palette.inkSoft)
                     }
                     .listRowInsets(Self.rowRoom)
                     .listRowBackground(Color.clear)
@@ -129,6 +134,7 @@ struct ReadVersesSheet: View {
             .scrollContentBackground(.hidden)
         }
         .environment(\.layoutDirection, .rightToLeft)
+        .speaks(any ? nil : Copy.Reader.readEmpty)
     }
 
     private func row(_ ref: VerseRef) -> some View {
