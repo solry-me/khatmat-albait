@@ -181,14 +181,16 @@ final class LiveHouseTests: XCTestCase {
         name.typeText(me + "\n")
         appHasAccount = true
         press(join, "«الانضمام» with a wrong code")
-        appears(anything(saying: "لم نجد بيتًا بهذا الرمز"), "a wrong code says so", within: 60)
+        let none = anything(saying: "لم نجد بيتًا بهذا الرمز")
+        appears(none, "a wrong code says so", within: 60)
         step("a wrong code says so")
 
         // The whole message, as it comes in WhatsApp (`Copy.Circle.inviteMessage`).
         empty(field)
         UIPasteboard.general.string = "دعوة للانضمام إلى بيتنا في «ختمة البيت»، لنختم القرآن معًا 🤍 الرمز: \(code) — khatmatalbait://join/\(code)"
         paste(into: field, "the code")
-        becomes(field, shown, "the form finds the code in the message")
+        becomes(field, shown, "the form finds the code in the message, and shows it")
+        goes(none, "what was said of the wrong code goes with it")
         press(join, "«الانضمام» with the invitation")
         reaches(Step.city, within: 60)
         try theRelativeSees("the app's person in the house") { $0.members.contains { $0.name == me } }
