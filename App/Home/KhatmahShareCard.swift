@@ -32,6 +32,9 @@ struct KhatmahShareCard: View {
 
     var body: some View {
         let dark = moment.dominant.isDark, alone = people.isEmpty
+        // On one line even at half its size a house's name is cut past some forty letters, and it can have sixty. Two
+        // smaller lines take about the room of the one.
+        let long = !alone && title.count > 40
         // No sun: the words stand in that sky.
         let sky: SkyMoment = { var m = moment; m.sun = nil; return m }()
         ZStack(alignment: .top) {
@@ -41,8 +44,8 @@ struct KhatmahShareCard: View {
                 house(sky)
             }
             VStack(spacing: 0) {
-                Text(title).font(Typo.display(38))
-                    .multilineTextAlignment(.center).lineLimit(alone ? 2 : 1).minimumScaleFactor(0.5)
+                Text(title).font(Typo.display(long ? 22 : 38))
+                    .multilineTextAlignment(.center).lineLimit(alone || long ? 2 : 1).minimumScaleFactor(0.5)
                 Text(line).font(Typo.display(19, bold: false)).padding(.top, alone ? 2 : -4)
                     .multilineTextAlignment(.center)
                 Text(date).font(Typo.ui(15, .medium)).opacity(0.85).padding(.top, alone ? 10 : 4)
