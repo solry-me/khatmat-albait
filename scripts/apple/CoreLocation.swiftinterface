@@ -1,0 +1,61 @@
+@_exported import FoundationOnApple
+
+public typealias CLLocationDegrees = Double
+public typealias CLLocationAccuracy = Double
+public typealias CLLocationDistance = Double
+public let kCLLocationAccuracyBest: CLLocationAccuracy
+public let kCLLocationAccuracyKilometer: CLLocationAccuracy
+public let kCLLocationAccuracyThreeKilometers: CLLocationAccuracy
+public let kCLLocationAccuracyReduced: CLLocationAccuracy
+public struct CLLocationCoordinate2D: Sendable { public init(latitude: CLLocationDegrees, longitude: CLLocationDegrees) ; public var latitude: CLLocationDegrees, longitude: CLLocationDegrees }
+public class CLLocation: NSObject, @unchecked Sendable {
+  public init(latitude: CLLocationDegrees, longitude: CLLocationDegrees)
+  public var coordinate: CLLocationCoordinate2D { get }
+  public var horizontalAccuracy: CLLocationAccuracy { get }
+  public var timestamp: Date { get }
+  public func distance(from other: CLLocation) -> CLLocationDistance
+}
+public enum CLAuthorizationStatus: Int32, Sendable { case notDetermined, restricted, denied, authorizedAlways, authorizedWhenInUse }
+public enum CLAccuracyAuthorization: Int, Sendable { case fullAccuracy, reducedAccuracy }
+public struct CLError: Error { public enum Code: Int, Sendable { case locationUnknown, denied, network } ; public var code: Code { get } ; public static var locationUnknown: Code { get } ; public static var denied: Code { get } ; public static var network: Code { get } }
+public protocol CLLocationManagerDelegate: NSObjectProtocol {
+  func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation])
+  func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error)
+  func locationManagerDidChangeAuthorization(_ manager: CLLocationManager)
+}
+extension CLLocationManagerDelegate {
+  public func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation])
+  public func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error)
+  public func locationManagerDidChangeAuthorization(_ manager: CLLocationManager)
+}
+public class CLLocationManager: NSObject {
+  public override init()
+  public var delegate: (any CLLocationManagerDelegate)? { get set }
+  public var desiredAccuracy: CLLocationAccuracy { get set }
+  public var distanceFilter: CLLocationDistance { get set }
+  public var location: CLLocation? { get }
+  public var authorizationStatus: CLAuthorizationStatus { get }
+  public var accuracyAuthorization: CLAccuracyAuthorization { get }
+  public class func locationServicesEnabled() -> Bool
+  public func requestWhenInUseAuthorization()
+  public func requestLocation()
+  public func startUpdatingLocation()
+  public func stopUpdatingLocation()
+}
+public class CLPlacemark: NSObject, @unchecked Sendable {
+  public var name: String? { get }
+  public var locality: String? { get }
+  public var subLocality: String? { get }
+  public var administrativeArea: String? { get }
+  public var country: String? { get }
+  public var isoCountryCode: String? { get }
+  public var timeZone: TimeZone? { get }
+  public var location: CLLocation? { get }
+}
+public class CLGeocoder: NSObject {
+  public override init()
+  public func reverseGeocodeLocation(_ location: CLLocation, preferredLocale: Locale? = nil) async throws -> [CLPlacemark]
+  public func reverseGeocodeLocation(_ location: CLLocation, preferredLocale: Locale? = nil, completionHandler: @escaping ([CLPlacemark]?, (any Error)?) -> Void)
+  public func geocodeAddressString(_ address: String) async throws -> [CLPlacemark]
+  public func cancelGeocode()
+}

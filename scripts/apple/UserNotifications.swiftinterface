@@ -1,0 +1,80 @@
+@_exported import FoundationOnApple
+
+public enum UNAuthorizationStatus: Int, Sendable { case notDetermined, denied, authorized, provisional, ephemeral }
+public struct UNAuthorizationOptions: OptionSet, Sendable { public init(rawValue: UInt) ; public let rawValue: UInt ; public static let badge: UNAuthorizationOptions, sound: UNAuthorizationOptions, alert: UNAuthorizationOptions, provisional: UNAuthorizationOptions, timeSensitive: UNAuthorizationOptions }
+public struct UNNotificationPresentationOptions: OptionSet, Sendable { public init(rawValue: UInt) ; public let rawValue: UInt ; public static let badge: UNNotificationPresentationOptions, sound: UNNotificationPresentationOptions, list: UNNotificationPresentationOptions, banner: UNNotificationPresentationOptions }
+public enum UNNotificationInterruptionLevel: UInt, Sendable { case passive, active, timeSensitive, critical }
+public class UNNotificationSettings: NSObject, @unchecked Sendable { public var authorizationStatus: UNAuthorizationStatus { get } }
+public class UNNotificationSound: NSObject { public class var `default`: UNNotificationSound { get } ; public convenience init(named name: UNNotificationSoundName) }
+public struct UNNotificationSoundName: Hashable, Sendable { public init(_ name: String) }
+public class UNNotificationAttachment: NSObject { public convenience init(identifier: String, url: URL, options: [AnyHashable: Any]? = nil) throws }
+open class UNNotificationContent: NSObject {
+  public override init()
+  open var title: String { get }
+  open var subtitle: String { get }
+  open var body: String { get }
+  open var badge: NSNumber? { get }
+  open var sound: UNNotificationSound? { get }
+  open var userInfo: [AnyHashable: Any] { get }
+  open var categoryIdentifier: String { get }
+  open var threadIdentifier: String { get }
+  open var interruptionLevel: UNNotificationInterruptionLevel { get }
+  open var relevanceScore: Double { get }
+  open var attachments: [UNNotificationAttachment] { get }
+}
+open class UNMutableNotificationContent: UNNotificationContent {
+  public override init()
+  open override var title: String { get set }
+  open override var subtitle: String { get set }
+  open override var body: String { get set }
+  open override var badge: NSNumber? { get set }
+  open override var sound: UNNotificationSound? { get set }
+  open override var userInfo: [AnyHashable: Any] { get set }
+  open override var categoryIdentifier: String { get set }
+  open override var threadIdentifier: String { get set }
+  open override var interruptionLevel: UNNotificationInterruptionLevel { get set }
+  open override var relevanceScore: Double { get set }
+  open override var attachments: [UNNotificationAttachment] { get set }
+}
+open class UNNotificationTrigger: NSObject { public var repeats: Bool { get } }
+public class UNCalendarNotificationTrigger: UNNotificationTrigger { public convenience init(dateMatching parts: DateComponents, repeats: Bool) ; public func nextTriggerDate() -> Date? ; public var dateComponents: DateComponents { get } }
+public class UNTimeIntervalNotificationTrigger: UNNotificationTrigger { public convenience init(timeInterval: TimeInterval, repeats: Bool) }
+public class UNNotificationRequest: NSObject {
+  public convenience init(identifier: String, content: UNNotificationContent, trigger: UNNotificationTrigger?)
+  public var identifier: String { get }
+  public var content: UNNotificationContent { get }
+  public var trigger: UNNotificationTrigger? { get }
+}
+public class UNNotification: NSObject { public var date: Date { get } ; public var request: UNNotificationRequest { get } }
+public class UNNotificationResponse: NSObject { public var notification: UNNotification { get } ; public var actionIdentifier: String { get } }
+public let UNNotificationDefaultActionIdentifier: String
+public let UNNotificationDismissActionIdentifier: String
+public struct UNNotificationActionOptions: OptionSet, Sendable { public init(rawValue: UInt) ; public let rawValue: UInt ; public static let authenticationRequired: UNNotificationActionOptions, destructive: UNNotificationActionOptions, foreground: UNNotificationActionOptions }
+public class UNNotificationActionIcon: NSObject { public convenience init(systemImageName: String) ; public convenience init(templateImageName: String) }
+public class UNNotificationAction: NSObject { public convenience init(identifier: String, title: String, options: UNNotificationActionOptions = []) ; public convenience init(identifier: String, title: String, options: UNNotificationActionOptions = [], icon: UNNotificationActionIcon?) }
+public struct UNNotificationCategoryOptions: OptionSet, Sendable { public init(rawValue: UInt) ; public let rawValue: UInt ; public static let customDismissAction: UNNotificationCategoryOptions }
+public class UNNotificationCategory: NSObject { public convenience init(identifier: String, actions: [UNNotificationAction], intentIdentifiers: [String], options: UNNotificationCategoryOptions = []) }
+public protocol UNUserNotificationCenterDelegate: NSObjectProtocol {
+  func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async
+  func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions
+}
+extension UNUserNotificationCenterDelegate {
+  public func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async
+  public func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions
+}
+public class UNUserNotificationCenter: NSObject, @unchecked Sendable {
+  public class func current() -> UNUserNotificationCenter
+  public var delegate: (any UNUserNotificationCenterDelegate)? { get set }
+  @discardableResult public func requestAuthorization(options: UNAuthorizationOptions = []) async throws -> Bool
+  public func notificationSettings() async -> UNNotificationSettings
+  public func setNotificationCategories(_ categories: Set<UNNotificationCategory>)
+  public func add(_ request: UNNotificationRequest) async throws
+  public func add(_ request: UNNotificationRequest, withCompletionHandler completion: (@Sendable ((any Error)?) -> Void)? = nil)
+  public func pendingNotificationRequests() async -> [UNNotificationRequest]
+  public func deliveredNotifications() async -> [UNNotification]
+  public func removePendingNotificationRequests(withIdentifiers identifiers: [String])
+  public func removeAllPendingNotificationRequests()
+  public func removeDeliveredNotifications(withIdentifiers identifiers: [String])
+  public func removeAllDeliveredNotifications()
+  public func setBadgeCount(_ count: Int) async throws
+}

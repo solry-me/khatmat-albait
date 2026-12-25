@@ -1,0 +1,13 @@
+import UIKit
+
+public enum MFMailComposeResult: Int, Sendable { case cancelled, saved, sent, failed }
+@MainActor public protocol MFMailComposeViewControllerDelegate: NSObjectProtocol { func mailComposeController(_ controller: MFMailComposeViewController, didFinishWith result: MFMailComposeResult, error: (any Error)?) }
+@MainActor open class MFMailComposeViewController: UINavigationController {
+  public override init(nibName: String?, bundle: Bundle?)
+  public required init?(coder: NSCoder)
+  open class func canSendMail() -> Bool
+  open var mailComposeDelegate: (any MFMailComposeViewControllerDelegate)? { get set }
+  open func setSubject(_ subject: String)
+  open func setToRecipients(_ to: [String]?)
+  open func setMessageBody(_ body: String, isHTML: Bool)
+}

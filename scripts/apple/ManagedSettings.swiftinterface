@@ -1,0 +1,19 @@
+@_exported import FoundationOnApple
+
+public struct Token<T>: Codable, Hashable, Sendable {}
+public typealias ApplicationToken = Token<Application>
+public typealias ActivityCategoryToken = Token<ActivityCategory>
+public typealias WebDomainToken = Token<WebDomain>
+public struct Application: Hashable, Codable, Sendable { public let token: ApplicationToken? ; public let localizedDisplayName: String? ; public let bundleIdentifier: String? }
+public struct ActivityCategory: Hashable, Codable, Sendable { public let token: ActivityCategoryToken? ; public let localizedDisplayName: String? }
+public struct WebDomain: Hashable, Codable, Sendable { public let token: WebDomainToken? ; public let domain: String? }
+public enum ShieldAction: Sendable { case primaryButtonPressed, secondaryButtonPressed }
+public enum ShieldActionResponse: Sendable { case none, close, `defer` }
+open class ShieldActionDelegate: NSObject {
+  public override init()
+  open func handle(action: ShieldAction, for application: ApplicationToken, completionHandler: @escaping (ShieldActionResponse) -> Void)
+  open func handle(action: ShieldAction, for webDomain: WebDomainToken, completionHandler: @escaping (ShieldActionResponse) -> Void)
+  open func handle(action: ShieldAction, for category: ActivityCategoryToken, completionHandler: @escaping (ShieldActionResponse) -> Void)
+}
+public struct ShieldSettings { public enum ActivityCategoryPolicy<T>: Sendable { case none, all(except: Set<Token<T>> = Set()), specific(Set<ActivityCategoryToken>, except: Set<Token<T>> = Set()) } ; public var applications: Set<ApplicationToken>? ; public var applicationCategories: ActivityCategoryPolicy<Application>? ; public var webDomains: Set<WebDomainToken>? ; public var webDomainCategories: ActivityCategoryPolicy<WebDomain>? }
+public class ManagedSettingsStore { public struct Name: Hashable, Sendable { public init(_ name: String) ; public static let `default`: Name } ; public init() ; public init(named name: Name) ; public var shield: ShieldSettings ; public func clearAllSettings() }

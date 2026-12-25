@@ -1,0 +1,13 @@
+@_exported import FoundationOnApple
+
+public let errSecSuccess: OSStatus, errSecItemNotFound: OSStatus, errSecDuplicateItem: OSStatus, errSecInteractionNotAllowed: OSStatus
+public let kSecClass: CFString, kSecClassGenericPassword: CFString, kSecAttrService: CFString, kSecAttrAccount: CFString, kSecAttrAccessGroup: CFString, kSecAttrSynchronizable: CFString
+public let kSecAttrAccessible: CFString, kSecAttrAccessibleAfterFirstUnlock: CFString, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly: CFString, kSecAttrAccessibleWhenUnlocked: CFString, kSecAttrAccessibleWhenUnlockedThisDeviceOnly: CFString
+public let kSecValueData: CFString, kSecReturnData: CFString, kSecReturnAttributes: CFString, kSecMatchLimit: CFString, kSecMatchLimitOne: CFString, kSecUseDataProtectionKeychain: CFString
+// The result is a pointer in Apple's: here one of each for `&result` and for nil.
+public func SecItemAdd(_ attributes: CFDictionary, _ result: inout CFTypeRef?) -> OSStatus
+public func SecItemAdd(_ attributes: CFDictionary, _ result: OpaquePointer?) -> OSStatus
+public func SecItemCopyMatching(_ query: CFDictionary, _ result: inout CFTypeRef?) -> OSStatus
+public func SecItemCopyMatching(_ query: CFDictionary, _ result: OpaquePointer?) -> OSStatus
+public func SecItemUpdate(_ query: CFDictionary, _ attributes: CFDictionary) -> OSStatus
+public func SecItemDelete(_ query: CFDictionary) -> OSStatus
