@@ -353,4 +353,55 @@ update circle_members set day_ends=now()+interval '3 hours', today_target=0 wher
 select pg_temp.assert(pg_temp.sees(current_date,'h') = '0/0', 'a paused day hides its pages across dates too');
 delete from circles where id = :'rh';
 delete from auth.users where id in ('77777777-7777-7777-7777-777777777777','88888888-8888-8888-8888-888888888888','99999999-9999-9999-9999-999999999999');
+-- A code is tried in a request of its own, so that every try is counted.
+insert into auth.users select ('abababab-0000-0000-0000-00000000000' || n)::uuid from generate_series(1,5) n;
+set request.jwt.claim.sub='abababab-0000-0000-0000-000000000001';
+select create_circle(E'بيت\u202E\nجدي', E'\u2067أم\u0007 علي\u2069', null, E'لروح\u2028 الوالد') as th \gset
+select code as th_code from circles where id = :'th' \gset
+select set_config('test.code', :'th_code', false);
+set request.jwt.claim.sub='abababab-0000-0000-0000-000000000005';
+set role authenticated;
+set request.path = '/rpc/another';
+do $$ begin
+  perform join_circle(current_setting('test.code'),'x'); raise exception 'joined inside another request';
+exception when raise_exception then if sqlerrm <> 'join on its own' then raise exception 'ASSERT: %', sqlerrm; end if; end $$;
+set request.path = '/rpc/join_circle';
+select pg_temp.assert(join_circle('MISSING2','x') is null, 'a wrong code asked for directly');
+set request.path = '/rest/v1/rpc/join_circle';
+select pg_temp.assert(join_circle(:'th_code', E'\u202E \n') is null, 'a name of marks alone is no name');
+select pg_temp.assert(join_circle(:'th_code', E'نور\u200Cا 👨‍👩‍👧\u202E\r') = :'th', 'a right code asked for directly');
+reset request.path;
+reset role;
+select pg_temp.assert(count(*) = 2, 'both wrong tries counted, the right one not') from circle_join_attempts where user_id = auth.uid();
+-- Text that others read has no line breaks or direction marks; joiners and emoji stay whole.
+select pg_temp.assert(name = 'بيتجدي' and dedication = 'لروح الوالد', 'plain house name and dedication') from circles where id = :'th';
+select pg_temp.assert(array_agg(name order by joined_at) = array['أم علي', E'نور\u200Cا 👨‍👩‍👧'], 'plain member names') from circle_members where circle_id = :'th';
+-- An account is in thirty houses at most; a house it is already in still answers.
+do $$ declare k text; begin
+  for o in 1..4 loop
+    perform set_config('request.jwt.claim.sub', 'abababab-0000-0000-0000-00000000000' || o, false);
+    for i in 1..(case o when 1 then 9 else 7 end) loop perform create_circle('many','o'); end loop;
+  end loop;
+  perform set_config('request.jwt.claim.sub', 'abababab-0000-0000-0000-000000000005', false);
+  for k in select code from circles where name = 'many' limit 29 loop perform join_circle(k,'x'); end loop;
+end $$;
+select pg_temp.assert(count(*) = 30, 'thirty houses') from circle_members where user_id = auth.uid();
+select set_config('test.code', (select code from circles c where name = 'many'
+  and not exists(select from circle_members m where m.circle_id = c.id and m.user_id = auth.uid()) limit 1), false);
+do $$ begin
+  perform join_circle(current_setting('test.code'),'x'); raise exception 'a thirty-first house';
+exception when raise_exception then if sqlerrm <> 'house limit' then raise exception 'ASSERT: %', sqlerrm; end if; end $$;
+select pg_temp.assert(join_circle(:'th_code','x') = :'th', 'at the limit, a house one is in still answers');
+delete from circles where name = 'many' or id = :'th';
+-- A sign-up carries next to nothing.
+do $$ begin
+  insert into auth.users values (gen_random_uuid(), jsonb_build_object('x', repeat('a', 3000))); raise exception 'ASSERT: a long sign-up';
+exception when raise_exception then if sqlerrm <> 'account details too long' then raise; end if; end $$;
+do $$ begin
+  update auth.users set raw_user_meta_data = jsonb_build_object('x', repeat('a', 3000)) where id = auth.uid(); raise exception 'ASSERT: details grown later';
+exception when raise_exception then if sqlerrm <> 'account details too long' then raise; end if; end $$;
+update auth.users set raw_user_meta_data = '{}' where id = auth.uid();
+delete from auth.users where id::text like 'abababab-%';
+select pg_temp.assert(not bool_or(has_function_privilege(r, f, 'execute')), 'the new helpers are not for the API')
+  from unnest(array['anon','authenticated']) r, unnest(array['public.plain_text(text)','public.small_account()']) f;
 select 'circles assertions passed' as result;
