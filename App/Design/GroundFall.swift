@@ -209,7 +209,8 @@ private struct Breathing: ViewModifier {
             // "home-breath": the light at its longest, held for a screenshot.
             content.scaleEffect(x: 1, y: ScreenshotMode.screen?.hasSuffix("-breath") == true ? Self.long : 1, anchor: .top)
         } else {
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: scenePhase != .active)) { time in
+            // Not under Control Centre, where the page is still seen: held there, the light leapt to the clock's place after.
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: scenePhase == .background)) { time in
                 let turn = time.date.timeIntervalSinceReferenceDate / Self.breath * 2 * .pi
                 content.scaleEffect(x: 1, y: (Self.long + Self.short) / 2 - (Self.long - Self.short) / 2 * cos(turn), anchor: .top)
             }
