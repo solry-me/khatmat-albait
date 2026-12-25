@@ -867,7 +867,7 @@ enum Copy {
         static let deleteData = "حذف بياناتي من الخادم"
         static let deleteDataHint = "يشمل مغادرة كل البيوت."
         static let deleteConfirmTitle = "حذف البيانات من الخادم؟"
-        static let deleteConfirmBody = "يُحذف اسمك وصورتك وتقدّمك من كل البيوت، وتعود أجزاؤك إلى بقية أهلها، ويُحذف حسابك على الخادم. الحذف نهائي، ويبقى سجلّ القراءة على جوالك."
+        static let deleteConfirmBody = "يُحذف اسمك وصورتك وتقدّمك من كل البيوت، وتعود أجزاؤك إلى بقية أهلها، ويُحذف حسابك على الخادم. الحذف نهائي، ويبقى سجلّ القراءة على جوالك. ولا يُلغي الحذفُ اشتراك بلس، فإلغاؤه من «\(manageSubscription)»."
         static let deleteConfirm = "حذف"
         static let deleted = "حُذفت البيانات من الخادم."
         /// The server had already ended this phone's session, so it couldn't be asked to delete.
