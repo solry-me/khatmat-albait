@@ -41,6 +41,12 @@ enum ScreenshotMode {
         }
     }
 
+    /// "reader-busy": the app stands still for two seconds, looks up for a tenth of one, and so on, as on a phone with far
+    /// too much to do. A whole swipe made meanwhile is waiting for it when it does.
+    @MainActor static func standStill() {
+        Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in Thread.sleep(forTimeInterval: 2.2) }
+    }
+
     /// CI waits for this file before taking the shot (`scripts/ci-shoot.sh`): launches on the Intel runner vary by
     /// several seconds, so a fixed sleep catches sheets not yet open.
     @MainActor static func markReady() {

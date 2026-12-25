@@ -384,6 +384,7 @@ struct RootView: View {
             try? await Task.sleep(for: .milliseconds(3000))
             ScreenshotMode.markReady()
             ScreenshotMode.watchForStalls()
+            if screen.contains("-busy") { ScreenshotMode.standStill() }
         }
     }
 }

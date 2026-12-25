@@ -172,8 +172,8 @@ private struct SidewaysPan: UIGestureRecognizerRepresentable {
         if pan.state != .changed { SwipeLog.note("state \(pan.state.rawValue) way \(pan.way.x) speed \(pan.velocity(in: nil).x) in \(pan.lasted)") }
         switch pan.state {
         case .began, .changed: moved(distance)
-        case .ended: pan.isAnswered = true; ended(distance, pan.velocity(in: nil).x, travel)
-        case .cancelled, .failed: pan.isAnswered = true; ended(0, 0, 0)
+        case .ended where !pan.isAnswered: pan.isAnswered = true; ended(distance, pan.velocity(in: nil).x, travel)
+        case .cancelled where !pan.isAnswered, .failed where !pan.isAnswered: pan.isAnswered = true; ended(0, 0, 0)
         default: break
         }
     }
@@ -212,9 +212,9 @@ enum SwipeLog {
 /// `translation` can still say zero at the moment it asks whether to begin, when a busy phone hands over the whole
 /// swipe at once: three swipes in eleven were taken for "not sideways" and dropped.
 ///
-/// And it answers for itself. A swipe that begins and ends in one go like that is sometimes never passed on: the card
-/// stayed, and since the recognizer was never made ready again, neither did the page scroll or any later swipe count
-/// (two swipes in sixty-one on slow build machines; "reader-busy" does it every time).
+/// And it answers for itself. When the app comes back from standing still and finds a whole swipe waiting, iOS sometimes
+/// never passes it on: the card stays, and since the recognizer isn't made ready again, neither does the page scroll nor
+/// any later swipe count (three times on slow build machines, each the first touch after a freeze).
 private final class AcrossPan: UIPanGestureRecognizer {
     /// A swipe ended and nobody was told.
     var unanswered: (AcrossPan) -> Void = { _ in }
@@ -239,8 +239,6 @@ private final class AcrossPan: UIPanGestureRecognizer {
             latest = began
         }
         SwipeLog.note("down")
-        // The rest of the swipe comes all at once.
-        if ScreenshotMode.screen?.contains("-busy") == true { Thread.sleep(forTimeInterval: 1.2) }
         super.touchesBegan(touches, with: event)
     }
 
