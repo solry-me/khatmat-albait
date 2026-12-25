@@ -93,14 +93,14 @@ struct PrayerPauseFlow: View {
     private func panes(_ pause: PrayerPause?, left: TimeInterval, done: Bool) -> PausePanes {
         guard let pause else {
             return PausePanes(slot: model.currentPrayer, filled: [0, 0, 0], minutes: PausePanes.minutes(of: minutes),
-                              doorOpen: model.isWirdDone, lights: model.litWindows)
+                              doorOpen: model.doorOpen, lights: model.litWindows)
         }
         let total = max(1, pause.end.timeIntervalSince(pause.start))
         let steps = PausePanes.minutes(of: Int((total / 60).rounded()))
         let filled = done ? [1, 1, 1] : PausePanes.filled(elapsed: total - left, minutes: steps)
         return PausePanes(slot: pause.slot, filled: filled, minutes: steps,
                           current: done ? nil : filled.firstIndex { $0 < 1 } ?? 2,
-                          whole: prayed, doorOpen: model.isWirdDone, lights: model.litWindows)
+                          whole: prayed, doorOpen: model.doorOpen, lights: model.litWindows)
     }
 
     /// One button, always in the same place at the bottom. «أنهيت صلاتي» is the screen's action, so it's the raised one

@@ -92,6 +92,12 @@ struct MajlisScene: View {
     private static let melt = 0.07
     /// Where that starts, in a scene this tall.
     static func foot(height: CGFloat, lift: CGFloat = 28) -> CGFloat { max(0, height - lift) * (1 - melt) }
+    /// How tall the scene stands on a screen this wide. Never so low that the window comes up behind the title, which ends
+    /// at `title` (at the largest text the family's name lay across its shutters); down to there it gives way to what is
+    /// under it, which has only `room` left (an SE hid the last line of the empty house behind its tab bar).
+    static func height(width: CGFloat, title: CGFloat, room: CGFloat = .infinity, lift: CGFloat = 28) -> CGFloat {
+        max(title + width * 0.573 + lift, min(width * 0.94, room))
+    }
 
     var body: some View {
         GeometryReader { g in

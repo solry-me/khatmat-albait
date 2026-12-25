@@ -82,7 +82,7 @@ enum Copy {
         static let noPages = "بلا قراءة"
         /// VoiceOver: how far along setup is.
         static func step(_ n: Int, of total: Int) -> String { "الخطوة \(n.ar) من \(total.ar)" }
-        static let goalSubtitleFamily = "لقراءتك أنت، غير الختمة المشتركة."
+        static let goalSubtitleFamily = "لقراءتك أنت، وما تقرؤه من أجزائك يُحسب في الختمتين."
         static let goalDaily = "قراءة يومية ثابتة"
 
         static func planLine(_ pages: Int) -> String { "\(Common.pages(pages)) يوميًا" }
@@ -111,13 +111,10 @@ enum Copy {
         /// "٦ من ٢١": words, not a slash, so it can't be read backwards in a right-to-left line.
         static func progress(_ read: Int, _ target: Int) -> String { "\(read.ar) من \(target.ar)" }
         static let wirdLabel = "قراءة اليوم"
-        // Dates, not counts: «أسبوعًا» didn't say the finish moves past Eid, and the card had two
-        // different 18s, days left and pages a day (r33).
-        static func catchUpTitle(_ perDay: Int, until: String) -> String {
-            "وزّعنا ما فات على الأيام الباقية: \(Common.pages(perDay)) يوميًا حتى \(until)."
-        }
+        // No counts of pages: the day's are on the card above, and nine numbers answered the day someone felt behind.
+        static let catchUpTitle = "وزّعنا ما فات على الأيام الباقية."
         static func finishMoved(until: String) -> String { "موعد الختمة الآن \(until)." }
-        static func catchUpLighter(_ perDay: Int, until: String) -> String { "تمديد الختمة حتى \(until): \(Common.pages(perDay)) يوميًا" }
+        static func catchUpLighter(until: String) -> String { "تمديد الختمة حتى \(until)" }
         static func pagesLeft(_ n: Int) -> String { "المتبقّي: \(Common.pages(n))" }
         /// The phone is full and what was read isn't on it yet. It's saved by itself once there is room.
         static let notSaved = "تعذّر حفظ القراءة. يُرجى إخلاء بعض المساحة على الجوال لتُحفظ تلقائيًا."
@@ -498,7 +495,8 @@ enum Copy {
         static let completed = "تمّت الختمة، الحمد لله."
         /// The finished khatmah as a picture to send, and its two lines.
         static let shareKhatmah = "مشاركة الختمة"
-        static let share = "مشاركة"
+        /// Beside «تمّت الختمة، الحمد لله.»; VoiceOver says all of `Reader.newKhatmah`.
+        static let newKhatmah = "ختمة جديدة"
         static let cardTitle = "تمّت الختمة"
         static let cardLine = "الحمد لله"
         static let cardFamilyLine = "تمّت ختمتنا المشتركة، الحمد لله"
@@ -583,7 +581,7 @@ enum Copy {
         static let waitingTitle = "نجهّز البيت"
         static let waitingBody = "يظهر رمز الدعوة هنا عند توفّر الاتصال، والبيت محفوظ على جوالك."
         static let aloneTitle = "البيت جاهز، وينتظر أهله"
-        static let aloneBody = "تتوزّع الأجزاء الثلاثون من جديد مع كل من ينضمّ."
+        static let aloneBody = "ما قُرئ يبقى، وتتوزّع بقية الأجزاء مع كل من ينضمّ."
         static let details = "التفاصيل"
         static let inviteShort = "دعوة"
         /// Under a name, a house's name or a dedication with a word in it that has no place there (`NameFilter`).

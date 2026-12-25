@@ -14,7 +14,7 @@ struct FaceGrid: View {
     var body: some View {
         let rows: [[AvatarKind]] = typeSize.isAccessibilitySize
             ? [[.son, .daughter], [.baba, .mama], [.jadd, .jaddah]]
-            : [[.son, .baba, .jadd], [.daughter, .mama, .jaddah]]
+            : [Array(AvatarKind.allCases.prefix(3)), Array(AvatarKind.allCases.suffix(3))]
         VStack(spacing: 12) {
             ForEach(rows, id: \.self) { row in
                 HStack(spacing: 12) {

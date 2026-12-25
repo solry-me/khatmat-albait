@@ -307,7 +307,7 @@ struct DemoScenario {
         let me = "me"
         var names = [(me, "عبدالله", 12, 20, 11, "son"), ("m2", "أم خالد", 20, 20, 12, "mama"), ("m3", "أبو خالد", 20, 20, 9, "baba"),
                      ("m4", "نورة", 7, 20, 4, "daughter"), ("m5", "جدّي", 0, 20, 12, "jadd")]
-        if screen.hasPrefix("circle-big") {
+        if screen.hasPrefix("circle-big") || screen.hasPrefix("khatmah-card-big") {
             names[3].5 = ""        // hasn't chosen a face: the first letter of the name
             names += [("m6", "جدّتي", 0, 0, 0, "jaddah"), ("m7", "خالد", 3, 10, 6, "son"),
                       ("m8", "سارة", 5, 5, 8, "daughter"), ("m9", "عبد الرحمن", 0, 10, 2, "son")]

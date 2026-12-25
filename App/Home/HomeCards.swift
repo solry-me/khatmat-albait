@@ -14,23 +14,23 @@ struct CatchUpNote: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             let end = model.khatmahEnd
-            if let info {
-                Text(Copy.Home.catchUpTitle(info.perDay, until: end.map(model.hijriDayMonth) ?? ""))
+            if info != nil {
+                Text(Copy.Home.catchUpTitle)
                     .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .transition(.inTurn)
             }
             if model.finishMovedAt != nil {
                 FinishMovedLine().transition(.inTurn)
-            } else if let info {
+            } else if info != nil {
                 Button {
                     withAnimation(.spring(response: 0.4).onceGone) { model.moveFinishAWeekLater() }
                     // The button goes with the press, and «تراجُع» stands in its place.
                     VoiceOver.say(model.finishMovedWords)
                 } label: {
-                    Text(Copy.Home.catchUpLighter(info.perDayIfExtended, until: end.map { model.hijriDayMonth($0.adding(days: 7)) } ?? ""))
+                    Text(Copy.Home.catchUpLighter(until: end.map { model.hijriDayMonth($0.adding(days: 7)) } ?? ""))
                         .font(Typo.ui(14, .bold))
-                        // As many lines as it needs: its end, the pages a day, is what is being chosen.
+                        // As many lines as it needs: its end, the new date, is what is being chosen.
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))

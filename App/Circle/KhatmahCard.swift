@@ -12,6 +12,8 @@ extension ReadingCircle {
 struct KhatmahCard: View {
     let circle: ReadingCircle
     let myID: String
+    /// Just finished: on to the next one, at your first part of it.
+    var begin: (() -> Void)?
 
     var body: some View {
         // A round starts over the moment the server accepts its last part (set_juz_done), so
@@ -31,19 +33,24 @@ struct KhatmahCard: View {
                 .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
             let mine = circle.khatmah.filter { $0.memberID == myID }.map(\.juz).sorted()
             let parts = Text(Copy.Circle.myParts(mine)).font(Typo.small).foregroundStyle(Palette.inkSoft)
-            // Just finished, the line's other end sends the news instead of naming your next parts
-            // (a button of its own pushed the card under the floating one).
-            let share = KhatmahShareButton(title: circle.name, line: Copy.Circle.cardFamilyLine, short: true)
-                .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
+            // Just finished, the line's other end goes on to the next khatmah instead of naming your parts in it: the
+            // floating button sends the news.
+            let next = Group {
+                if let begin {
+                    Button(Copy.Circle.newKhatmah, action: begin)
+                        .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
+                        .accessibilityLabel(Copy.Reader.newKhatmah)
+                }
+            }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
                     summary.fixedSize()
                     if finished || !mine.isEmpty { Spacer(minLength: 0) }
-                    if finished { share.fixedSize() } else if !mine.isEmpty { parts.fixedSize() }
+                    if finished { next.fixedSize() } else if !mine.isEmpty { parts.fixedSize() }
                 }
                 VStack(alignment: .leading, spacing: finished ? 10 : 4) {
                     summary
-                    if finished { share } else if !mine.isEmpty { parts }
+                    if finished { next } else if !mine.isEmpty { parts }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }

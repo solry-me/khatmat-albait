@@ -39,7 +39,7 @@ struct HomeView: View {
                             ZStack(alignment: .top) {
                                 let band = heroHeight(geo)
                                 HouseScene(moment: moment,
-                                           doorOpen: model.isWirdDone, lights: model.litWindows)
+                                           doorOpen: model.doorOpen, lights: model.litWindows)
                                     .frame(height: geo.safeAreaInsets.top + band)
                                 header(dark: moment.dominant.isDark)
                                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
@@ -321,6 +321,7 @@ struct HomeView: View {
 extension AppModel {
     var homeAction: HomeAction {
         HomeAction.next(state: state, today: today, record: todayRecord, current: currentPrayer, prayed: prayersPrayed,
-                        active: settings.activePause, pending: settings.pendingPause)
+                        active: settings.activePause, pending: settings.pendingPause,
+                        pauseLeads: FeatureFlags.lock && lock.canPausePrayer)
     }
 }

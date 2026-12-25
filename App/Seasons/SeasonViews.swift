@@ -452,7 +452,7 @@ struct NightMarker: View {
                     .overlay(Circle().strokeBorder(cream, lineWidth: 2.5))
                     .background(Circle().fill(cream.opacity(0.18)).padding(-size * 0.11))
                 case .ahead: Circle().fill(Palette.night.opacity(0.78))
-                    .overlay(Circle().strokeBorder(Color(hex: 0x8798B0), lineWidth: 1.5))
+                    .overlay(Circle().strokeBorder(Color(hex: 0x9A9087), lineWidth: 1.5))
                 }
             }
             .accessibilityElement(children: .ignore)

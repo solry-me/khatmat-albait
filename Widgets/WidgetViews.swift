@@ -193,7 +193,7 @@ private struct WidgetBar: View {
     }
 }
 
-/// Home's house at this hour, square: its windows lit with the reading, its door open once done. No
+/// Home's house at this hour, square: its windows lit with the reading, its door as on Home. No
 /// sun: the words sit in that sky.
 struct HousePicture: View {
     let moment: WidgetMoment
@@ -202,7 +202,7 @@ struct HousePicture: View {
     var body: some View {
         var sky = moment.sky
         sky.sun = nil
-        return SkyPainting(moment: sky, size: CGSize(width: side, height: side), doorOpen: moment.isDone,
+        return SkyPainting(moment: sky, size: CGSize(width: side, height: side), doorOpen: moment.doorOpen,
                            lights: moment.litWindows, fixed: true)
     }
 }

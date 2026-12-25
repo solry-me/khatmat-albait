@@ -300,7 +300,8 @@ enum Art {
 }
 
 enum AvatarKind: String, CaseIterable, Identifiable {
-    case baba, mama, son, daughter, jadd, jaddah
+    /// In the order they are shown wherever one is picked: the men, then the women, from the youngest to the eldest.
+    case son, baba, jadd, daughter, mama, jaddah
     var id: String { rawValue }
     var asset: String { "avatar-\(rawValue)" }
     /// Who the picture shows, not a place in a family: a man living alone isn't «أب».

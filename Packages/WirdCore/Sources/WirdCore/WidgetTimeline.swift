@@ -24,6 +24,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     /// A khatmah waiting for its day (1 Ramadan). It starts from the first page, so from then on the
     /// widget can't go on naming the warm-up's sura while the app stays closed.
     public var waiting: Waiting?
+    /// The khatmah is read to its end: the door stays open until another plan sets something to read.
+    public var finished: Bool
 
     public struct Waiting: Codable, Equatable, Sendable {
         public var start: DayKey
@@ -34,16 +36,16 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public init(day: DayKey, target: Int, pagesRead: Int, paused: Bool, upcoming: [DayKey: Int],
                 location: PrayerLocation, method: PrayerMethod, hanafiAsr: Bool, resetsAtFajr: Bool,
                 hijriAdjustment: Int, ramadanLength: [Int: Int], prayerDay: DayKey, prayed: Set<PrayerSlot>, place: String,
-                waiting: Waiting? = nil) {
+                waiting: Waiting? = nil, finished: Bool = false) {
         self.day = day; self.target = target; self.pagesRead = pagesRead; self.paused = paused
         self.upcoming = upcoming; self.location = location; self.method = method; self.hanafiAsr = hanafiAsr
         self.resetsAtFajr = resetsAtFajr; self.hijriAdjustment = hijriAdjustment; self.ramadanLength = ramadanLength
-        self.prayerDay = prayerDay; self.prayed = prayed; self.place = place; self.waiting = waiting
+        self.prayerDay = prayerDay; self.prayed = prayed; self.place = place; self.waiting = waiting; self.finished = finished
     }
 
     enum CodingKeys: String, CodingKey {
         case day, target, pagesRead, paused, upcoming, location, method, hanafiAsr, resetsAtFajr
-        case hijriAdjustment, ramadanLength, prayerDay, prayed, place, waiting
+        case hijriAdjustment, ramadanLength, prayerDay, prayed, place, waiting, finished
     }
 
     /// Field by field (Lenient.swift): after an update the widget may draw before the app has written
@@ -67,6 +69,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         prayed = c.lenientSet(.prayed) ?? []
         place = c.value(.place, or: "")
         waiting = c.optional(.waiting)
+        finished = c.value(.finished, or: false)
     }
 
     /// How many days ahead the app plans for them: past the start of a khatmah that waits for Ramadan (it can be
@@ -107,10 +110,13 @@ public struct WidgetMoment: Equatable, Sendable {
     public let prayed: Set<PrayerSlot>
     public let current: PrayerSlot?
     public let next: Prayer?
+    let finished: Bool
 
     public var hasReading: Bool { target > 0 && !paused }
     public var pagesLeft: Int { hasReading ? max(0, target - pagesRead) : 0 }
     public var isDone: Bool { hasReading && pagesRead >= target }
+    /// The house's door, as on Home (`AppModel.doorOpen`).
+    public var doorOpen: Bool { isDone || finished && target == 0 }
     public var progress: Double { target > 0 ? min(1, Double(pagesRead) / Double(target)) : 0 }
     /// The windows lit in the painting, as on Home.
     public var litWindows: Int? { DayRecord.litWindows(read: pagesRead, of: target, done: pagesRead >= target) }
@@ -167,7 +173,7 @@ public enum WidgetTimeline {
             prayers: PrayerSlot.obligatory.compactMap { slot in shown?.time(slot).map { .init(slot: slot, time: $0) } },
             prayed: prayerDay == s.prayerDay ? s.prayed : [],
             current: shown?.current(at: date),
-            next: next.map { .init(slot: $0.slot, time: $0.time) })
+            next: next.map { .init(slot: $0.slot, time: $0.time) }, finished: s.finished)
     }
 
     private static func times(_ day: DayKey, _ s: WidgetSnapshot) -> PrayerTimesDay? {

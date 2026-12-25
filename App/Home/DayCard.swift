@@ -152,7 +152,11 @@ struct DayCard: View {
             NoteLine(text: Copy.Season.preRamadan(daysLeft), size: 14, align: .leading)
         } else if case .eid = model.season {
             VStack(alignment: .leading, spacing: 10) {
-                NoteLine(text: "\(Copy.Season.eid(1))، \(Copy.Season.eidBody)", size: 14, align: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(Copy.Season.eid(1)).font(Typo.display(26)).foregroundStyle(Palette.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    NoteLine(text: Copy.Season.eidBody, size: 14, align: .leading)
+                }
                 leftoverRow
             }
         } else if case .shawwal = model.season {

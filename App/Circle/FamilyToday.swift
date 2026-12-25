@@ -142,7 +142,7 @@ struct FaceRing: View {
     }
 }
 
-/// Inviting, as the row's last face: an empty dashed seat with a person-plus.
+/// Inviting, as the row's last face: a plain seat with a person-plus. (Dashed, it was the ring of someone who hasn't read.)
 private struct InviteFace: View {
     var body: some View {
         VStack(spacing: 8) {
@@ -150,7 +150,7 @@ private struct InviteFace: View {
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(Palette.ink2)
                 .frame(width: 42, height: 42)
-                .overlay(Circle().strokeBorder(Palette.controlEdge, style: StrokeStyle(lineWidth: 2, dash: [4, 4])))
+                .background(Palette.well, in: Circle())
                 .frame(width: 49, height: 53)
             FaceName(text: Copy.Circle.inviteShort, color: Palette.ink2)
         }

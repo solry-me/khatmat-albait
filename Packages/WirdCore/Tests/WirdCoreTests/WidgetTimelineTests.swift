@@ -43,6 +43,16 @@ final class WidgetTimelineTests: XCTestCase {
         XCTAssertEqual(morning.litWindows, 0)
     }
 
+    func testTheDoorStaysOpenAfterAFinishedKhatmahUntilTheNextOne() {
+        var s = snapshot(read: 21)
+        XCTAssertTrue(WidgetTimeline.moment(s, at: date(day, 17)).doorOpen)
+        XCTAssertFalse(WidgetTimeline.moment(s, at: date(day.next, 9)).doorOpen)
+        s.finished = true
+        s.upcoming = [day.next: 0, day.adding(days: 2): 20]       // the next khatmah begins on the second day
+        XCTAssertTrue(WidgetTimeline.moment(s, at: date(day.next, 9)).doorOpen)
+        XCTAssertFalse(WidgetTimeline.moment(s, at: date(day.adding(days: 2), 9)).doorOpen)
+    }
+
     func testMidnightReset() {
         let s = snapshot(read: 21, resetsAtFajr: false)
         XCTAssertEqual(WidgetTimeline.moment(s, at: date(day.next, 1)).pagesLeft, 22)

@@ -12,6 +12,9 @@ struct CircleView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The id the house on the page was first shown under.
     @State private var shownID = ""
+    /// The empty house's title, and all that is under its painting.
+    @State private var titleHeight: CGFloat = 0
+    @State private var waysHeight: CGFloat = 0
 
     var body: some View {
         let phase = model.skyPhase
@@ -89,16 +92,19 @@ struct CircleView: View {
     /// wall; then what a family house is and the two ways in.
     private func emptyState(moment: SkyMoment) -> some View {
         GeometryReader { geo in
+            let room = MajlisScene.height(width: geo.size.width, title: geo.safeAreaInsets.top + 10 + titleHeight,
+                                          room: geo.size.height + geo.safeAreaInsets.top - waysHeight)
             ScrollView {
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
                         MajlisScene(moment: moment)
-                            .frame(height: geo.size.width * 0.94)
+                            .frame(height: room)
                         Text(Copy.Circle.emptyTitle)
                             .font(Typo.screenTitle).foregroundStyle(Palette.ink)
                             .accessibilityAddTraits(.isHeader)
                             .shadow(color: (moment.dominant.isDark ? Color.black : Color.white).opacity(0.35), radius: 6)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
                             .padding(.top, geo.safeAreaInsets.top + 10)
                             .padding(.horizontal, Metrics.gutter)
                             .environment(\.colorScheme, moment.dominant.isDark ? .dark : .light)
@@ -127,12 +133,13 @@ struct CircleView: View {
                     .padding(.horizontal, Metrics.gutter)
                     .padding(.top, 4)
                     .padding(.bottom, 24)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { waysHeight = $0 }
                 }
                 .pullsNoFurther()
             }
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
-            .statusBarScrim(ScreenTop(painting: .majlis, moment: moment, foot: MajlisScene.foot(height: geo.size.width * 0.94),
+            .statusBarScrim(ScreenTop(painting: .majlis, moment: moment, foot: MajlisScene.foot(height: room),
                                        lag: reduceMotion ? 0 : Depth.lag))
             .tabBarScrim()
         }
@@ -177,6 +184,8 @@ struct CircleDetail: View {
     /// The same, down to the family's own card where it comes first.
     @State private var heightThroughFamily: CGFloat = 0
     @State private var actionHeight: CGFloat = 0
+    /// The house's name, while it stands on the wall in one line.
+    @State private var nameHeight: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// What a line about the connection takes while it stands: it comes and goes by itself, and must not change the
     /// order of the cards.
@@ -202,9 +211,10 @@ struct CircleDetail: View {
             }
         }
         GeometryReader { geo in
+            let room = MajlisScene.height(width: geo.size.width, title: geo.safeAreaInsets.top + 6 + nameHeight)
             // The majlis extends behind the status bar. The action (including its bottom gap)
             // takes room only while there's a juz to read.
-            let available = geo.size.height + geo.safeAreaInsets.top - (next == nil && !alone ? 0 : actionHeight)
+            let available = geo.size.height + geo.safeAreaInsets.top - (next == nil && !alone && !circle.hasJustFinished ? 0 : actionHeight)
             let familyFirst = heightThroughCards - errorRoom > available
             // A next card that would show no more than its edge over the floating button waits below it (a white
             // sliver on an SE). Showing its title, it says there is more.
@@ -214,7 +224,7 @@ struct CircleDetail: View {
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
                         MajlisScene(moment: moment)
-                            .frame(height: geo.size.width * 0.94)
+                            .frame(height: room)
                         if !moment.dominant.isDark {
                             // By day a soft light falls from the top behind the title: dark ink
                             // crossed a dark ceiling beam at 2.2:1 (r39 #6). Gone before the window.
@@ -245,7 +255,7 @@ struct CircleDetail: View {
                                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("house")).maxY } action: { heightThroughFamily = $0 }
                                 .padding(.bottom, wait)
                         }
-                        KhatmahCard(circle: circle, myID: myID)
+                        KhatmahCard(circle: circle, myID: myID, begin: next.map { part in { selected = part } })
                         // Your next juz is the floating button (below); with yours all read, the
                         // offer to help sits here as a card.
                         if next == nil, let help, circle.juzDoneCount < 30 {
@@ -268,7 +278,7 @@ struct CircleDetail: View {
             }
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
-            .statusBarScrim(ScreenTop(painting: .majlis, moment: moment, foot: MajlisScene.foot(height: geo.size.width * 0.94),
+            .statusBarScrim(ScreenTop(painting: .majlis, moment: moment, foot: MajlisScene.foot(height: room),
                                        lag: reduceMotion ? 0 : Depth.lag))
             .tabBarScrim()
             // Your next juz floats above the tab bar, where Home's main button is (it sat squeezed
@@ -279,11 +289,14 @@ struct CircleDetail: View {
                         ShareLink(item: inviteText) { Label(Copy.Circle.invite, systemImage: "person.badge.plus") }
                             .buttonStyle(PrimaryButtonStyle())
                             .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared) })
+                    } else if circle.hasJustFinished {
+                        // Finished together: the news comes first, and the next khatmah is the card's small button. (The big
+                        // one began all over again, and thirty parts read by five people ended in one line of small text.)
+                        KhatmahShareButton(title: circle.name, line: Copy.Circle.cardFamilyLine, people: circle.members)
+                            .buttonStyle(PrimaryButtonStyle())
                     } else if let next {
                         Button { selected = next } label: {
-                            // Under a full bar and «تمّت الختمة», «قراءة الجزء ١» read as if the first part were lost.
-                            Label(circle.hasJustFinished ? Copy.Reader.newKhatmah : Copy.Circle.readJuzN(next.juz),
-                                  systemImage: "book.closed.fill")
+                            Label(Copy.Circle.readJuzN(next.juz), systemImage: "book.closed.fill")
                         }
                         .buttonStyle(PrimaryButtonStyle())
                     }
@@ -358,6 +371,7 @@ struct CircleDetail: View {
                 Spacer()
                 settings
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { nameHeight = $0 }
             // The gear stands over the name here, and is still read after it.
             VStack(alignment: .trailing, spacing: 8) {
                 settings.accessibilitySortPriority(-1)
@@ -368,6 +382,7 @@ struct CircleDetail: View {
             }
             .padding(.bottom, HouseScene.overlap + 12)
             .accessibilityElement(children: .contain)
+            .onAppear { nameHeight = 0 }
         }
         .environment(\.colorScheme, dark ? .dark : .light)
     }
