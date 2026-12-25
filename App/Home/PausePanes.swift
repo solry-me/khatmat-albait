@@ -51,7 +51,7 @@ struct PausePanes: View {
 
     var body: some View {
         GeometryReader { g in
-            let foot: CGFloat = whole ? 0 : min(footHeight, 104)
+            let words = min(footHeight, 104), foot: CGFloat = whole ? 0 : words
             let picture = max(0, g.size.height - foot)
             // As wide as the cards; once they are one tall picture, as large as it takes for the sky to reach its top.
             let side = max(g.size.width / CGFloat(Self.right - Self.left), picture / CGFloat(Self.bottom))
@@ -77,8 +77,10 @@ struct PausePanes: View {
                 .frame(width: g.size.width, height: picture, alignment: .topLeading)
                 .clipped()
                 ForEach(0..<3, id: \.self) { i in
+                    // Always as tall: as the picture grows over the foot, the words go down out of the card with it. In a
+                    // foot that shrank they came up over the painting.
                     label(i)
-                        .frame(width: panes[i].width, height: foot)
+                        .frame(width: panes[i].width, height: words)
                         .offset(x: panes[i].minX, y: picture)
                         .opacity(whole ? 0 : 1)
                 }
@@ -148,7 +150,7 @@ struct PausePanes: View {
                 .foregroundStyle(reached ? Palette.ink : Palette.ink2)
             Text(Copy.Pause.minutes(minutes[i])).font(Typo.caption)
                 .foregroundStyle(Palette.ink2)
-                .contentTransition(.numericText())
+                .takesTurns(minutes[i])
         }
         .lineLimit(1).minimumScaleFactor(0.5)
         .padding(.horizontal, 6)
