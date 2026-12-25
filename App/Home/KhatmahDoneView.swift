@@ -71,7 +71,11 @@ struct KhatmahDoneView: View {
     /// Off to `place`, or back to where you were.
     private func leave(to place: @escaping () -> Void = {}) {
         guard !bare else { return }
-        withAnimation(.easeIn(duration: 0.15)) { bare = true } completion: {
+        withAnimation(.easeIn(duration: 0.15)) { bare = true }
+        // By the clock, not by the animation's own word that it has ended: were that lost (the app sent away at that
+        // moment), an empty page would stand there with no way out.
+        Task {
+            try? await Task.sleep(for: .milliseconds(160))
             place()
             dismiss()
         }

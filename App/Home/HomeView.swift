@@ -197,6 +197,7 @@ struct HomeView: View {
         .buttonStyle(PrimaryButtonStyle())
         .zoomSource("pause", in: zoom)
         .accessibilityHint(action == .read ? Copy.Home.pagesLeft(model.pagesLeftToday) : "")
+        .settlesFirst(action)       // a second quick press fell on what the first had made of it
     }
 
     /// Words only: the old hands glyph read as clapping. The hourglass stays while a pause runs.

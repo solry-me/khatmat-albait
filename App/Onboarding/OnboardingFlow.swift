@@ -99,7 +99,8 @@ struct OnboardingFlow: View {
 
     /// A step goes before the next one comes, each whole: they faded through each other, two titles and two buttons in
     /// one place. Where the light turns too, the step left behind is a picture that takes longer to go (`Dissolve`).
-    private var wait: Double { turnedLight ? 0.6 : 0.16 }
+    /// Not under VoiceOver: its place on the new step would be given before there was one.
+    private var wait: Double { turnedLight && !VoiceOver.orSwitchControl ? 0.6 : 0.16 }
 
     @ViewBuilder private func page(_ turn: AnyTransition) -> some View {
         switch step {
