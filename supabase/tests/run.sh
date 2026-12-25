@@ -46,6 +46,8 @@ psql -d upgraded -f /sql/migrations/20261224_fair_rounds_and_day_ends.sql >/dev/
 psql -d upgraded -f /sql/migrations/20261224_fair_rounds_and_day_ends.sql >/dev/null
 psql -d upgraded -f /sql/migrations/20261225_busy_evenings.sql >/dev/null
 psql -d upgraded -f /sql/migrations/20261225_busy_evenings.sql >/dev/null
+psql -d upgraded -f /sql/migrations/20261226_limits_that_hold.sql >/dev/null
+psql -d upgraded -f /sql/migrations/20261226_limits_that_hold.sql >/dev/null
 [ -n "$before" ] && [ "$before" = "$(rows)" ] || { echo "a migration changed existing rows"; exit 1; }
 psql -d upgraded -v orphan_code="$orphan_code" <<'SQL' >/dev/null
 do $$ begin
@@ -98,4 +100,42 @@ psql -d fresh -c "set request.jwt.claim.sub='22222222-2222-2222-2222-22222222222
 second=$!
 wait "$first"; wait "$second"
 psql -d fresh -c "do \$\$ begin if (select khatmahs_completed from circles where id='$race_id') <> 1 or (select bool_or(done) from circle_juz where circle_id='$race_id') then raise exception 'concurrent completion stuck'; end if; end \$\$;" >/dev/null
-echo 'Fresh/upgrade DDL equivalent; concurrent cap and completion assertions passed'
+# Requests that meet: each case has its own houses and accounts, so they run side by side.
+psql -d fresh >/dev/null <<'SQL'
+insert into auth.users select ('cdcdcdcd-0000-0000-0000-0000000000' || n)::uuid from generate_series(10,39) n;
+create function meet(house text, who int[]) returns void language plpgsql as $$
+declare h uuid; k text; begin
+  for i in 1..array_length(who, 1) loop
+    perform set_config('request.jwt.claim.sub', 'cdcdcdcd-0000-0000-0000-0000000000' || who[i], false);
+    if i = 1 then h := create_circle(house, 'o'); select code into k from circles where id = h; else perform join_circle(k, 'm' || i); end if;
+  end loop; end $$;
+select meet('busy','{10}'), meet('quiet','{11}'), meet('closing','{12}'), meet('closing','{12}'), meet('passing','{20,21,22}'), meet('removing','{30,31,32}');
+insert into circle_join_attempts select ('cdcdcdcd-0000-0000-0000-0000000000' || n)::uuid, now() - interval '2 hours' from generate_series(10,12) n;
+set session_replication_role = replica;
+update circle_members m set updated_at = now() - interval '31 days' from circles c
+  where c.id = m.circle_id and c.created_by = m.user_id and c.name in ('passing','removing');
+SQL
+as() { psql -d fresh -Atq -v ON_ERROR_STOP=1 -c "set request.jwt.claim.sub='cdcdcdcd-0000-0000-0000-0000000000$1'; set statement_timeout='5s';" "${@:2}"; }
+code_of() { psql -d fresh -Atc "select code from circles where name='$1'"; }
+busy=$(code_of busy) quiet=$(code_of quiet)
+# Deleting an account leaves its houses in the order of their ids.
+closing=$(psql -d fresh -Atc "select code from circles where name='closing' order by id limit 1")
+id_of="(select id from circles where name="
+# Someone waiting for a busy house holds up nobody else's join.
+as 10 -c "begin; select 1 from circles where name='busy' for update; select pg_sleep(1.6); commit;" >/dev/null & cases=($!)
+{ sleep 0.4; as 13 -c "select join_circle('$busy','x');"; } >/dev/null & cases+=($!)
+{ sleep 0.7; as 14 -c "set statement_timeout='600ms'" -c "select join_circle('$quiet','x');"; } >/dev/null & cases+=($!)
+# An account being deleted, held up at its second house, and someone joining the first.
+as 11 -c "begin; select 1 from circles where name='closing' order by id desc limit 1 for update; select pg_sleep(1); commit;" >/dev/null & cases+=($!)
+{ sleep 0.1; as 12 -c "select delete_my_account();"; } >/dev/null & cases+=($!)
+{ sleep 0.25; as 15 -c "select join_circle('$closing','x');"; } >/dev/null & cases+=($!)
+# A report that would hand the house on, while the next owner leaves, and while the reporter is removed.
+as 21 -c "begin; select leave_circle(${id_of}'passing')); select pg_sleep(0.8); commit;" >/dev/null & cases+=($!)
+{ sleep 0.3; as 22 -c "update circle_members set today_pages=5 where user_id=auth.uid();"; } >/dev/null & cases+=($!)
+as 30 -c "begin; select take_juz(${id_of}'removing'),1); select pg_sleep(0.8); select remove_member(${id_of}'removing'), (select member_id from circle_members where user_id::text like 'cdcd%32')); commit;" >/dev/null & cases+=($!)
+{ sleep 0.3; as 32 -c "update circle_members set today_pages=5 where user_id=auth.uid();"; } >/dev/null & cases+=($!)
+met=0; for case in "${cases[@]}"; do wait "$case" || met=1; done
+[ "$met" = 0 ] || { echo "requests that met got in each other's way"; exit 1; }
+as 22 -c "update circle_members set today_pages=6 where user_id=auth.uid();"
+psql -d fresh -c "do \$\$ begin if (select created_by::text not like '%22' from circles where name='passing') then raise exception 'the next report did not hand the house on'; end if; end \$\$;" >/dev/null
+echo 'Fresh/upgrade DDL equivalent; concurrent cap, completion and meeting requests passed'
