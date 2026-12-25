@@ -94,6 +94,7 @@ struct CircleView: View {
         GeometryReader { geo in
             let room = MajlisScene.height(width: geo.size.width, title: geo.safeAreaInsets.top + 10 + titleHeight,
                                           room: geo.size.height + geo.safeAreaInsets.top - waysHeight)
+            let short = geo.size.height < 620
             ScrollView {
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
@@ -121,18 +122,18 @@ struct CircleView: View {
                             .padding(.horizontal, 12)
                         Button(Copy.Circle.createButton) { creating = true }
                             .buttonStyle(PrimaryButtonStyle())
-                            .padding(.top, 20)
+                            .padding(.top, short ? 14 : 20)
                         Button(Copy.Circle.joinButton) { joining = true }
                             .buttonStyle(SecondaryButtonStyle())
                             .padding(.top, 8)
                         Text(Copy.Circle.privacy)
                             .font(Typo.small).foregroundStyle(Palette.inkSoft)
                             .multilineTextAlignment(.center)
-                            .padding(.top, 14).padding(.horizontal, 20)
+                            .padding(.top, short ? 10 : 14).padding(.horizontal, 20)
                     }
                     .padding(.horizontal, Metrics.gutter)
                     // On a short phone the words come up onto the floor under the rug, or their last line fades behind the tab bar.
-                    .padding(.top, geo.size.height < 620 ? -16 : 4)
+                    .padding(.top, short ? -26 : 4)
                     .padding(.bottom, 24)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { waysHeight = $0 }
                 }
