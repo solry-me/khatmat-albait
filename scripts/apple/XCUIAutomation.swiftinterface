@@ -1,0 +1,165 @@
+// The robot finger's part of XCTest, which Linux's own XCTest hasn't. The tests see it by themselves.
+@_exported import FoundationOnApple
+import UIKit
+import XCTest
+
+public struct XCUIGestureVelocity: RawRepresentable, Hashable, Sendable, ExpressibleByFloatLiteral, ExpressibleByIntegerLiteral { public init(_ value: CGFloat) ; public init(rawValue: CGFloat) ; public init(floatLiteral: Double) ; public init(integerLiteral: Int) ; public let rawValue: CGFloat ; public static let `default`: XCUIGestureVelocity, slow: XCUIGestureVelocity, fast: XCUIGestureVelocity }
+@preconcurrency @MainActor public protocol XCUIElementTypeQueryProvider {
+  var firstMatch: XCUIElement { get }
+  var buttons: XCUIElementQuery { get }
+  var staticTexts: XCUIElementQuery { get }
+  var textFields: XCUIElementQuery { get }
+  var textViews: XCUIElementQuery { get }
+  var secureTextFields: XCUIElementQuery { get }
+  var searchFields: XCUIElementQuery { get }
+  var switches: XCUIElementQuery { get }
+  var sliders: XCUIElementQuery { get }
+  var images: XCUIElementQuery { get }
+  var links: XCUIElementQuery { get }
+  var scrollViews: XCUIElementQuery { get }
+  var otherElements: XCUIElementQuery { get }
+  var cells: XCUIElementQuery { get }
+  var tables: XCUIElementQuery { get }
+  var segmentedControls: XCUIElementQuery { get }
+  var pickers: XCUIElementQuery { get }
+  var toolbars: XCUIElementQuery { get }
+  var toggles: XCUIElementQuery { get }
+  var popovers: XCUIElementQuery { get }
+  var activityIndicators: XCUIElementQuery { get }
+  var progressIndicators: XCUIElementQuery { get }
+  var collectionViews: XCUIElementQuery { get }
+  var tabBars: XCUIElementQuery { get }
+  var navigationBars: XCUIElementQuery { get }
+  var alerts: XCUIElementQuery { get }
+  var sheets: XCUIElementQuery { get }
+  var keyboards: XCUIElementQuery { get }
+  var keys: XCUIElementQuery { get }
+  var windows: XCUIElementQuery { get }
+  var datePickers: XCUIElementQuery { get }
+  var pickerWheels: XCUIElementQuery { get }
+  var steppers: XCUIElementQuery { get }
+  var menus: XCUIElementQuery { get }
+}
+@preconcurrency @MainActor public protocol XCUIElementAttributes {
+  var identifier: String { get }
+  var frame: CGRect { get }
+  var value: Any? { get }
+  var title: String { get }
+  var label: String { get }
+  var elementType: XCUIElement.ElementType { get }
+  var isEnabled: Bool { get }
+  var isSelected: Bool { get }
+}
+@preconcurrency @MainActor open class XCUIElement: NSObject, XCUIElementAttributes, XCUIElementTypeQueryProvider {
+  public override init()
+  public enum ElementType: UInt, Sendable { case any, other, application, window, sheet, alert, button, staticText, textField, textView, image, scrollView, slider, `switch`, toggle, link, cell, table, collectionView, tab, tabBar, navigationBar, keyboard, key, icon, menu, menuItem, datePicker, pickerWheel, stepper }
+  open var exists: Bool { get }
+  open var firstMatch: XCUIElement { get }
+  open var isHittable: Bool { get }
+  open var hasFocus: Bool { get }
+  open func waitForExistence(timeout: TimeInterval) -> Bool
+  open func waitForNonExistence(timeout: TimeInterval) -> Bool
+  open func children(matching type: ElementType) -> XCUIElementQuery
+  open func descendants(matching type: ElementType) -> XCUIElementQuery
+  open func coordinate(withNormalizedOffset offset: CGVector) -> XCUICoordinate
+  open func screenshot() -> XCUIScreenshot
+  open func tap()
+  open func doubleTap()
+  open func twoFingerTap()
+  open func press(forDuration duration: TimeInterval)
+  open func press(forDuration duration: TimeInterval, thenDragTo other: XCUIElement)
+  open func swipeUp()
+  open func swipeDown()
+  open func swipeLeft()
+  open func swipeRight()
+  open func swipeUp(velocity: XCUIGestureVelocity)
+  open func swipeDown(velocity: XCUIGestureVelocity)
+  open func swipeLeft(velocity: XCUIGestureVelocity)
+  open func swipeRight(velocity: XCUIGestureVelocity)
+  open func typeText(_ text: String)
+  open func adjust(toNormalizedSliderPosition position: CGFloat)
+  open func adjust(toPickerWheelValue value: String)
+}
+extension XCUIElement { public var identifier: String { get } ; public var frame: CGRect { get } ; public var value: Any? { get } ; public var title: String { get } ; public var label: String { get } ; public var elementType: ElementType { get } ; public var isEnabled: Bool { get } ; public var isSelected: Bool { get } }
+extension XCUIElementTypeQueryProvider {
+  public var buttons: XCUIElementQuery { get }
+  public var staticTexts: XCUIElementQuery { get }
+  public var textFields: XCUIElementQuery { get }
+  public var textViews: XCUIElementQuery { get }
+  public var secureTextFields: XCUIElementQuery { get }
+  public var searchFields: XCUIElementQuery { get }
+  public var switches: XCUIElementQuery { get }
+  public var sliders: XCUIElementQuery { get }
+  public var images: XCUIElementQuery { get }
+  public var links: XCUIElementQuery { get }
+  public var scrollViews: XCUIElementQuery { get }
+  public var otherElements: XCUIElementQuery { get }
+  public var cells: XCUIElementQuery { get }
+  public var tables: XCUIElementQuery { get }
+  public var segmentedControls: XCUIElementQuery { get }
+  public var pickers: XCUIElementQuery { get }
+  public var toolbars: XCUIElementQuery { get }
+  public var toggles: XCUIElementQuery { get }
+  public var popovers: XCUIElementQuery { get }
+  public var activityIndicators: XCUIElementQuery { get }
+  public var progressIndicators: XCUIElementQuery { get }
+  public var collectionViews: XCUIElementQuery { get }
+  public var tabBars: XCUIElementQuery { get }
+  public var navigationBars: XCUIElementQuery { get }
+  public var alerts: XCUIElementQuery { get }
+  public var sheets: XCUIElementQuery { get }
+  public var keyboards: XCUIElementQuery { get }
+  public var keys: XCUIElementQuery { get }
+  public var windows: XCUIElementQuery { get }
+  public var datePickers: XCUIElementQuery { get }
+  public var pickerWheels: XCUIElementQuery { get }
+  public var steppers: XCUIElementQuery { get }
+  public var menus: XCUIElementQuery { get }
+}
+@preconcurrency @MainActor open class XCUIElementQuery: NSObject, XCUIElementTypeQueryProvider {
+  open var element: XCUIElement { get }
+  open var firstMatch: XCUIElement { get }
+  open var count: Int { get }
+  open var allElementsBoundByIndex: [XCUIElement] { get }
+  open var allElementsBoundByAccessibilityElement: [XCUIElement] { get }
+  open func element(boundBy index: Int) -> XCUIElement
+  open func element(matching predicate: NSPredicate) -> XCUIElement
+  open func element(matching type: XCUIElement.ElementType, identifier: String?) -> XCUIElement
+  open func matching(_ predicate: NSPredicate) -> XCUIElementQuery
+  open func matching(identifier: String) -> XCUIElementQuery
+  open func matching(_ type: XCUIElement.ElementType, identifier: String?) -> XCUIElementQuery
+  open func containing(_ predicate: NSPredicate) -> XCUIElementQuery
+  open func descendants(matching type: XCUIElement.ElementType) -> XCUIElementQuery
+  open func children(matching type: XCUIElement.ElementType) -> XCUIElementQuery
+  public subscript(key: String) -> XCUIElement { get }
+}
+@preconcurrency @MainActor open class XCUICoordinate: NSObject {
+  open var screenPoint: CGPoint { get }
+  open func withOffset(_ offset: CGVector) -> XCUICoordinate
+  open func tap()
+  open func doubleTap()
+  open func press(forDuration duration: TimeInterval)
+  open func press(forDuration duration: TimeInterval, thenDragTo other: XCUICoordinate)
+  open func press(forDuration duration: TimeInterval, thenDragTo other: XCUICoordinate, withVelocity velocity: XCUIGestureVelocity, thenHoldForDuration hold: TimeInterval)
+}
+@preconcurrency @MainActor open class XCUIApplication: XCUIElement {
+  public enum State: UInt, Sendable { case unknown, notRunning, runningBackgroundSuspended, runningBackground, runningForeground }
+  public override init()
+  public init(bundleIdentifier: String)
+  open func launch()
+  open func activate()
+  open func terminate()
+  open func open(_ url: URL)
+  open var launchArguments: [String] { get set }
+  open var launchEnvironment: [String: String] { get set }
+  open var state: State { get }
+  open func wait(for state: State, timeout: TimeInterval) -> Bool
+  open func performAccessibilityAudit(for types: XCUIAccessibilityAuditType = .all, _ issueHandler: ((XCUIAccessibilityAuditIssue) throws -> Bool)? = nil) throws
+}
+public struct XCUIAccessibilityAuditType: OptionSet, Sendable { public init(rawValue: UInt64) ; public let rawValue: UInt64 ; public static let contrast: XCUIAccessibilityAuditType, elementDetection: XCUIAccessibilityAuditType, hitRegion: XCUIAccessibilityAuditType, sufficientElementDescription: XCUIAccessibilityAuditType, dynamicType: XCUIAccessibilityAuditType, textClipped: XCUIAccessibilityAuditType, trait: XCUIAccessibilityAuditType, all: XCUIAccessibilityAuditType }
+@preconcurrency @MainActor open class XCUIAccessibilityAuditIssue: NSObject { open var element: XCUIElement? { get } ; open var compactDescription: String { get } ; open var detailedDescription: String { get } ; open var auditType: XCUIAccessibilityAuditType { get } }
+@preconcurrency @MainActor open class XCUIDevice: NSObject { public class var shared: XCUIDevice { get } ; public enum Button: Int, Sendable { case home, volumeUp, volumeDown } ; open func press(_ button: Button) ; open var orientation: Int { get set } }
+@preconcurrency @MainActor open class XCUIScreen: NSObject { public class var main: XCUIScreen { get } ; open func screenshot() -> XCUIScreenshot }
+open class XCUIScreenshot: NSObject { open var image: UIImage { get } ; open var pngRepresentation: Data { get } }
+open class XCTAttachment: NSObject { public enum Lifetime: Int, Sendable { case keepAlways, deleteOnSuccess } ; public convenience init(screenshot: XCUIScreenshot) ; public convenience init(string: String) ; public convenience init(image: UIImage) ; open var name: String? { get set } ; open var lifetime: Lifetime { get set } }
+extension XCTestCase { public func add(_ attachment: XCTAttachment) }

@@ -1,0 +1,87 @@
+@_exported import FoundationOnApple
+import SwiftUI
+
+public enum VerificationResult<SignedType> { case unverified(SignedType, VerificationError) ; case verified(SignedType)
+  public enum VerificationError: Error { case invalidSignature }
+  public var unsafePayloadValue: SignedType { get } ; public var payloadValue: SignedType { get throws }
+}
+extension VerificationResult: Sendable where SignedType: Sendable {}
+public struct Product: Identifiable, Hashable, Sendable {
+  public struct ProductType: Hashable, Sendable { public static let consumable: ProductType, nonConsumable: ProductType, nonRenewable: ProductType, autoRenewable: ProductType }
+  public let id: String
+  public let type: ProductType
+  public let displayName: String
+  public let description: String
+  public let price: Decimal
+  public let displayPrice: String
+  public let subscription: SubscriptionInfo?
+  public var priceFormatStyle: Decimal.FormatStyle.Currency { get }
+  public static func products<Identifiers: Collection>(for identifiers: Identifiers) async throws -> [Product] where Identifiers.Element == String
+  public enum PurchaseResult: Sendable { case success(VerificationResult<Transaction>) ; case userCancelled ; case pending }
+  public struct PurchaseOption: Hashable, Sendable { public static func appAccountToken(_ token: UUID) -> PurchaseOption }
+  @MainActor public func purchase(options: Set<PurchaseOption> = []) async throws -> PurchaseResult
+  public enum PurchaseError: Error, Equatable, Hashable, Sendable { case invalidQuantity, productUnavailable, purchaseNotAllowed, ineligibleForOffer, invalidOfferIdentifier, invalidOfferPrice, invalidOfferSignature, missingOfferParameters }
+  public struct SubscriptionPeriod: Hashable, Sendable { public enum Unit: Hashable, Sendable { case day, week, month, year } ; public let unit: Unit ; public let value: Int }
+  public struct SubscriptionOffer: Hashable, Sendable {
+    public struct OfferType: Hashable, Sendable { public static let introductory: OfferType, promotional: OfferType, winBack: OfferType }
+    public struct PaymentMode: Hashable, Sendable { public static let freeTrial: PaymentMode, payAsYouGo: PaymentMode, payUpFront: PaymentMode }
+    public let type: OfferType
+    public let price: Decimal
+    public let displayPrice: String
+    public let period: SubscriptionPeriod
+    public let periodCount: Int
+    public let paymentMode: PaymentMode
+  }
+  public struct SubscriptionInfo: Hashable, Sendable {
+    public let subscriptionGroupID: String
+    public let subscriptionPeriod: SubscriptionPeriod
+    public let introductoryOffer: SubscriptionOffer?
+    public let promotionalOffers: [SubscriptionOffer]
+    public var isEligibleForIntroOffer: Bool { get async }
+    public static func isEligibleForIntroOffer(for groupID: String) async -> Bool
+    public var status: [Status] { get async throws }
+    public static func status(for groupID: String) async throws -> [Status]
+    public struct RenewalState: Hashable, Sendable { public static let subscribed: RenewalState, expired: RenewalState, inBillingRetryPeriod: RenewalState, inGracePeriod: RenewalState, revoked: RenewalState }
+    public struct RenewalInfo: Sendable { public let willAutoRenew: Bool ; public let autoRenewPreference: String? ; public let renewalDate: Date? ; public let currentProductID: String }
+    public struct Status: Sendable { public let state: RenewalState ; public let transaction: VerificationResult<Transaction> ; public let renewalInfo: VerificationResult<RenewalInfo> ; public static var updates: AsyncStream<Status> { get } }
+  }
+}
+public struct Transaction: Identifiable, Hashable, Sendable {
+  public let id: UInt64
+  public let originalID: UInt64
+  public let productID: String
+  public let productType: Product.ProductType
+  public let purchaseDate: Date
+  public let originalPurchaseDate: Date
+  public let expirationDate: Date?
+  public let revocationDate: Date?
+  public let isUpgraded: Bool
+  public let subscriptionGroupID: String?
+  public struct Offer: Hashable, Sendable { public let id: String? ; public let type: OfferType ; public let paymentMode: PaymentMode? ; public struct PaymentMode: Hashable, Sendable { public static let freeTrial: PaymentMode, payAsYouGo: PaymentMode, payUpFront: PaymentMode } }
+  public struct OfferType: Hashable, Sendable { public static let introductory: OfferType, promotional: OfferType, code: OfferType, winBack: OfferType }
+  public var offer: Offer? { get }
+  public var offerType: OfferType? { get }
+  public enum OwnershipType: Hashable, Sendable { case purchased, familyShared }
+  public let ownershipType: OwnershipType
+  public func finish() async
+  public struct Transactions: AsyncSequence, Sendable {
+    public typealias Element = VerificationResult<Transaction>
+    public struct AsyncIterator: AsyncIteratorProtocol { public mutating func next() async -> VerificationResult<Transaction>? }
+    public func makeAsyncIterator() -> AsyncIterator
+  }
+  public static var all: Transactions { get }
+  public static var currentEntitlements: Transactions { get }
+  public static var updates: Transactions { get }
+  public static var unfinished: Transactions { get }
+  public static func latest(for productID: String) async -> VerificationResult<Transaction>?
+  public static func currentEntitlement(for productID: String) async -> VerificationResult<Transaction>?
+}
+public enum StoreKitError: Error { case unknown, userCancelled, networkError(URLError), systemError(any Error), notAvailableInStorefront, notEntitled }
+public enum AppStore { public static func sync() async throws ; public static var canMakePayments: Bool { get } ; @MainActor public static func requestReview(in scene: UIWindowScene) ; @MainActor public static func showManageSubscriptions(in scene: UIWindowScene) async throws }
+public struct Storefront: Sendable { public let id: String ; public let countryCode: String ; public static var current: Storefront? { get async } }
+@MainActor public struct RequestReviewAction { public func callAsFunction() }
+extension EnvironmentValues { public var requestReview: RequestReviewAction { get } }
+extension View {
+  nonisolated public func manageSubscriptionsSheet(isPresented: Binding<Bool>) -> some View
+  nonisolated public func offerCodeRedemption(isPresented: Binding<Bool>, onCompletion: @escaping @MainActor (Result<Void, any Error>) -> Void = { _ in }) -> some View
+}

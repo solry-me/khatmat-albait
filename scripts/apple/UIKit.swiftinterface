@@ -1,0 +1,773 @@
+@_exported import FoundationOnApple
+@_exported import QuartzCore
+
+// Colours, fonts, pictures
+open class UIColor: NSObject, @unchecked Sendable {
+  public init(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat)
+  public init(white: CGFloat, alpha: CGFloat)
+  public init(hue: CGFloat, saturation: CGFloat, brightness: CGFloat, alpha: CGFloat)
+  public init(cgColor: CGColor)
+  public init(dynamicProvider: @escaping @Sendable (UITraitCollection) -> UIColor)
+  public convenience init?(named name: String)
+  public func withAlphaComponent(_ alpha: CGFloat) -> UIColor
+  public func resolvedColor(with traits: UITraitCollection) -> UIColor
+  // Pointers in Apple's: here `inout`, for `&red` (check_names.py, NOT_OURS), and one with no alpha asked for.
+  @discardableResult public func getRed(_ red: inout CGFloat, green: inout CGFloat, blue: inout CGFloat, alpha: inout CGFloat) -> Bool
+  @discardableResult public func getRed(_ red: inout CGFloat, green: inout CGFloat, blue: inout CGFloat, alpha: OpaquePointer?) -> Bool
+  @discardableResult public func getWhite(_ white: inout CGFloat, alpha: inout CGFloat) -> Bool
+  @discardableResult public func getWhite(_ white: inout CGFloat, alpha: OpaquePointer?) -> Bool
+  public var cgColor: CGColor { get }
+  public func setFill()
+  public func setStroke()
+  public class var black: UIColor { get }
+  public class var white: UIColor { get }
+  public class var clear: UIColor { get }
+  public class var gray: UIColor { get }
+  public class var red: UIColor { get }
+  public class var green: UIColor { get }
+  public class var blue: UIColor { get }
+  public class var label: UIColor { get }
+  public class var secondaryLabel: UIColor { get }
+  public class var tertiaryLabel: UIColor { get }
+  public class var separator: UIColor { get }
+  public class var systemBackground: UIColor { get }
+  public class var secondarySystemBackground: UIColor { get }
+  public class var tertiarySystemBackground: UIColor { get }
+  public class var systemGroupedBackground: UIColor { get }
+  public class var systemGray: UIColor { get }
+  public class var systemFill: UIColor { get }
+  public class var systemRed: UIColor { get }
+  public class var systemGreen: UIColor { get }
+  public class var systemBlue: UIColor { get }
+  public class var tintColor: UIColor { get }
+}
+open class UIFont: NSObject, @unchecked Sendable {
+  public struct Weight: Hashable, Sendable { public static let ultraLight: Weight, thin: Weight, light: Weight, regular: Weight, medium: Weight, semibold: Weight, bold: Weight, heavy: Weight, black: Weight }
+  public struct TextStyle: Hashable, Sendable { public static let largeTitle: TextStyle, title1: TextStyle, title2: TextStyle, title3: TextStyle, headline: TextStyle, subheadline: TextStyle, body: TextStyle, callout: TextStyle, footnote: TextStyle, caption1: TextStyle, caption2: TextStyle }
+  public init?(name: String, size: CGFloat)
+  public class func systemFont(ofSize size: CGFloat) -> UIFont
+  public class func systemFont(ofSize size: CGFloat, weight: Weight) -> UIFont
+  public class func boldSystemFont(ofSize size: CGFloat) -> UIFont
+  public class func monospacedDigitSystemFont(ofSize size: CGFloat, weight: Weight) -> UIFont
+  public class func preferredFont(forTextStyle style: TextStyle) -> UIFont
+  public class var familyNames: [String] { get }
+  public class func fontNames(forFamilyName name: String) -> [String]
+  public func withSize(_ size: CGFloat) -> UIFont
+  public var fontName: String { get }
+  public var familyName: String { get }
+  public var pointSize: CGFloat { get }
+  public var ascender: CGFloat { get }
+  public var descender: CGFloat { get }
+  public var leading: CGFloat { get }
+  public var lineHeight: CGFloat { get }
+  public var capHeight: CGFloat { get }
+  public var xHeight: CGFloat { get }
+}
+open class UIFontMetrics: NSObject {
+  public init(forTextStyle style: UIFont.TextStyle)
+  public class var `default`: UIFontMetrics { get }
+  public func scaledFont(for font: UIFont) -> UIFont
+  public func scaledFont(for font: UIFont, maximumPointSize: CGFloat) -> UIFont
+  public func scaledValue(for value: CGFloat) -> CGFloat
+}
+open class UIImage: NSObject, @unchecked Sendable {
+  public class Configuration: NSObject {}
+  public class SymbolConfiguration: Configuration {
+    public convenience init(pointSize: CGFloat)
+    public convenience init(pointSize: CGFloat, weight: SymbolWeight)
+    public convenience init(pointSize: CGFloat, weight: SymbolWeight, scale: SymbolScale)
+    public convenience init(paletteColors: [UIColor])
+    public convenience init(hierarchicalColor: UIColor)
+    public convenience init(textStyle: UIFont.TextStyle)
+    public convenience init(textStyle: UIFont.TextStyle, scale: SymbolScale)
+    public convenience init(scale: SymbolScale)
+    public convenience init(weight: SymbolWeight)
+    public convenience init(font: UIFont)
+    public func applying(_ other: SymbolConfiguration) -> Self
+  }
+  public enum SymbolWeight: Int { case unspecified, ultraLight, thin, light, regular, medium, semibold, bold, heavy, black }
+  public enum SymbolScale: Int { case `default`, unspecified, small, medium, large }
+  public enum RenderingMode: Int { case automatic, alwaysOriginal, alwaysTemplate }
+  public enum Orientation: Int { case up, down, left, right, upMirrored, downMirrored, leftMirrored, rightMirrored }
+  public init?(named name: String)
+  public init?(named name: String, in bundle: Bundle?, compatibleWith traits: UITraitCollection?)
+  public init?(systemName name: String)
+  public init?(systemName name: String, withConfiguration configuration: Configuration?)
+  public init?(data: Data)
+  public init?(contentsOfFile path: String)
+  public init(cgImage: CGImage)
+  public init(cgImage: CGImage, scale: CGFloat, orientation: Orientation)
+  public var size: CGSize { get }
+  public var scale: CGFloat { get }
+  public var cgImage: CGImage? { get }
+  public func pngData() -> Data?
+  public func jpegData(compressionQuality: CGFloat) -> Data?
+  public func withRenderingMode(_ mode: RenderingMode) -> UIImage
+  public func withTintColor(_ color: UIColor) -> UIImage
+  public func withTintColor(_ color: UIColor, renderingMode: RenderingMode) -> UIImage
+  public func draw(in rect: CGRect)
+  public func draw(at point: CGPoint)
+  public func preparingForDisplay() -> UIImage?
+}
+open class UIGraphicsImageRendererFormat: NSObject { public class func `default`() -> Self ; public var scale: CGFloat { get set } ; public var opaque: Bool { get set } }
+open class UIGraphicsImageRendererContext: NSObject { public var cgContext: CGContext { get } ; public func fill(_ rect: CGRect) }
+open class UIGraphicsImageRenderer: NSObject {
+  public init(size: CGSize)
+  public init(size: CGSize, format: UIGraphicsImageRendererFormat)
+  public init(bounds: CGRect)
+  public func image(actions: (UIGraphicsImageRendererContext) -> Void) -> UIImage
+  public func pngData(actions: (UIGraphicsImageRendererContext) -> Void) -> Data
+}
+open class UIBezierPath: NSObject {
+  public convenience init(rect: CGRect)
+  public convenience init(ovalIn rect: CGRect)
+  public convenience init(roundedRect rect: CGRect, cornerRadius: CGFloat)
+  public func move(to point: CGPoint)
+  public func addLine(to point: CGPoint)
+  public func close()
+  public func fill()
+  public func stroke()
+  public var lineWidth: CGFloat { get set }
+  public var cgPath: CGPath { get set }
+}
+
+// Text
+public enum NSTextAlignment: Int, Sendable { case left, center, right, justified, natural }
+public enum NSWritingDirection: Int, Sendable { case natural, leftToRight, rightToLeft }
+public enum NSLineBreakMode: Int, Sendable { case byWordWrapping, byCharWrapping, byClipping, byTruncatingHead, byTruncatingTail, byTruncatingMiddle }
+open class NSParagraphStyle: NSObject {
+  public override init()
+  public class var `default`: NSParagraphStyle { get }
+  open var alignment: NSTextAlignment { get }
+  open var lineSpacing: CGFloat { get }
+  open var paragraphSpacing: CGFloat { get }
+  open var lineHeightMultiple: CGFloat { get }
+  open var minimumLineHeight: CGFloat { get }
+  open var maximumLineHeight: CGFloat { get }
+  open var firstLineHeadIndent: CGFloat { get }
+  open var headIndent: CGFloat { get }
+  open var baseWritingDirection: NSWritingDirection { get }
+  open var lineBreakMode: NSLineBreakMode { get }
+}
+open class NSMutableParagraphStyle: NSParagraphStyle {
+  public override init()
+  open override var alignment: NSTextAlignment { get set }
+  open override var lineSpacing: CGFloat { get set }
+  open override var paragraphSpacing: CGFloat { get set }
+  open override var lineHeightMultiple: CGFloat { get set }
+  open override var minimumLineHeight: CGFloat { get set }
+  open override var maximumLineHeight: CGFloat { get set }
+  open override var firstLineHeadIndent: CGFloat { get set }
+  open override var headIndent: CGFloat { get set }
+  open override var baseWritingDirection: NSWritingDirection { get set }
+  open override var lineBreakMode: NSLineBreakMode { get set }
+}
+extension NSAttributedString.Key {
+  public static let font: NSAttributedString.Key, paragraphStyle: NSAttributedString.Key, foregroundColor: NSAttributedString.Key, backgroundColor: NSAttributedString.Key, kern: NSAttributedString.Key, baselineOffset: NSAttributedString.Key, underlineStyle: NSAttributedString.Key, strokeColor: NSAttributedString.Key, strokeWidth: NSAttributedString.Key, shadow: NSAttributedString.Key, writingDirection: NSAttributedString.Key, link: NSAttributedString.Key
+  public static let accessibilitySpeechLanguage: NSAttributedString.Key, accessibilitySpeechAnnouncementPriority: NSAttributedString.Key, accessibilitySpeechQueueAnnouncement: NSAttributedString.Key
+}
+public struct NSStringDrawingOptions: OptionSet, Sendable {
+  public init(rawValue: Int)
+  public let rawValue: Int
+  public static let usesLineFragmentOrigin: NSStringDrawingOptions, usesFontLeading: NSStringDrawingOptions, truncatesLastVisibleLine: NSStringDrawingOptions
+}
+public class NSStringDrawingContext: NSObject {}
+extension NSAttributedString {
+  public func size() -> CGSize
+  public func boundingRect(with size: CGSize, options: NSStringDrawingOptions = [], context: NSStringDrawingContext?) -> CGRect
+  public func draw(in rect: CGRect)
+  public func draw(at point: CGPoint)
+}
+extension NSString {
+  public func size(withAttributes attributes: [NSAttributedString.Key: Any]? = nil) -> CGSize
+  public func draw(at point: CGPoint, withAttributes attributes: [NSAttributedString.Key: Any]? = nil)
+}
+
+// Traits
+public enum UIUserInterfaceStyle: Int, Sendable { case unspecified, light, dark }
+public enum UIUserInterfaceSizeClass: Int, Sendable { case unspecified, compact, regular }
+public enum UIUserInterfaceLayoutDirection: Int, Sendable { case leftToRight, rightToLeft }
+public enum UIAccessibilityContrast: Int, Sendable { case unspecified, normal, high }
+public struct UIContentSizeCategory: Hashable, Sendable {
+  public static let large: UIContentSizeCategory, extraLarge: UIContentSizeCategory, accessibilityMedium: UIContentSizeCategory, accessibilityLarge: UIContentSizeCategory
+  public var isAccessibilityCategory: Bool { get }
+  public static let didChangeNotification: NSNotification.Name
+}
+public protocol UITraitDefinition { associatedtype Value }
+public typealias UITrait = any UITraitDefinition.Type
+public struct UITraitUserInterfaceStyle: UITraitDefinition { public typealias Value = UIUserInterfaceStyle }
+public struct UITraitPreferredContentSizeCategory: UITraitDefinition { public typealias Value = UIContentSizeCategory }
+public struct UITraitAccessibilityContrast: UITraitDefinition { public typealias Value = UIAccessibilityContrast }
+open class UITraitCollection: NSObject, @unchecked Sendable {
+  public convenience init(userInterfaceStyle: UIUserInterfaceStyle)
+  public class var current: UITraitCollection { get set }
+  public var userInterfaceStyle: UIUserInterfaceStyle { get }
+  public var displayScale: CGFloat { get }
+  public var preferredContentSizeCategory: UIContentSizeCategory { get }
+  public var accessibilityContrast: UIAccessibilityContrast { get }
+  public var horizontalSizeClass: UIUserInterfaceSizeClass { get }
+  public var verticalSizeClass: UIUserInterfaceSizeClass { get }
+  public var layoutDirection: UIUserInterfaceLayoutDirection { get }
+  public func performAsCurrent(_ actions: () -> Void)
+}
+@preconcurrency @MainActor public protocol UITraitEnvironment: NSObjectProtocol { var traitCollection: UITraitCollection { get } }
+@preconcurrency @MainActor public protocol UITraitChangeRegistration {}
+@preconcurrency @MainActor public protocol UITraitChangeObservable: UITraitEnvironment {}
+extension UITraitChangeObservable {
+  @discardableResult public func registerForTraitChanges(_ traits: [UITrait], handler: @escaping @MainActor (Self, UITraitCollection) -> Void) -> any UITraitChangeRegistration
+  @discardableResult public func registerForTraitChanges(_ traits: [UITrait], target: Any, action: Selector) -> any UITraitChangeRegistration
+}
+
+// Views
+public struct UIEdgeInsets: Equatable, Sendable {
+  public init()
+  public init(top: CGFloat, left: CGFloat, bottom: CGFloat, right: CGFloat)
+  public var top: CGFloat, left: CGFloat, bottom: CGFloat, right: CGFloat
+  public static let zero: UIEdgeInsets
+}
+@preconcurrency @MainActor open class UIResponder: NSObject {
+  public nonisolated override init()
+  open var next: UIResponder? { get }
+  @discardableResult open func becomeFirstResponder() -> Bool
+  @discardableResult open func resignFirstResponder() -> Bool
+  open var isFirstResponder: Bool { get }
+  open var canBecomeFirstResponder: Bool { get }
+  open func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?)
+  open func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?)
+  open func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?)
+  open func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?)
+}
+@preconcurrency @MainActor open class UIEvent: NSObject { open var timestamp: TimeInterval { get } ; open var allTouches: Set<UITouch>? { get } }
+@preconcurrency @MainActor open class UITouch: NSObject {
+  public enum Phase: Int, Sendable { case began, moved, stationary, ended, cancelled }
+  open var phase: Phase { get }
+  open var timestamp: TimeInterval { get }
+  open var tapCount: Int { get }
+  open var view: UIView? { get }
+  open func location(in view: UIView?) -> CGPoint
+  open func previousLocation(in view: UIView?) -> CGPoint
+}
+public enum UISemanticContentAttribute: Int, Sendable { case unspecified, playback, spatial, forceLeftToRight, forceRightToLeft }
+public struct UILayoutPriority: Hashable, Sendable {
+  public init(_ rawValue: Float)
+  public init(rawValue: Float)
+  public var rawValue: Float { get set }
+  public static let required: UILayoutPriority, defaultHigh: UILayoutPriority, defaultLow: UILayoutPriority, fittingSizeLevel: UILayoutPriority
+}
+public struct UIAccessibilityTraits: OptionSet, Sendable {
+  public init(rawValue: UInt64)
+  public let rawValue: UInt64
+  public static let none: UIAccessibilityTraits, button: UIAccessibilityTraits, header: UIAccessibilityTraits, selected: UIAccessibilityTraits, staticText: UIAccessibilityTraits, image: UIAccessibilityTraits, link: UIAccessibilityTraits, adjustable: UIAccessibilityTraits, updatesFrequently: UIAccessibilityTraits, notEnabled: UIAccessibilityTraits
+}
+extension NSObject {
+  @preconcurrency @MainActor open var isAccessibilityElement: Bool { get set }
+  @preconcurrency @MainActor open var accessibilityLabel: String? { get set }
+  @preconcurrency @MainActor open var accessibilityHint: String? { get set }
+  @preconcurrency @MainActor open var accessibilityValue: String? { get set }
+  @preconcurrency @MainActor open var accessibilityTraits: UIAccessibilityTraits { get set }
+  @preconcurrency @MainActor open var accessibilityElementsHidden: Bool { get set }
+  @preconcurrency @MainActor open var accessibilityFrame: CGRect { get set }
+  @preconcurrency @MainActor open var accessibilityIdentifier: String? { get set }
+  @preconcurrency @MainActor open var accessibilityElements: [Any]? { get set }
+}
+@preconcurrency @MainActor open class NSLayoutConstraint: NSObject { open var isActive: Bool { get set } ; open var constant: CGFloat { get set } ; open var priority: UILayoutPriority { get set } ; public class func activate(_ constraints: [NSLayoutConstraint]) }
+@preconcurrency @MainActor open class NSLayoutAnchor<AnchorType: AnyObject>: NSObject {
+  public func constraint(equalTo anchor: NSLayoutAnchor<AnchorType>) -> NSLayoutConstraint
+  public func constraint(equalTo anchor: NSLayoutAnchor<AnchorType>, constant: CGFloat) -> NSLayoutConstraint
+}
+open class NSLayoutXAxisAnchor: NSLayoutAnchor<NSLayoutXAxisAnchor> {}
+open class NSLayoutYAxisAnchor: NSLayoutAnchor<NSLayoutYAxisAnchor> {}
+@preconcurrency @MainActor public protocol UIInteraction: NSObjectProtocol {}
+@preconcurrency @MainActor open class UIView: UIResponder, NSCoding, UITraitChangeObservable {
+  public struct AnimationOptions: OptionSet, Sendable {
+    public init(rawValue: UInt)
+    public let rawValue: UInt
+    public static let allowUserInteraction: AnimationOptions, beginFromCurrentState: AnimationOptions, `repeat`: AnimationOptions, autoreverse: AnimationOptions, curveEaseInOut: AnimationOptions, curveEaseIn: AnimationOptions, curveEaseOut: AnimationOptions, curveLinear: AnimationOptions, transitionCrossDissolve: AnimationOptions
+  }
+  public struct AutoresizingMask: OptionSet, Sendable { public init(rawValue: UInt) ; public let rawValue: UInt ; public static let flexibleWidth: AutoresizingMask, flexibleHeight: AutoresizingMask }
+  public enum ContentMode: Int, Sendable { case scaleToFill, scaleAspectFit, scaleAspectFill, redraw, center, top, bottom, left, right }
+  public init(frame: CGRect)
+  public override convenience init()
+  public required init?(coder: NSCoder)
+  public nonisolated func encode(with coder: NSCoder)
+  open var traitCollection: UITraitCollection { get }
+  open var frame: CGRect { get set }
+  open var bounds: CGRect { get set }
+  open var center: CGPoint { get set }
+  open var transform: CGAffineTransform { get set }
+  open var alpha: CGFloat { get set }
+  open var isHidden: Bool { get set }
+  open var isOpaque: Bool { get set }
+  open var backgroundColor: UIColor? { get set }
+  open var tintColor: UIColor! { get set }
+  open var clipsToBounds: Bool { get set }
+  open var contentMode: ContentMode { get set }
+  open var mask: UIView? { get set }
+  open var tag: Int { get set }
+  open var layer: CALayer { get }
+  open class var layerClass: AnyClass { get }
+  open var isUserInteractionEnabled: Bool { get set }
+  open var isExclusiveTouch: Bool { get set }
+  open var overrideUserInterfaceStyle: UIUserInterfaceStyle { get set }
+  open var semanticContentAttribute: UISemanticContentAttribute { get set }
+  open var autoresizingMask: AutoresizingMask { get set }
+  open var translatesAutoresizingMaskIntoConstraints: Bool { get set }
+  open var superview: UIView? { get }
+  open var subviews: [UIView] { get }
+  open var window: UIWindow? { get }
+  open var safeAreaInsets: UIEdgeInsets { get }
+  open var intrinsicContentSize: CGSize { get }
+  open var gestureRecognizers: [UIGestureRecognizer]? { get set }
+  open var topAnchor: NSLayoutYAxisAnchor { get }
+  open var bottomAnchor: NSLayoutYAxisAnchor { get }
+  open var leadingAnchor: NSLayoutXAxisAnchor { get }
+  open var trailingAnchor: NSLayoutXAxisAnchor { get }
+  open func addSubview(_ view: UIView)
+  open func insertSubview(_ view: UIView, at index: Int)
+  open func insertSubview(_ view: UIView, belowSubview other: UIView)
+  open func insertSubview(_ view: UIView, aboveSubview other: UIView)
+  open func bringSubviewToFront(_ view: UIView)
+  open func sendSubviewToBack(_ view: UIView)
+  open func removeFromSuperview()
+  open func isDescendant(of view: UIView) -> Bool
+  open func addGestureRecognizer(_ recognizer: UIGestureRecognizer)
+  open func removeGestureRecognizer(_ recognizer: UIGestureRecognizer)
+  open func addInteraction(_ interaction: any UIInteraction)
+  open func removeInteraction(_ interaction: any UIInteraction)
+  open func didMoveToWindow()
+  open func didMoveToSuperview()
+  open func willMove(toWindow window: UIWindow?)
+  open func willMove(toSuperview view: UIView?)
+  open func layoutSubviews()
+  open func setNeedsLayout()
+  open func layoutIfNeeded()
+  open func setNeedsDisplay()
+  open func draw(_ rect: CGRect)
+  open func sizeToFit()
+  open func sizeThatFits(_ size: CGSize) -> CGSize
+  open func invalidateIntrinsicContentSize()
+  open func safeAreaInsetsDidChange()
+  open func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView?
+  open func point(inside point: CGPoint, with event: UIEvent?) -> Bool
+  open func convert(_ point: CGPoint, to view: UIView?) -> CGPoint
+  open func convert(_ point: CGPoint, from view: UIView?) -> CGPoint
+  open func convert(_ rect: CGRect, to view: UIView?) -> CGRect
+  open func convert(_ rect: CGRect, from view: UIView?) -> CGRect
+  open func snapshotView(afterScreenUpdates: Bool) -> UIView?
+  @discardableResult open func drawHierarchy(in rect: CGRect, afterScreenUpdates: Bool) -> Bool
+  open func setContentCompressionResistancePriority(_ priority: UILayoutPriority, for axis: NSLayoutConstraint.Axis)
+  open func setContentHuggingPriority(_ priority: UILayoutPriority, for axis: NSLayoutConstraint.Axis)
+  open func systemLayoutSizeFitting(_ size: CGSize) -> CGSize
+  public class func animate(withDuration duration: TimeInterval, animations: @escaping () -> Void)
+  public class func animate(withDuration duration: TimeInterval, animations: @escaping () -> Void, completion: ((Bool) -> Void)? = nil)
+  public class func animate(withDuration duration: TimeInterval, delay: TimeInterval, options: AnimationOptions = [], animations: @escaping () -> Void, completion: ((Bool) -> Void)? = nil)
+  public class func animate(withDuration duration: TimeInterval, delay: TimeInterval, usingSpringWithDamping damping: CGFloat, initialSpringVelocity velocity: CGFloat, options: AnimationOptions = [], animations: @escaping () -> Void, completion: ((Bool) -> Void)? = nil)
+  public class func performWithoutAnimation(_ actions: () -> Void)
+  public class func setAnimationsEnabled(_ enabled: Bool)
+  public class func transition(with view: UIView, duration: TimeInterval, options: AnimationOptions = [], animations: (() -> Void)?, completion: ((Bool) -> Void)? = nil)
+}
+extension NSLayoutConstraint { public enum Axis: Int, Sendable { case horizontal, vertical } }
+@preconcurrency @MainActor public protocol UIAppearance: NSObjectProtocol { static func appearance() -> Self }
+extension UIView: UIAppearance { public static func appearance() -> Self }
+@preconcurrency @MainActor open class UIWindow: UIView {
+  public override init(frame: CGRect)
+  public required init?(coder: NSCoder)
+  public init(windowScene: UIWindowScene)
+  open var rootViewController: UIViewController? { get set }
+  open var windowScene: UIWindowScene? { get set }
+  open var isKeyWindow: Bool { get }
+  open var windowLevel: Level { get set }
+  open var screen: UIScreen { get }
+  open func makeKeyAndVisible()
+  open func sendEvent(_ event: UIEvent)
+  public struct Level: Hashable, Sendable { public static let normal: Level, alert: Level, statusBar: Level }
+}
+@preconcurrency @MainActor open class UILabel: UIView {
+  public override init(frame: CGRect)
+  public required init?(coder: NSCoder)
+  open var text: String? { get set }
+  open var attributedText: NSAttributedString? { get set }
+  open var font: UIFont! { get set }
+  open var textColor: UIColor! { get set }
+  open var textAlignment: NSTextAlignment { get set }
+  open var numberOfLines: Int { get set }
+  open var lineBreakMode: NSLineBreakMode { get set }
+  open var adjustsFontSizeToFitWidth: Bool { get set }
+  open var adjustsFontForContentSizeCategory: Bool { get set }
+  open var minimumScaleFactor: CGFloat { get set }
+  open var preferredMaxLayoutWidth: CGFloat { get set }
+}
+@preconcurrency @MainActor open class UIImageView: UIView { public override init(frame: CGRect) ; public required init?(coder: NSCoder) ; public init(image: UIImage?) ; open var image: UIImage? { get set } }
+open class UIVisualEffect: NSObject {}
+open class UIBlurEffect: UIVisualEffect { public enum Style: Int { case extraLight, light, dark, regular, prominent, systemUltraThinMaterial, systemThinMaterial, systemMaterial, systemThickMaterial, systemUltraThinMaterialDark, systemThinMaterialDark, systemMaterialDark, systemThickMaterialDark, systemUltraThinMaterialLight, systemThinMaterialLight, systemMaterialLight, systemThickMaterialLight } ; public convenience init(style: Style) }
+@preconcurrency @MainActor open class UIVisualEffectView: UIView { public override init(frame: CGRect) ; public required init?(coder: NSCoder) ; public init(effect: UIVisualEffect?) ; open var effect: UIVisualEffect? { get set } ; open var contentView: UIView { get } }
+@preconcurrency @MainActor open class UIControl: UIView {
+  public override init(frame: CGRect)
+  public required init?(coder: NSCoder)
+  public struct State: OptionSet, Sendable { public init(rawValue: UInt) ; public let rawValue: UInt ; public static let normal: State, highlighted: State, disabled: State, selected: State, focused: State }
+  public struct Event: OptionSet, Sendable { public init(rawValue: UInt) ; public let rawValue: UInt ; public static let touchDown: Event, touchUpInside: Event, touchUpOutside: Event, touchCancel: Event, valueChanged: Event, primaryActionTriggered: Event, editingChanged: Event, editingDidBegin: Event, editingDidEnd: Event }
+  open var state: State { get }
+  open var isEnabled: Bool { get set }
+  open var isSelected: Bool { get set }
+  open var isHighlighted: Bool { get set }
+  open func addTarget(_ target: Any?, action: Selector, for events: Event)
+  open func removeTarget(_ target: Any?, action: Selector?, for events: Event)
+  open func sendActions(for events: Event)
+}
+@preconcurrency @MainActor open class UISwitch: UIControl {
+  public override init(frame: CGRect)
+  public required init?(coder: NSCoder)
+  open var isOn: Bool { get set }
+  open var onTintColor: UIColor? { get set }
+  open var thumbTintColor: UIColor? { get set }
+  open func setOn(_ on: Bool, animated: Bool)
+}
+@preconcurrency @MainActor open class UISegmentedControl: UIControl {
+  public override init(frame: CGRect)
+  public required init?(coder: NSCoder)
+  open var selectedSegmentIndex: Int { get set }
+  open var selectedSegmentTintColor: UIColor? { get set }
+  open func setTitleTextAttributes(_ attributes: [NSAttributedString.Key: Any]?, for state: State)
+  open func setBackgroundImage(_ image: UIImage?, for state: State, barMetrics: UIBarMetrics)
+}
+public enum UIBarMetrics: Int, Sendable { case `default`, compact, defaultPrompt, compactPrompt }
+@preconcurrency @MainActor open class UIPageControl: UIControl {
+  public override init(frame: CGRect)
+  public required init?(coder: NSCoder)
+  open var currentPageIndicatorTintColor: UIColor? { get set }
+  open var pageIndicatorTintColor: UIColor? { get set }
+}
+@preconcurrency @MainActor open class UIBarItem: NSObject, UIAppearance {
+  public override init()
+  public static func appearance() -> Self
+  open var isEnabled: Bool { get set }
+  open var title: String? { get set }
+  open var image: UIImage? { get set }
+  open var tag: Int { get set }
+  open func setTitleTextAttributes(_ attributes: [NSAttributedString.Key: Any]?, for state: UIControl.State)
+}
+@preconcurrency @MainActor open class UITabBarItem: UIBarItem {
+  public override init()
+  public convenience init(title: String?, image: UIImage?, tag: Int)
+  public convenience init(title: String?, image: UIImage?, selectedImage: UIImage?)
+  open var selectedImage: UIImage? { get set }
+  open var badgeValue: String? { get set }
+  open var badgeColor: UIColor? { get set }
+  open var standardAppearance: UITabBarAppearance? { get set }
+  open var scrollEdgeAppearance: UITabBarAppearance? { get set }
+}
+@preconcurrency @MainActor open class UIBarButtonItem: UIBarItem { public override init() ; open var tintColor: UIColor? { get set } }
+
+// Scrolling
+@preconcurrency @MainActor public protocol UIScrollViewDelegate: NSObjectProtocol {
+  func scrollViewDidScroll(_ scrollView: UIScrollView)
+  func scrollViewDidEndDecelerating(_ scrollView: UIScrollView)
+  func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool)
+}
+extension UIScrollViewDelegate {
+  public func scrollViewDidScroll(_ scrollView: UIScrollView)
+  public func scrollViewDidEndDecelerating(_ scrollView: UIScrollView)
+  public func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool)
+}
+@available(iOS 26.0, *) @preconcurrency @MainActor open class UIScrollEdgeEffect: NSObject {
+  @preconcurrency @MainActor open class Style: NSObject { public class var automatic: Style { get } ; public class var hard: Style { get } ; public class var soft: Style { get } }
+  open var style: Style { get set }
+  open var isHidden: Bool { get set }
+}
+@available(iOS 26.0, *) @preconcurrency @MainActor open class UIScrollEdgeElementContainerInteraction: NSObject, UIInteraction {
+  public override init()
+  open var scrollView: UIScrollView? { get set }
+  open var edge: UIRectEdge { get set }
+}
+public struct UIRectEdge: OptionSet, Sendable { public init(rawValue: UInt) ; public let rawValue: UInt ; public static let top: UIRectEdge, left: UIRectEdge, bottom: UIRectEdge, right: UIRectEdge, all: UIRectEdge }
+@preconcurrency @MainActor open class UIScrollView: UIView {
+  public override init(frame: CGRect)
+  public required init?(coder: NSCoder)
+  public struct DecelerationRate: Hashable, Sendable { public static let normal: DecelerationRate, fast: DecelerationRate ; public var rawValue: CGFloat { get set } }
+  public enum ContentInsetAdjustmentBehavior: Int, Sendable { case automatic, scrollableAxes, never, always }
+  open var contentOffset: CGPoint { get set }
+  open var contentSize: CGSize { get set }
+  open var contentInset: UIEdgeInsets { get set }
+  open var adjustedContentInset: UIEdgeInsets { get }
+  open var contentInsetAdjustmentBehavior: ContentInsetAdjustmentBehavior { get set }
+  open var verticalScrollIndicatorInsets: UIEdgeInsets { get set }
+  open func setContentOffset(_ offset: CGPoint, animated: Bool)
+  open func scrollRectToVisible(_ rect: CGRect, animated: Bool)
+  open func flashScrollIndicators()
+  open func stopScrollingAndZooming()
+  open var delegate: (any UIScrollViewDelegate)? { get set }
+  open var bounces: Bool { get set }
+  open var bouncesVertically: Bool { get set }
+  open var alwaysBounceVertical: Bool { get set }
+  open var alwaysBounceHorizontal: Bool { get set }
+  open var isPagingEnabled: Bool { get set }
+  open var isScrollEnabled: Bool { get set }
+  open var showsVerticalScrollIndicator: Bool { get set }
+  open var showsHorizontalScrollIndicator: Bool { get set }
+  open var decelerationRate: DecelerationRate { get set }
+  open var isTracking: Bool { get }
+  open var isDragging: Bool { get }
+  open var isDecelerating: Bool { get }
+  open var delaysContentTouches: Bool { get set }
+  open var canCancelContentTouches: Bool { get set }
+  open var scrollsToTop: Bool { get set }
+  open var panGestureRecognizer: UIPanGestureRecognizer { get }
+  @available(iOS 26.0, *) open var topEdgeEffect: UIScrollEdgeEffect { get }
+  @available(iOS 26.0, *) open var bottomEdgeEffect: UIScrollEdgeEffect { get }
+  @available(iOS 26.0, *) open var leftEdgeEffect: UIScrollEdgeEffect { get }
+  @available(iOS 26.0, *) open var rightEdgeEffect: UIScrollEdgeEffect { get }
+}
+
+// Gestures
+@preconcurrency @MainActor public protocol UIGestureRecognizerDelegate: NSObjectProtocol {
+  func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool
+  func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool
+  func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer) -> Bool
+  func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool
+  func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool
+}
+extension UIGestureRecognizerDelegate {
+  public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool
+  public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool
+  public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer) -> Bool
+  public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool
+  public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool
+}
+@preconcurrency @MainActor @objc open class UIGestureRecognizer: NSObject {
+  public enum State: Int, Sendable { case possible, began, changed, ended, cancelled, failed, recognized }
+  public init(target: Any? = nil, action: Selector? = nil)
+  open var state: State { get set }
+  open var view: UIView? { get }
+  open var name: String? { get set }
+  open var isEnabled: Bool { get set }
+  open var cancelsTouchesInView: Bool { get set }
+  open var delaysTouchesBegan: Bool { get set }
+  open var delaysTouchesEnded: Bool { get set }
+  open var numberOfTouches: Int { get }
+  open var delegate: (any UIGestureRecognizerDelegate)? { get set }
+  open func addTarget(_ target: Any, action: Selector)
+  open func removeTarget(_ target: Any?, action: Selector?)
+  open func location(in view: UIView?) -> CGPoint
+  open func require(toFail other: UIGestureRecognizer)
+  open func reset()
+  open func canPrevent(_ other: UIGestureRecognizer) -> Bool
+  open func canBePrevented(by other: UIGestureRecognizer) -> Bool
+  open func shouldRequireFailure(of other: UIGestureRecognizer) -> Bool
+  open func shouldBeRequiredToFail(by other: UIGestureRecognizer) -> Bool
+  open func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent)
+  open func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent)
+  open func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent)
+  open func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent)
+}
+@preconcurrency @MainActor @objc open class UIPanGestureRecognizer: UIGestureRecognizer {
+  public override init(target: Any? = nil, action: Selector? = nil)
+  open var minimumNumberOfTouches: Int { get set }
+  open var maximumNumberOfTouches: Int { get set }
+  open func translation(in view: UIView?) -> CGPoint
+  open func setTranslation(_ translation: CGPoint, in view: UIView?)
+  open func velocity(in view: UIView?) -> CGPoint
+}
+@preconcurrency @MainActor @objc open class UIScreenEdgePanGestureRecognizer: UIPanGestureRecognizer { public override init(target: Any? = nil, action: Selector? = nil) ; open var edges: UIRectEdge { get set } }
+@preconcurrency @MainActor @objc open class UITapGestureRecognizer: UIGestureRecognizer { public override init(target: Any? = nil, action: Selector? = nil) ; open var numberOfTapsRequired: Int { get set } }
+@preconcurrency @MainActor @objc open class UILongPressGestureRecognizer: UIGestureRecognizer { public override init(target: Any? = nil, action: Selector? = nil) ; open var minimumPressDuration: TimeInterval { get set } ; open var allowableMovement: CGFloat { get set } }
+
+// Controllers and bars
+public enum UIModalPresentationStyle: Int, Sendable { case fullScreen, pageSheet, formSheet, currentContext, overFullScreen, overCurrentContext, popover, automatic, none }
+public enum UIStatusBarStyle: Int, Sendable { case `default`, lightContent, darkContent }
+@preconcurrency @MainActor open class UIViewController: UIResponder, NSCoding, UITraitChangeObservable {
+  public init(nibName: String?, bundle: Bundle?)
+  public override convenience init()
+  public required init?(coder: NSCoder)
+  public nonisolated func encode(with coder: NSCoder)
+  open var traitCollection: UITraitCollection { get }
+  open var view: UIView! { get set }
+  open var viewIfLoaded: UIView? { get }
+  open var parent: UIViewController? { get }
+  open var children: [UIViewController] { get }
+  open var presentedViewController: UIViewController? { get }
+  open var presentingViewController: UIViewController? { get }
+  open var navigationController: UINavigationController? { get }
+  open var tabBarController: UITabBarController? { get }
+  open var tabBarItem: UITabBarItem! { get set }
+  open var sheetPresentationController: UISheetPresentationController? { get }
+  open var modalPresentationStyle: UIModalPresentationStyle { get set }
+  open var isBeingDismissed: Bool { get }
+  open var isBeingPresented: Bool { get }
+  open var overrideUserInterfaceStyle: UIUserInterfaceStyle { get set }
+  open var preferredStatusBarStyle: UIStatusBarStyle { get }
+  open var prefersStatusBarHidden: Bool { get }
+  open var prefersHomeIndicatorAutoHidden: Bool { get }
+  open var additionalSafeAreaInsets: UIEdgeInsets { get set }
+  open func loadView()
+  open func viewDidLoad()
+  open func viewWillAppear(_ animated: Bool)
+  open func viewIsAppearing(_ animated: Bool)
+  open func viewDidAppear(_ animated: Bool)
+  open func viewWillDisappear(_ animated: Bool)
+  open func viewDidDisappear(_ animated: Bool)
+  open func viewWillLayoutSubviews()
+  open func viewDidLayoutSubviews()
+  open func willMove(toParent parent: UIViewController?)
+  open func didMove(toParent parent: UIViewController?)
+  open func addChild(_ child: UIViewController)
+  open func removeFromParent()
+  open func present(_ controller: UIViewController, animated: Bool, completion: (() -> Void)? = nil)
+  open func dismiss(animated: Bool, completion: (() -> Void)? = nil)
+  open func setNeedsStatusBarAppearanceUpdate()
+}
+@preconcurrency @MainActor open class UISheetPresentationController: NSObject { open var prefersGrabberVisible: Bool { get set } ; open var preferredCornerRadius: CGFloat? { get set } }
+@preconcurrency @MainActor open class UINavigationController: UIViewController {
+  public override init(nibName: String?, bundle: Bundle?)
+  public required init?(coder: NSCoder)
+  public init(rootViewController: UIViewController)
+  open var viewControllers: [UIViewController] { get set }
+  open var navigationBar: UINavigationBar { get }
+  open var interactivePopGestureRecognizer: UIGestureRecognizer? { get }
+}
+@preconcurrency @MainActor open class UITabBarController: UIViewController { public override init(nibName: String?, bundle: Bundle?) ; public required init?(coder: NSCoder) ; open var tabBar: UITabBar { get } ; open var selectedIndex: Int { get set } ; open var viewControllers: [UIViewController]? { get set } }
+@preconcurrency @MainActor open class UIActivityViewController: UIViewController { public override init(nibName: String?, bundle: Bundle?) ; public required init?(coder: NSCoder) ; public init(activityItems: [Any], applicationActivities: [Any]?) }
+@preconcurrency @MainActor open class UIBarAppearance: NSObject {
+  public override init()
+  open func configureWithDefaultBackground()
+  open func configureWithOpaqueBackground()
+  open func configureWithTransparentBackground()
+  open var backgroundEffect: UIBlurEffect? { get set }
+  open var backgroundColor: UIColor? { get set }
+  open var shadowColor: UIColor? { get set }
+}
+@preconcurrency @MainActor open class UINavigationBarAppearance: UIBarAppearance { public override init() ; open var titleTextAttributes: [NSAttributedString.Key: Any] { get set } ; open var largeTitleTextAttributes: [NSAttributedString.Key: Any] { get set } }
+@preconcurrency @MainActor open class UITabBarItemStateAppearance: NSObject { open var iconColor: UIColor? { get set } ; open var titleTextAttributes: [NSAttributedString.Key: Any] { get set } }
+@preconcurrency @MainActor open class UITabBarItemAppearance: NSObject { open var normal: UITabBarItemStateAppearance { get } ; open var selected: UITabBarItemStateAppearance { get } }
+@preconcurrency @MainActor open class UITabBarAppearance: UIBarAppearance { public override init() ; open var stackedLayoutAppearance: UITabBarItemAppearance { get set } ; open var inlineLayoutAppearance: UITabBarItemAppearance { get set } ; open var compactInlineLayoutAppearance: UITabBarItemAppearance { get set } }
+@preconcurrency @MainActor open class UINavigationBar: UIView {
+  public override init(frame: CGRect)
+  public required init?(coder: NSCoder)
+  open var standardAppearance: UINavigationBarAppearance { get set }
+  open var scrollEdgeAppearance: UINavigationBarAppearance? { get set }
+  open var compactAppearance: UINavigationBarAppearance? { get set }
+  open var titleTextAttributes: [NSAttributedString.Key: Any]? { get set }
+  open var largeTitleTextAttributes: [NSAttributedString.Key: Any]? { get set }
+}
+@preconcurrency @MainActor open class UITabBar: UIView {
+  public override init(frame: CGRect)
+  public required init?(coder: NSCoder)
+  open var standardAppearance: UITabBarAppearance { get set }
+  open var scrollEdgeAppearance: UITabBarAppearance? { get set }
+  open var unselectedItemTintColor: UIColor? { get set }
+  open var items: [UITabBarItem]? { get set }
+  open var selectedItem: UITabBarItem? { get set }
+  open var barTintColor: UIColor? { get set }
+  open var isTranslucent: Bool { get set }
+}
+
+// The app, the phone
+@preconcurrency @MainActor open class UIScreen: NSObject, UITraitEnvironment {
+  public class var main: UIScreen { get }
+  open var bounds: CGRect { get }
+  open var nativeBounds: CGRect { get }
+  open var scale: CGFloat { get }
+  open var nativeScale: CGFloat { get }
+  open var brightness: CGFloat { get set }
+  open var maximumFramesPerSecond: Int { get }
+  open var traitCollection: UITraitCollection { get }
+}
+@preconcurrency @MainActor open class UIDevice: NSObject {
+  public class var current: UIDevice { get }
+  open var name: String { get }
+  open var model: String { get }
+  open var systemName: String { get }
+  open var systemVersion: String { get }
+  open var identifierForVendor: UUID? { get }
+  open var userInterfaceIdiom: UIUserInterfaceIdiom { get }
+  open var batteryLevel: Float { get }
+  open var isBatteryMonitoringEnabled: Bool { get set }
+}
+public enum UIUserInterfaceIdiom: Int, Sendable { case unspecified, phone, pad, tv, carPlay, mac, vision }
+@preconcurrency @MainActor open class UIScene: UIResponder {
+  public enum ActivationState: Int, Sendable { case unattached, foregroundActive, foregroundInactive, background }
+  open var activationState: ActivationState { get }
+}
+@preconcurrency @MainActor open class UIStatusBarManager: NSObject { open var statusBarFrame: CGRect { get } }
+@preconcurrency @MainActor open class UIWindowScene: UIScene, UITraitChangeObservable {
+  open var windows: [UIWindow] { get }
+  open var keyWindow: UIWindow? { get }
+  open var screen: UIScreen { get }
+  open var statusBarManager: UIStatusBarManager? { get }
+  open var traitCollection: UITraitCollection { get }
+}
+@preconcurrency @MainActor @objc open class UIApplication: UIResponder {
+  public struct LaunchOptionsKey: Hashable, Sendable { public static let url: LaunchOptionsKey, remoteNotification: LaunchOptionsKey }
+  public struct OpenExternalURLOptionsKey: Hashable, Sendable { public static let universalLinksOnly: OpenExternalURLOptionsKey }
+  public enum State: Int, Sendable { case active, inactive, background }
+  public class var shared: UIApplication { get }
+  open var connectedScenes: Set<UIScene> { get }
+  open var applicationState: State { get }
+  open var isIdleTimerDisabled: Bool { get set }
+  open var isProtectedDataAvailable: Bool { get }
+  open var userInterfaceLayoutDirection: UIUserInterfaceLayoutDirection { get }
+  open var preferredContentSizeCategory: UIContentSizeCategory { get }
+  open var delegate: (any UIApplicationDelegate)? { get set }
+  open func canOpenURL(_ url: URL) -> Bool
+  open func open(_ url: URL, options: [OpenExternalURLOptionsKey: Any] = [:], completionHandler: (@MainActor @Sendable (Bool) -> Void)? = nil)
+  @discardableResult open func open(_ url: URL, options: [OpenExternalURLOptionsKey: Any] = [:]) async -> Bool
+  @discardableResult open func sendAction(_ action: Selector, to target: Any?, from sender: Any?, for event: UIEvent?) -> Bool
+  open func registerForRemoteNotifications()
+  open func beginBackgroundTask(withName name: String? = nil, expirationHandler: (@MainActor @Sendable () -> Void)? = nil) -> UIBackgroundTaskIdentifier
+  open func endBackgroundTask(_ id: UIBackgroundTaskIdentifier)
+  public nonisolated static let openSettingsURLString: String
+  public nonisolated static let openNotificationSettingsURLString: String
+  public nonisolated static let didBecomeActiveNotification: NSNotification.Name
+  public nonisolated static let willResignActiveNotification: NSNotification.Name
+  public nonisolated static let didEnterBackgroundNotification: NSNotification.Name
+  public nonisolated static let willEnterForegroundNotification: NSNotification.Name
+  public nonisolated static let willTerminateNotification: NSNotification.Name
+  public nonisolated static let significantTimeChangeNotification: NSNotification.Name
+  public nonisolated static let didReceiveMemoryWarningNotification: NSNotification.Name
+  public nonisolated static let protectedDataDidBecomeAvailableNotification: NSNotification.Name
+  public nonisolated static let userDidTakeScreenshotNotification: NSNotification.Name
+}
+public struct UIBackgroundTaskIdentifier: Hashable, Sendable { public static let invalid: UIBackgroundTaskIdentifier }
+@preconcurrency @MainActor public protocol UIApplicationDelegate: NSObjectProtocol {
+  func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool
+  func applicationDidBecomeActive(_ application: UIApplication)
+  func applicationDidEnterBackground(_ application: UIApplication)
+}
+extension UIApplicationDelegate {
+  public func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool
+  public func applicationDidBecomeActive(_ application: UIApplication)
+  public func applicationDidEnterBackground(_ application: UIApplication)
+}
+open class UIPasteboard: NSObject {
+  public class var general: UIPasteboard { get }
+  open var string: String? { get set }
+  open var url: URL? { get set }
+  open var image: UIImage? { get set }
+  open var hasStrings: Bool { get }
+}
+@preconcurrency @MainActor open class UIFeedbackGenerator: NSObject { public nonisolated override init() ; open func prepare() }
+@preconcurrency @MainActor open class UIImpactFeedbackGenerator: UIFeedbackGenerator {
+  public enum FeedbackStyle: Int, Sendable { case light, medium, heavy, soft, rigid }
+  public init(style: FeedbackStyle)
+  open func impactOccurred()
+  open func impactOccurred(intensity: CGFloat)
+}
+@preconcurrency @MainActor open class UISelectionFeedbackGenerator: UIFeedbackGenerator { public override init() ; open func selectionChanged() }
+@preconcurrency @MainActor open class UINotificationFeedbackGenerator: UIFeedbackGenerator { public enum FeedbackType: Int, Sendable { case success, warning, error } ; public override init() ; open func notificationOccurred(_ type: FeedbackType) }
+
+// Accessibility
+public struct UIAccessibilityPriority: Hashable, Sendable { public var rawValue: String { get set } ; public static let high: UIAccessibilityPriority, `default`: UIAccessibilityPriority, low: UIAccessibilityPriority }
+@preconcurrency @MainActor public struct UIAccessibility {
+  public struct Notification: Hashable, Sendable { public static let screenChanged: Notification, layoutChanged: Notification, announcement: Notification, pageScrolled: Notification }
+  public static func post(notification: Notification, argument: Any?)
+  public static var isVoiceOverRunning: Bool { get }
+  public static var isSwitchControlRunning: Bool { get }
+  public static var isReduceMotionEnabled: Bool { get }
+  public static var isReduceTransparencyEnabled: Bool { get }
+  public static var isBoldTextEnabled: Bool { get }
+  public static var isDarkerSystemColorsEnabled: Bool { get }
+  public static var prefersCrossFadeTransitions: Bool { get }
+  public nonisolated static let voiceOverStatusDidChangeNotification: NSNotification.Name
+  public nonisolated static let switchControlStatusDidChangeNotification: NSNotification.Name
+  public nonisolated static let reduceMotionStatusDidChangeNotification: NSNotification.Name
+  public nonisolated static let boldTextStatusDidChangeNotification: NSNotification.Name
+}

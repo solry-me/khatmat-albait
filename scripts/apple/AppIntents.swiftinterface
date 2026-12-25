@@ -1,0 +1,20 @@
+@_exported import FoundationOnApple
+import SwiftUI
+
+public protocol AppIntent: Sendable { associatedtype PerformResult: IntentResult ; static var title: LocalizedStringResource { get } ; static var description: IntentDescription? { get } ; static var openAppWhenRun: Bool { get } ; func perform() async throws -> Self.PerformResult ; init() }
+extension AppIntent { public static var description: IntentDescription? { get } ; public static var openAppWhenRun: Bool { get } }
+public struct IntentDescription: Sendable, ExpressibleByStringLiteral { public init(_ text: LocalizedStringResource) ; public init(stringLiteral value: String) }
+public protocol IntentResult: Sendable {}
+public struct _EmptyIntentResult: IntentResult {}
+extension IntentResult where Self == _EmptyIntentResult { public static func result() -> _EmptyIntentResult }
+public struct AppShortcutPhraseToken: Sendable { public static var applicationName: AppShortcutPhraseToken { get } }
+public struct AppShortcutPhrase<Intent: AppIntent>: ExpressibleByStringInterpolation, Sendable {
+  public init(stringLiteral value: String)
+  public init(stringInterpolation: StringInterpolation)
+  public struct StringInterpolation: StringInterpolationProtocol { public init(literalCapacity: Int, interpolationCount: Int) ; public mutating func appendLiteral(_ literal: String) ; public mutating func appendInterpolation(_ token: AppShortcutPhraseToken) }
+}
+public struct AppShortcut: Sendable { public init<Intent: AppIntent>(intent: Intent, phrases: [AppShortcutPhrase<Intent>], shortTitle: LocalizedStringResource, systemImageName: String) }
+@resultBuilder public struct AppShortcutsBuilder { public static func buildBlock(_ shortcuts: AppShortcut...) -> [AppShortcut] }
+public protocol AppShortcutsProvider { @AppShortcutsBuilder static var appShortcuts: [AppShortcut] { get } }
+extension AppShortcutsProvider { public static func updateAppShortcutParameters() }
+extension Button { public init<I: AppIntent>(intent: I, @ViewBuilder label: () -> Label) }
