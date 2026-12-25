@@ -311,7 +311,7 @@ struct DemoScenario {
         if screen.hasPrefix("reader-dark") { settings.readerTheme = .night }      // the mushaf's own night page
         // "record-plus": the Plus record. The lock is Plus's, and so is a pause that locks; "lock-free": its page without Plus.
         settings.cantAffordGranted = screen.contains("-plus") && !screen.hasPrefix("onboarding-plus") || screen == "onboarding-lock"
-            || ["lock", "pause"].contains { screen.hasPrefix($0) } && screen != "lock-free"
+            || ["lock", "pause"].contains { screen.hasPrefix($0) } && !screen.hasPrefix("lock-free")
         // "pause": six minutes into a 20-minute Asr pause; "pause-done": timeout without prayer confirmation;
         // "pause-night": the same at Isha, in the night theme; "pause-day" at Dhuhr; "pause-fajr" and
         // "pause-maghrib" just after those prayers.
