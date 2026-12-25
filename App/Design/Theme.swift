@@ -186,10 +186,18 @@ enum Typo {
 
 enum Metrics {
     static let gutter: CGFloat = 20
-    static let cardRadius: CGFloat = 24
+    /// Every card as wide as the page.
     static let heroRadius: CGFloat = 28
-    /// A sheet's title, under its top edge; what follows, under the title; and the room under the last of it.
-    static let sheetTop: CGFloat = 22, underTitle: CGFloat = 20, sheetFoot: CGFloat = 24
+    /// What is in it, from its sides.
+    static let cardInset: CGFloat = 16
+    /// The small cards: two side by side, a search.
+    static let cardRadius: CGFloat = 24
+    /// A sheet's title, from its top edge.
+    static let sheetTop: CGFloat = 22
+    /// What follows a sheet's title, from it.
+    static let underTitle: CGFloat = 20
+    /// The room under the last thing on a sheet.
+    static let sheetFoot: CGFloat = 24
 }
 
 /// Generated illustrations in the asset catalog.

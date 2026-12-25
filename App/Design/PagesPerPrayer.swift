@@ -20,7 +20,7 @@ struct PagesPerPrayer: View {
             }
         }
         .padding(.vertical, -8)
-        .panel(padding: 16)
+        .panel()
         .sensoryFeedback(.selection, trigger: split)
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: split)
     }

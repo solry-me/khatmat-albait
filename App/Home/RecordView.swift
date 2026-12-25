@@ -98,9 +98,7 @@ private struct RecordPage: View {
             .padding(.top, 10)
         }
         .foregroundStyle(Palette.onNight)
-        .padding(.horizontal, 20).padding(.vertical, 18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frosted(radius: Metrics.heroRadius, tint: Palette.teal)
+        .panel(tint: Palette.teal)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Copy.Home.streak(model.streak))
         .accessibilityValue(tail.isEmpty ? month.name : "\(month.name)، \(tail)")

@@ -8,15 +8,15 @@ struct YearRow: View {
 
     var body: some View {
         Button { open = true } label: {
-            HStack(spacing: 14) {
-                IconTile(symbol: "moon.fill", size: 44)
+            HStack(spacing: 12) {
+                IconTile(symbol: "moon.fill", size: 40)
                 Text(Copy.Year.title).font(Typo.display(18)).foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 if !model.isPremium { Text(Copy.Paywall.plusShort).font(Typo.bodyBold).foregroundStyle(Palette.lilacInk) }
                 Chevron()
             }
-            .panel(padding: 14)
+            .panel()
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatPressStyle())
@@ -54,7 +54,7 @@ struct YearSheet: View {
                     .panel()
                 }
                 if model.isPremium {
-                    ForecastRow().padding(16).frosted(radius: Metrics.heroRadius)
+                    ForecastRow().panel()
                     weekdays
                     numbers
                 } else {
@@ -118,8 +118,7 @@ struct YearSheet: View {
                 }
             }
         }
-        .padding(16)
-        .frosted(radius: Metrics.heroRadius)
+        .panel()
     }
 
     private var numbers: some View {
@@ -140,8 +139,7 @@ struct YearSheet: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .padding(18)
-        .frosted(radius: Metrics.heroRadius)
+        .panel()
     }
 }
 

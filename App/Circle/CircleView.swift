@@ -413,7 +413,7 @@ private struct AloneCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .panel(padding: 16)
+        .panel()
     }
 }
 
@@ -437,6 +437,6 @@ private struct HelpRow: View {
                 .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: !large))
                 .frame(width: large ? nil : 96)
         }
-        .panel(padding: 16)
+        .panel()
     }
 }

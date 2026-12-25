@@ -45,19 +45,21 @@ struct ScreenHeader: View {
     }
 }
 
-/// A display (a month, totals, the du'a): a frosted card. Never pressed.
+/// A card as wide as the page: a display (a month, totals, the du'a), or one thing to press. `tint` stains it when that
+/// means something (the green of progress, the lock's state).
 struct Panel: ViewModifier {
-    var padding: CGFloat = 16
+    var padding: CGFloat = Metrics.cardInset
+    var tint: Color? = nil
     func body(content: Content) -> some View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frosted(radius: Metrics.heroRadius)
+            .frosted(radius: Metrics.heroRadius, tint: tint)
     }
 }
 
 extension View {
-    func panel(padding: CGFloat = 16) -> some View { modifier(Panel(padding: padding)) }
+    func panel(padding: CGFloat = Metrics.cardInset, tint: Color? = nil) -> some View { modifier(Panel(padding: padding, tint: tint)) }
 }
 
 /// A fact said in words, with no pill around it: the streak under «تقبّل الله», the days before Ramadan. In a pill it

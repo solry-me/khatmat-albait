@@ -14,9 +14,9 @@ struct PlusRow: View {
 
     private var row: some View {
         Button { stays = true; open = true } label: {
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 // The app's own face: a calendar here was the record's, two rows below.
-                AppIconTile(size: 44)
+                AppIconTile(size: 40)
                 VStack(alignment: .leading, spacing: 1) {
                     plusNamed(Copy.Paywall.title).font(Typo.display(18)).foregroundStyle(Palette.ink)
                     Text(Copy.Paywall.headline).font(Typo.caption).foregroundStyle(Palette.ink2)
@@ -26,7 +26,7 @@ struct PlusRow: View {
                 Spacer(minLength: 4)
                 Chevron()
             }
-            .panel(padding: 14)
+            .panel()
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatPressStyle())

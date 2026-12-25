@@ -33,7 +33,7 @@ struct FamilyToday: View {
             FacesRow(circle: circle, myID: myID, seats: 5, tap: openDetails) { invite }
                 .padding(.top, 12)
         }
-        .panel(padding: 16)
+        .panel()
     }
 
     @ViewBuilder private var invite: some View {

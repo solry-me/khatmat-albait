@@ -147,7 +147,7 @@ struct MembersCard: View {
                 }
             }
         }
-        .padding(.horizontal, 16).padding(.vertical, 4)
+        .padding(.horizontal, Metrics.cardInset).padding(.vertical, 4)
         .panel(padding: 0)
     }
 }
@@ -159,12 +159,9 @@ struct FreePartsCard: View {
     var review: (JuzSlot) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(Copy.Circle.freeParts).font(Typo.display(17)).foregroundStyle(Palette.ink)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.vertical, 12)
-            ForEach(parts) { slot in
-                RowDivider()
+        GroupCard(title: Copy.Circle.freeParts) {
+            ForEach(Array(parts.enumerated()), id: \.element.id) { i, slot in
+                if i > 0 { RowDivider() }
                 Button { review(slot) } label: {
                     ListRow(title: Copy.Reader.juz(slot.juz)) {
                         EmptyView()
@@ -177,8 +174,6 @@ struct FreePartsCard: View {
                 .accessibilityValue(Copy.Circle.legendFree)
             }
         }
-        .padding(.horizontal, 16).padding(.bottom, 4)
-        .panel(padding: 0)
     }
 }
 

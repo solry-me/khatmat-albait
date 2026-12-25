@@ -88,8 +88,7 @@ struct LockView: View {
             Button(Copy.Lock.allow) { setOn(true) }
                 .buttonStyle(PrimaryButtonStyle(height: 50))
         }
-        .padding(16)
-        .frosted()
+        .panel()
     }
 
     /// What the lock is doing now: locked with pages left, open (done), briefly open, or off.
@@ -150,9 +149,8 @@ struct LockView: View {
                     .transition(.inTurn)
             }
         }
-        .padding(16)
         // The mushaf's green, solid: seen through, the cream line and the saffron were too faint by day.
-        .frosted(tint: locked ? Palette.teal : (doneOpen ? Palette.palmSoft.opacity(0.6) : nil))
+        .panel(tint: locked ? Palette.teal : (doneOpen ? Palette.palmSoft.opacity(0.6) : nil))
     }
 
     /// The lock's state as a tile beside its words. It is a label, so it is never saffron (saffron is what you press,
@@ -227,8 +225,7 @@ struct LockView: View {
                     .font(Typo.small).foregroundStyle(Palette.ink2)
             }
         }
-        .padding(16)
-        .frosted()
+        .panel()
     }
 
     /// The two quiet things, one row each: five minutes when they're needed (twice a day, three times with Plus), and

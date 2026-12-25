@@ -72,7 +72,7 @@ Apple now builds every screen from two layers. We follow it exactly:
 
 - **Tint sparingly.** Colour on glass is for the one main action (saffron) and a choice that's on. Everything else on glass is clear, with ink or cream glyphs. Apple: *"Avoid tinting all your elements. If you want to imbue color into your app, do it in the content layer instead."*
 - **The colour meanings stand**: saffron is light, the streak and the main action; palm is done; lilac is Plus. Back is a glass chevron like every system app's.
-- **Shapes are concentric.** Controls are capsules or circles. Cards are continuous rounded rectangles (`cardRadius` 24, `heroRadius` 28), and the tiles inside them are rounder by the padding between.
+- **Shapes are concentric.** Controls are capsules or circles. Cards are continuous rounded rectangles (`heroRadius` 28 as wide as the page, `cardRadius` 24 for the small ones), and the tiles inside them are rounder by the padding between.
 - **Hierarchy comes from layout, not decoration.** No borders, steps or tape to give a thing weight. If a screen needs one to be understood, the layout is wrong.
 - **Content runs edge to edge.** The paintings go behind the status bar and under the tab bar; the glass floats over them.
 - **Legibility over paintings.** Text on a painting has a soft shadow in the opposite tone. Glass over a busy painting is the regular kind (never clear). Check dawn, noon and night.

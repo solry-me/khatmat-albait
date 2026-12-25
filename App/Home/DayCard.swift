@@ -81,8 +81,7 @@ struct DayCard: View {
                 .transition(.inTurn)
             }
         }
-        .padding(16)
-        .frosted(radius: Metrics.heroRadius)
+        .panel()
         // The sighting just chosen: its button goes, and the result stands in its place.
         .speaks(model.moonChangedAt == nil ? nil : model.eidMoonLength.map(moonResult))
         .sheet(isPresented: $showFinish, onDismiss: {

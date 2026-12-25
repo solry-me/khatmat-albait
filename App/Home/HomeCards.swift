@@ -34,9 +34,7 @@ struct CatchUpNote: View {
                 .transition(.inTurn)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .frosted(radius: Metrics.cardRadius)
+        .panel()
     }
 }
 
@@ -80,7 +78,7 @@ struct HomeKhatmahCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .panel(padding: 16)
+                .panel()
                 // A round still open before Ramadan keeps its way to finish the pages it skipped, or confirm them read
                 // on paper: the scheduled card hid both, and 1 Ramadan starts afresh, so this is its last chance to
                 // count.
@@ -89,7 +87,7 @@ struct HomeKhatmahCard: View {
                         SectionHeader(title: Copy.Home.khatmahTitle, trailing: nil)
                         gapActions(gap)
                     }
-                    .panel(padding: 16)
+                    .panel()
                 }
             }
         } else {
@@ -183,7 +181,7 @@ struct HomeKhatmahCard: View {
             }
             if let gap { gapActions(gap) }
         }
-        .panel(padding: 16)
+        .panel()
     }
 
     private var totalJuz: Int {
@@ -231,7 +229,7 @@ struct HomeFamilyCard: View {
                 }
                 FacesRow(circle: circle, myID: myID, seats: 6) { EmptyView() }
             }
-            .panel(padding: 16)
+            .panel()
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatPressStyle())

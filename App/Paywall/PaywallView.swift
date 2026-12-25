@@ -415,7 +415,7 @@ struct PaywallView: View {
             .multilineTextAlignment(.leading)
             .padding(.horizontal, 16).padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .plusCard(radius: 24, chosen: selected)
+            .plusCard(radius: Metrics.cardRadius, chosen: selected)
             .animation(.easeOut(duration: 0.15), value: selected)
             .contentShape(Rectangle())
         }

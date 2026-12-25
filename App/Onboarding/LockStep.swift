@@ -27,7 +27,7 @@ struct LockStep: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .panel(padding: 16)
+                .panel()
                 if let issue = selectionIssue ?? model.lock.lastError {
                     Text(issue).font(Typo.caption).foregroundStyle(Palette.red)
                 }

@@ -39,7 +39,7 @@ struct HouseSettingsSheet: View {
                             GroupCard {
                                 ForEach(others) { member in
                                     ListRow(title: member.name, stacksAtLargeText: true, controlSpeaks: true) {
-                                        Avatar(member, size: 36)
+                                        Avatar(member, size: 40)
                                     } trailing: {
                                         // Red words: it removes someone (and asks first).
                                         Button(Copy.Circle.remove, role: .destructive) { removing = member }

@@ -161,7 +161,7 @@ struct GlassPressStyle: ButtonStyle {
 /// `tint` colours the card (the reader's teal card, a chosen option's saffron). With Reduce Transparency on, every card
 /// is opaque.
 struct FrostedCard: ViewModifier {
-    var radius: CGFloat = Metrics.cardRadius
+    let radius: CGFloat
     var tint: Color? = nil
     @Environment(\.skySurface) private var painted
     @Environment(\.paneLight) private var light
@@ -185,7 +185,7 @@ struct FrostedCard: ViewModifier {
 }
 
 extension View {
-    func frosted(radius: CGFloat = Metrics.cardRadius, tint: Color? = nil) -> some View {
+    func frosted(radius: CGFloat, tint: Color? = nil) -> some View {
         modifier(FrostedCard(radius: radius, tint: tint))
     }
 }

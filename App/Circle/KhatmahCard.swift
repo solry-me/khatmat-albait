@@ -55,7 +55,7 @@ struct KhatmahCard: View {
             .padding(.top, 10)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .panel(padding: 16)
+        .panel()
     }
 }
 

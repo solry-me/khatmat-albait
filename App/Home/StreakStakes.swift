@@ -40,7 +40,7 @@ struct LostRunCard: View {
                 Spacer(minLength: 4)
                 Chevron()
             }
-            .panel(padding: 16)
+            .panel()
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatPressStyle())

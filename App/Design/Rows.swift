@@ -15,7 +15,8 @@ struct GroupCard<Content: View>: View {
                 .padding(.top, title == nil ? 0 : 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(title == nil ? 12 : 18)
+        .padding(.horizontal, Metrics.cardInset)
+        .padding(.vertical, title == nil ? 12 : 18)
         .frosted(radius: Metrics.heroRadius)
     }
 }

@@ -72,7 +72,7 @@ struct LocationStep: View {
             }
             .padding(.horizontal, 18).padding(.vertical, 20)
             .background {
-                if leads { RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Palette.saffron) }
+                if leads { RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous).fill(Palette.saffron) }
             }
             .modifier(OptionalFrost(on: !leads))
             .contentShape(Rectangle())
@@ -84,6 +84,6 @@ struct LocationStep: View {
 private struct OptionalFrost: ViewModifier {
     let on: Bool
     func body(content: Content) -> some View {
-        if on { content.frosted(radius: 30) } else { content }
+        if on { content.frosted(radius: Metrics.heroRadius) } else { content }
     }
 }
