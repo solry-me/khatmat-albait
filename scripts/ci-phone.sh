@@ -1,6 +1,6 @@
 #!/bin/bash
 # Compiles the app for a real iPhone, unsigned, as a test copy: its own bundle id (a free Apple team can
-# hold on to an id, and the real one is for the App Store), its own App Group (`SharedProgress.groupID`; whoever
+# hold on to an id, and the real one is for the App Store), its own App Group (`AppGroup.id`; whoever
 # signs it has to ask for that group, or the widgets have nothing to show: Apple gives App Groups to free teams too),
 # and TEST_COPY, which shows the planned prices where there is no App Store to ask. Leaves
 # phone/KhatmatAlBait.app.tgz and its symbols.

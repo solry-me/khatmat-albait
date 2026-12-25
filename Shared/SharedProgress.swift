@@ -30,12 +30,6 @@ struct SharedProgress: Codable, Equatable {
     /// registered, and that mustn't begin a new reading day in the middle of one (r42 #6).
     var registeredAt: Date?
 
-    #if TEST_COPY
-    /// The copy on the owner's phone, signed by a free team: the real group's name is kept for the App Store.
-    static let groupID = "group.app.khatmatalbait.test"
-    #else
-    static let groupID = "group.app.khatmatalbait"
-    #endif
     static let emergencyMinutes = 5
 
     var pagesLeft: Int { max(0, target - pagesRead) }
@@ -49,8 +43,6 @@ struct SharedProgress: Codable, Equatable {
     /// reading is done (a short unlock lifts only the reading lock, never a prayer pause).
     var shouldShield: Bool { inPrayerPause || (lockOn && target > 0 && !isPausedToday && !isDone && !inEmergency && !inQuiet) }
 
-    static var defaults: UserDefaults? { UserDefaults(suiteName: groupID) }
-
     /// A date's key in `upcoming`, on the phone's own Gregorian calendar.
     static func dayKey(_ date: Date) -> String {
         var calendar = Calendar(identifier: .gregorian)
@@ -60,14 +52,14 @@ struct SharedProgress: Codable, Equatable {
     }
 
     static func load() -> SharedProgress {
-        guard let data = defaults?.data(forKey: "progress"),
+        guard let data = AppGroup.defaults?.data(forKey: "progress"),
               let p = try? JSONDecoder().decode(SharedProgress.self, from: data) else { return SharedProgress() }
         return p
     }
 
     func save() {
         guard let data = try? JSONEncoder().encode(self) else { return }
-        Self.defaults?.set(data, forKey: "progress")
+        AppGroup.defaults?.set(data, forKey: "progress")
     }
 }
 

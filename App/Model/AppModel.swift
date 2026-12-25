@@ -291,7 +291,7 @@ final class AppModel {
     /// changed. Never from a demo, nor from the empty defaults of a run whose files are still locked.
     func syncWidgets() {
         guard frozenNow == nil, !storage.hasBlocked, settings.onboardingDone else { return }
-        if widgetSnapshot.save(to: SharedProgress.defaults) { WidgetCenter.shared.reloadAllTimelines() }
+        if widgetSnapshot.save(to: AppGroup.defaults) { WidgetCenter.shared.reloadAllTimelines() }
     }
 
     var widgetSnapshot: WidgetSnapshot {

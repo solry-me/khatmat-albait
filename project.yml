@@ -92,7 +92,7 @@ targets:
     sources:
       - path: Extensions/Widgets
       - path: Widgets
-      - path: Shared/SharedProgress.swift
+      - path: Shared/AppGroup.swift
       - path: App/Copy/Copy.swift
       - path: App/Design/Theme.swift
       - path: App/Design/SkyPainting.swift
