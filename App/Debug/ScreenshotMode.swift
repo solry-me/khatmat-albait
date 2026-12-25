@@ -21,8 +21,7 @@ enum ScreenshotMode {
     static var shipping: Bool { raw?.hasSuffix(shipSuffix) ?? false }
 
     /// While the main thread answers nothing for two seconds a file says so, and `scripts/ci-finger.sh` looks at once at
-    /// what holds it. (An app that stood still for 13 and for 46 seconds under a finger was put down to a slow Mac, until
-    /// it was seen that only slow drags on a verse did it; 25 Dec 2026.)
+    /// what holds it. (On the slowest Macs an app has stood still for up to 46 seconds under a finger, 25 Dec 2026.)
     static func watchForStalls() {
         guard still else { return }
         let flag = FileManager.default.temporaryDirectory.appendingPathComponent("stalled")
