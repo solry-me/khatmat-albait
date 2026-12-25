@@ -29,7 +29,7 @@ struct LockStep: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .panel()
                 if let issue = selectionIssue ?? model.lock.lastError {
-                    Text(issue).font(Typo.caption).foregroundStyle(Palette.red)
+                    Text(issue).font(Typo.small).foregroundStyle(Palette.inkSoft)
                 }
                 Label(Copy.Lock.stepNote, systemImage: "info.circle.fill")
                     .font(Typo.caption)
