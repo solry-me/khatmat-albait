@@ -12,6 +12,8 @@ struct LockScene: View {
     let height: CGFloat
     /// A picture in a frame of its own (setup) and not the top of a page: nothing melts, and the lock is in its middle.
     var framed = false
+    /// The clock's strip, where the apps melt into the page as they do at the foot: sharp, they stood right behind the time.
+    var clock: CGFloat = 0
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -28,6 +30,11 @@ struct LockScene: View {
                     LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7), .init(color: framed ? .black : .clear, location: 1)],
                                    startPoint: .top, endPoint: .bottom)
                 }
+                .overlay(alignment: .top) {
+                    LinearGradient(stops: [.init(color: page.opacity(0.94), location: 0), .init(color: page.opacity(0.86), location: 0.55), .init(color: page.opacity(0), location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .frame(height: clock * 1.5)
+                }
             lock(dark: dark).padding(.top, heart - disc / 2)
         }
         .frame(maxWidth: .infinity)
@@ -42,7 +49,7 @@ struct LockScene: View {
         // Palm is done: a short unlock clears the glass over a reading still under way.
         let full = progress ?? 0 >= 1, line = disc * 0.05
         return ZStack {
-            Circle().fill(dark ? Color(hex: 0x1E1A18).opacity(0.9) : Color(hex: 0xFFFCF5).opacity(0.92))
+            Circle().fill(dark ? Color(hex: 0x1E1A18) : Color(hex: 0xFFFCF5))
                 .shadow(color: .black.opacity(dark ? 0.5 : 0.2), radius: 18, y: 8)
             if let progress {
                 Circle().stroke(Palette.ink.opacity(0.14), lineWidth: line).padding(line * 1.6)

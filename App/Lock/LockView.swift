@@ -25,9 +25,9 @@ struct LockView: View {
             let tall = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom, seen = geo.size.height + geo.safeAreaInsets.top
             ScrollView {
                 if model.isPremium && !stays {
-                    page(scene: tall < 700 ? 200 : min(340, tall * 0.38)).transition(.inTurn)
+                    page(scene: tall < 700 ? 200 : min(340, tall * 0.38), clock: geo.safeAreaInsets.top).transition(.inTurn)
                 } else {
-                    LockOffer(scene: max(180, min(400, seen - offer)), under: $offer, plays: !paywall) { stays = true; paywall = true }
+                    LockOffer(scene: max(180, min(440, seen - offer)), clock: geo.safeAreaInsets.top, under: $offer, plays: !paywall) { stays = true; paywall = true }
                         .transition(.inTurn)
                 }
             }
@@ -54,11 +54,11 @@ struct LockView: View {
         .environment(\.colorScheme, model.skyPhase.isDark ? .dark : .light)
     }
 
-    private func page(scene: CGFloat) -> some View {
+    private func page(scene: CGFloat, clock: CGFloat) -> some View {
         let lock = model.lock, state = state
         let moves = Animation.spring(response: 0.4, dampingFraction: 0.85)
         return VStack(spacing: 0) {
-            LockScene(progress: state.ring, clear: !lock.shieldsUp, height: scene)
+            LockScene(progress: state.ring, clear: !lock.shieldsUp, height: scene, clock: clock)
             VStack(spacing: 4) {
                 Text(state.title).font(Typo.display(32)).foregroundStyle(Palette.ink)
                     .accessibilityAddTraits(.isHeader)
@@ -275,7 +275,7 @@ private struct ChosenApp<Icon: View>: View {
 
 /// The «القفل» tab for whoever hasn't Plus: what the lock does, seen before it is read, and the way to it.
 private struct LockOffer: View {
-    let scene: CGFloat
+    let scene: CGFloat, clock: CGFloat
     @Binding var under: CGFloat
     /// Not under the page about Plus, where nobody sees it.
     let plays: Bool
@@ -287,7 +287,7 @@ private struct LockOffer: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            LockScene(progress: read, clear: clear, height: scene)
+            LockScene(progress: read, clear: clear, height: scene, clock: clock)
             words.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { under = $0 }
         }
         .task(id: plays) { if plays { await LockDay.play(read: $read, clear: $clear) } }
