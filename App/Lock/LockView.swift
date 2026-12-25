@@ -45,6 +45,9 @@ struct LockView: View {
             // All the cards together: moving by itself, the first one grew over the next, which had already jumped down.
             .contentTransition(.identity)
             .animation(locked ? moves : moves.onceGone, value: locked)
+            // The switch too, with the apps open anyway (today's reading done, Eid): nothing moved then, and the last card
+            // went half transparent over the one that had jumped down onto it.
+            .animation(moves.onceGone, value: model.settings.lockEnabled)
         }
         .scrollIndicators(.hidden)
         .statusBarScrim()
