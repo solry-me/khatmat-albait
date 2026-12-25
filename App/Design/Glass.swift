@@ -154,10 +154,11 @@ struct GlassPressStyle: ButtonStyle {
 }
 
 /// The app's card. On the plain page (most screens): opaque, white by day and the night's ink after Maghrib, with a
-/// soft shadow by day and no rim. On a painted screen (`paintedPage()`): a clear pane with light along its edge and no
+/// soft shadow by day. On a painted screen (`paintedPage()`): a clear pane, a little brighter along its top, with no
 /// blur, so the hour's colours come through: a little milk by day, and at night the hour's own light on it
 /// (`NightPane`). Not a material: at night one turns any sky behind it the same grey. Content, so not Liquid Glass
-/// either: glass controls sit on it.
+/// either: glass controls sit on it. Neither has an outline: with a bright line round it a pane looked like another
+/// kind of card than the ones on every other screen (the owner, 25 Dec 2026).
 ///
 /// `tint` colours the card (the reader's teal card, a chosen option's saffron). With Reduce Transparency on, every card
 /// is opaque.
@@ -185,12 +186,14 @@ struct FrostedCard: ViewModifier {
                 .background {
                     ZStack {
                         if !dark { shade(shape) } else { shape.fill(Color(night.smoke).opacity(night.share)) }
-                        if let tint { shape.fill(tint) } else if dark { light(shape) } else { shape.fill(Palette.frost) }
+                        if let tint { shape.fill(tint) } else if dark { light(shape) } else { shape.fill(Self.frost) }
                     }
                 }
-                .overlay { GlassEdge(radius: radius) }
         }
     }
+
+    private static let frost = LinearGradient(stops: [.init(color: Palette.frostTop, location: 0), .init(color: Palette.frost, location: 0.4)],
+                                              startPoint: .top, endPoint: .bottom)
 
     /// The night's light on the pane: the ground's two sides, and paler along its top.
     private func light(_ shape: RoundedRectangle) -> some View {
@@ -199,7 +202,8 @@ struct FrostedCard: ViewModifier {
             shape.fill(LinearGradient(stops: [.init(color: left.opacity(side), location: 0), .init(color: left.opacity(middle), location: 0.42),
                                               .init(color: right.opacity(middle), location: 0.62), .init(color: right.opacity(side * 0.9), location: 1)],
                                       startPoint: UnitPoint(x: 0, y: 0.35), endPoint: UnitPoint(x: 1, y: 0.65)))
-            shape.fill(LinearGradient(stops: [.init(color: .white.opacity(NightPane.sheen), location: 0), .init(color: .white.opacity(0), location: 0.46)],
+            shape.fill(LinearGradient(stops: [.init(color: .white.opacity(NightPane.sheen), location: 0), .init(color: .white.opacity(NightPane.below), location: 0.26),
+                                              .init(color: .white.opacity(NightPane.below * 0.75), location: 1)],
                                       startPoint: .top, endPoint: .bottom))
         }
         // The painting's left is left, in an Arabic layout too.
@@ -220,30 +224,6 @@ struct FrostedCard: ViewModifier {
             path.addPath(RoundedRectangle(cornerRadius: radius, style: .continuous).path(in: rect))
             return path
         }
-    }
-}
-
-/// The light along a pane's edge, with a soft glow just inside. By day bright at the top and fainter down the sides; at
-/// night it catches the light at two opposite corners, as the prayers' tiles do (`GlassRim`), and nearly goes between
-/// them: as bright all the way round, a dark card looked like a wireframe.
-struct GlassEdge: View {
-    let radius: CGFloat
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        let line = scheme == .dark
-            ? LinearGradient(stops: [.init(color: Palette.rimCorner.opacity(0.6), location: 0), .init(color: Palette.rimCorner.opacity(0.17), location: 0.3),
-                                     .init(color: Palette.rimCorner.opacity(0.1), location: 0.64), .init(color: Palette.rimCorner.opacity(0.36), location: 1)],
-                             startPoint: .topLeading, endPoint: .bottomTrailing)
-            : LinearGradient(colors: [Palette.rimTop, Palette.rimBottom], startPoint: .top, endPoint: .bottom)
-        ZStack {
-            shape.strokeBorder(Palette.rimGlow, lineWidth: 5)
-            shape.strokeBorder(Palette.rimGlow, lineWidth: 2.5)
-            shape.strokeBorder(line, lineWidth: 1)
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
