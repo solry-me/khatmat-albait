@@ -10,20 +10,22 @@ struct LockScene: View {
     let clear: Bool
     /// Its height, the clock's strip included. The words stand at its foot, where the apps have melted into the page.
     let height: CGFloat
+    /// A picture in a frame of its own (setup) and not the top of a page: nothing melts, and the lock is in its middle.
+    var framed = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// What the disc measures, and how far down its middle is.
     private var disc: CGFloat { min(148, height * 0.42) }
-    private var heart: CGFloat { height * 0.56 }
+    private var heart: CGFloat { height * (framed ? 0.5 : 0.56) }
 
     var body: some View {
-        let dark = scheme == .dark, page = dark ? Palette.night : Palette.plainPage
+        let dark = scheme == .dark, page = framed ? Palette.card : dark ? Palette.night : Palette.plainPage
         ZStack(alignment: .top) {
             BehindGlass(clear: clear, heart: heart, tint: page.opacity(dark ? 0.46 : 0.4)) { AppWall(frosted: $0).equatable() }
                 .frame(height: height, alignment: .top)
                 .mask {
-                    LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7), .init(color: .clear, location: 1)],
+                    LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7), .init(color: framed ? .black : .clear, location: 1)],
                                    startPoint: .top, endPoint: .bottom)
                 }
             lock(dark: dark).padding(.top, heart - disc / 2)

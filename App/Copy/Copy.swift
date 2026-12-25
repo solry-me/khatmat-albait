@@ -961,8 +961,8 @@ enum Copy {
         static let privacy = "قائمة التطبيقات تبقى على جوالك ولا تصلنا."
         // Onboarding step.
         static let stepTitle = "تطبيقاتك تنتظر إتمام قراءتك"
-        static let stepPoints = ["المكالمات لا تُقفل أبدًا", "فتح مؤقت لمدة ٥ دقائق عند الحاجة", "اختيار التطبيقات يبقى على جوالك"]
-        static let stepNote = "تطلب Apple الإذن مرتين، ثم يأتي اختيار التطبيقات."
+        static let calls = "المكالمات لا تُقفل أبدًا"
+        static let stepNote = "\(calls). تطلب Apple الإذن مرتين، ثم يأتي اختيار التطبيقات."
         static let stepPrimary = "تفعيل القفل"
     }
 }

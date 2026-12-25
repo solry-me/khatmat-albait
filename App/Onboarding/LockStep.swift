@@ -3,7 +3,7 @@ import FamilyControls
 import SwiftUI
 import WirdCore
 
-/// The lock, primed before iOS asks: what it does, what it never does, and that Apple asks twice.
+/// The lock, before iOS asks: what it does, as its own page shows it, what it never locks, and that Apple asks twice.
 /// Then Screen Time access, then the app picker.
 struct LockStep: View {
     @Environment(AppModel.self) private var model
@@ -15,25 +15,14 @@ struct LockStep: View {
     var body: some View {
         StepScaffold(title: Copy.Lock.stepTitle,
                      primary: Copy.Lock.stepPrimary, secondary: Copy.Common.later,
-                     onPrimary: { Task { await enable() } }, onSecondary: next) {
-            VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(Copy.Lock.stepPoints, id: \.self) { point in
-                        HStack(alignment: .top, spacing: 10) {
-                            ListCheck(kind: .chosen).padding(.top, 3)
-                            Text(point).font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .panel()
-                if let issue = selectionIssue ?? model.lock.lastError {
-                    Text(issue).font(Typo.small).foregroundStyle(Palette.inkSoft)
-                }
-                Label(Copy.Lock.stepNote, systemImage: "info.circle.fill")
-                    .font(Typo.caption)
-                    .foregroundStyle(Palette.inkSoft)
+                     onPrimary: { Task { await enable() } }, onSecondary: next, fills: true) {
+            VStack(spacing: 16) {
+                LockPicture()
+                Text(selectionIssue ?? model.lock.lastError ?? Copy.Lock.stepNote)
+                    .font(Typo.body).foregroundStyle(Palette.inkSoft)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
             }
         }
         .familyActivityPicker(isPresented: $picking, selection: $draft)
@@ -69,6 +58,22 @@ struct LockStep: View {
             model.settings.lockEnabled = false
             selectionIssue = Copy.Lock.accessFailed
         }
+    }
+}
+
+/// The lock's own picture in a frame, playing its day; as the reminders' step has the phone's lock screen.
+private struct LockPicture: View {
+    @State private var read = LockDay.begun
+    @State private var clear = false
+    @Environment(\.shortStep) private var short
+
+    var body: some View {
+        GeometryReader { g in LockScene(progress: read, clear: clear, height: g.size.height, framed: true) }
+            .frame(maxWidth: .infinity, minHeight: short ? 200 : 280, maxHeight: 460)
+            .background(Palette.card)
+            .clipShape(RoundedRectangle(cornerRadius: 40, style: .continuous))
+            .modifier(CardShadow())
+            .task { await LockDay.play(read: $read, clear: $clear) }
     }
 }
 #endif

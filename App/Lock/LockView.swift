@@ -295,7 +295,7 @@ private struct LockOffer: View {
             GroupCard {
                 PlusBenefit(symbol: "book.closed.fill", name: Copy.Paywall.apps)
                 PlusBenefit(symbol: "clock.fill", name: Copy.Lock.prayersTitle)
-                PlusBenefit(symbol: "phone.fill", name: Copy.Lock.stepPoints[0])
+                PlusBenefit(symbol: "phone.fill", name: Copy.Lock.calls)
             }
             .padding(.top, 18)
             Button(model.store.offersTrial ? Copy.Paywall.freeFor(model.store.trialLength) : Copy.Paywall.seeOptions, action: open)
