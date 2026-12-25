@@ -103,7 +103,7 @@ struct VerseReader: View {
         return out
     }
 
-    private var ink: Color { night ? Color(Palette.pageNightInk) : Palette.ink }
+    private var ink: Color { Palette.pageWords(night: night) }
 
     var body: some View {
         let section = ReaderSection(sura, model: model)
@@ -427,7 +427,7 @@ struct BackSlot: View {
     let act: () -> Void
 
     var body: some View {
-        let ink = night ? Color(Palette.pageNightInk) : Palette.ink
+        let ink = Palette.pageWords(night: night)
         Button(action: act) {
             HStack(spacing: 8) {
                 if read { ListCheck(kind: .done) }
@@ -520,7 +520,7 @@ struct VerseCard: View {
                 .modifier(SwipeToRead(commit: markRead, teaches: teaches && markRead != nil, returns: returns))
             if teaches && saysHow && markRead != nil {
                 Text(Copy.Reader.swipeHow).font(Typo.captionBold)
-                    .foregroundStyle((night ? Color(Palette.pageNightInk) : Palette.ink).opacity(0.75))
+                    .foregroundStyle(Palette.pageWords(night: night).opacity(0.75))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .transition(.opacity)
@@ -548,14 +548,13 @@ struct VerseCard: View {
     }
 
     private var face: some View {
-        let fill = night ? Palette.plainCardNight : Color(hex: 0xFFFCF5)
-        return Group {
+        Group {
             if let ref {
                 QuranVersesText(refs: [ref], size: CGFloat(fontSize) * bodyScale, night: night)
             } else {
                 Text(text)
                     .font(Typo.quran(fontSize))
-                    .foregroundStyle(night ? Color(Palette.pageNightInk) : Color(Palette.pageInk))
+                    .foregroundStyle(Color(night ? Palette.pageNightInk : Palette.pageInk))
                     .lineSpacing(fontSize * 0.3)
                     .multilineTextAlignment(.center)
                     // Every word, always: offered less height, SwiftUI ended a verse with «…» (setup, on the
@@ -567,7 +566,7 @@ struct VerseCard: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
-        .frosted(radius: 22, tint: fill)
+        .frosted(radius: 22, tint: Palette.pageCard(night: night))
         // Waiting, the whole card steps back into the page, words and paper together. (They were out of focus for a
         // morning: owner, 25 Dec 2026, "don't blur the verse just reduce their brightness".)
         .opacity(current ? 1 : contrast == .increased ? 0.62 : 0.4)
@@ -654,7 +653,7 @@ struct NextSuraRow: View {
     var go: () -> Void
 
     var body: some View {
-        let ink = night ? Color(Palette.pageNightInk) : Palette.ink
+        let ink = Palette.pageWords(night: night)
         Button(action: go) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {

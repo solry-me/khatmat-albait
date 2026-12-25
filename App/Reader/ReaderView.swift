@@ -315,7 +315,7 @@ struct MushafPage: View {
 
     var body: some View {
         let model = QuranPageModel(page: page)
-        let ink = Color(night ? Palette.pageNightInk : Palette.pageInk), paper = night ? Palette.plainCardNight : Color(hex: 0xFFFCF5)
+        let ink = Color(night ? Palette.pageNightInk : Palette.pageInk), paper = Palette.pageCard(night: night)
         SheetPage(page: page, focus: focus, sheet: sheet, night: night, inView: inView) {
             VStack(spacing: 6) {
                 ForEach(model.blocks) { block in

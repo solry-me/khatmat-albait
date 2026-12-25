@@ -79,12 +79,7 @@ struct OnboardingFlow: View {
         .animation(.easeInOut(duration: 0.3), value: step)
         // The last step is light or dark as the hour is, whatever the theme: the clock over it follows, at Maghrib too.
         // (Once setup is done the tabs set the window's style themselves.)
-        .onChange(of: plusIsDark) { _, dark in
-            let style: UIUserInterfaceStyle = dark.map { $0 ? UIUserInterfaceStyle.dark : .light } ?? .unspecified
-            for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-                for window in scene.windows { window.overrideUserInterfaceStyle = style }
-            }
-        }
+        .onChange(of: plusIsDark) { _, dark in WindowLight.turnWindows(dark.map { $0 ? UIUserInterfaceStyle.dark : .light } ?? .unspecified) }
         .onAppear {
             step = startStep
             if model.ramadanWindow == nil { choice = .daily(5) }

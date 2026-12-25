@@ -53,7 +53,7 @@ struct WidgetsSheet: View {
         Color.clear
             .aspectRatio(364 / 170, contentMode: .fit)
             .overlay { face }
-            .background(moment.scheme == .dark ? Palette.plainCardNight : Color(hex: 0xFFFCF5))
+            .background(Palette.pageCard(night: moment.scheme == .dark))
             .modifier(WidgetFrame(moment: moment))
     }
 

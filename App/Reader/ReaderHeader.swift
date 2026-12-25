@@ -79,7 +79,7 @@ struct ReaderHeader: View {
             // The family part open here is no longer this reader's: said under the card, and the page
             // stays where it is (r36 #4).
             if let change = model.readerPartChange {
-                FamilyPartNotice(change: change, ink: night ? Color(Palette.pageNightInk) : Palette.ink, openFamily: openFamily)
+                FamilyPartNotice(change: change, ink: Palette.pageWords(night: night), openFamily: openFamily)
             }
         }
         .padding(.horizontal, 16)

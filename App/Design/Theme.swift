@@ -131,6 +131,9 @@ enum Palette {
     /// Mushaf page colours (independent of the app theme so the reader can be paper or night).
     static let pageInk = UIColor(hex: 0x1F1A15)
     static let pageNightInk = UIColor(hex: 0xEFE7D6)
+    /// A card on that page, and our own words on it (the Quran's are `pageInk`).
+    static func pageCard(night: Bool) -> Color { night ? plainCardNight : Color(hex: 0xFFFCF5) }
+    static func pageWords(night: Bool) -> Color { night ? Color(pageNightInk) : ink }
     static let markerPaper = UIColor(hex: 0xA8772C)
     /// Small print beside the paper's gold (a page number between verses): the deep amber of the
     /// tab tint, 6.7:1 on the page where the gold is 3.4:1.

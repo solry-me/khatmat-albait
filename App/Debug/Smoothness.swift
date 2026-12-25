@@ -255,8 +255,7 @@ final class Smoothness: NSObject {
     }
 
     private static func longest(over room: CGFloat = 40) -> UIScrollView? {
-        let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
-        guard let window = windows.first else { return nil }
+        guard let window = UIApplication.shared.windowScenes.compactMap(\.keyWindow).first else { return nil }
         var found: [UIScrollView] = []
         func look(_ view: UIView) {
             guard !view.isHidden, view.alpha > 0.01 else { return }

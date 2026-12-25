@@ -173,7 +173,7 @@ private struct PageFace: ViewModifier {
         content
             .arabic(picture ? moment.scheme : nil)
             .containerBackground(for: .widget) {
-                moment.scheme == .dark ? Palette.plainCardNight : Color(hex: 0xFFFCF5)
+                Palette.pageCard(night: moment.scheme == .dark)
             }
     }
 }
@@ -191,7 +191,7 @@ private struct EmptyFace: View {
             }
         }
         .arabic()
-        .containerBackground(for: .widget) { Color(light: 0xFFFCF5, dark: 0x1E1B1A) }
+        .containerBackground(for: .widget) { Palette.card }
     }
 }
 

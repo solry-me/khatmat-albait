@@ -253,7 +253,7 @@ struct RootView: View {
     }
 
     private static var roots: [UIViewController] {
-        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }
+        UIApplication.shared.windowScenes.compactMap { $0.keyWindow?.rootViewController }
     }
 
     private var somethingIsOpen: Bool { Self.roots.contains { $0.presentedViewController != nil } }
@@ -351,7 +351,6 @@ struct RootView: View {
         // The others, at the bookmark. "reader-mid": the words halfway under the card; "-focus": without it.
         case let s where s.hasPrefix("reader"): model.openReaderAtBookmark(); tab = .mushaf
         case "home-moved": model.moveFinishAWeekLater()
-        case "ramadan-last-evening", "ramadan-moon-chosen", "ramadan-day-30", "eid-after-30": tab = .today
         case let s where s.hasPrefix("circle") || s.hasPrefix("juz"): tab = .circle
         #if LOCK
         case let s where s.hasPrefix("lock"): tab = .lock

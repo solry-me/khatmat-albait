@@ -1,6 +1,10 @@
 import SwiftUI
 import UIKit
 
+extension UIApplication {
+    var windowScenes: [UIWindowScene] { connectedScenes.compactMap { $0 as? UIWindowScene } }
+}
+
 extension AppModel {
     /// Whether a tab is dark: the hour's sky on Today, the lock and in the house (each turns to the night theme after
     /// Maghrib), the mushaf's own page. Decided by settings, the hour and the phone (`phoneIsDark`), never by how the
@@ -42,8 +46,8 @@ struct WindowLight: View {
             .accessibilityHidden(true)
     }
 
-    private static func turnWindows(_ style: UIUserInterfaceStyle) {
-        for window in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows)
+    static func turnWindows(_ style: UIUserInterfaceStyle) {
+        for window in UIApplication.shared.windowScenes.flatMap(\.windows)
         where window.overrideUserInterfaceStyle != style { window.overrideUserInterfaceStyle = style }
     }
 }
@@ -64,8 +68,7 @@ final class BarLight {
 @MainActor
 enum Dissolve {
     static func over(_ change: () -> Void) {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        guard let window = scenes.first(where: { $0.activationState == .foregroundActive })?.keyWindow,
+        guard let window = UIApplication.shared.windowScenes.first(where: { $0.activationState == .foregroundActive })?.keyWindow,
               let picture = window.snapshotView(afterScreenUpdates: false) else { return change() }
         picture.isUserInteractionEnabled = false
         picture.accessibilityElementsHidden = true

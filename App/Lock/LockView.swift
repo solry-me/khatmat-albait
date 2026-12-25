@@ -98,7 +98,7 @@ struct LockView: View {
         let on = model.settings.lockEnabled
         let done = model.isWirdDone
         let brief = lock.progress.inEmergency
-        let cream = Color(hex: 0xFFF6E3)
+        let cream = Palette.onNight
         let pause = locked && lock.progress.inPrayerPause
         let status: (title: String, body: String)
         // Open because today's reading is done: the only state drawn in palm (palm means done).
@@ -116,7 +116,7 @@ struct LockView: View {
         else { status = (Copy.Lock.offTitle, Copy.Lock.offBody) }
         return VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                statusTile(locked: locked, doneOpen: doneOpen, cream: cream)
+                statusTile(locked: locked, doneOpen: doneOpen)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(status.title)
                         .font(Typo.display(20)).foregroundStyle(locked ? cream : Palette.ink)
@@ -161,9 +161,9 @@ struct LockView: View {
     /// dark glyph, like a deed done. Otherwise neutral. (Soft palm and plaster fills carried the
     /// black accent glyph, which vanished on their dark night shades.)
     @ViewBuilder
-    private func statusTile(locked: Bool, doneOpen: Bool, cream: Color) -> some View {
+    private func statusTile(locked: Bool, doneOpen: Bool) -> some View {
         if locked {
-            let size: CGFloat = 46
+            let size: CGFloat = 46, cream = Palette.onNight
             Image(systemName: "lock.fill")
                 .font(.system(size: size * 0.4, weight: .semibold))
                 .foregroundStyle(cream)

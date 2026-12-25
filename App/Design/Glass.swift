@@ -410,7 +410,7 @@ private struct StatusBarScrim: ViewModifier {
     }
 
     private static var statusBarHeight: CGFloat {
-        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        let scene = UIApplication.shared.windowScenes.first
         return scene?.keyWindow?.safeAreaInsets.top ?? scene?.windows.first?.safeAreaInsets.top ?? 47
     }
 }
