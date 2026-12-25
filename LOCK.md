@@ -70,6 +70,7 @@ What people saved is read either way: the settings keep the lock's fields in eve
 5. Before that build is out, `docs/privacy.html` says again, in both languages, that the chosen apps stay on the phone (the paragraph «قفل التطبيقات» was taken out on 25 Dec 2026; it is in git).
 
 ## Test on a real iPhone before release
+- Setup's page about Plus has a fifth line then, «قفل بلا حدود»: on an iPhone Pro its card just touches the button (seen 25 Dec 2026). `PlusLine`'s height is the place to give way.
 - Switch on → Apple asks twice → choose 3 apps → open one: the lock screen shows the pages left.
 - «فتح المصحف» sends a notification, and tapping it opens the reader at the bookmark.
 - Short unlock: the app opens, then relocks after 5 minutes. The third try in a day is refused, or the fourth with Plus.
