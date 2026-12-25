@@ -17,6 +17,7 @@ struct SettingsView: View {
     @State private var confirmDelete = false
     @State private var deleteResult: String?
     @State private var restoreMessage: String?
+    @State private var unsent: EmailToUs?
     /// It doesn't show that it is under way, and pressed again it answered twice.
     @State private var restoring = false
     /// «مشهد الرئيسية حسب مواقيت الصلاة» as it was pressed, until the app has turned to it.
@@ -199,6 +200,12 @@ struct SettingsView: View {
                 }
 
                 GroupCard(title: Copy.Settings.about) {
+                    Button { EmailToUs(subject: Copy.Settings.contactSubject).open(orShow: $unsent) } label: {
+                        ListRow(symbol: "envelope.fill", title: Copy.Settings.contact, subtitle: Copy.Settings.contactHint) { OutArrow() }
+                    }
+                    .buttonStyle(.plain)
+                    .showsAddress(of: $unsent)
+                    DashedDivider()
                     // Credits are reading, not controls: plain text.
                     VStack(alignment: .leading, spacing: 8) {
                         Text(Copy.Settings.tanzilCredit)
@@ -215,7 +222,7 @@ struct SettingsView: View {
                     }
                     DashedDivider()
                     ListRow(symbol: "info.circle.fill", title: Copy.Settings.version) {
-                        Text(verbatim: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
+                        Text(verbatim: Config.version)
                             .font(Typo.caption).foregroundStyle(Palette.ink2)
                     }
                     .accessibilityElement(children: .combine)

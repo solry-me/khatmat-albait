@@ -66,6 +66,8 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: app.khatmatalbait.invite
             CFBundleURLSchemes: [khatmatalbait]
+        # To ask whether the phone has a mail app before offering to open it (EmailToUs).
+        LSApplicationQueriesSchemes: [mailto]
         # Background refresh renews the reminders when the app isn't opened (launch audit r43 #5).
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers: [app.khatmatalbait.ios.reminders]

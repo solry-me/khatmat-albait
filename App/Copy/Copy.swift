@@ -586,6 +586,16 @@ enum Copy {
         static let aloneBody = "تتوزّع الأجزاء الثلاثون من جديد مع كل من ينضمّ."
         static let details = "التفاصيل"
         static let inviteShort = "دعوة"
+        /// For everyone in the house, not only whoever runs it.
+        static let report = "الإبلاغ عن اسم أو إهداء مسيء"
+        static let reportHint = "يصلنا البلاغ بالبريد، ونردّ في أقرب وقت."
+        /// Asked before the email opens. The answer chosen stands in it in the same words, under the house's id. (New: proofread.)
+        static let reportAbout = "موضوع البلاغ"
+        static func reportHouse(_ name: String) -> String { "\(nameLabel): \(name)" }
+        static func reportDedication(_ words: String) -> String { "الإهداء: \(words)" }
+        static func reportName(_ name: String) -> String { "اسم في البيت: \(name)" }
+        static func houseID(_ id: String) -> String { "معرّف البيت: \(id)" }
+        static let reportSubject = "بلاغ من «ختمة البيت»"
         static let codeCopied = "نُسخ الرمز"
         static let copyHint = "نسخ الرمز"
     }
@@ -871,7 +881,7 @@ enum Copy {
         static let deleteConfirm = "حذف"
         static let deleted = "حُذفت البيانات من الخادم."
         /// The server had already ended this phone's session, so it couldn't be asked to delete.
-        static let deletedOnPhone = "حُذفت بيانات البيت من هذا الجوال، وتعذّر حذفها من الخادم لانتهاء اتصاله به. قد يبقى اسمك في البيوت حتى يزيله أصحابها. للحذف من الخادم يمكن مراسلتنا: hi@solry.me"
+        static let deletedOnPhone = "حُذفت بيانات البيت من هذا الجوال، وتعذّر حذفها من الخادم لانتهاء اتصاله به. قد يبقى اسمك في البيوت حتى يزيله أصحابها. للحذف من الخادم يمكن مراسلتنا: \(contactAddress)"
         /// Shown when the server did not confirm: nothing was deleted, nothing was forgotten.
         static let deleteFailed = "لم تُحذف البيانات بعد، فقد تعذّر الوصول إلى الخادم. يُرجى المحاولة مرة أخرى عند توفّر الاتصال."
         static let version = "الإصدار"
@@ -922,6 +932,16 @@ enum Copy {
         static let lock = "القفل"
         static let subscription = "الاشتراك"
         static let about = "عن التطبيق"
+        static let contact = "تواصل معنا"
+        static let contactHint = "سؤال أو مشكلة أو بلاغ"
+        static let contactAddress = "hi@solry.me"
+        static let contactSubject = "رسالة من «ختمة البيت»"
+        /// Under a line at the foot of every email to us. (New: proofread, as the three after it.)
+        static func versions(app: String, iOS: String) -> [String] { ["إصدار التطبيق: \(app)", "إصدار iOS: \(iOS)"] }
+        /// Under the address, where the phone has no mail app set up.
+        static let contactByAddress = "يمكن مراسلتنا على هذا العنوان من أي تطبيق بريد."
+        static let copyAddress = "نسخ العنوان"
+        static let openMail = "فتح تطبيق البريد"
         static let tanzilCredit = "نصّ القرآن: مشروع تنزيل — tanzil.net (رخصة CC BY 3.0). يُعرض كما هو دون أي تعديل."
         static let fontCredit = "خط المصحف: Amiri Quran (رخصة OFL)."
         static let prayerCredit = "مواقيت الصلاة: Adhan (رخصة MIT)."

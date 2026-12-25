@@ -505,6 +505,25 @@ final class ButtonTests: XCTestCase {
         pullDown("حساب المواقيت", hijri, "how the times are worked out")
     }
 
+    /// A simulator has no mail app, like a phone without one set up: the address itself comes, to be copied.
+    private func leavesTheAddress(file: StaticString = #filePath, line: UInt = #line) {
+        let address = text("hi@solry.me")
+        appears(address, "the address is shown", file: file, line: line)
+        press(button("نسخ العنوان"), "«نسخ العنوان» under the address", file: file, line: line)
+        goes(address, "copying the address closes it", file: file, line: line)
+    }
+
+    func testPressingToWriteToUs() {
+        openSettings()
+        let row = button(starting: "تواصل معنا")
+        bring(row, "the way to write to us")
+        press(row, "«تواصل معنا» in settings")
+        leavesTheAddress()
+        press(row, "«تواصل معنا», a second time")
+        press(button("إلغاء"), "«إلغاء» under the address")
+        goes(text("hi@solry.me"), "the address can be left")
+    }
+
     func testPressingTheFaceTheSkyAndTheWidgets() {
         openSettings()
         let face = button(starting: "صورتك"), girl = button("بنت")
@@ -761,6 +780,19 @@ final class ButtonTests: XCTestCase {
         appears(join, "the page for a code opens")
         goes(leave, "in place of the house's settings")
         pullDown("عندي رمز", join, "the page for a code")
+    }
+
+    func testPressingToReportAName() {
+        open("circle")       // a house someone else runs
+        let report = button(starting: "الإبلاغ عن اسم أو إهداء مسيء"), name = button("اسم في البيت: نورة")
+        press(button("إعدادات البيت"), "the gear on the family tab")
+        bring(report, "the way to report a name")
+        press(report, "the way to report a name, in the house's settings")
+        appears(name, "a report asks whose name it is about")
+        XCTAssertTrue(button("اسم البيت: عائلة أبي خالد").exists, "or whether it is the house's")
+        XCTAssertTrue(button("الإهداء: ختمة لروح جدّتي رحمها الله").exists, "or its dedication")
+        press(name, "a name to report")
+        leavesTheAddress()
     }
 
     func testPressingAnotherHouse() {
