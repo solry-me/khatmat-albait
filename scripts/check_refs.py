@@ -105,6 +105,10 @@ def main():
         for n, line in enumerate(clean(text).split("\n"), 1):
             if re.search(r'Text\("[^"]*\\\([^"]*[ ،][^"]*\\\(', line):
                 bad.append(f"{os.path.relpath(f, ROOT)}:{n}: use Text(verbatim:) for a sentence made of pieces")
+            # Whatever else changes as such an animation begins goes to and fro with it for as long as the page is up. On a
+            # phone the light under the family's painting stood 35 points to the left; no simulator ever showed it.
+            if "repeatForever" in line:
+                bad.append(f"{os.path.relpath(f, ROOT)}:{n}: go by the clock (TimelineView), as `Breathing` does")
     print("\n".join(bad) if bad else f"all references exist ({len(known)} names)")
     sys.exit(bool(bad))
 

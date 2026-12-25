@@ -195,8 +195,8 @@ extension View {
 }
 
 /// By the clock, never by an animation that repeats: SwiftUI gives such an animation every other change made while it
-/// begins, and the page finding its place was one. The ground then slid to and fro beside the painting for as long as the
-/// page was up, with a hard edge where it had been.
+/// begins, and the page finding its place was one. On a phone this strip alone, of all the page, stood 35 points to the left
+/// and 16 low, with a hard edge. No simulator showed it, so `check_refs.py` is what keeps such an animation out.
 private struct Breathing: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
