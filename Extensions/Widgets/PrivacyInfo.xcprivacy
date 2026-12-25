@@ -18,6 +18,16 @@
 				<string>1C8F.1</string>
 			</array>
 		</dict>
+		<!-- WirdCore's SavedFiles.swift, which the widgets link with the rest of WirdCore: Apple asks it of every bundle
+		     whose program holds the call. -->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
 	</array>
 </dict>
 </plist>

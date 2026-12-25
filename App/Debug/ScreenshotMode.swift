@@ -51,10 +51,16 @@ enum ScreenshotMode {
     }
 
     private static let shipSuffix = "+ship"
+    /// Never in the App Store's build: Apple allows no hidden features there (App Review 2.5.19). The simulator's
+    /// optimised build (`scripts/ci-smooth.sh`) and the copy on the owner's phone (`TEST_COPY`) keep it.
     private static var raw: String? {
+        #if DEBUG || TEST_COPY || targetEnvironment(simulator)
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-screenshot"), i + 1 < args.count else { return nil }
         return args[i + 1]
+        #else
+        return nil
+        #endif
     }
 }
 
