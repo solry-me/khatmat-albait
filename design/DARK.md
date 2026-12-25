@@ -14,7 +14,7 @@ The night theme is not optional polish. Home turns to it by itself after Maghrib
 | A card on a painted screen | `PaneLight` | 12% of the ground's own colour made light; the ground is what goes quiet for the words, never the card |
 | Empty controls | `controlEdge` | `#9A9087` |
 | Text | `ink` / `ink2` / `ink3` | `#F6EFE4` / `#D6CFC5` / `#B3AAA0` (15.0 / 11.1 / 7.5:1 on a plain card) |
-| Done | `palm` / `palmSoft` | `#86C79A` / `#1E3227` |
+| Done | `palm` | `#86C79A` |
 | Light, the main action | `saffron` | `#E6AE52` |
 | Chosen | `saffronSoft` | `#4A443D` |
 

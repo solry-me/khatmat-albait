@@ -142,80 +142,42 @@ struct PlusBenefit: View {
 }
 
 #if LOCK
-/// What Plus is, seen before it is read: someone's apps wait, grey, while the day's bar fills; it is full, and they light up
-/// one after the other. Then the next day. Drawn as kinds of app and not as anyone's own icon.
-struct AppsWaiting: View {
-    var short = false
-    /// Two rows of them, larger, as on a phone's own first screen: where they are the page's picture (the lock's tab).
-    var whole = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var read = AppsWaiting.begun
-    /// How many have opened.
-    @State private var open = 0
-
-    private static let begun = 12.0 / 21
-    private static let kinds: [(symbol: String, colour: UInt32)] = [
-        ("play.fill", 0xD8574B), ("camera.fill", 0xC0679F), ("music.note", 0x3F8F86), ("bubble.fill", 0x5E9E5A),
-        ("gamecontroller.fill", 0x7A6BC4), ("cart.fill", 0xDE8F3C), ("tv.fill", 0x4A7FB5), ("newspaper.fill", 0x8C7461),
-    ]
-    private var apps: ArraySlice<(symbol: String, colour: UInt32)> { Self.kinds.prefix(whole ? 8 : 4) }
+/// What Plus is, seen before it is read: someone's apps wait behind frosted glass while the day's bar fills; it is full, and
+/// the glass clears. The lock's own page does the same, larger (`LockScene`).
+private struct AppsWaiting: View {
+    let short: Bool
+    @Environment(\.colorScheme) private var scheme
+    @State private var read = LockDay.begun
+    @State private var clear = false
 
     var body: some View {
-        let side: CGFloat = whole ? 64 : short ? 42 : 54, done = open == apps.count
-        VStack(spacing: short ? 10 : 12) {
-            VStack(spacing: 18) {
-                ForEach(Array(stride(from: 0, to: apps.count, by: 4)), id: \.self) { first in
-                    HStack(spacing: 0) {
-                        ForEach(first..<first + 4, id: \.self) { i in tile(apps[i], side: side, lit: i < open) }
-                    }
-                }
+        let side: CGFloat = short ? 42 : 54, tall = side + 24
+        VStack(spacing: short ? 8 : 10) {
+            HStack(spacing: 0) {
+                ForEach([0, 4, 2, 3], id: \.self) { AppTile(kind: $0, side: side).frame(maxWidth: .infinity) }
             }
-            .padding(.bottom, whole ? 10 : 0)
+            .frame(height: tall)
+            .overlay { Frost(clear: clear, heart: tall / 2, tint: (scheme == .dark ? Palette.night : Color.white).opacity(0.16)) }
+            .overlay {
+                Image(systemName: clear ? "lock.open.fill" : "lock.fill").font(.system(size: side * 0.4, weight: .bold))
+                    .foregroundStyle(Palette.ink)
+                    .contentTransition(.symbolEffect(.replace))
+                    .opacity(clear ? 0 : 1)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             Capsule().fill(Palette.ink.opacity(0.16))
                 .overlay(alignment: .leading) {
-                    GeometryReader { g in Capsule().fill(Palette.saffron).frame(width: g.size.width * read) }
+                    GeometryReader { g in Capsule().fill(read >= 1 ? Palette.palm : Palette.saffron).frame(width: g.size.width * read) }
                 }
                 .frame(height: 6)
                 .padding(.horizontal, 6)
             if !short {
-                Text(done ? Copy.Paywall.appsOpen : Copy.Paywall.appsWait).font(Typo.captionBold).foregroundStyle(Palette.ink)
-                    .takesTurns(done)
-                    .padding(.top, -4)
+                Text(clear ? Copy.Paywall.appsOpen : Copy.Paywall.appsWait).font(Typo.captionBold).foregroundStyle(Palette.ink)
+                    .takesTurns(clear)
             }
         }
         .accessibilityHidden(true)      // the first line under it says it
-        .task {
-            guard !reduceMotion, !ScreenshotMode.still else { return }
-            guard await wait(1.4) else { return }
-            while !Task.isCancelled {
-                withAnimation(.easeInOut(duration: 1.6)) { read = 1 }
-                guard await wait(1.65) else { return }
-                for i in 1...apps.count {
-                    withAnimation(.spring(response: 0.36, dampingFraction: 0.62)) { open = i }
-                    guard await wait(0.13) else { return }
-                }
-                guard await wait(3.6) else { return }
-                withAnimation(.easeInOut(duration: 0.5)) {
-                    open = 0
-                    read = Self.begun
-                }
-                guard await wait(2.4) else { return }
-            }
-        }
-    }
-
-    private func tile(_ app: (symbol: String, colour: UInt32), side: CGFloat, lit: Bool) -> some View {
-        Image(systemName: app.symbol).font(.system(size: side * 0.42, weight: .bold)).foregroundStyle(.white)
-            .frame(width: side, height: side)
-            .background(Color(hex: app.colour), in: RoundedRectangle(cornerRadius: side * 0.27, style: .continuous))
-            .saturation(lit ? 1 : 0.1).opacity(lit ? 1 : 0.4)
-            .scaleEffect(lit ? 1 : 0.92)
-            .frame(maxWidth: .infinity)
-    }
-
-    private func wait(_ seconds: Double) async -> Bool {
-        try? await Task.sleep(for: .seconds(seconds))
-        return !Task.isCancelled
+        .task { await LockDay.play(read: $read, clear: $clear) }
     }
 }
 #endif

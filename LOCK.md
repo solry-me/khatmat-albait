@@ -22,12 +22,10 @@ What people saved is read either way: the settings keep the lock's fields in eve
 ## What's built
 
 **The «القفل» tab** (`App/Lock/LockView.swift`)
-- A status card: locked with the pages left and «متابعة القراءة», locked for a prayer with «تسجيل الصلاة», open once the reading is done, briefly open, or off.
-- Two switches, each on its own: «قفل حتى تكتمل قراءة اليوم» and «قفل تلقائي عند كل صلاة».
-- The chosen apps, as many as wanted, using Apple's picker.
-- A short unlock: 5 minutes, three times a day.
-- Before access is granted, a card explains that Apple asks twice.
-- Without Plus, none of this: one card shows what the lock does (`LockOffer`) and opens the page about Plus at its prices.
+- The apps behind frosted glass, with the lock in a ring that fills with the day's reading (`LockScene`); open, the glass clears from the lock outwards.
+- What the lock is doing, in a few words, and the one thing to do about it: «متابعة القراءة», «تسجيل الصلاة» at a prayer, or the permission Apple asks for twice.
+- One card: the chosen apps (as many as wanted, with Apple's picker), two switches, each on its own («قفل حتى تكتمل قراءة اليوم», «قفل تلقائي عند كل صلاة»), and a short unlock while they are locked: 5 minutes, three times a day.
+- Without Plus, the same scene plays a day in a few seconds, over what the lock does and the way to the page about Plus, at its prices (`LockOffer`).
 
 **In Settings**: when the lock starts each day (after Fajr or at midnight), and «استراحة اليوم».
 

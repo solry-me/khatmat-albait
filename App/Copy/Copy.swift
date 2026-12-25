@@ -918,7 +918,9 @@ enum Copy {
         }
         // The «القفل» tab (new: proofread).
         static let tab = "القفل"
-        static let title = "تطبيقاتك بعد قراءة اليوم"
+        /// The page without Plus: over the glass, and once it has cleared.
+        static let offerWaits = "تطبيقاتك تنتظر قراءتك"
+        static let offerOpens = "تطبيقاتك مفتوحة"
         static let accessTitle = "يحتاج القفل إلى إذن من Apple"
         static let accessBody = "يعمل القفل عبر «مدة استخدام الجهاز». تطلب Apple الإذن مرتين، ولا نرى نشاطك في تطبيقاتك."
         static let accessFailed = "لم يكتمل الإذن. يمكنك المحاولة مرة أخرى من هنا."
@@ -932,10 +934,8 @@ enum Copy {
         static let briefBody = "تُقفل من جديد بعد ٥ دقائق."
         static let offTitle = "القفل متوقّف"
         static let offBody = "بتفعيل القفل تبقى التطبيقات المختارة مقفلة حتى تكتمل قراءة اليوم."
-        static let noAccessTitle = "يلزم إذن للقفل"
-        static let noAccessBody = "التطبيقات مفتوحة. يمكن متابعة طلب إذن Apple من البطاقة أعلاه."
         static let noAppsTitle = "لم تُختَر تطبيقات"
-        static let noAppsBody = "التطبيقات مفتوحة. يبدأ القفل باختيار التطبيقات من البطاقة أدناه."
+        static let noAppsBody = "يبدأ القفل باختيار التطبيقات."
         static let eidTitle = "مفتوحة في أيام العيد"
         static let eidBody = "عيدكم مبارك. يعود قفل القراءة بعد العيد، والقراءة تُحسب كالمعتاد."
         static let pausedTitle = "القفل متوقّف اليوم"
@@ -948,7 +948,6 @@ enum Copy {
         static let appsTitle = "التطبيقات المختارة"
         static func chosen(_ n: Int) -> String { "المختارة: \(n.ar)" }
         static let chooseApps = "اختيار التطبيقات"
-        static let changeApps = "تعديل الاختيار"
         static let shortButton = "فتح لمدة ٥ دقائق"
         /// The same button beside «فتح مؤقت», which already says what it does.
         static let shortMinutes = "٥ دقائق"
@@ -959,7 +958,6 @@ enum Copy {
         static func heldBody(_ time: String) -> String { "ينتهي قفل الصلاة بتسجيلها، أو عند \(time)." }
         /// Open, with the reading's lock off: when they lock next.
         static func untilPrayer(_ slot: PrayerSlot) -> String { "تُقفل عند صلاة \(Prayer.name(slot))." }
-        static let turnOn = "تفعيل القفل"
         static let privacy = "قائمة التطبيقات تبقى على جوالك ولا تصلنا."
         // Onboarding step.
         static let stepTitle = "تطبيقاتك تنتظر إتمام قراءتك"

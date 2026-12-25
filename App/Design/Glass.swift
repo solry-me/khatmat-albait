@@ -35,8 +35,9 @@ extension View {
     /// stands alone under the status bar so the clock never sits on a card's words (Apple's edge effect
     /// only shows under bars, and Home, the family and the lock have none). At rest it's gone, so
     /// the painting's sky runs clear to the top. Put it on the ScrollView itself.
-    /// `top`: the painting there, if the screen begins with one.
-    func statusBarScrim(_ top: ScreenTop? = nil) -> some View { modifier(StatusBarScrim(top: top)) }
+    /// `top`: the painting there, if the screen begins with one. `after`: how far the page goes before the clock needs it,
+    /// where another picture stands under it.
+    func statusBarScrim(_ top: ScreenTop? = nil, after: CGFloat = 8) -> some View { modifier(StatusBarScrim(top: top, after: after)) }
 
     /// The same at the foot: what scrolls down to the tab bar melts into the page above it, so the
     /// tabs always stand on a clean page. Faces and verses showed through the glass and below it.
@@ -317,6 +318,7 @@ struct ScreenTop {
 /// band.
 private struct StatusBarScrim: ViewModifier {
     let top: ScreenTop?
+    let after: CGFloat
     @State private var place = Place()
     @Environment(\.colorScheme) private var scheme
 
@@ -336,7 +338,7 @@ private struct StatusBarScrim: ViewModifier {
         content.onScrollGeometryChange(for: Place.self) { g in
             let y = g.contentOffset.y + g.contentInsets.top
             func part(_ from: CGFloat, _ to: CGFloat) -> Double { (min(1, max(0, Double((y - from) / max(1, to - from)))) * 20).rounded() / 20 }
-            return Place(scrolled: y > 8, ground: part(foot * 0.6, foot * 0.92), pale: part(foot, foot + 260 / (1 - lag)),
+            return Place(scrolled: y > after, ground: part(foot * 0.6, foot * 0.92), pale: part(foot, foot + 260 / (1 - lag)),
                          veil: lag > 0 ? part(0, over) : 0)
         } action: { _, now in
             place = now
