@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       screens:
-        description: "Screens to capture (App/Debug/ScreenshotMode.swift), or `none` for only the tests, the phone copy or the smoothness; in groups split by `;`. A group may start with a phone or text size: `home reader; small: home; large: pause`. Those are saved as small-home.png, large-pause.png. Sizes: small (SE), max, ipad (where Apple may review an iPhone app), large (accessibility text), or any simctl content_size."
+        description: "Screens to capture (App/Debug/ScreenshotMode.swift), or `none` for only the tests, the phone copy, the store build or the smoothness; in groups split by `;`. A group may start with a phone or text size: `home reader; small: home; large: pause`. Those are saved as small-home.png, large-pause.png. Sizes: small (SE), max, ipad (where Apple may review an iPhone app), large (accessibility text), or any simctl content_size."
         required: false
         default: "home reader circle paywall onboarding-welcome onboarding-plan lastten settings home@dark reader@dark"
       lock:
-        description: "Build the project with the Screen Time lock (project.lock.yml) instead of the App Store one"
+        description: "Build the project with the real Screen Time lock (project.lock.yml), switched on, instead of the App Store one"
         type: boolean
         default: false
       gestures:
@@ -32,6 +32,10 @@ on:
         default: ""
       phone:
         description: "Also build an unsigned copy for a real iPhone (scripts/ci-phone.sh), to be signed and installed from a Mac"
+        type: boolean
+        default: false
+      store:
+        description: "Also build the app as the App Store gets it, and fail if it holds anything of the Screen Time lock (scripts/check_store_build.sh)"
         type: boolean
         default: false
       buttons:
@@ -91,8 +95,8 @@ jobs:
 
       - name: Use the lock project
         if: ${{ inputs.lock }}
-        # The committed project leaves the lock out (App Store signing); this keeps its three
-        # extensions compiling until Apple grants Family Controls.
+        # The committed project leaves the real lock out (LOCK.md); this keeps it and its three
+        # extensions compiling until Apple grants Family Controls. Its screens show even as "+ship".
         run: |
           brew install xcodegen
           xcodegen generate --spec project.lock.yml
@@ -373,6 +377,42 @@ jobs:
           name: phone
           path: phone/
           retention-days: 3
+
+  # The app as the App Store gets it, unsigned: the only build here made just as it ships. Made to be looked through,
+  # not kept.
+  store:
+    if: ${{ inputs.store }}
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/design/
+          sparse-checkout-cone-mode: false
+
+      - name: Select Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
+          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+
+      - name: Build for the App Store
+        run: |
+          xcodebuild -project KhatmatAlBait.xcodeproj -scheme KhatmatAlBait -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath build-store \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build > store.log 2>&1 \
+            || { grep -E "error:" store.log | sort -u | head -20; exit 1; }
+
+      - name: Nothing of the lock in it
+        run: bash scripts/check_store_build.sh build-store/Build/Products/Release-iphoneos/KhatmatAlBait.app
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-log
+          path: store.log
+          retention-days: 7
 
   # How long each thing a person does holds the main thread, in an optimised build.
   smooth:
