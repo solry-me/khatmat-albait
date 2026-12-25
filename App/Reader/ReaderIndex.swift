@@ -28,7 +28,7 @@ struct ReaderIndexSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             ScreenHeader(title: Copy.Reader.suraIndex).onSheet(over: 0)
                 .padding(.horizontal, Metrics.gutter)
-            search.padding(.horizontal, Metrics.gutter)
+            SearchBox(example: Copy.Reader.indexSearch, words: $query).padding(.horizontal, Metrics.gutter)
             // One juz is open when reading for the family: nothing to choose between.
             if !searching && model.readerPart == nil {
                 Segments(options: [(Tab.suras, Copy.Reader.indexSuras), (.parts, Copy.Reader.indexParts)], selection: $tab)
@@ -118,35 +118,6 @@ struct ReaderIndexSheet: View {
     private func opening(of juz: Int) -> String {
         let first = model.quran.firstVerse(ofJuz: juz)
         return Copy.Reader.juzOpens(model.quran.sura(first.sura).name, page: model.quran.page(of: first))
-    }
-
-    private var search: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Palette.placeholder)
-                .accessibilityHidden(true)
-            TextField(text: $query, prompt: Text(Copy.Reader.indexSearch).foregroundStyle(Palette.placeholder)) {
-                Text(Copy.Reader.indexSearch)
-            }
-            .accessibilityLabel(Copy.Reader.indexSearch)
-            .font(Typo.body)
-            .autocorrectionDisabled()
-            .submitLabel(.search)
-            if !query.isEmpty {
-                Button { query = "" } label: {
-                    Image(systemName: "xmark.circle.fill").font(.system(size: 17))
-                        .foregroundStyle(Palette.ink3)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .padding(.trailing, -12)
-                .accessibilityLabel(Copy.Common.clear)
-            }
-        }
-        .padding(.horizontal, 14)
-        .frame(minHeight: 48)
-        .frosted(radius: 24)
     }
 
     private func isCurrent(_ hit: QuranSearch.Hit) -> Bool {

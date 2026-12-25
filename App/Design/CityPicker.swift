@@ -20,13 +20,7 @@ struct CityPicker: View {
         VStack(alignment: .leading, spacing: 12) {
             ScreenHeader(title: Copy.Onboarding.pickCity, subtitle: insteadOfHere ? Copy.Onboarding.locationUnknown : nil)
                 .onSheet(over: 12).padding(.horizontal, Metrics.gutter)
-            // The app's placeholder ink (the system's grey prompt was unmeasured on the white field).
-            TextField(text: $query, prompt: Text(Copy.Common.search).foregroundStyle(Palette.placeholder)) { Text(Copy.Common.search) }
-                .accessibilityLabel(Copy.Common.search)
-                .font(Typo.body)
-                .padding(14)
-                .frosted(radius: 24)
-                .padding(.horizontal, Metrics.gutter)
+            SearchBox(example: Copy.Common.search, words: $query).padding(.horizontal, Metrics.gutter)
             if let here, query.isEmpty {
                 GroupCard {
                     ActionRow(symbol: "location.fill", title: locator.locating ? Copy.Settings.locating : Copy.Onboarding.useMyLocation,
@@ -43,7 +37,7 @@ struct CityPicker: View {
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, Metrics.gutter).padding(.top, 20)
             }
-            // The app's own group card and rows (dashed between), not the system list.
+            // The app's own group card and rows (a hairline between), not the system list.
             ScrollViewReader { proxy in
                 ScrollView {
                     // Forty rows, all of them made: a lazy list only guessed how far down the chosen one is.

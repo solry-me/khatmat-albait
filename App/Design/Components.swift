@@ -141,6 +141,41 @@ struct Segments<Value: Hashable>: View {
     }
 }
 
+/// The one search box (the mushaf's index, the cities): the glass, what is typed or an example of it, and once there is
+/// something, the way to clear it.
+struct SearchBox: View {
+    let example: String
+    @Binding var words: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Palette.placeholder)
+                .accessibilityHidden(true)
+            // The app's placeholder ink (the system's grey prompt was unmeasured on the white field).
+            TextField(text: $words, prompt: Text(example).foregroundStyle(Palette.placeholder)) { Text(example) }
+                .accessibilityLabel(example)
+                .font(Typo.body)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+            if !words.isEmpty {
+                Button { words = "" } label: {
+                    Image(systemName: "xmark.circle.fill").font(.system(size: 17))
+                        .foregroundStyle(Palette.ink3)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, -12)
+                .accessibilityLabel(Copy.Common.clear)
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 48)
+        .frosted(radius: Metrics.cardRadius)
+    }
+}
+
 struct SectionHeader: View {
     let title: String
     var trailing: String?
