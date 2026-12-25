@@ -14,8 +14,14 @@ struct LockView: View {
     @State private var draft = FamilyActivitySelection()
     @State private var paywall = false
 
+    /// Holding the apps now. The app's clock decides Eid (the screenshots' too); a prayer pause still locks on Eid.
+    private var locked: Bool {
+        model.lock.shieldsUp && !(model.inEidQuiet && !model.lock.progress.inPrayerPause)
+    }
+
     var body: some View {
         let lock = model.lock
+        let moves = Animation.spring(response: 0.4, dampingFraction: 0.85)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 ScreenHeader(title: Copy.Lock.title)
@@ -36,6 +42,9 @@ struct LockView: View {
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.bottom, 24)
+            // All the cards together: moving by itself, the first one grew over the next, which had already jumped down.
+            .contentTransition(.identity)
+            .animation(locked ? moves : moves.onceGone, value: locked)
         }
         .scrollIndicators(.hidden)
         .statusBarScrim()
@@ -85,8 +94,6 @@ struct LockView: View {
         let done = model.isWirdDone
         let brief = lock.progress.inEmergency
         let cream = Color(hex: 0xFFF6E3)
-        // The app's clock decides Eid (the screenshots' too); a prayer pause still locks on Eid.
-        let locked = lock.shieldsUp && !(model.inEidQuiet && !lock.progress.inPrayerPause)
         let pause = locked && lock.progress.inPrayerPause
         let status: (title: String, body: String)
         // Open because today's reading is done: the only state drawn in palm (palm means done).
@@ -117,27 +124,30 @@ struct LockView: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
+            .takesTurns(status.title, at: .leading)
             // The card states what the lock is doing; its on/off switch lives in the settings card
             // below. Beside «مقفلة الآن» it read as a one-tap way out, and beside «مفتوحة في أيام
             // العيد» as "Eid opening: on" (r41 #2). Off, the way back on is this card's one action.
             if !on && lock.access == .approved && !pause {
                 Button(Copy.Lock.turnOn) { setOn(true) }
                     .buttonStyle(PrimaryButtonStyle(height: 50))
+                    .transition(.inTurn)
             }
             if on && lock.progress.isPausedToday && !pause {
                 Button(Copy.Lock.resumeToday) { model.pauseToday() }
                     .buttonStyle(SecondaryButtonStyle())
+                    .transition(.inTurn)
             }
             if locked && !pause {
-                SlimProgress(value: model.todayRecord.progress)
+                SlimProgress(value: model.todayRecord.progress).transition(.inTurn)
                 Button(Copy.Reader.keepReading, action: openReader)
                     .buttonStyle(PrimaryButtonStyle(height: 50))
+                    .transition(.inTurn)
             }
         }
         .padding(16)
         // The mushaf's green, solid: seen through, the cream line and the saffron were too faint by day (r39 #4).
         .frosted(tint: locked ? Palette.teal : (doneOpen ? Palette.palmSoft.opacity(0.6) : nil))
-        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: locked)
     }
 
     /// The lock's state as a tile beside its words. It is a label, so it is never saffron (saffron
@@ -243,16 +253,19 @@ struct LockView: View {
                             .disabled(left == 0 || lock.progress.inEmergency)
                             .accessibilityLabel(Copy.Lock.shortButton)
                     }
+                    .transition(.inTurn)
                 }
-                if short && on { DashedDivider() }
+                if short && on { DashedDivider().transition(.inTurn) }
                 if on {
                     ListRow(symbol: "lock.fill", title: Copy.Lock.enableTitle, subtitle: Copy.Lock.enableBody, controlSpeaks: true) {
                         Toggle(Copy.Lock.enableTitle, isOn: Binding(get: { model.settings.lockEnabled }, set: { setOn($0) }))
                             .labelsHidden()
                             .toggleStyle(SwitchStyle())
                     }
+                    .transition(.inTurn)
                 }
             }
+            .transition(.inTurn)
         }
     }
 

@@ -93,6 +93,7 @@ struct AvatarPicker: View {
                         Avatar(name: kind.label, kind: kind, size: 44, ring: nil)
                         Text(kind.label).font(chosen ? Typo.smallBold : Typo.small)
                             .foregroundStyle(chosen ? Palette.ink : Palette.inkSoft)
+                            .contentTransition(.identity)       // bold at once, not one weight through the other
                     }
                     .padding(.vertical, 6)
                     .frame(maxWidth: .infinity)
