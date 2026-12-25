@@ -273,6 +273,13 @@ def house():
         t = cv2.resize(read("v38", f"scene-{f}.png"), (WIDE, MORE_SKY + TALL), interpolation=cv2.INTER_AREA)
         hours[f] = np.concatenate([t[:MORE_SKY], aligned(dusk, t[MORE_SKY:], solid, f, [DOORWAY])]).astype(np.float64)
     low = {f: t[MORE_SKY:] for f, t in hours.items()}
+    # They have another wall's crest before the neighbours' window, and its end stood out over his low wall as a pale stub:
+    # there, their own plain wall from beside the window, and the window's frame closed under it as it is over it.
+    for t in low.values():
+        clean = t.copy()
+        clean[375:397, 316:362] = t[348:370, 352:398]
+        clean[377:381, 324:348] = t[360:364, 324:348][::-1]
+        t[:] = over(over(t, clean, np.maximum(soft(size, (316, 377, 362, 397), 2), soft(size, (346, 372, 364, 397), 1.5))), clean, soft(size, (323, 376, 349, 382), 1.5))
 
     # His painting, whole: the two places that didn't hold put right, then the door shut.
     changed = [DOORWAY, CORNER, LANE]
