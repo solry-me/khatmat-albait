@@ -381,6 +381,15 @@ final class GestureTests: XCTestCase {
         for _ in 0..<5 where !foot.exists || foot.frame.minY > bar {
             app.scrollViews.firstMatch.swipeUp(velocity: .slow)
             sleep(1)
+            // Looked at only once it lies still: on a slow Mac the page was still gliding when it was read as short of the
+            // foot, and the next swipe, from the foot by then, turned the page as it should (25 Dec 2026).
+            var was = CGFloat.infinity
+            for _ in 0..<8 where foot.exists {
+                let now = foot.frame.minY
+                if abs(now - was) < 1 { break }
+                was = now
+                usleep(400_000)
+            }
         }
         var last = CGFloat.infinity
         for _ in 0..<8 {
