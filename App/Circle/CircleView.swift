@@ -179,8 +179,8 @@ struct CircleDetail: View {
     @State private var detailsOpen = false
     @State private var reviewSlot: JuzSlot?
     @State private var heightThroughCards: CGFloat = 0
-    /// The same, down to the family's own card where it comes first.
-    @State private var heightThroughFamily: CGFloat = 0
+    /// The same, down to the foot of whichever card comes first.
+    @State private var heightThroughFirst: CGFloat = 0
     @State private var actionHeight: CGFloat = 0
     /// The house's name, while it stands on the wall in one line.
     @State private var nameHeight: CGFloat = 0
@@ -214,11 +214,13 @@ struct CircleDetail: View {
             // The majlis extends behind the status bar. The action (including its bottom gap)
             // takes room only while there's a juz to read.
             let available = geo.size.height + geo.safeAreaInsets.top - (next == nil && !alone && !finished ? 0 : actionHeight)
-            let familyFirst = heightThroughCards - errorRoom > available
+            let tight = heightThroughCards - errorRoom > available
+            // Not over a khatmah just finished: on an SE nothing in sight said what the big button would send.
+            let familyFirst = tight && !finished
             // A next card that would show no more than its edge over the floating button waits below it (a white
             // sliver on an SE). Showing its title, it says there is more.
-            let peek = available - heightThroughFamily - 12
-            let wait = peek > 0 && peek < 48 ? peek + 8 : 0
+            let peek = available - heightThroughFirst - 12
+            let wait = tight && peek > 0 && peek < 48 ? peek + 8 : 0
             ScrollView {
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
@@ -251,10 +253,12 @@ struct CircleDetail: View {
                         }
                         if familyFirst {
                             family
-                                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("house")).maxY } action: { heightThroughFamily = $0 }
+                                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("house")).maxY } action: { heightThroughFirst = $0 }
                                 .padding(.bottom, wait)
                         }
                         KhatmahCard(circle: circle, myID: myID, begin: next.map { part in { selected = part } }, shares: alone)
+                            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("house")).maxY } action: { if !familyFirst { heightThroughFirst = $0 } }
+                            .padding(.bottom, familyFirst ? 0 : wait)
                         // Your next juz is the floating button (below); with yours all read, the
                         // offer to help sits here as a card.
                         if next == nil, let help, circle.juzDoneCount < 30 {
