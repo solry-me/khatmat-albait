@@ -12,6 +12,7 @@ public struct AppSettings: Codable, Equatable {
         case pauseLength, activePause, pauseDeadline, pendingPause, lockEnabled, emergencyUnlocksUsed
         case cantAffordGranted, trialEndsAt, onboardingAnswers, pendingIntent
         case prayerShares
+        case openedOn
     }
 
     /// Every field on its own: a value this version can't read (an unknown case, a changed type)
@@ -52,6 +53,7 @@ public struct AppSettings: Codable, Equatable {
         onboardingAnswers = c.optional(.onboardingAnswers)
         pendingIntent = c.optional(.pendingIntent)
         prayerShares = c.optional(.prayerShares)
+        openedOn = c.optional(.openedOn)
     }
 
     public enum ResetRule: String, Codable, CaseIterable { case afterFajr, midnight }
@@ -151,6 +153,10 @@ public struct AppSettings: Codable, Equatable {
     /// The Today screen follows the real time of day (dawn, day, Asr, sunset, night).
     public var followSky: Bool?
     public var skyFollowsTime: Bool { followSky ?? true }
+
+    /// The day the person last had the app in front of them (`AppModel.noteOpened`), for the reading reminders. Never
+    /// from a run iOS starts out of sight. Optional: later than 1.0.
+    public var openedOn: DayKey?
 
     // Last ten nights
     public var nightReminders: Bool?

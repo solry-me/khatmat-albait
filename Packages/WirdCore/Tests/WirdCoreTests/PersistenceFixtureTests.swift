@@ -47,6 +47,18 @@ final class PersistenceFixtureTests: XCTestCase {
         if case let .khatmah(count, _, _, _)? = s.scheduledGoal { XCTAssertEqual(count, 2) } else { XCTFail("scheduledGoal") }
     }
 
+    /// Later than 1.0: the day the app was last opened. Missing, it isn't known; its key stays as it is here.
+    func testTheDayOfTheLastOpeningIsOptional() throws {
+        XCTAssertNil(try decode(AppSettings.self, Self.settingsV1).openedOn)
+        let json = Self.settingsV1.replacingOccurrences(of: #""onboardingDone":true"#, with: #""onboardingDone":true,"openedOn":"2027-02-14""#)
+        let s = try decode(AppSettings.self, json)
+        XCTAssertEqual(s.openedOn, DayKey(year: 2027, month: 2, day: 14))
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(s)), s)
+        var before = s
+        before.openedOn = nil
+        XCTAssertEqual(before, try decode(AppSettings.self, Self.settingsV1))
+    }
+
     func testWirdV1Decode() throws {
         let w = try decode(WirdState.self, Self.wirdV1)
         XCTAssertEqual(w.days.count, 6)

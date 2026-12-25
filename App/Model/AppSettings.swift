@@ -21,7 +21,7 @@ extension AppSettings {
                         splitAfterPrayers: splitAfterPrayers, readingSlots: readingSlots,
                         scheduledGoal: scheduledGoal, resetsAtFajr: resetRule == .afterFajr,
                         readingReminders: readingEnabled, nightReminderMinute: nightEnabled ? nightReminderMinute : nil,
-                        shares: shares)
+                        shares: shares, openedOn: openedOn)
     }
 
     var effectiveMethod: PrayerMethod {

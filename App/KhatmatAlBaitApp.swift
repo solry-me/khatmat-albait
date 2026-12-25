@@ -3,9 +3,9 @@ import SwiftUI
 import UserNotifications
 import WirdCore
 
-/// Renews the reminders in the background every couple of days, so they keep coming for someone who only reads the
-/// notifications: they're planned about 12 days ahead. iOS runs it when it sees fit; the last reminder still asks to
-/// open the app in case it doesn't. It also asks after the family, and more often while their khatmah nears its end
+/// Renews the reminders in the background every couple of days, so the prayers' keep coming for someone who only reads the
+/// notifications: they're planned about 12 days ahead. (Reading's stop a week after the app was last opened.) iOS runs it
+/// when it sees fit; the last reminder still asks to open the app in case it doesn't. It also asks after the family, and more often while their khatmah nears its end
 /// (`soon`), so that everyone hears of it.
 enum ReminderRefresh {
     static let identifier = "app.khatmatalbait.ios.reminders"
@@ -110,7 +110,7 @@ private struct RecordUnread: View {
                 Text(Copy.Home.recordUnread).font(Typo.body).foregroundStyle(Palette.ink)
                     .multilineTextAlignment(.center).lineSpacing(4)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(Copy.Common.retry) { model.reloadAfterUnlock() }
+                Button(Copy.Common.retry) { model.reloadAfterUnlock(); model.noteOpened() }
                     .buttonStyle(SecondaryButtonStyle())
             }
         }
@@ -187,6 +187,7 @@ struct RootView: View {
             if phase == .active {
                 model.reloadAfterUnlock()
                 tick()
+                model.noteOpened()
                 Task {
                     await model.updateNotificationPermission()
                     await model.rescheduleNotifications()

@@ -199,6 +199,7 @@ struct OnboardingFlow: View {
         }
         model.state.startRecord(on: model.today)
         model.settings.onboardingDone = true
+        model.noteOpened()
         Analytics.track(.onboardingDone, ["path": intent == .join ? "join" : (intent == .family ? "family" : "me")])
     }
 }
