@@ -83,12 +83,13 @@ enum Palette {
     /// The milk in a card on a painted screen (`FrostedCard`): all there is between the words and the hour's
     /// colours, so as little as keeps the small grey text readable. By day that is 4.5:1 or more over the ground;
     /// at night it lies on `smoke`, for a sunset's orange is brighter than cream words can stand on.
-    static let frost = Color(light: 0xFFFFFF, 0.44, dark: 0xFFFFFF, 0.075)
-    static let smoke = Color(hex: 0x14110F, alpha: 0.58)
+    static let frost = Color(hex: 0xFFFFFF, alpha: 0.44)
     /// The bright rim along a pane's top edge, fading down its sides, and the glow just inside it.
-    static let rimTop = Color(light: 0xFFFFFF, 0.95, dark: 0xFFFFFF, 0.24)
-    static let rimBottom = Color(light: 0xFFFFFF, 0.6, dark: 0xFFFFFF, 0.08)
-    static let rimGlow = Color(light: 0xFFFFFF, 0.14, dark: 0xFFFFFF, 0.025)
+    static let rimTop = Color(hex: 0xFFFFFF, alpha: 0.95)
+    static let rimBottom = Color(hex: 0xFFFFFF, alpha: 0.6)
+    static let rimGlow = Color(light: 0xFFFFFF, 0.14, dark: 0xFFF4E6, 0.045)
+    /// Where a pane's edge catches the light at night.
+    static let rimCorner = Color(hex: 0xFFF8EE)
     /// A second action's glass: warm sand by day, a lifted ink at night, for clear glass can't be seen on a white card.
     /// Sand is 1.6:1 on a white card and 1.2:1 on the page; the firm pair holds 3:1 or more on both.
     static let control = Color(light: 0xDAC9A6, dark: 0x37322E, firmLight: 0x8C7848, firmDark: 0x6F665E)

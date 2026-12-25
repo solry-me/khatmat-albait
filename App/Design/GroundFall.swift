@@ -93,19 +93,20 @@ struct GivesWay: View {
     let from: CGFloat
     let lag: CGFloat
 
-    static func most(dark: Bool) -> Double { dark ? 0.34 : 0.42 }
-    /// How far the page is scrolled when it is all there.
-    static let over: CGFloat = 180
+    static func most(dark: Bool) -> Double { dark ? 0.6 : 0.42 }
+    /// How far the page is scrolled when it is all there. Sooner at night, when the cards are clearer (`NightPane`) and a lit
+    /// door is behind them.
+    static func over(dark: Bool) -> CGFloat { dark ? 110 : 180 }
 
     var body: some View {
-        let page = dark ? Palette.night : Palette.plainPage, most = Self.most(dark: dark), from = from, lag = lag
+        let page = dark ? Palette.night : Palette.plainPage, most = Self.most(dark: dark), over = Self.over(dark: dark), from = from, lag = lag
         VStack(spacing: 0) {
             page.frame(height: max(0, from))
             page.mask(LinearGradient(stops: GroundFall.fades(dark), startPoint: .top, endPoint: .bottom)).frame(height: GroundFall.usual)
         }
         .visualEffect { veil, place in
             veil.offset(y: Depth.ground(place, from: from, lag: lag).shift)
-                .opacity(lag > 0 ? most * min(1, Depth.scrolled(place) / Self.over) : 0)
+                .opacity(lag > 0 ? most * min(1, Depth.scrolled(place) / over) : 0)
         }
     }
 }

@@ -124,7 +124,7 @@ struct PaywallView: View {
             .animation(reduceMotion ? nil : Self.glide, value: priced)
         }
         .background { PlainPage(dark: dark) }
-        .environment(\.skySurface, true)
+        .panes(over: .lane, at: .still(dark ? .isha : .asr))
         .environment(\.colorScheme, dark ? .dark : .light)
         .environment(\.layoutDirection, .rightToLeft)
         .goesBack { if onward { turn(false) } else if inSetup { nav.back?() } else { dismiss() } }

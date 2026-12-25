@@ -117,7 +117,7 @@ struct HomeView: View {
                     }
                 }
             }
-            .paintedPage()
+            .paintedPage(.house, at: model.skyMoment)
             // The ground's light swells when a prayer is ticked or a page is read; pages read in the
             // mushaf show it on the way back here.
             .onChange(of: model.prayersPrayed.count) { old, new in if new > old { GroundGlow.shared.swell() } }

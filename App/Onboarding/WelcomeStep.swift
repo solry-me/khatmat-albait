@@ -87,7 +87,7 @@ struct WelcomeStep: View {
         }
         // The sky runs up behind the status bar (it showed a seam there inside the old fallback).
         .ignoresSafeArea(edges: .top)
-        .paintedPage()
+        .paintedPage(.house, at: .still(scheme == .dark ? .isha : .asr))
         .onAppear { withAnimation(.easeOut(duration: 0.9).delay(0.1)) { appear = true } }
     }
 }

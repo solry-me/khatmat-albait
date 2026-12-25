@@ -155,9 +155,9 @@ struct GlassPressStyle: ButtonStyle {
 
 /// The app's card. On the plain page (most screens): opaque, white by day and the night's ink after Maghrib, with a
 /// soft shadow by day and no rim. On a painted screen (`paintedPage()`): a clear pane with light along its edge and no
-/// blur, so the hour's colours come through: a little milk by day, and at night a breath of it over smoke, which keeps
-/// the words readable on a sunset. Not a material: at night one turns any sky behind it the same grey. Content, so not
-/// Liquid Glass either: glass controls sit on it.
+/// blur, so the hour's colours come through: a little milk by day, and at night the hour's own light on it
+/// (`NightPane`). Not a material: at night one turns any sky behind it the same grey. Content, so not Liquid Glass
+/// either: glass controls sit on it.
 ///
 /// `tint` colours the card (the reader's teal card, a chosen option's saffron). With Reduce Transparency on, every card
 /// is opaque.
@@ -165,6 +165,7 @@ struct FrostedCard: ViewModifier {
     var radius: CGFloat = Metrics.cardRadius
     var tint: Color? = nil
     @Environment(\.skySurface) private var painted
+    @Environment(\.nightPane) private var night
     @Environment(\.accessibilityReduceTransparency) private var opaque
     @Environment(\.colorScheme) private var scheme
 
@@ -183,12 +184,26 @@ struct FrostedCard: ViewModifier {
             content
                 .background {
                     ZStack {
-                        if !dark { shade(shape) } else { shape.fill(Palette.smoke) }
-                        shape.fill(tint ?? Palette.frost)
+                        if !dark { shade(shape) } else { shape.fill(Color(night.smoke).opacity(night.share)) }
+                        if let tint { shape.fill(tint) } else if dark { light(shape) } else { shape.fill(Palette.frost) }
                     }
                 }
                 .overlay { GlassEdge(radius: radius) }
         }
+    }
+
+    /// The night's light on the pane: the ground's two sides, and paler along its top.
+    private func light(_ shape: RoundedRectangle) -> some View {
+        let left = Color(night.left), right = Color(night.right), side = NightPane.side, middle = NightPane.middle
+        return ZStack {
+            shape.fill(LinearGradient(stops: [.init(color: left.opacity(side), location: 0), .init(color: left.opacity(middle), location: 0.42),
+                                              .init(color: right.opacity(middle), location: 0.62), .init(color: right.opacity(side * 0.9), location: 1)],
+                                      startPoint: UnitPoint(x: 0, y: 0.35), endPoint: UnitPoint(x: 1, y: 0.65)))
+            shape.fill(LinearGradient(stops: [.init(color: .white.opacity(NightPane.sheen), location: 0), .init(color: .white.opacity(0), location: 0.46)],
+                                      startPoint: .top, endPoint: .bottom))
+        }
+        // The painting's left is left, in an Arabic layout too.
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     /// The pane's shadow by day, only outside it: seen through the pane it would grey it.
@@ -208,16 +223,24 @@ struct FrostedCard: ViewModifier {
     }
 }
 
-/// The light along a pane's edge: bright at the top, fainter down the sides, with a soft glow just inside.
+/// The light along a pane's edge, with a soft glow just inside. By day bright at the top and fainter down the sides; at
+/// night it catches the light at two opposite corners, as the prayers' tiles do (`GlassRim`), and nearly goes between
+/// them: as bright all the way round, a dark card looked like a wireframe.
 struct GlassEdge: View {
     let radius: CGFloat
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let line = scheme == .dark
+            ? LinearGradient(stops: [.init(color: Palette.rimCorner.opacity(0.6), location: 0), .init(color: Palette.rimCorner.opacity(0.17), location: 0.3),
+                                     .init(color: Palette.rimCorner.opacity(0.1), location: 0.64), .init(color: Palette.rimCorner.opacity(0.36), location: 1)],
+                             startPoint: .topLeading, endPoint: .bottomTrailing)
+            : LinearGradient(colors: [Palette.rimTop, Palette.rimBottom], startPoint: .top, endPoint: .bottom)
         ZStack {
             shape.strokeBorder(Palette.rimGlow, lineWidth: 5)
             shape.strokeBorder(Palette.rimGlow, lineWidth: 2.5)
-            shape.strokeBorder(LinearGradient(colors: [Palette.rimTop, Palette.rimBottom], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+            shape.strokeBorder(line, lineWidth: 1)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -288,7 +311,13 @@ struct PlainPage: View {
 /// True under a screen with a painting (`paintedPage()`): its cards are frosted glass over the sky.
 /// Everywhere else (the default) cards are opaque on `PlainPage`. Sheets reset it (`paperSheet`).
 private struct SkySurfaceKey: EnvironmentKey { static let defaultValue = false }
+/// What those cards are at night, over that painting at its hour.
+private struct NightPaneKey: EnvironmentKey { static let defaultValue = NightPane.over(.house, at: .still(.isha)) }
 extension EnvironmentValues {
+    var nightPane: NightPane {
+        get { self[NightPaneKey.self] }
+        set { self[NightPaneKey.self] = newValue }
+    }
     var skySurface: Bool {
         get { self[SkySurfaceKey.self] }
         set { self[SkySurfaceKey.self] = newValue }
@@ -299,8 +328,13 @@ extension View {
     /// A screen with a painting: the same page, onto which the painting's own ground falls
     /// (`GroundFall`, inside the painting), and frosted cards that take its colour. Put it before the
     /// screen's `.sheet`s; they stand on the plain page.
-    func paintedPage() -> some View {
-        background(PlainPage()).environment(\.skySurface, true)
+    func paintedPage(_ painting: GroundTone.Painting, at moment: SkyMoment) -> some View {
+        background(PlainPage()).panes(over: painting, at: moment)
+    }
+
+    /// Its cards are clear panes over this painting.
+    func panes(over painting: GroundTone.Painting, at moment: SkyMoment) -> some View {
+        environment(\.nightPane, .over(painting, at: moment)).environment(\.skySurface, true)
     }
 
     /// Every screen without a painting: the solid page (`PlainPage`).
@@ -361,11 +395,12 @@ private struct StatusBarScrim: ViewModifier {
     func body(content: Content) -> some View {
         // The painting goes by more slowly than the page.
         let lag = top?.lag ?? 0, foot = (top?.foot ?? 0) / (1 - lag), bar = Self.statusBarHeight, height = bar + 24
+        let over = GivesWay.over(dark: scheme == .dark)
         content.onScrollGeometryChange(for: Place.self) { g in
             let y = g.contentOffset.y + g.contentInsets.top
             func part(_ from: CGFloat, _ to: CGFloat) -> Double { (min(1, max(0, Double((y - from) / max(1, to - from)))) * 20).rounded() / 20 }
             return Place(scrolled: y > 8, ground: part(foot * 0.6, foot * 0.92), pale: part(foot, foot + 260 / (1 - lag)),
-                         veil: lag > 0 ? part(0, GivesWay.over) : 0)
+                         veil: lag > 0 ? part(0, over) : 0)
         } action: { _, now in
             place = now
         }

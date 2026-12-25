@@ -31,7 +31,7 @@ struct CircleView: View {
                     emptyState(moment: moment)
                 }
             }
-            .paintedPage()
+            .paintedPage(.majlis, at: moment)
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $creating) { CreateCircleSheet().paperSheet() }
             .sheet(isPresented: $joining) { JoinCircleSheet(pendingJoinCode: $pendingJoinCode).paperSheet() }

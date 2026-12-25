@@ -109,9 +109,9 @@ struct GroundPools: View {
                     pool(pools.right, width: w * places.right.width, opacity: strength)
                         .position(x: w * places.right.x + 210 * light.x, y: h * places.right.y + 110 * light.y)
                     if light.swell > 0 {
-                        // Deep lamplight at night: a paler one took the small grey text under 4.5:1 at
-                        // the top of the swell, at every dark hour.
-                        pool(Tone(hex: dark ? 0xC97F2B : 0xFFD98A), width: w * (1.5 + 0.6 * light.swell), opacity: 0.8 * light.swell)
+                        // Deep lamplight at night, and half as strong: the cards let it through, and at the top of the swell
+                        // the small grey text must still read.
+                        pool(Tone(hex: dark ? 0xC97F2B : 0xFFD98A), width: w * (1.5 + 0.6 * light.swell), opacity: (dark ? 0.45 : 0.8) * light.swell)
                             .position(x: w * 0.5 + 70 * light.x, y: h * 0.24)
                     }
                 }

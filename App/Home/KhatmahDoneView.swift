@@ -49,7 +49,7 @@ struct KhatmahDoneView: View {
             }
         }
         .opacity(bare ? 0 : 1)
-        .paintedPage()
+        .paintedPage(.house, at: model.skyMoment)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         // VoiceOver's own way back, a Z drawn with two fingers.
