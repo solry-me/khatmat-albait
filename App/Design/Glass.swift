@@ -365,7 +365,7 @@ private struct StatusBarScrim: ViewModifier {
                     // The soft light behind the family's name by day (`CircleDetail`).
                     .overlay { if top.painting == .majlis, !dark { Color(hex: 0xFFFCF5).opacity(0.42) } }
                 LinearGradient(colors: GroundTone.ground(top.painting, at: top.moment).map { Color($0) }, startPoint: .leading, endPoint: .trailing)
-                    .overlay { page.opacity(1 - (1 - 0.4 * place.pale) * (1 - (lag > 0 ? PaneLight.shadeNow(top.painting, at: top.moment) : 0))) }
+                    .overlay { page.opacity(1 - (1 - 0.4 * place.pale) * (1 - PaneLight.shadeNow(top.painting, at: top.moment))) }
                     .opacity(place.ground)
                 page.opacity(GivesWay.most(dark: dark) * place.veil)
             }
