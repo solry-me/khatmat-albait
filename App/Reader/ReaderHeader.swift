@@ -23,7 +23,7 @@ struct ReaderHeader: View {
     /// VoiceOver comes up here, where the new page is named.
     var turned = 0
     /// Goes up when the day's reading is done (`ReadingFocus.dayDone`).
-    var light = 0
+    var done = 0
     @AccessibilityFocusState private var atPlace: Bool
     /// Reading a part for the house, the card counts the part; the day done is said in its place for a moment.
     @State private var saysDayDone = false
@@ -72,7 +72,6 @@ struct ReaderHeader: View {
             }
             .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 8)
             .frosted(radius: 26, tint: Palette.teal)
-            .overlay { PassingLight(trigger: light).clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous)) }
 
             // The family part open here is no longer this reader's: said under the card, and the page stays where it
             // is.
@@ -85,7 +84,7 @@ struct ReaderHeader: View {
         .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: model.pagesReadToday)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: undo == nil)
         .onChange(of: turned) { _, _ in VoiceOver.later { atPlace = true } }
-        .onChange(of: light) { _, _ in saysDayDone = true }
+        .onChange(of: done) { _, _ in saysDayDone = true }
         .task(id: saysDayDone) {
             guard saysDayDone else { return }
             try? await Task.sleep(for: .seconds(5))

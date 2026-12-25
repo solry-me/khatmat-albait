@@ -21,8 +21,9 @@ final class ReadingFocus {
     fileprivate(set) var bar: CGFloat = 83
     /// The screen's height, on which the pages end.
     fileprivate(set) var screen: CGFloat = 874
-    /// Goes up when a light is to pass over the card.
-    private(set) var light = 0
+    /// Goes up when today's reading is done (`DayDoneMark`), and how much of that has been said.
+    private(set) var done = 0
+    @ObservationIgnored var said = 0
     /// Words stand where the card is, so it can go without leaving a gap.
     @ObservationIgnored private var filled = false
     @ObservationIgnored private var motion = ReadingMotion()
@@ -74,16 +75,8 @@ final class ReadingFocus {
                        options: [.allowUserInteraction, .beginFromCurrentState], animations: move)
     }
 
-    /// Today's reading is done: the card comes back to say so, a light passes over it, and reading on sends it away
-    /// again. Nothing stands in the way of whoever wants to read on.
-    func dayDone() {
-        let wait = on ? 0.4 : 0.1
-        show()
-        Task {
-            try? await Task.sleep(for: .seconds(wait))
-            light += 1
-        }
-    }
+    /// Today's reading is done. Nothing comes over the words for it, and nothing stands in the way of reading on.
+    func dayDone() { done += 1 }
 
     /// The page stands at `y`, moved there by the reader's hand or not.
     fileprivate func moved(to y: Double, top: Double, end: Double, byHand: Bool) {
@@ -123,34 +116,6 @@ final class ReadingFocus {
         let begins = begins
         withAnimation(UIAccessibility.isReduceMotionEnabled ? .easeInOut(duration: 0.2) : .smooth(duration: 0.34)) { on = hide }
         if !hide, !byHand, begins, let hand { stand(hand, animated: true) }
-    }
-}
-
-/// The light that passes over the card when the day's reading is done, the way its bar filled: right to left, once.
-struct PassingLight: View {
-    let trigger: Int
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Color.clear
-            .keyframeAnimator(initialValue: 0.0, trigger: reduceMotion ? 0 : trigger) { view, along in
-                view.overlay {
-                    GeometryReader { geo in
-                        let width = geo.size.width
-                        LinearGradient(colors: [.clear, Palette.saffronOnTeal.opacity(0.55), .clear], startPoint: .leading, endPoint: .trailing)
-                            .frame(width: width * 0.8)
-                            // From just past the right edge to just past the left.
-                            .offset(x: width - along * width * 1.8)
-                    }
-                }
-            } keyframes: { _ in
-                CubicKeyframe(1.0, duration: 1.3)
-            }
-            .blendMode(.plusLighter)
-            // Its left and right are the screen's.
-            .environment(\.layoutDirection, .leftToRight)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 }
 

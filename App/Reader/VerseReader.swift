@@ -110,7 +110,7 @@ struct VerseReader: View {
         let reading = basmalaCurrent ? nil : section.current(from: anchor)
         ReaderStage(focus: focus) {
             ReaderHeader(at: reading ?? anchor, night: night, openFamily: openFamily,
-                         openIndex: { showIndex = true }, openSettings: { openSettings([sura]) }, light: focus.light)
+                         openIndex: { showIndex = true }, openSettings: { openSettings([sura]) }, done: focus.done)
         } words: {
             ScrollView(.vertical) {
                 VStack(spacing: 12) {

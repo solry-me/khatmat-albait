@@ -32,7 +32,7 @@ struct PageReader: View {
             ReaderHeader(at: model.readerVerses(onPage: page).first ?? model.quran.firstVerse(onPage: page), night: night,
                          openFamily: openFamily, openIndex: { showIndex = true },
                          openSettings: { openSettings(Set(model.readerVerses(onPage: page).map(\.sura)).sorted()) },
-                         undo: model.canUndo(marks) ? undoLast : nil, turned: turned, light: focus.light)
+                         undo: model.canUndo(marks) ? undoLast : nil, turned: turned, done: focus.done)
         } words: {
             ZStack {
                 ForEach(near.union(seen).union([page]).sorted(), id: \.self) { p in
@@ -100,7 +100,11 @@ struct PageReader: View {
         sheet.screen = focus.screen
         sheet.stand = { focus.stand($0) }
         sheet.prepare = { near.insert($0) }
-        sheet.show = { one in withAnimation(.easeOut(duration: 0.18)) { seen = one.map { Set([$0]) } ?? [] } }
+        sheet.show = { one in
+            // The one before hangs over this one with its words under the clock: at once, as when a turn is over.
+            let over = (one.map { [$0] } ?? seen).contains { $0 < page }
+            withAnimation(over ? nil : .easeOut(duration: 0.18)) { seen = one.map { Set([$0]) } ?? [] }
+        }
         sheet.turn = { to, speed in turn(to: to, speed: speed) }
         sheet.follow(page)
     }
@@ -157,7 +161,9 @@ struct PageReader: View {
             heading = nil
             turning = nil
             focus.turning = false
-            withAnimation(.easeOut(duration: 0.15)) { seen = [] }
+            // At once, not faded: half transparent, a page loses the soft edge its words go under (iOS's own), and for a
+            // tenth of a second they lay over the clock.
+            seen = []
         }
     }
 
