@@ -222,6 +222,10 @@ public struct PrayerLocation: Codable, Equatable, Sendable {
         deviceDerived == true && ![timeZone.identifier, deviceZoneID].contains(zone.identifier)
     }
 
+    /// The place's name once the phone has left it, for the prayers' reminders: until the city is changed their times are
+    /// still this one's.
+    public func nameWhenAway(in zone: TimeZone) -> String? { needsRefresh(in: zone) ? cityName : nil }
+
     /// Use the same 0.01° grid for the geocoder and for saved prayer settings.
     public static func roundedCoordinate(_ degrees: Double) -> Double {
         (degrees * 100).rounded() / 100

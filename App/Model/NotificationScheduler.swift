@@ -43,6 +43,7 @@ final class NotificationScheduler {
 
         let location = settings.effectiveLocation
         let options = settings.reminderOptions
+        let away = location.nameWhenAway(in: .current)
         var requests: [UNNotificationRequest] = []
         // Two days before expiry: ahead of Apple's 24-hour cancellation deadline.
         if settings.trialEnabled, let ends = settings.trialEndsAt, ends.addingTimeInterval(-48 * 3600) > .now {
@@ -62,7 +63,7 @@ final class NotificationScheduler {
                 // Which prayer of which day, for the button: it may be pressed hours later.
                 content.userInfo["slot"] = slot.rawValue
                 content.userInfo["day"] = planned.day?.description
-                content.body = pages > 0 ? Copy.Notify.prayerWithPages(slot, pages: pages) : Copy.Notify.prayer(slot)
+                content.body = pages > 0 ? Copy.Notify.prayerWithPages(slot, in: away, pages: pages) : Copy.Notify.prayer(slot, in: away)
                 content.sound = .default
             case .wird:
                 // With a run behind it the evening's reminder says what tonight would end. For a day ahead
