@@ -46,16 +46,16 @@ struct KhatmahShareCard: View {
             VStack(spacing: 0) {
                 Text(title).font(Typo.display(long ? 22 : 38))
                     .multilineTextAlignment(.center).lineLimit(alone || long ? 2 : 1).minimumScaleFactor(0.5)
-                Text(line).font(Typo.display(19, bold: false)).padding(.top, alone ? 2 : -4)
+                Text(line).font(Typo.display(19, bold: false)).padding(.top, -4)
                     .multilineTextAlignment(.center)
-                Text(date).font(Typo.ui(15, .medium)).opacity(0.85).padding(.top, alone ? 10 : 4)
+                Text(date).font(Typo.ui(15, .medium)).opacity(0.85).padding(.top, 4)
                 Spacer(minLength: 0)
                 family.padding(.bottom, 8)
                 Text(Copy.appName).font(Typo.display(18))
             }
             .foregroundStyle(Palette.ink)
             .shadow(color: (dark ? Color.black : Color.white).opacity(0.25), radius: 8)
-            .padding(.top, alone ? 40 : 20).padding(.bottom, 14).padding(.horizontal, alone ? 28 : 16)
+            .padding(.top, alone ? 34 : rows.count > 1 ? 14 : 20).padding(.bottom, 14).padding(.horizontal, alone ? 28 : 16)
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .clipped()
@@ -65,13 +65,15 @@ struct KhatmahShareCard: View {
 
     /// The house a little smaller and higher, higher still for a second row of faces, and its ground going on under it.
     private func house(_ sky: SkyMoment) -> some View {
-        let tall: CGFloat = 410, up: CGFloat = rows.count > 1 ? 72 : 0
+        let tall: CGFloat = 410, up: CGFloat = rows.count > 1 ? 62 : 0, strokes = tall * 0.86 - up
         return ZStack(alignment: .top) {
             LinearGradient(colors: GroundTone.ground(.house, at: moment).map { Color($0) }, startPoint: .leading, endPoint: .trailing)
                 .environment(\.layoutDirection, .leftToRight)
-            Image(Art.groundSand).resizable().aspectRatio(contentMode: .fit)
+            // The painting's strokes from edge to edge: fitted into what is left of the height, they drew a box behind the faces.
+            Image(Art.groundSand).resizable().scaledToFill()
+                .frame(width: Self.size.width, height: Self.size.height - strokes, alignment: .top).clipped()
                 .blendMode(.softLight)
-                .padding(.top, tall * 0.86 - up)
+                .padding(.top, strokes)
             SkyPainting(moment: sky, size: CGSize(width: Self.size.width, height: tall), doorOpen: true, lights: DayRecord.windows, fixed: true)
                 .meltsAway(from: 0.86)
                 .offset(y: -up)
@@ -80,12 +82,12 @@ struct KhatmahShareCard: View {
     }
 
     private var family: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             ForEach(rows, id: \.first?.id) { row in
                 HStack(alignment: .top, spacing: named ? 10 : 7) {
                     ForEach(row) { person in
                         VStack(spacing: 3) {
-                            Avatar(person, size: named ? 52 : 36)
+                            Avatar(person, size: !named ? 36 : rows.count > 1 ? 48 : 52)
                             if named {
                                 Text(person.name).font(Typo.ui(12, .bold)).lineLimit(1).minimumScaleFactor(0.7)
                                     .frame(width: 60)
