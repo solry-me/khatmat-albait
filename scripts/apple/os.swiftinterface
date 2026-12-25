@@ -1,0 +1,28 @@
+@_exported import FoundationOnApple
+
+public struct OSLogPrivacy: Sendable { public static var `public`: OSLogPrivacy { get } ; public static var `private`: OSLogPrivacy { get } ; public static var auto: OSLogPrivacy { get } }
+public struct OSLogMessage: ExpressibleByStringInterpolation {
+  public init(stringLiteral value: String)
+  public init(stringInterpolation: OSLogInterpolation)
+  public struct OSLogInterpolation: StringInterpolationProtocol {
+    public init(literalCapacity: Int, interpolationCount: Int)
+    public mutating func appendLiteral(_ literal: String)
+    public mutating func appendInterpolation<T>(_ value: @autoclosure @escaping () -> T, privacy: OSLogPrivacy = .auto)
+  }
+}
+public struct OSLogType: Equatable, Sendable { public static let `default`: OSLogType, info: OSLogType, debug: OSLogType, error: OSLogType, fault: OSLogType }
+public struct Logger: Sendable {
+  public init()
+  public init(subsystem: String, category: String)
+  public func log(_ message: OSLogMessage)
+  public func log(level: OSLogType, _ message: OSLogMessage)
+  public func trace(_ message: OSLogMessage)
+  public func debug(_ message: OSLogMessage)
+  public func info(_ message: OSLogMessage)
+  public func notice(_ message: OSLogMessage)
+  public func warning(_ message: OSLogMessage)
+  public func error(_ message: OSLogMessage)
+  public func critical(_ message: OSLogMessage)
+  public func fault(_ message: OSLogMessage)
+}
+public struct OSAllocatedUnfairLock<State>: @unchecked Sendable { public init(initialState: State) ; public func withLock<R>(_ body: @Sendable (inout State) throws -> R) rethrows -> R }

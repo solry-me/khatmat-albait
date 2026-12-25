@@ -1,0 +1,11 @@
+@_exported import FoundationOnApple
+
+open class BGTaskRequest: NSObject { open var identifier: String { get } ; open var earliestBeginDate: Date? { get set } }
+public class BGAppRefreshTaskRequest: BGTaskRequest { public init(identifier: String) }
+public class BGProcessingTaskRequest: BGTaskRequest { public init(identifier: String) ; public var requiresNetworkConnectivity: Bool { get set } ; public var requiresExternalPower: Bool { get set } }
+public class BGTaskScheduler: NSObject, @unchecked Sendable {
+  public class var shared: BGTaskScheduler { get }
+  public func submit(_ request: BGTaskRequest) throws
+  public func cancel(taskRequestWithIdentifier identifier: String)
+  public func cancelAllTaskRequests()
+}

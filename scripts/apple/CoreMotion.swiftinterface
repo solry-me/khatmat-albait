@@ -1,0 +1,17 @@
+@_exported import FoundationOnApple
+
+public struct CMAcceleration: Sendable { public var x: Double, y: Double, z: Double }
+public struct CMRotationRate: Sendable { public var x: Double, y: Double, z: Double }
+public class CMAttitude: NSObject { public var roll: Double { get } ; public var pitch: Double { get } ; public var yaw: Double { get } }
+public class CMLogItem: NSObject { public var timestamp: TimeInterval { get } }
+public class CMDeviceMotion: CMLogItem { public var gravity: CMAcceleration { get } ; public var userAcceleration: CMAcceleration { get } ; public var rotationRate: CMRotationRate { get } ; public var attitude: CMAttitude { get } }
+public class CMMotionManager: NSObject {
+  public override init()
+  public var isDeviceMotionAvailable: Bool { get }
+  public var isDeviceMotionActive: Bool { get }
+  public var deviceMotionUpdateInterval: TimeInterval { get set }
+  public var deviceMotion: CMDeviceMotion? { get }
+  public func startDeviceMotionUpdates()
+  public func startDeviceMotionUpdates(to queue: OperationQueue, withHandler handler: @escaping (CMDeviceMotion?, (any Error)?) -> Void)
+  public func stopDeviceMotionUpdates()
+}

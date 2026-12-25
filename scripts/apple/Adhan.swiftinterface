@@ -1,0 +1,14 @@
+// Not Apple's: the prayer times' library that WirdCore uses (its Package.swift), so nothing has to be downloaded to check.
+@_exported import Foundation
+
+public enum CalculationMethod: String, Codable, CaseIterable { case muslimWorldLeague, egyptian, karachi, ummAlQura, dubai, moonsightingCommittee, northAmerica, kuwait, qatar, singapore, tehran, turkey, other ; public var params: CalculationParameters { get } }
+public enum Madhab: Int, Codable, CaseIterable { case shafi, hanafi }
+public enum HighLatitudeRule: String, Codable, CaseIterable { case middleOfTheNight, seventhOfTheNight, twilightAngle ; public static func recommended(for coordinates: Coordinates) -> HighLatitudeRule }
+public enum Shafaq: String, Codable, CaseIterable { case general, ahmer, abyad }
+public enum Rounding: String, Codable { case nearest, up, none }
+public typealias Minute = Int
+public struct PrayerAdjustments: Codable, Equatable { public init(fajr: Minute = 0, sunrise: Minute = 0, dhuhr: Minute = 0, asr: Minute = 0, maghrib: Minute = 0, isha: Minute = 0) ; public var fajr: Minute, sunrise: Minute, dhuhr: Minute, asr: Minute, maghrib: Minute, isha: Minute }
+public struct CalculationParameters: Codable, Equatable { public var method: CalculationMethod ; public var fajrAngle: Double ; public var maghribAngle: Double? ; public var ishaAngle: Double ; public var ishaInterval: Minute ; public var madhab: Madhab ; public var highLatitudeRule: HighLatitudeRule? ; public var adjustments: PrayerAdjustments ; public var rounding: Rounding ; public var shafaq: Shafaq ; public init(fajrAngle: Double, ishaAngle: Double) }
+public struct Coordinates: Codable, Equatable { public init(latitude: Double, longitude: Double) }
+public enum Prayer: CaseIterable { case fajr, sunrise, dhuhr, asr, maghrib, isha }
+public struct PrayerTimes { public let fajr: Date, sunrise: Date, dhuhr: Date, asr: Date, maghrib: Date, isha: Date ; public init?(coordinates: Coordinates, date: DateComponents, calculationParameters: CalculationParameters) }

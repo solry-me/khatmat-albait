@@ -1,0 +1,14 @@
+@_exported import FoundationOnApple
+
+public struct DeviceActivityName: RawRepresentable, Hashable, Sendable { public init(_ name: String) ; public init(rawValue: String) ; public let rawValue: String }
+public struct DeviceActivityEvent: Sendable { public struct Name: RawRepresentable, Hashable, Sendable { public init(_ name: String) ; public init(rawValue: String) ; public let rawValue: String } }
+public struct DeviceActivitySchedule: Sendable { public init(intervalStart: DateComponents, intervalEnd: DateComponents, repeats: Bool, warningTime: DateComponents? = nil) }
+public class DeviceActivityCenter { public init() ; public var activities: [DeviceActivityName] { get } ; public func startMonitoring(_ activity: DeviceActivityName, during schedule: DeviceActivitySchedule, events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]) throws ; public func stopMonitoring(_ activities: [DeviceActivityName] = []) }
+open class DeviceActivityMonitor {
+  public init()
+  open func intervalDidStart(for activity: DeviceActivityName)
+  open func intervalDidEnd(for activity: DeviceActivityName)
+  open func intervalWillStartWarning(for activity: DeviceActivityName)
+  open func intervalWillEndWarning(for activity: DeviceActivityName)
+  open func eventDidReachThreshold(_ event: DeviceActivityEvent.Name, activity: DeviceActivityName)
+}

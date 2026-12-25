@@ -1,0 +1,101 @@
+@_exported import FoundationOnApple
+
+public func CACurrentMediaTime() -> CFTimeInterval
+public struct CATransform3D { public init() ; public var m34: CGFloat { get set } ; public var m42: CGFloat { get set } }
+public let CATransform3DIdentity: CATransform3D
+public func CATransform3DMakeTranslation(_ x: CGFloat, _ y: CGFloat, _ z: CGFloat) -> CATransform3D
+public func CATransform3DMakeScale(_ x: CGFloat, _ y: CGFloat, _ z: CGFloat) -> CATransform3D
+public func CATransform3DMakeRotation(_ angle: CGFloat, _ x: CGFloat, _ y: CGFloat, _ z: CGFloat) -> CATransform3D
+public func CATransform3DConcat(_ a: CATransform3D, _ b: CATransform3D) -> CATransform3D
+extension NSValue { public convenience init(caTransform3D: CATransform3D) ; public var caTransform3DValue: CATransform3D { get } }
+public struct CAFrameRateRange: Equatable, Sendable {
+  public init(minimum: Float, maximum: Float, preferred: Float? = nil)
+  public static let `default`: CAFrameRateRange
+}
+@objc public class CADisplayLink: NSObject {
+  public init(target: Any, selector: Selector)
+  public func add(to loop: RunLoop, forMode mode: RunLoop.Mode)
+  public func invalidate()
+  public var timestamp: CFTimeInterval { get }
+  public var targetTimestamp: CFTimeInterval { get }
+  public var duration: CFTimeInterval { get }
+  public var isPaused: Bool { get set }
+  public var preferredFrameRateRange: CAFrameRateRange { get set }
+}
+public class CATransaction: NSObject {
+  public class func begin()
+  public class func commit()
+  public class func flush()
+  public class func setDisableActions(_ flag: Bool)
+  public class func setAnimationDuration(_ duration: CFTimeInterval)
+  public class func setCompletionBlock(_ block: (() -> Void)?)
+}
+public struct CAMediaTimingFunctionName: Sendable {
+  public static let linear: CAMediaTimingFunctionName, easeIn: CAMediaTimingFunctionName, easeOut: CAMediaTimingFunctionName, easeInEaseOut: CAMediaTimingFunctionName, `default`: CAMediaTimingFunctionName
+}
+public class CAMediaTimingFunction: NSObject {
+  public init(name: CAMediaTimingFunctionName)
+  public init(controlPoints a: Float, _ b: Float, _ c: Float, _ d: Float)
+}
+public struct CAMediaTimingFillMode: Sendable { public static let forwards: CAMediaTimingFillMode, backwards: CAMediaTimingFillMode, both: CAMediaTimingFillMode, removed: CAMediaTimingFillMode }
+open class CAAnimation: NSObject {
+  public var timingFunction: CAMediaTimingFunction? { get set }
+  public var isRemovedOnCompletion: Bool { get set }
+  public var beginTime: CFTimeInterval { get set }
+  public var duration: CFTimeInterval { get set }
+  public var speed: Float { get set }
+  public var repeatCount: Float { get set }
+  public var autoreverses: Bool { get set }
+  public var fillMode: CAMediaTimingFillMode { get set }
+  public var preferredFrameRateRange: CAFrameRateRange { get set }
+}
+open class CAPropertyAnimation: CAAnimation { public convenience init(keyPath: String?) ; public var isAdditive: Bool { get set } }
+open class CABasicAnimation: CAPropertyAnimation { public var fromValue: Any? { get set } ; public var toValue: Any? { get set } ; public var byValue: Any? { get set } }
+open class CAKeyframeAnimation: CAPropertyAnimation { public var values: [Any]? { get set } ; public var keyTimes: [NSNumber]? { get set } }
+open class CASpringAnimation: CABasicAnimation {
+  public var mass: CGFloat { get set }
+  public var stiffness: CGFloat { get set }
+  public var damping: CGFloat { get set }
+  public var initialVelocity: CGFloat { get set }
+  public var settlingDuration: CFTimeInterval { get }
+}
+public struct CALayerCornerCurve: Sendable { public static let circular: CALayerCornerCurve, continuous: CALayerCornerCurve }
+open class CALayer: NSObject {
+  public override init()
+  public var frame: CGRect { get set }
+  public var bounds: CGRect { get set }
+  public var position: CGPoint { get set }
+  public var anchorPoint: CGPoint { get set }
+  public var transform: CATransform3D { get set }
+  public var sublayerTransform: CATransform3D { get set }
+  public var opacity: Float { get set }
+  public var isHidden: Bool { get set }
+  public var masksToBounds: Bool { get set }
+  public var cornerRadius: CGFloat { get set }
+  public var cornerCurve: CALayerCornerCurve { get set }
+  public var borderWidth: CGFloat { get set }
+  public var borderColor: CGColor? { get set }
+  public var backgroundColor: CGColor? { get set }
+  public var shadowColor: CGColor? { get set }
+  public var shadowOpacity: Float { get set }
+  public var shadowRadius: CGFloat { get set }
+  public var shadowOffset: CGSize { get set }
+  public var shadowPath: CGPath? { get set }
+  public var mask: CALayer? { get set }
+  public var contents: Any? { get set }
+  public var sublayers: [CALayer]? { get set }
+  public var superlayer: CALayer? { get }
+  public var speed: Float { get set }
+  public var timeOffset: CFTimeInterval { get set }
+  public var beginTime: CFTimeInterval { get set }
+  public func presentation() -> Self?
+  public func addSublayer(_ layer: CALayer)
+  public func removeFromSuperlayer()
+  public func add(_ animation: CAAnimation, forKey key: String?)
+  public func animation(forKey key: String) -> CAAnimation?
+  public func removeAnimation(forKey key: String)
+  public func removeAllAnimations()
+  public func setNeedsDisplay()
+}
+open class CAGradientLayer: CALayer { public var colors: [Any]? { get set } ; public var locations: [NSNumber]? { get set } ; public var startPoint: CGPoint { get set } ; public var endPoint: CGPoint { get set } }
+open class CAShapeLayer: CALayer { public var path: CGPath? { get set } ; public var fillColor: CGColor? { get set } ; public var strokeColor: CGColor? { get set } ; public var lineWidth: CGFloat { get set } ; public var strokeEnd: CGFloat { get set } }

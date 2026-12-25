@@ -1,0 +1,8 @@
+@frozen public struct Selector: Hashable, ExpressibleByStringLiteral {
+  @usableFromInline internal var ptr: OpaquePointer        // the compiler builds `#selector` out of it
+  public init(_ name: String)
+  public init(stringLiteral name: String)
+  public func hash(into hasher: inout Hasher)
+  public static func == (a: Selector, b: Selector) -> Bool
+}
+public func autoreleasepool<Result>(invoking body: () throws -> Result) rethrows -> Result

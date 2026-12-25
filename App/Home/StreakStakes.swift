@@ -51,14 +51,14 @@ struct LostRunCard: View {
 struct Fading: ViewModifier {
     let on: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var low = false
+    @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
         let moves = on && !reduceMotion && !ScreenshotMode.still
-        content
-            .opacity(on ? (moves ? (low ? 0.25 : 0.95) : 0.45) : 1)
-            .animation(moves ? .easeInOut(duration: 1.6).repeatForever(autoreverses: true) : .default, value: low)
-            .task(id: moves) { low = moves }
+        // By the clock, as the ground breathes (`breathes`).
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !moves || scenePhase != .active)) { time in
+            content.opacity(!on ? 1 : moves ? 0.6 + 0.35 * cos(time.date.timeIntervalSinceReferenceDate / 3.2 * 2 * .pi) : 0.45)
+        }
     }
 }
 

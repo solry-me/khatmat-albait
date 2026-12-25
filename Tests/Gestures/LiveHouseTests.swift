@@ -278,9 +278,9 @@ final class LiveHouseTests: XCTestCase {
         press(button("التالي"), "«التالي» under the trial")
         reaches(Step.reminders)
         press(button("تفعيل التذكير"), "«تفعيل التذكير»")
-        // iOS's own question, in the phone's language.
+        // iOS's own question.
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons
-            .matching(NSPredicate(format: "label IN %@", ["Allow", "السماح"])).firstMatch
+            .matching(called("Allow", "السماح")).firstMatch
         XCTAssertTrue(soon(within: 40) { allow.exists }, "iOS asks about the reminders")
         step("iOS asks about the reminders")
         allow.tap()
@@ -299,7 +299,7 @@ final class LiveHouseTests: XCTestCase {
     /// sheet and pasted where a relative would paste it, and the form says which code it found.
     private func codeFromTheInvitation() -> String {
         press(button("دعوة الأهل والأصحاب"), "the invitation, the big button of a house of one")
-        let copy = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", ["Copy", "نسخ"])).firstMatch
+        let copy = app.descendants(matching: .any).matching(called("Copy", "نسخ")).firstMatch
         appears(copy, "iOS's share sheet offers to copy the invitation", within: 90)
         step("the share sheet is open")
         press(copy, "«Copy» in the share sheet")
@@ -351,7 +351,7 @@ final class LiveHouseTests: XCTestCase {
 
     /// iOS's own «Paste», the way that asks for no permission.
     private func paste(into field: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
-        let item = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", ["Paste", "لصق"])).firstMatch
+        let item = app.descendants(matching: .any).matching(called("Paste", "لصق")).firstMatch
         press(field, "the field for \(name)", file: file, line: line)
         for _ in 1...4 {
             if soon(within: 5, { item.exists }) {
@@ -383,6 +383,11 @@ final class LiveHouseTests: XCTestCase {
 
     private func button(starting words: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
+    }
+
+    /// What iOS itself says, in the phone's language or in the app's.
+    private func called(_ english: String, _ arabic: String) -> NSPredicate {
+        NSPredicate(format: "label == %@ OR label == %@", english, arabic)
     }
 
     private func text(_ label: String) -> XCUIElement {

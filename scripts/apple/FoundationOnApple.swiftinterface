@@ -1,0 +1,144 @@
+// What Foundation, CoreGraphics, CoreFoundation and Combine have on an iPhone and not on Linux. Every file sees it.
+@_exported import Foundation
+@_exported import FoundationNetworking
+@_exported import ObjectiveC
+
+// CoreGraphics
+public class CGColor { public var alpha: CGFloat { get } ; public var components: [CGFloat]? { get } }
+public class CGImage { public var width: Int { get } ; public var height: Int { get } }
+public class CGPath {}
+public class CGColorSpace {}
+public func CGColorSpaceCreateDeviceRGB() -> CGColorSpace
+public enum CGImageAlphaInfo: UInt32 { case none, premultipliedLast, premultipliedFirst, last, first, noneSkipLast, noneSkipFirst, alphaOnly }
+public class CGContext {
+  public init?(data: UnsafeMutableRawPointer?, width: Int, height: Int, bitsPerComponent: Int, bytesPerRow: Int, space: CGColorSpace, bitmapInfo: UInt32)
+  public func draw(_ image: CGImage, in rect: CGRect)
+  public func saveGState()
+  public func restoreGState()
+  public func translateBy(x: CGFloat, y: CGFloat)
+  public func scaleBy(x: CGFloat, y: CGFloat)
+  public func rotate(by angle: CGFloat)
+  public func setFillColor(_ color: CGColor)
+  public func fill(_ rect: CGRect)
+}
+public struct CGAffineTransform: Equatable, Sendable {
+  public static let identity: CGAffineTransform
+  public init()
+  public init(translationX: CGFloat, y: CGFloat)
+  public init(scaleX: CGFloat, y: CGFloat)
+  public init(rotationAngle: CGFloat)
+  public init(a: CGFloat, b: CGFloat, c: CGFloat, d: CGFloat, tx: CGFloat, ty: CGFloat)
+  public var a: CGFloat, b: CGFloat, c: CGFloat, d: CGFloat, tx: CGFloat, ty: CGFloat
+  public func translatedBy(x: CGFloat, y: CGFloat) -> CGAffineTransform
+  public func scaledBy(x: CGFloat, y: CGFloat) -> CGAffineTransform
+  public func rotated(by angle: CGFloat) -> CGAffineTransform
+  public func concatenating(_ other: CGAffineTransform) -> CGAffineTransform
+  public func inverted() -> CGAffineTransform
+}
+public struct CGVector: Equatable, Sendable { public init(dx: CGFloat, dy: CGFloat) ; public var dx: CGFloat, dy: CGFloat ; public static let zero: CGVector }
+extension CGRect { public func applying(_ t: CGAffineTransform) -> CGRect }
+extension CGPoint { public func applying(_ t: CGAffineTransform) -> CGPoint }
+extension CGSize { public func applying(_ t: CGAffineTransform) -> CGSize }
+
+// CoreFoundation
+public typealias CFTimeInterval = Double
+public typealias CFAbsoluteTime = Double
+public typealias CFTypeRef = AnyObject
+public typealias CFDictionary = [String: Any]
+public typealias CFString = String
+public func CFAbsoluteTimeGetCurrent() -> CFAbsoluteTime
+public class CFRunLoop {}
+public class CFRunLoopObserver {}
+public struct CFRunLoopMode { public static let commonModes: CFRunLoopMode ; public static let defaultMode: CFRunLoopMode }
+public struct CFRunLoopActivity: OptionSet, Sendable {
+  public init(rawValue: UInt)
+  public let rawValue: UInt
+  public static let entry: CFRunLoopActivity
+  public static let beforeTimers: CFRunLoopActivity
+  public static let beforeSources: CFRunLoopActivity
+  public static let beforeWaiting: CFRunLoopActivity
+  public static let afterWaiting: CFRunLoopActivity
+  public static let exit: CFRunLoopActivity
+  public static let allActivities: CFRunLoopActivity
+}
+public func CFRunLoopGetMain() -> CFRunLoop!
+public func CFRunLoopGetCurrent() -> CFRunLoop!
+public func CFRunLoopObserverCreateWithHandler(_ allocator: AnyObject?, _ activities: UInt, _ repeats: Bool, _ order: Int, _ block: ((CFRunLoopObserver?, CFRunLoopActivity) -> Void)!) -> CFRunLoopObserver!
+public func CFRunLoopAddObserver(_ loop: CFRunLoop!, _ observer: CFRunLoopObserver!, _ mode: CFRunLoopMode!)
+public func CFRunLoopRemoveObserver(_ loop: CFRunLoop!, _ observer: CFRunLoopObserver!, _ mode: CFRunLoopMode!)
+
+// Foundation
+public typealias OSStatus = Int32
+extension ProcessInfo {
+  public var isLowPowerModeEnabled: Bool { get }
+  public var isiOSAppOnMac: Bool { get }
+  public var thermalState: ThermalState { get }
+  public enum ThermalState: Int { case nominal, fair, serious, critical }
+}
+extension NSNotification.Name { public static let NSProcessInfoPowerStateDidChange: NSNotification.Name }
+extension FileManager { public func containerURL(forSecurityApplicationGroupIdentifier id: String) -> URL? }
+public struct LocalizedStringResource: Equatable, Codable, Sendable, ExpressibleByStringInterpolation {
+  public init(stringLiteral value: String)
+  public init(_ key: StaticString, defaultValue: String, table: String? = nil, comment: StaticString? = nil)
+}
+extension NSPredicate { public convenience init(format: String, _ arguments: CVarArg...) }
+extension NSMutableAttributedString { public convenience init() }
+extension String { public init(localized resource: LocalizedStringResource) ; public init(localized key: String, comment: StaticString? = nil) }
+public class RelativeDateTimeFormatter: Formatter {
+  public override init()
+  public enum UnitsStyle: Int { case full, spellOut, short, abbreviated }
+  public enum DateTimeStyle: Int { case numeric, named }
+  public var unitsStyle: UnitsStyle
+  public var dateTimeStyle: DateTimeStyle
+  public var locale: Locale!
+  public func localizedString(for date: Date, relativeTo other: Date) -> String
+}
+public class NSUbiquitousKeyValueStore: NSObject {
+  public class var `default`: NSUbiquitousKeyValueStore { get }
+  public func set(_ value: Any?, forKey key: String)
+  public func string(forKey key: String) -> String?
+  public func data(forKey key: String) -> Data?
+  @discardableResult public func synchronize() -> Bool
+}
+public class NSUserActivity: NSObject { public var activityType: String { get } ; public var webpageURL: URL? ; public var userInfo: [AnyHashable: Any]? }
+public class NSKeyValueObservation: NSObject { public func invalidate() }
+public struct NSKeyValueObservingOptions: OptionSet, Sendable {
+  public init(rawValue: UInt)
+  public let rawValue: UInt
+  public static let new: NSKeyValueObservingOptions
+  public static let old: NSKeyValueObservingOptions
+  public static let initial: NSKeyValueObservingOptions
+  public static let prior: NSKeyValueObservingOptions
+}
+public struct NSKeyValueObservedChange<Value> { public let newValue: Value? ; public let oldValue: Value? }
+public protocol _KeyValueCodingAndObserving {}
+extension NSObject: _KeyValueCodingAndObserving {}
+extension _KeyValueCodingAndObserving {
+  public func observe<Value>(_ keyPath: KeyPath<Self, Value>, options: NSKeyValueObservingOptions = [], changeHandler: @escaping @Sendable (Self, NSKeyValueObservedChange<Value>) -> Void) -> NSKeyValueObservation
+}
+
+// Combine
+public protocol Publisher<Output, Failure> { associatedtype Output ; associatedtype Failure: Error }
+public protocol Cancellable { func cancel() }
+public class AnyCancellable: Cancellable, Hashable {
+  public func cancel()
+  public func store(in set: inout Set<AnyCancellable>)
+  public func hash(into hasher: inout Hasher)
+  public static func == (a: AnyCancellable, b: AnyCancellable) -> Bool
+}
+public struct AnyPublisher<Output, Failure: Error>: Publisher {}
+extension Publisher {
+  public func map<T>(_ transform: @escaping (Output) -> T) -> AnyPublisher<T, Failure>
+  public func filter(_ isIncluded: @escaping (Output) -> Bool) -> AnyPublisher<Output, Failure>
+  public func receive(on queue: DispatchQueue) -> AnyPublisher<Output, Failure>
+  public func eraseToAnyPublisher() -> AnyPublisher<Output, Failure>
+}
+extension Publisher where Failure == Never { public func sink(receiveValue: @escaping (Output) -> Void) -> AnyCancellable }
+extension NotificationCenter {
+  public struct Publisher: FoundationOnApple.Publisher { public typealias Output = Notification ; public typealias Failure = Never }
+  public func publisher(for name: Notification.Name, object: AnyObject? = nil) -> Publisher
+}
+extension Timer {
+  public class TimerPublisher: FoundationOnApple.Publisher { public typealias Output = Date ; public typealias Failure = Never ; public func autoconnect() -> AnyPublisher<Date, Never> }
+  public static func publish(every interval: TimeInterval, tolerance: TimeInterval? = nil, on loop: RunLoop, in mode: RunLoop.Mode) -> TimerPublisher
+}
