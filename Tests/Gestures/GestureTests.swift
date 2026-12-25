@@ -156,7 +156,8 @@ final class GestureTests: XCTestCase {
                 scroll(-300)
                 // Well past the 56 pt that call them back (`ReadingMotion`, whose own tests hold it to that), and from far
                 // enough down that they can't end at the top: a slow Mac moved the page by 52 of a drag of 100, and another
-                // stood still for nine seconds and handed over the whole of it as one flick, which glides (25 Dec 2026).
+                // stood still for nine seconds and handed over the whole of it as one flick, which glides, or as one step with the
+                // finger already up, for which the bars didn't come back at all (25 Dec 2026).
                 scroll(170, slowly: true)
                 bars(true, "\(screen): scrolling back, they return")
                 XCTAssertLessThan(verse("٢٨٢").frame.minY, 60, "still well down the verse")

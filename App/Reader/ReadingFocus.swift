@@ -212,7 +212,11 @@ private struct ReadsUnder: ViewModifier {
     private struct Place: Equatable {
         var y, top, end: Double
     }
-    private final class Stands { var place: Place? }
+    private final class Stands {
+        var place: Place?
+        /// A finger has begun to pull, and the page hasn't been seen to move for it yet.
+        var owed = false
+    }
 
     func body(content: Content) -> some View {
         let screen = focus.screen, card = focus.card, under = gone > (focus.on ? 1 : 0)
@@ -237,7 +241,18 @@ private struct ReadsUnder: ViewModifier {
             .onScrollPhaseChange { _, phase in
                 // Moved by hand, or gliding on from it. What the app scrolls itself says nothing about reading.
                 reading = phase == .interacting || phase == .decelerating
-                if inView, !reading { focus.rested(still: phase == .idle) }
+                if phase == .interacting { stands.owed = true }
+                guard !reading else { return }
+                // A phone that stood still hands over a whole drag at once: the finger is up again before the page is seen to
+                // move, and the bars didn't come back for it (the slow Macs, 25 Dec 2026). Not for long, or a move of the
+                // app's own would be taken for it.
+                if stands.owed {
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(200))
+                        stands.owed = false
+                    }
+                }
+                if inView { focus.rested(still: phase == .idle) }
             }
             .onScrollGeometryChange(for: Place.self) { g in
                 Place(y: g.contentOffset.y.rounded(), top: -g.contentInsets.top.rounded(),
@@ -246,7 +261,11 @@ private struct ReadsUnder: ViewModifier {
                 let by = now.y > now.top + card + 8 ? 2 : now.y > now.top + 8 ? 1 : 0
                 if gone != by { gone = by }
                 stands.place = now
-                if inView { focus.moved(to: now.y, top: now.top, end: now.end, byHand: reading) }
+                let late = stands.owed && !reading
+                stands.owed = false
+                guard inView else { return }
+                focus.moved(to: now.y, top: now.top, end: now.end, byHand: reading || late)
+                if late { focus.rested(still: true) }
             }
             .onChange(of: inView, initial: true) { _, now in
                 guard now else { return }
