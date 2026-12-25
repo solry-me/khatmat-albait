@@ -80,9 +80,9 @@ struct LastTenView: View {
                     trail(tonight: tonight)
                     VStack(alignment: .leading, spacing: 0) {
                         deeds
-                        dua.padding(.top, 28)
+                        dua.padding(.top, Metrics.cardGap)
                         // In a card like every other list row.
-                        GroupCard { NightReminderControl() }.padding(.top, 20)
+                        GroupCard { NightReminderControl() }.padding(.top, Metrics.cardGap)
                         if model.remindersDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                             Link(destination: url) {
                                 Text(Copy.Settings.notificationSettings).font(Typo.caption)

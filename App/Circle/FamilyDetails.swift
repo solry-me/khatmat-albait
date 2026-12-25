@@ -13,10 +13,10 @@ struct FamilyDetailsSheet: View {
     var body: some View {
         let live = model.circles.house(circle.id) ?? circle
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: Metrics.cardGap) {
                 ScreenHeader(title: Copy.Circle.familyTitle,
                              subtitle: live.khatmahsCompleted > 0 ? Copy.Circle.completedBefore(live.khatmahsCompleted) : nil)
-                    .onSheet(over: 16)
+                    .onSheet(over: Metrics.cardGap)
                 // A part no one holds, above the names, so it isn't missed.
                 if !live.freeParts.isEmpty { FreePartsCard(parts: live.freeParts, review: review) }
                 MembersCard(circle: live, myID: model.circles.myID, review: review)

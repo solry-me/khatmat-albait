@@ -69,7 +69,7 @@ struct HomeKhatmahCard: View {
 
     var body: some View {
         if model.settings.scheduledGoal != nil {
-            VStack(spacing: 16) {
+            VStack(spacing: Metrics.cardGap) {
                 // The warm-up's pages don't carry into Ramadan's khatmah (startFreshRound), so before it starts the
                 // card says when and where it begins instead of a juz count.
                 VStack(alignment: .leading, spacing: 8) {

@@ -42,9 +42,9 @@ struct YearSheet: View {
         let months = Insights.year(of: model.state, today: model.today, hijri: model.hijri).filter(\.begun)
         let shown = model.isPremium ? months : Array(months.suffix(1))
         FittedSheet(about: model.isPremium ? 760 : 420) {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: Metrics.cardGap) {
                 ScreenHeader(title: Copy.Year.title, subtitle: Copy.Year.summary(shown.reduce(0) { $0 + $1.lit }))
-                    .onSheet(over: 16)
+                    .onSheet(over: Metrics.cardGap)
                 if !months.isEmpty {
                     VStack(spacing: 18) {
                         ForEach(Array(months.reversed().enumerated()), id: \.offset) { i, month in

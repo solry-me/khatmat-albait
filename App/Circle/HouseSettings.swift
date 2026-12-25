@@ -24,8 +24,8 @@ struct HouseSettingsSheet: View {
         let circle = model.circles.house(circleID)
         let owner = circle?.ownerID == model.circles.myID
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                ScreenHeader(title: Copy.Circle.settings, subtitle: circle?.name).onSheet(over: 16)
+            VStack(alignment: .leading, spacing: Metrics.cardGap) {
+                ScreenHeader(title: Copy.Circle.settings, subtitle: circle?.name).onSheet(over: Metrics.cardGap)
                 if circle != nil { houses }
                 if let circle {
                     // Rows in cards, like Settings (deleting your data is a row there too), not

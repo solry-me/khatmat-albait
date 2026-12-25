@@ -46,7 +46,7 @@ struct HomeView: View {
                                     .padding(.top, geo.safeAreaInsets.top + 6)
                                     .padding(.horizontal, Metrics.gutter)
                             }
-                            VStack(spacing: 16) {
+                            VStack(spacing: Metrics.cardGap) {
                                 // A run that went out comes first, until reading lights a new one: under the
                                 // day it was half behind the main button on a short phone.
                                 if let lost = model.runLost {
@@ -83,7 +83,7 @@ struct HomeView: View {
                                         .id("home-more")
                                 }
                                 switch model.season {
-                                case .eid, .shawwal: ShawwalCard().padding(.top, 12).id("shawwal-more")
+                                case .eid, .shawwal: ShawwalCard().id("shawwal-more")
                                 default: EmptyView()
                                 }
                             }
@@ -252,7 +252,7 @@ struct HomeView: View {
         // start in view, and a shorter house would only lift the family card, a button, under the floating action. At
         // the usual height the khatmah card's title peeks above the main button, and the rest of that card, which isn't
         // a button, lies under it.
-        let extra: CGFloat = lost ? (lostHeight ?? 78) + 16 : behind ? (catchUpHeight ?? 102) + 16 : 0
+        let extra: CGFloat = lost ? (lostHeight ?? 78) + Metrics.cardGap : behind ? (catchUpHeight ?? 102) + Metrics.cardGap : 0
         // The note that a save failed stands between the day card and these: two lines and a gap.
         let unsaved: CGFloat = model.saveFailed ? 56 : 0
         // Leave the next title in sight so it's clear there's more to scroll to. Keep the house's usual minimum height

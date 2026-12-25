@@ -26,7 +26,7 @@ struct SettingsView: View {
     var body: some View {
         @Bindable var model = model
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: Metrics.cardGap) {
                 header
 
                 // Plus is one row (its name, the trial as the hint), so the settings come first.
@@ -278,7 +278,7 @@ struct SettingsView: View {
     }
 
     private var header: some View {
-        ScreenHeader(title: Copy.Settings.title).onSheet(over: 20)
+        ScreenHeader(title: Copy.Settings.title).onSheet(over: Metrics.cardGap)
     }
 
     /// What «استراحة اليوم» does to today's pages: spread over a khatmah's days ahead, wait for later

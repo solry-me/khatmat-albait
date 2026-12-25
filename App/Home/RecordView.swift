@@ -38,9 +38,9 @@ private struct RecordPage: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Metrics.cardGap) {
             // A sheet, so no ✕: it closes with its handle.
-            ScreenHeader(title: Copy.Record.title).onSheet(over: 16)
+            ScreenHeader(title: Copy.Record.title).onSheet(over: Metrics.cardGap)
             progress
             months
             // The year this month belongs to.

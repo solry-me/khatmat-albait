@@ -24,7 +24,7 @@ struct LockView: View {
         let lock = model.lock
         let moves = Animation.spring(response: 0.4, dampingFraction: 0.85)
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: Metrics.cardGap) {
                 ScreenHeader(title: Copy.Lock.title)
                     .padding(.top, 8)
 

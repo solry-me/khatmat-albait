@@ -221,7 +221,7 @@ struct CircleDetail: View {
             let familyFirst = tight && !finished
             // A next card that would show no more than its edge over the floating button waits below it (a white
             // sliver on an SE). Showing its title, it says there is more.
-            let peek = available - heightThroughFirst - 12
+            let peek = available - heightThroughFirst - Metrics.cardGap
             let wait = tight && peek > 0 && peek < 48 ? peek + 8 : 0
             ScrollView {
                 VStack(spacing: 0) {
@@ -246,7 +246,7 @@ struct CircleDetail: View {
                             .padding(.top, geo.safeAreaInsets.top + 6)
                             .padding(.horizontal, Metrics.gutter)
                     }
-                    VStack(spacing: 12) {
+                    VStack(spacing: Metrics.cardGap) {
                         PendingLeave()
                         if !model.circles.countsReading(in: circle) {
                             Text(Copy.Circle.sharingPaused).font(Typo.small).foregroundStyle(Palette.inkSoft)
@@ -269,7 +269,7 @@ struct CircleDetail: View {
                         if let error = model.circles.lastError {
                             Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { errorRoom = $0 + 12 }
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { errorRoom = $0 + Metrics.cardGap }
                         }
                         if !familyFirst { family }
                     }

@@ -10,8 +10,8 @@ struct WidgetsSheet: View {
         let snapshot = model.widgetSnapshot
         let moment = WidgetTimeline.moment(snapshot, at: model.now)
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                ScreenHeader(title: Copy.Widget.title, subtitle: Copy.Widget.hint).onSheet(over: 20)
+            VStack(alignment: .leading, spacing: Metrics.cardGap) {
+                ScreenHeader(title: Copy.Widget.title, subtitle: Copy.Widget.hint).onSheet(over: Metrics.cardGap)
                 VStack(spacing: 14) {
                     HStack(spacing: 14) {
                         square(WirdSmallFace(moment: moment), moment)
