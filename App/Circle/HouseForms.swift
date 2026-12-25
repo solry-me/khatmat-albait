@@ -35,12 +35,12 @@ struct CreateCircleSheet: View {
                     }
                     FormField(label: Copy.Circle.dedicationLabel) { FieldBox(placeholder: Copy.Circle.dedicationPlaceholder, text: $dedication, label: Copy.Circle.dedicationLabel) }
                         .id(Field.dedication)
-                    if refused == .dedication { RefusedName() }
+                    if refused == .dedication { RefusedName(words: Copy.Circle.dedicationRefused) }
                     Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
                     Button(Copy.Circle.createButton) {
                         if let field = refusedField {
                             refused = field
-                            VoiceOver.say(Copy.Circle.nameRefused)
+                            VoiceOver.say(field == .dedication ? Copy.Circle.dedicationRefused : Copy.Circle.nameRefused)
                             // The button is at the form's foot, and the house's name at its head.
                             withAnimation { page.scrollTo(field, anchor: .center) }
                             return
@@ -87,9 +87,11 @@ struct CreateCircleSheet: View {
 
 /// Under the field whose words were refused (`NameFilter`): nothing was saved or sent.
 private struct RefusedName: View {
+    var words = Copy.Circle.nameRefused
+
     var body: some View {
         // Ink, as the join form's sentences.
-        Text(Copy.Circle.nameRefused).font(Typo.captionBold).foregroundStyle(Palette.ink)
+        Text(words).font(Typo.captionBold).foregroundStyle(Palette.ink)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, -6)
     }
