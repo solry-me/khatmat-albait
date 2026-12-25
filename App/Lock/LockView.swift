@@ -28,7 +28,7 @@ struct LockView: View {
         let lock = model.lock, moment = model.skyMoment, state = state
         let moves = Animation.spring(response: 0.4, dampingFraction: 0.85)
         GeometryReader { geo in
-            let side = geo.size.width, lag = Depth.lag(reduceMotion), rest = geo.safeAreaInsets.top + 6
+            let side = geo.size.width, lag = Depth.lag(reduceMotion), rest = geo.safeAreaInsets.top + Metrics.tabTop
             let top = rest + worded + 14 - side * LockScene.sky
             ScrollView {
                 VStack(spacing: 0) {
@@ -43,13 +43,13 @@ struct LockView: View {
                     }
                     VStack(spacing: Metrics.cardGap) {
                         if let error = lock.lastError {
-                            NoteLine(text: error, size: 14, align: .leading, color: Palette.ink.opacity(0.8))
+                            Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         if !plus { offer.transition(.inTurn) } else if lock.access == .approved { controls.transition(.inTurn) }
                         // Said while the apps are being chosen, not every day after.
                         if plus, lock.access != .approved || lock.chosenCount == 0 {
-                            NoteLine(text: Copy.Lock.privacy, size: 14, color: Palette.ink.opacity(0.8))
+                            NoteLine(text: Copy.Lock.privacy, size: 14, color: Palette.inkSoft)
                         }
                     }
                     .contentTransition(.identity)
@@ -234,7 +234,7 @@ struct LockView: View {
 
     private func toggle(_ symbol: String, _ title: String, _ on: Binding<Bool>) -> some View {
         ListRow(symbol: symbol, title: title, controlSpeaks: true) {
-            Toggle(title, isOn: on).labelsHidden().toggleStyle(SwitchStyle())
+            Toggle(title, isOn: on).toggleStyle(SwitchStyle())
         }
     }
 

@@ -80,6 +80,8 @@ struct HouseScene: View {
 /// floor melts into the page, and pulling the page down shows the ceiling going on over our heads.
 struct MajlisScene: View {
     let moment: SkyMoment
+    let topInset: CGFloat
+    static let ceilingLight = Color(hex: 0xFFFCF5).opacity(0.42)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The painting ends this far above the scene's own foot, on which the cards stand: the rug ends just over them, and
     /// the window stays clear of the family's name.
@@ -117,6 +119,17 @@ struct MajlisScene: View {
                 .frame(width: g.size.width, height: g.size.height, alignment: .top)
                 .farAway(lag: lag)
                 GivesWay(painting: .majlis, moment: moment, from: Self.foot(height: g.size.height), lag: lag)
+                if !moment.dominant.isDark {
+                    // By day a soft light falls from the top behind the title, whose dark ink crosses a dark
+                    // ceiling beam (2.2:1 without it). Gone before the window.
+                    LinearGradient(colors: [Self.ceilingLight, Self.ceilingLight.opacity(0)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .frame(height: topInset + 96)
+                        // On up with the ceiling, so no edge shows when the page is pulled down.
+                        .overlay(alignment: .top) {
+                            Self.ceilingLight.frame(height: SkyAbove.height).offset(y: -SkyAbove.height)
+                        }
+                }
             }
         }
         .allowsHitTesting(false)

@@ -36,12 +36,7 @@ struct DayCard: View {
             Button(action: openReader) {
                 HStack(spacing: 12) {
                     // The mushaf in its well; once done the well fills palm, as a deed's tile does.
-                    Image(systemName: "book.closed.fill")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(done && !paused ? Palette.onAccent : Palette.ink)
-                        .frame(width: 42, height: 42)
-                        .background(done && !paused ? Palette.palm : Palette.well, in: Circle())
-                        .accessibilityHidden(true)
+                    IconTile(symbol: "book.closed.fill", color: done && !paused ? Palette.palm : nil, size: 40)
                     // A paused day has no goal on screen: never «اكتملت قراءة اليوم» over «اليوم استراحة».
                     let name = Text(done && !paused ? Copy.Home.wirdDone : Copy.Home.wirdLabel)
                         .font(Typo.bodyBold).foregroundStyle(Palette.ink)
@@ -65,6 +60,7 @@ struct DayCard: View {
                     }
                     Chevron()
                 }
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

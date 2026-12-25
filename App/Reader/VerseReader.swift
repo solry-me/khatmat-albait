@@ -224,7 +224,7 @@ struct VerseReader: View {
     /// to the next sura; and once more through this one.
     @ViewBuilder private func afterSura(_ s: Int, next: Int?) -> some View {
         let left = model.leftPlace
-        VStack(spacing: 12) {
+        VStack(spacing: Metrics.buttonGap) {
             if let left {
                 Button(Copy.Reader.backTo(model.quran.headerSura(ofPage: left).name)) { model.returnToLeftPlace() }
                     .buttonStyle(PrimaryButtonStyle())
@@ -584,7 +584,7 @@ private struct VerseMenu: View {
 
     var body: some View {
         if let markRead {
-            Button(action: markRead) { Label(Copy.Reader.markVerse, systemImage: "checkmark") }
+            Button(Copy.Reader.markVerse, action: markRead)
         }
         let quote = Copy.Reader.quote(text, sura: sura, aya: ref.aya)
         Button { UIPasteboard.general.string = quote } label: {
@@ -651,10 +651,9 @@ struct NextSuraRow: View {
                     Text(Copy.Reader.sura(name)).font(Typo.display(20)).foregroundStyle(ink)
                 }
                 Spacer()
-                Image(systemName: "chevron.forward").font(.system(size: 16, weight: .bold)).foregroundStyle(ink)
-                    .accessibilityHidden(true)
+                Chevron()
             }
-            .padding(16)
+            .padding(Metrics.cardInset)
             // As the verses' own cards: soft saffron is a thing chosen.
             .frosted(radius: 22, tint: Palette.pageCard(night: night))
         }

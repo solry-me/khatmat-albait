@@ -14,7 +14,7 @@ struct LocationStep: View {
     var body: some View {
         let chosen = model.settings.location?.cityName, failed = unknown
         StepScaffold(title: Copy.Onboarding.locationTitle, subtitle: Copy.Onboarding.locationBody) {
-            VStack(spacing: 14) {
+            VStack(spacing: Metrics.cardGap) {
                 way(symbol: "location.fill", title: Copy.Onboarding.useMyLocation, line: unknown ? Copy.Onboarding.locationUnknown : nil,
                     leads: true, busy: locator.locating) {
                     unknown = false
@@ -70,20 +70,10 @@ struct LocationStep: View {
                 Image(systemName: "chevron.forward").font(.system(size: 15, weight: .bold)).foregroundStyle(ink.opacity(0.8))
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, 18).padding(.vertical, 20)
-            .background {
-                if leads { RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous).fill(Palette.saffron) }
-            }
-            .modifier(OptionalFrost(on: !leads))
+            .padding(.vertical, 4)
+            .panel(tint: leads ? Palette.saffron : nil)
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatPressStyle())
-    }
-}
-
-private struct OptionalFrost: ViewModifier {
-    let on: Bool
-    func body(content: Content) -> some View {
-        if on { content.frosted(radius: Metrics.heroRadius) } else { content }
     }
 }

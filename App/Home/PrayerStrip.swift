@@ -128,8 +128,7 @@ struct PrayerStep: View {
             // mid-word, so they shrink to fit on one line instead.
             HStack(spacing: 3) {
                 if prayed && withoutColour {
-                    Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy))
-                        .foregroundStyle(Palette.palmDeep)
+                    ListCheck(kind: .done, size: 10)
                 }
                 Text(Copy.Prayer.name(slot)).font(Typo.ui(12.5, isNow ? .bold : .medium))
                     .foregroundStyle(isNow ? Palette.ink : Palette.ink2)

@@ -98,12 +98,6 @@ struct SettingsView: View {
                     }
                     RowDivider()
                     NightReminderControl()
-                    if model.remindersDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
-                        RowDivider()
-                        Link(destination: url) {
-                            ListRow(symbol: "gear", title: Copy.Settings.notificationSettings) { OutArrow() }
-                        }
-                    }
                 }
 
                 GroupCard(title: Copy.Settings.prayer) {

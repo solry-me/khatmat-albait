@@ -90,7 +90,8 @@ struct WhoStep: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .padding(.top, large ? 6 : 22).padding(.bottom, large ? 6 : 20)
-            .panel(padding: 14)       // a route to choose: flat (only the main button is raised)
+            .padding(14)
+            .frosted(radius: Metrics.cardRadius)
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatPressStyle())

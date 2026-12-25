@@ -27,9 +27,9 @@ struct JuzSheet: View {
         // As tall as what it says: a fixed height left a gap between the part's facts and its buttons. No painting: it
         // rises over the majlis already on screen.
         FittedSheet(about: 450) {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Metrics.buttonGap) {
                 ScreenHeader(title: Copy.Reader.juz(juz), subtitle: Copy.Circle.pageRange(pages.lowerBound, pages.upperBound))
-                    .onSheet(over: 14)
+                    .onSheet(over: Metrics.buttonGap)
                 HStack(spacing: 8) {
                     if let owner { Avatar(live.members[owner], size: 26) }
                     Text(whose).font(Typo.bodyBold).foregroundStyle(Palette.ink)

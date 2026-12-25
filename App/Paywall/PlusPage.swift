@@ -117,7 +117,7 @@ struct PlusBenefits: View {
             PlusBenefit(symbol: "person.2.fill", name: Copy.Paywall.houses, short: short, tight: tight)
             PlusBenefit(symbol: "calendar", name: Copy.Paywall.year, short: short, tight: tight)
         }
-        .padding(.horizontal, 18).padding(.vertical, tight ? 6 : 12)
+        .padding(.horizontal, Metrics.cardInset).padding(.vertical, tight ? 6 : 12)
         .plusCard()
     }
 }
@@ -204,7 +204,7 @@ struct PlusSteps: View {
                     }
             }
         }
-        .padding(.horizontal, 18).padding(.vertical, tight ? 6 : 10)
+        .padding(.horizontal, Metrics.cardInset).padding(.vertical, tight ? 6 : 10)
         .plusCard()
     }
 }

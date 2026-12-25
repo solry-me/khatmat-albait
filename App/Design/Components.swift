@@ -68,8 +68,7 @@ struct NoteLine: View {
     let text: String
     var size: CGFloat = 15
     var align: TextAlignment = .center
-    /// Ink 2 on a card; over a painted wash use `Palette.ink.opacity(0.8)` (ink 2 measured 2.9:1 on
-    /// the completion screen's peach).
+    /// Ink 2 on a card. Over a painted wash use `Palette.inkSoft`.
     var color: Color = Palette.ink2
 
     var body: some View {
