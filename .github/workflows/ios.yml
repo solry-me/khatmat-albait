@@ -1,8 +1,7 @@
 name: iOS build + screenshots
 
 # Runs only when started by hand (or by an agent with `gh workflow run`). The repo is public, so macOS
-# minutes are free. One build serves everything: every phone size, large text and the robot finger. Each
-# used to compile the app again (four builds of the same commit in one round, 11 to 27 minutes each).
+# minutes are free. One build (11 to 27 minutes) serves everything: every phone size, large text and the robot finger.
 on:
   workflow_dispatch:
     inputs:
@@ -85,13 +84,8 @@ jobs:
             !/design/
           sparse-checkout-cone-mode: false
 
-      # Liquid Glass needs the iOS 26 SDK or later: build with the newest Xcode 26/27 on the runner
-      # (macos-15's default is still 16.4, which draws the old look).
       - name: Select Xcode
-        run: |
-          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
-          [ -n "$XC" ] && sudo xcode-select -s "$XC"
-          xcodebuild -version
+        run: bash scripts/ci-xcode.sh
 
       - name: Use the lock project
         if: ${{ inputs.lock }}
@@ -192,9 +186,7 @@ jobs:
           sparse-checkout: scripts
 
       - name: Select Xcode
-        run: |
-          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
-          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+        run: bash scripts/ci-xcode.sh
 
       - name: Pick a simulator
         id: sim
@@ -203,7 +195,7 @@ jobs:
           TEXT_SIZE: ${{ matrix.shard.text }}
         run: bash scripts/ci-pick-sim.sh
 
-      # Twice if need be: GitHub's own store timed out, and a Mac that had waited its turn did nothing (25 Dec 2026).
+      # Twice if need be: GitHub's own store timed out, and a Mac that had waited its turn did nothing.
       - uses: actions/download-artifact@v4
         id: fetched
         continue-on-error: true
@@ -252,9 +244,7 @@ jobs:
             Tests
 
       - name: Select Xcode
-        run: |
-          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
-          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+        run: bash scripts/ci-xcode.sh
 
       - name: Pick a simulator
         id: sim
@@ -263,7 +253,7 @@ jobs:
           TEXT_SIZE: default
         run: bash scripts/ci-pick-sim.sh
 
-      # Twice if need be: GitHub's own store timed out, and a Mac that had waited its turn did nothing (25 Dec 2026).
+      # Twice if need be: GitHub's own store timed out, and a Mac that had waited its turn did nothing.
       - uses: actions/download-artifact@v4
         id: fetched
         continue-on-error: true
@@ -312,9 +302,7 @@ jobs:
             Tests
 
       - name: Select Xcode
-        run: |
-          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
-          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+        run: bash scripts/ci-xcode.sh
 
       - name: Pick a simulator
         id: sim
@@ -323,7 +311,7 @@ jobs:
           TEXT_SIZE: default
         run: bash scripts/ci-pick-sim.sh
 
-      # Twice if need be: GitHub's own store timed out, and a Mac that had waited its turn did nothing (25 Dec 2026).
+      # Twice if need be: GitHub's own store timed out, and a Mac that had waited its turn did nothing.
       - uses: actions/download-artifact@v4
         id: fetched
         continue-on-error: true
@@ -364,9 +352,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Select Xcode
-        run: |
-          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
-          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+        run: bash scripts/ci-xcode.sh
 
       - name: Build for the phone
         run: bash scripts/ci-phone.sh
@@ -393,9 +379,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Select Xcode
-        run: |
-          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
-          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+        run: bash scripts/ci-xcode.sh
 
       - name: Build for the App Store
         run: |
@@ -428,9 +412,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Select Xcode
-        run: |
-          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
-          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+        run: bash scripts/ci-xcode.sh
 
       - name: Pick a simulator
         id: sim

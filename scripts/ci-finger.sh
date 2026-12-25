@@ -14,10 +14,9 @@ if [ -n "$PICK" ]; then
   picked() { names Tests/Gestures/*.swift | awk -v p="$1" \
     '$1 == "class" {c = $2; sub(":", "", c); next} c "/" $2 ~ p {print "-only-testing:GestureTests/" c "/" $2}'; }
   ONLY=$(picked "$PICK")
-  # Shared out as well, unless there are fewer than machines: each used to do them all, half an hour of it (25 Dec 2026).
+  # Shared out as well, unless there are fewer than machines: each doing them all takes half an hour.
   [ "$(echo "$ONLY" | wc -l)" -ge "${PARTS:-1}" ] && ONLY=$(echo "$ONLY" | awk -v h="${PART:-0}" -v p="${PARTS:-1}" '(NR - 1) % p == h')
-  # A word that names nothing went unnoticed beside others that did, and a round without a single swipe looked passed
-  # (24 Dec 2026).
+  # A word that names nothing must not go unnoticed beside others that do: a round without a swipe would look passed.
   case "$PICK" in *[\(\[]*) ;; *)
     IFS='|' read -ra WORDS <<< "$PICK"
     for w in "${WORDS[@]}"; do [ -n "$(picked "$w")" ] || { echo "::error::no test is called $w"; exit 1; }; done ;;
@@ -29,12 +28,11 @@ echo "$ONLY"
 AGAIN=""; [ "${TIMES:-1}" -gt 1 ] && AGAIN="-test-iterations $TIMES"
 if [ "$SLOW" = true ]; then
   # Every movement ten times as slow (the Simulator's own Slow Animations) and filmed whole, to be stepped through: what
-  # the middle of a change looks like, which a frame a second never caught (owner, 25 Dec 2026: "you can see the bad parts
-  # clearly if you look at it frame by frame"). Not for telling whether a test passes: its waits are for the real speed.
+  # the middle of a change looks like, which a frame a second never catches. Not for telling whether a test passes: its
+  # waits are for the real speed.
   NAME=com.apple.UIKit.SimulatorSlowMotionAnimationState
   xcrun simctl spawn "$UDID" notifyutil -w $NAME > /dev/null 2>&1 &      # the state lasts while someone listens for it
-  # Said again and again: an app hears it only while it runs, and every test starts its own (said once, the first films
-  # were at full speed; 25 Dec 2026).
+  # Said again and again: an app hears it only while it runs, and every test starts its own.
   ( while :; do xcrun simctl spawn "$UDID" notifyutil -s $NAME 1 -p $NAME > /dev/null 2>&1; sleep 2; done ) &
   SLOWS=$!
   date +%s > gestures/film-start

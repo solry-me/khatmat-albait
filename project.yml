@@ -76,15 +76,15 @@ targets:
             CFBundleURLSchemes: [khatmatalbait]
         # To ask whether the phone has a mail app before offering to open it (EmailToUs).
         LSApplicationQueriesSchemes: [mailto]
-        # Background refresh renews the reminders when the app isn't opened (launch audit r43 #5).
+        # Background refresh renews the reminders when the app isn't opened.
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers: [app.khatmatalbait.ios.reminders]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.khatmatalbait.ios
         PRODUCT_NAME: KhatmatAlBait
-        # An iPhone's main thread has 1 MB of stack, a simulator's 8: the page about Plus took more than one, and closed the
-        # app on the owner's phone while every test passed (25 Dec 2026). Now a test has what a phone has.
+        # An iPhone's main thread has 1 MB of stack, a simulator's 8: a page that takes more closes the app on a phone while
+        # every test passes. So a test has what a phone has.
         "OTHER_LDFLAGS[sdk=iphonesimulator*]": "$(inherited) -Wl,-stack_size,0xfc000"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

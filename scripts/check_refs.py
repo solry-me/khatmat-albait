@@ -85,8 +85,7 @@ def main():
             for ref in re.findall(r"\b(Copy(?:\.[A-Z]\w+)+\.[a-z]\w*|(?:Palette|Typo|Art|Metrics)\.[a-z]\w*)", line):
                 if ref not in known:
                     bad.append(f"{os.path.relpath(f, ROOT)}:{n}: {ref}")
-        # A word the app no longer uses for the day's reading (owner, 23 Dec 2026), and no dots between
-        # words: "i hate those".
+        # A word the app doesn't use for the day's reading, and dots between words.
         for n, line in enumerate(text.split("\n"), 1):
             for words in re.findall(r'"((?:\\.|[^"\\])*)"', re.sub(r"\s//.*", "", line)):
                 if DROPPED.search(VOWELS.sub("", words)):

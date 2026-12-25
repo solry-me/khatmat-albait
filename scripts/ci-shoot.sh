@@ -23,8 +23,8 @@ xcrun simctl io "$UDID" screenshot shots/.size.png > /dev/null
 BLANK=$(sips -g pixelWidth -g pixelHeight shots/.size.png | awk '/pixel/{p=p?p*$2:$2} END{print int(p/15.8)}'); rm -f shots/.size.png
 echo "a shot under $BLANK bytes is blank"
 for s in $SCREENS; do
-  # "home%sa": the screen on a phone set to Saudi Arabia, where the phone's own calendar is Umm al-Qura. A
-  # reminder built without naming its calendar was set for the Hijri year 2026 (24 Dec 2026).
+  # "home%sa": the screen on a phone set to Saudi Arabia, where the phone's own calendar is Umm al-Qura: a reminder
+  # built without naming its calendar is set for the Hijri year 2026 there.
   region=(); [[ "$s" == *%sa* ]] && region=(-AppleLocale ar_SA -AppleLanguages "(ar)")
   s=${s/\%sa/}; saved=$s; [ ${#region[@]} -gt 0 ] && saved="$s-sa"
   name=${s%@*}; mode=light
