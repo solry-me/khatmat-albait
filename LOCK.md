@@ -1,14 +1,23 @@
 # The app lock: everything is built, only Apple's permission is left
 
-> **Building with or without the lock (19 Dec 2026).** The committed `KhatmatAlBait.xcodeproj` is
-> generated from `project.yml`, which leaves the three lock extensions and the Family Controls
-> entitlement out: without Apple's Family Controls *distribution* approval, an App Store build
-> carrying them can't be signed. Once Apple approves, set `FeatureFlags.lockEntitled = true` and
-> generate from `project.lock.yml` (`xcodegen --spec project.lock.yml`, or
-> `scripts/gen-project.sh lock`), which reproduces the full project exactly.
+Your chosen apps stay locked each day until today's reading is done. The code is complete, but it isn't in the App Store's build yet: Apple has to grant the **Family Controls** permission first, and until then a build that carries the lock can't be signed, and one that holds it asleep can be refused (App Review 2.5.19 allows no hidden or dormant features).
 
+## Which build has it
 
-Your chosen apps stay locked each day until today's reading is done. The code is complete and part of the build. It doesn't run yet because Apple has to grant the **Family Controls** permission first.
+The project that is generated decides, and nothing else. It sets two compilation conditions for every target at once: `LOCK` (the lock is compiled in) and `LOCK_ENTITLED` (it is the real one, `FeatureFlags.lockEntitled`).
+
+| Build | Conditions | The lock |
+|---|---|---|
+| `project.yml`, Release: **the App Store** | none | None of it: no Screen Time framework, screen, setup step, tab or words |
+| `project.yml`, Debug: the simulator, design screens and tests | `LOCK` | Simulated, on screens opened with `-screenshot` (not `+ship`) |
+| `scripts/ci-phone.sh`: the copy for the owner's phone | `TEST_COPY LOCK` | The same: none when the app is opened as usual |
+| `project.lock.yml` | `LOCK LOCK_ENTITLED` | The real one, with its three extensions and the entitlement |
+
+`App/Lock/AppLock.swift` is the one place where the two apps part. The rest of the app asks `AppLock`, which is `LockController`, or `NoLock` where there is none. The lock's own files are compiled only with `LOCK`; outside them only the tab (`App/KhatmatAlBaitApp.swift`) and the setup step (`App/Onboarding/OnboardingFlow.swift`) say `#if LOCK`. A new line or word about the lock goes behind `FeatureFlags.lock`, which the App Store's build knows to be false while compiling, so it leaves them out.
+
+`scripts/check_store_build.sh path/to/KhatmatAlBait.app` fails if a build links a Screen Time framework or holds the lock's names or words. CI runs it on a build made as for the App Store with `-f store=true`.
+
+What people saved is read either way: the settings keep the lock's fields in every build (`lockEnabled`, a pause's `locks`), and the lock's own progress and chosen apps wait in the App Group.
 
 ## What's built
 
@@ -22,11 +31,13 @@ Your chosen apps stay locked each day until today's reading is done. The code is
 
 **Onboarding step** (`LockStep` in `App/Onboarding/LockStep.swift`): explains the lock before asking, then requests access and opens the picker.
 
-**The app's side** (`App/Lock/LockController.swift`): handles authorization and the chosen apps, and writes today's progress for the extensions. `AppModel.syncLock()` runs on every page read, at each day change, and on every setting change.
+**The app's side** (`App/Lock/LockController.swift`, `App/Model/AppModel+Lock.swift`): handles authorization and the chosen apps, and writes today's progress for the extensions. `AppModel.syncLock()` runs on every page read, at each day change, and on every setting change.
 
 **Shared by the app and the extensions** (`Shared/`):
 - `SharedProgress` holds today's pages, whether the lock is on, and the short unlocks.
 - `LockShield` puts the shields up or down, starts short unlocks, and sets the daily schedule.
+- `LockText` is what the extensions say.
+- `AppGroup` is where all of it is kept. The widgets use it too, so it is in every build.
 
 **Three extensions** (`Extensions/`), each a target embedded in the app:
 - `LockScreen` is the screen over a locked app: the door icon, «باقي ٩ صفحات من قراءة اليوم», «فتح المصحف», and the short-unlock button.
@@ -35,7 +46,7 @@ Your chosen apps stay locked each day until today's reading is done. The code is
   - The short-unlock button lifts the lock for 5 minutes.
 - `LockMonitor` relocks at the daily reset and when a short unlock ends. Apple requires schedules of at least 15 minutes, so it uses a 15-minute interval whose warning fires at minute 5.
 
-**The switch:** `FeatureFlags.lockEntitled` in `App/Model/AppSettings.swift`. While it's `false`, the app makes no Screen Time calls, and the lock screens only appear in screenshot builds, running on a simulated lock.
+**The simulated lock** makes no Screen Time calls. Its three chosen apps have icons in `App/Lock/DemoApps.xcassets`, which Release builds leave out.
 
 ## What's left: Apple's permission (the owner)
 1. **Join the Apple Developer Program** (US$99 a year). You need it anyway to publish.
@@ -49,8 +60,13 @@ Your chosen apps stay locked each day until today's reading is done. The code is
    - Say the app helps people read the Quran daily by locking the apps they choose until their reading is done.
    - It's for personal use: `.individual` authorization, not parental control.
    - Approval takes from a day to over a month.
-4. **Until approval arrives**, development signing already works on your own iPhone. Switch `lockEntitled` to `true` in a local build and test on the phone. The simulator can't run Screen Time.
-5. **When approval arrives**, set `FeatureFlags.lockEntitled = true`, archive, and upload.
+4. **Until approval arrives**, development signing already works on your own iPhone. Generate the project with the lock (`xcodegen --spec project.lock.yml` on a Mac), run it on the phone and test, and don't commit that project. The simulator can't run Screen Time.
+
+## The day Apple says yes
+1. Generate the project with the lock: `scripts/gen-project.sh lock` (on a Mac `xcodegen --spec project.lock.yml`). That is the whole switch; no Swift changes. Commit the project and `App/KhatmatAlBait.entitlements` as it leaves them, and from then on always generate with `lock`: without it the lock is gone again.
+2. Go through the list below on a real iPhone.
+3. Archive and upload. `scripts/check_store_build.sh` fails on this build, rightly: it is for the app without the lock. The copy from `scripts/ci-phone.sh` carries the three extensions from then on, so whoever signs it has to sign them too; TestFlight is simpler.
+4. The store's page and screenshots may show the lock from then on: "+ship" screens do.
 
 ## Test on a real iPhone before release
 - Switch on → Apple asks twice → choose 3 apps → open one: the lock screen shows the pages left.
@@ -60,7 +76,7 @@ Your chosen apps stay locked each day until today's reading is done. The code is
 - Next day after Fajr: the apps are locked again and the short unlocks are back.
 - «استراحة اليوم» unlocks for today. The phone app is never locked.
 
-**15 January decision (from SPEC.md):** if the distribution approval hasn't arrived, ship with `lockEntitled = false`. Everything else works without the lock, and the lock can switch on in an update.
+**15 January decision (from SPEC.md):** if the distribution approval hasn't arrived, ship without the lock (`project.yml`). Everything else works without it, and it can come in an update. Not the other way round: an update without the lock couldn't take down the shields of the one before it.
 
 **Eid (r34 #4), fixed 21 Dec 2026.** The app used to switch the lock off on 1–3 Shawwal (and on any day with no
 target), which stopped the daily schedule: a phone left closed after Ramadan's last day shielded on Eid morning, and
