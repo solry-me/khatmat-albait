@@ -74,12 +74,22 @@ def invitation_page():
     return bad
 
 
+
+def forgotten_files():
+    """A Swift file the Xcode project doesn't know is never compiled, and its tests never run: gen-project.sh adds it."""
+    project = open(os.path.join(ROOT, "KhatmatAlBait.xcodeproj/project.pbxproj"), encoding="utf-8").read()
+    return [f"{os.path.relpath(f, ROOT)}: not in the Xcode project; run scripts/gen-project.sh"
+            for folder in ("App", "Shared", "Widgets", "Extensions/Widgets", "Tests/Gestures")
+            for f in glob.glob(os.path.join(ROOT, folder, "**", "*.swift"), recursive=True)
+            if f"/* {os.path.basename(f)} */" not in project]
+
+
 def main():
     texts = {f: open(f, encoding="utf-8").read() for f in SOURCES}
     known = set()
     for text in texts.values():
         known |= {m for m in members(text) if m.split(".")[0] in ("Copy", "Palette", "Typo", "Art", "Metrics")}
-    bad = invitation_page()
+    bad = invitation_page() + forgotten_files()
     for f, text in texts.items():
         for n, line in enumerate(clean(text).split("\n"), 1):
             for ref in re.findall(r"\b(Copy(?:\.[A-Z]\w+)+\.[a-z]\w*|(?:Palette|Typo|Art|Metrics)\.[a-z]\w*)", line):
