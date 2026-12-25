@@ -129,6 +129,7 @@ struct PaywallView: View {
             CantAffordSheet { finish() }.plusSheet()
         }
         .settlesFirst(onward)       // the links come where the first step's way on was
+        .onChange(of: priced) { _, now in paint(for: now) }
         .onChange(of: onward) { _, _ in VoiceOver.screenChanged() }
         .onChange(of: Smoothness.Hand.shared.prices) { _, open in turn(open) }
         // Plus can come while the page waits: a parent approves, or it was bought on another phone.
@@ -176,7 +177,8 @@ struct PaywallView: View {
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
-        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, y in
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
+            run.steps[prices] = y
             if prices == (onward && selectedAvailable) { run.y = y }
         })
     }
@@ -185,8 +187,13 @@ struct PaywallView: View {
 
     /// To the prices, and back.
     private func turn(_ on: Bool) {
-        run.y = 0
         withAnimation(reduceMotion ? nil : Self.glide) { onward = on }
+    }
+
+    /// The painting goes, with the slide, to where the step that comes has been scrolled: each keeps its place while the
+    /// other is there. (Put back at the press, it jumped down behind the words, and stayed there on the way back.)
+    private func paint(for prices: Bool) {
+        withAnimation(reduceMotion ? nil : Self.glide) { run.y = run.steps[prices] ?? 0 }
     }
 
     @ViewBuilder private var header: some View {
@@ -488,6 +495,8 @@ extension AnyTransition {
 @Observable
 private final class Run {
     var y: CGFloat = 0
+    /// Each step's own, the prices' under true.
+    @ObservationIgnored var steps: [Bool: CGFloat] = [:]
 }
 
 /// Read here and nowhere else, so that a scroll moves the painting and makes nothing again.
