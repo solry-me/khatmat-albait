@@ -19,12 +19,20 @@ struct PrayerPauseFlow: View {
 
     var body: some View {
         let pause = shown ?? model.settings.activePause ?? model.settings.pendingPause
-        // The seconds count only once it runs.
-        TimelineView(.animation(minimumInterval: 1, paused: pause == nil)) { _ in
-            page(pause).scrollIfTooTall()
+        GeometryReader { geo in
+            // One page whatever its height: as tall as the screen, the cards giving way first, and only what still doesn't
+            // fit scrolls. (With one layout for each, the way from the choice to the pause could go from the one to the
+            // other, the whole page fading through itself.)
+            ScrollView {
+                // The seconds count only once it runs.
+                TimelineView(.animation(minimumInterval: 1, paused: pause == nil)) { _ in
+                    page(pause).frame(minHeight: geo.size.height)
+                }
+                .padding(.horizontal, Metrics.gutter)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .padding(.horizontal, Metrics.gutter)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .plainPage()        // its painting is a framed picture; nothing for the page to carry on
         .settlesFirst(shown)
         .settlesFirst(prayed)
