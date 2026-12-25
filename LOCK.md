@@ -23,7 +23,7 @@ What people saved is read either way: the settings keep the lock's fields in eve
 
 **The «القفل» tab** (`App/Lock/LockView.swift`)
 - A status card: locked with the pages left and «متابعة القراءة», locked for a prayer with «تسجيل الصلاة», open once the reading is done, briefly open, or off.
-- Two switches, each on its own: «قفل حتى تكتمل قراءة اليوم», and «قفل تلقائي عند كل صلاة», which is Plus's (without it, it opens the page about Plus).
+- Two switches, each on its own: «قفل حتى تكتمل قراءة اليوم», and «قفل تلقائي عند كل صلاة», which is Plus's (without it, a row marked «بلس» that opens the page about Plus).
 - The chosen apps, using Apple's picker. The free plan allows up to 3; Plus has no limit.
 - A short unlock: 5 minutes, twice a day (three times with Plus).
 - Before access is granted, a card explains that Apple asks twice.

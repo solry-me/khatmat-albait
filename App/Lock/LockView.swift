@@ -14,7 +14,7 @@ struct LockView: View {
     @State private var picking = false
     @State private var draft = FamilyActivitySelection()
     @State private var paywall = false
-    /// Plus's page was opened by the switch for the prayers: with Plus, it comes on.
+    /// Plus's page was opened by the row for the prayers. Once it has gone, with Plus, the row is a switch, and on.
     @State private var wantsPrayers = false
 
     /// Holding the apps now.
@@ -269,10 +269,21 @@ struct LockView: View {
                 }
                 if short && (on || prayers) { RowDivider().transition(.inTurn) }
                 if prayers {
-                    ListRow(symbol: "clock.fill", title: Copy.Lock.prayersTitle, controlSpeaks: true) {
-                        Toggle(Copy.Lock.prayersTitle, isOn: Binding(get: { model.locksAtPrayers }, set: { setPrayers($0) }))
-                            .labelsHidden()
-                            .toggleStyle(SwitchStyle())
+                    if model.isPremium && !wantsPrayers {
+                        ListRow(symbol: "clock.fill", title: Copy.Lock.prayersTitle, controlSpeaks: true) {
+                            Toggle(Copy.Lock.prayersTitle, isOn: Binding(get: { model.locksAtPrayers }, set: { setPrayers($0) }))
+                                .labelsHidden()
+                                .toggleStyle(SwitchStyle())
+                        }
+                    } else {
+                        // Plus's, and it says so: a switch that opened a page about Plus and went back was a trick.
+                        Button { wantsPrayers = true; paywall = true } label: {
+                            ListRow(symbol: "clock.fill", title: Copy.Lock.prayersTitle) {
+                                Text(Copy.Paywall.plusShort).font(Typo.bodyBold).foregroundStyle(Palette.lilacInk)
+                                Chevron()
+                            }
+                        }
+                        .buttonStyle(FlatPressStyle())
                     }
                 }
                 if prayers && on { RowDivider().transition(.inTurn) }
@@ -291,9 +302,7 @@ struct LockView: View {
 
     // MARK: Actions
 
-    /// Plus's: without it the switch opens the page about Plus, and stays where it was.
     private func setPrayers(_ on: Bool) {
-        guard !on || model.isPremium else { wantsPrayers = true; paywall = true; return }
         model.settings.prayerLock = on
         if on, model.lock.chosenCount == 0, model.lock.live { picking = true }
     }
