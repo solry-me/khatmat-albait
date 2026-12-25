@@ -80,9 +80,13 @@ public enum ReminderPlanner {
     public static let requestCap = 60
     /// How long after the last planned daily reminder the "open the app" notice comes.
     public static let reopenDelay: TimeInterval = 30 * 60
-    /// Prayers and nights are never planned further ahead than this (and a place with no prayer
+    /// Prayers, and the nights beside them, are never planned further ahead than this (and a place with no prayer
     /// times cannot keep the search going).
     public static let maxPrayerDays = 30
+    /// The nights when the prayers' reminders are off: there is room for them all, and the app may not be opened again
+    /// before they come. Enough for whoever turns them on when Ramadan is first offered (`ramadanLeadDays`), and short
+    /// of ringing at 02:30 a year later.
+    public static let maxNightDays = 90
     /// The latest the evening nudge comes, on the prayer city's clock: an hour before a day that turns
     /// at midnight. An hour after Isha is past midnight in a high summer (Isha at 23:56 in Dunedin in
     /// December): dropped for weeks with the midnight reset, and ringing at 00:56 with the Fajr one.
@@ -247,7 +251,7 @@ public enum ReminderPlanner {
         // nudge after it) can still be ahead, in high-latitude summers especially. Everything is
         // then filtered by its own fire time, so nothing already past is scheduled.
         if let minute = o.nightReminderMinute {
-            for offset in -1..<(budget == nil ? days : max(days, maxPrayerDays)) {
+            for offset in -1..<(budget == nil ? days : max(days, o.prayerReminders ? maxPrayerDays : maxNightDays)) {
                 let evening = civilToday.adding(days: offset)
                 guard isLastTen(evening, hijri), let t = times(evening), let fajr = times(evening.next)?.fajr,
                       let reminder = nightReminder(minute: minute, evening: evening, isha: t.isha, fajr: fajr, hijri: hijri),

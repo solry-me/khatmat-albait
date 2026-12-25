@@ -155,6 +155,21 @@ final class ReminderHorizonTests: XCTestCase {
         XCTAssertFalse(nights.contains { $0.kind == .reopen })
     }
 
+    func testNightsAloneArePlannedFromTheDayTheyAreTurnedOn() {
+        // Only the night reminder, turned on up to six weeks before Ramadan, and the app never opened again:
+        // nothing was planned past thirty days, and with no other reminder nothing said so.
+        let tz = riyadh.timeZone
+        for reading in [true, false] {
+            for day in [DayKey(year: 2026, month: 12, day: 25), DayKey(year: 2027, month: 1, day: 25)] {
+                let p = plan(options(riyadh, prayers: false, reading: reading, night: 150), now: at(day, 20, 0, tz))
+                let nights = p.compactMap { r -> Int? in if case let .night(n) = r.kind { return n } else { return nil } }
+                XCTAssertEqual(nights, Array(21...29), "\(day) reading=\(reading)")
+            }
+        }
+        // Not next year's, eleven months after the app was last opened.
+        XCTAssertEqual(plan(options(riyadh, prayers: false, reading: false, night: 150), now: at(DayKey(year: 2027, month: 3, day: 20), 20, 0, tz)), [])
+    }
+
     func testATinyBudgetStillEndsWithTheNotice() {
         let day = DayKey(year: 2027, month: 7, day: 1)
         let tz = riyadh.timeZone
