@@ -13,12 +13,15 @@ struct PagesPerPrayer: View {
     var leadsTo: String?
     let change: ([Int]) -> Void
     @Environment(\.shortStep) private var short
+    @Environment(\.stepRoom) private var room
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.colorScheme) private var scheme
     @State private var chosen = 0
 
     /// The house alone, and the sky that the pages add to it.
     private var house: CGFloat { short ? 58 : 78 }
-    private var sky: CGFloat { short ? 84 : 140 }
+    /// In setup it takes what a taller phone has over: at one height, the page stood empty over the columns.
+    private var sky: CGFloat { short ? 84 : 140 + (typeSize > .xLarge ? 0 : min(max(room - 590, 0), 70)) }
 
     var body: some View {
         VStack(spacing: short ? 14 : 24) {

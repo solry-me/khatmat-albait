@@ -51,14 +51,18 @@ struct OnboardingHeader: View {
     }
 }
 
-struct ShortStepKey: EnvironmentKey { static let defaultValue = false }
+struct StepRoomKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
 
 extension EnvironmentValues {
-    /// Whether a setup step's room is a short phone's (`StepScaffold`).
-    var shortStep: Bool {
-        get { self[ShortStepKey.self] }
-        set { self[ShortStepKey.self] = newValue }
+    /// How tall a setup step's room is between the header and the button (`StepScaffold`); 0 anywhere else.
+    var stepRoom: CGFloat {
+        get { self[StepRoomKey.self] }
+        set { self[StepRoomKey.self] = newValue }
     }
+    /// An SE: steps are drawn tighter there, so all of them show. (It has 467 points for a step with two buttons and 510
+    /// for one with one; the next phone up has 590.)
+    var shortStep: Bool { Self.isShort(stepRoom) }
+    static func isShort(_ room: CGFloat) -> Bool { room > 0 && room < 540 }
 }
 
 /// Shared layout: the header's room, a centred title and subtitle, content, and the buttons pinned at the
@@ -87,9 +91,7 @@ struct StepScaffold<Content: View>: View {
     @State private var room: CGFloat = 0
     /// A new step replaces the last under VoiceOver without a word: it starts at the question.
     @AccessibilityFocusState private var atTitle: Bool
-    /// An SE: steps are drawn tighter there, so all of them show. (It has 467 points for a step with two buttons and 510
-    /// for one with one; the next phone up has 590.)
-    private var short: Bool { room > 0 && room < 540 }
+    private var short: Bool { EnvironmentValues.isShort(room) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -114,14 +116,14 @@ struct StepScaffold<Content: View>: View {
                     }
                     if fills {
                         content
-                            .environment(\.shortStep, short)
+                            .environment(\.stepRoom, room)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                             .padding(.top, short ? 14 : 24)
                             .padding(.bottom, short ? 20 : 26)
                     } else {
                         Spacer(minLength: 26).frame(maxHeight: fromTop ? 26 : 120)
                         content
-                            .environment(\.shortStep, short)
+                            .environment(\.stepRoom, room)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Spacer(minLength: 22)
                     }
