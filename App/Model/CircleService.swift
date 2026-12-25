@@ -556,7 +556,8 @@ final class CircleService {
             if myID.isEmpty {
                 pace.looked(failing: SupabaseCircles.serverIsFailing(error), at: .now)
                 behind = true
-                lastError = writeFailed ? writeError : Self.words(for: error)
+                // A join meanwhile may have met a session the server ended, and said so: that is the reason, not the line.
+                lastError = writeFailed ? writeError : notice.standing(at: .now) ?? Self.words(for: error)
                 return
             }
         }
