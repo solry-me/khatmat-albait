@@ -85,7 +85,7 @@ Analytics events: `onboarding_done`, `goal_set`, `lock_enabled`, `paywall_shown`
 | Invites sent per house creator | > 2 |
 | Still completing the reading on day 7 | > 25% |
 
-**Stop rule:** by Ramadan day 10, if paywall-to-purchase is below about 1% **and** invites aren't spreading, stop putting time into growth, write down what you learned, and move to STEP.
+**Stop rule:** by Ramadan day 10, if fewer than about 1% of first downloads start a trial **and** houses aren't growing by themselves (the store's version records no visits to the page about Plus, so those can't be counted), stop putting time into growth, write down what you learned, and move to STEP.
 
 ---
 
@@ -104,5 +104,5 @@ These hold only once the Apple Developer account is approved, which can take wee
 | 1–10 Jan | TestFlight with 15–20 testers: family, the local Arabic community, Arab users on X and Discord |
 | 10–15 Jan | Fix bugs, submit to Apple. **15 Jan: lock in or out.** |
 | 15–20 Jan | Approved and live |
-| 5 Jan–7 Feb | Creator outreach. Posts go out 1–7 Feb, the week before Ramadan. |
+| 5 Jan–7 Feb | Creator outreach. Posts go out 5–10 Feb: in 2025 and 2026 Saudi searches for «ختمة» were near zero until the day before Ramadan, then rose for three days. |
 | 8 Feb–9 Mar | Ramadan: watch the numbers in section 5 every day |
