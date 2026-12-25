@@ -15,7 +15,7 @@ struct LocationStep: View {
         let chosen = model.settings.location?.cityName, failed = unknown
         StepScaffold(title: Copy.Onboarding.locationTitle, subtitle: Copy.Onboarding.locationBody) {
             VStack(spacing: 14) {
-                way(symbol: "location.fill", title: Copy.Onboarding.useMyLocation, line: unknown ? Copy.Onboarding.locationUnknown : Copy.Onboarding.useMyLocationLine,
+                way(symbol: "location.fill", title: Copy.Onboarding.useMyLocation, line: unknown ? Copy.Onboarding.locationUnknown : nil,
                     leads: true, busy: locator.locating) {
                     unknown = false
                     locator.locate { fix in
@@ -25,7 +25,7 @@ struct LocationStep: View {
                     }
                 }
                 .disabled(locator.locating)
-                way(symbol: "magnifyingglass", title: Copy.Onboarding.pickCity, line: chosen ?? Copy.Onboarding.pickCityLine,
+                way(symbol: "magnifyingglass", title: Copy.Onboarding.pickCity, line: chosen,
                     leads: false, busy: false) {
                     locator.cancel()
                     unknown = false
@@ -47,7 +47,7 @@ struct LocationStep: View {
     }
 
     /// The first in the main button's saffron: it is the quick answer.
-    private func way(symbol: String, title: String, line: String, leads: Bool, busy: Bool,
+    private func way(symbol: String, title: String, line: String?, leads: Bool, busy: Bool,
                      action: @escaping () -> Void) -> some View {
         let ink = leads ? Palette.onAccent : Palette.ink
         return Button(action: action) {
@@ -62,7 +62,7 @@ struct LocationStep: View {
                 .background(leads ? Palette.onAccent.opacity(0.1) : Palette.well, in: Circle())
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title).font(Typo.display(22)).foregroundStyle(ink)
-                    Text(line).font(Typo.ui(14)).foregroundStyle(ink.opacity(leads ? 0.85 : 0.8))
+                    if let line { Text(line).font(Typo.ui(14)).foregroundStyle(ink.opacity(leads ? 0.85 : 0.8)) }
                 }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)

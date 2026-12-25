@@ -267,11 +267,11 @@ final class LiveHouseTests: XCTestCase {
         reaches(Step.city)
         chooseJeddah()
         reaches(Step.plan)
-        // The + at the left end of its row: VoiceOver has the row as one thing (`ButtonTests.stepPages`).
         let noon = anything("بعد الظهر")
         XCTAssertTrue(standsStill(noon), "the pages after Dhuhr are on the screen")
         let before = noon.value as? String
-        noon.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 22, dy: 0)).tap()
+        press(noon, "Dhuhr's column")
+        press(button("صفحة أكثر"), "the + under the prayers")
         XCTAssertTrue(soon { noon.exists && noon.value as? String != before }, "the + after Dhuhr adds a page")
         press(button("التالي"), "«التالي» under the plan")
         reaches(Step.trial)

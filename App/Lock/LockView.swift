@@ -183,11 +183,8 @@ struct LockView: View {
             : min(4, count)
         return VStack(alignment: .leading, spacing: 14) {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Copy.Lock.appsTitle).font(Typo.display(17)).foregroundStyle(Palette.ink)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(Copy.Lock.callsNote).font(Typo.small).foregroundStyle(Palette.ink2)
-                }
+                Text(Copy.Lock.appsTitle).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 // A fact in words, not a soft saffron pill (it read as a button, and the icons
                 // under it already show the three of the usual set).
@@ -221,10 +218,6 @@ struct LockView: View {
             }
             .buttonStyle(SecondaryButtonStyle())
             .disabled(lock.access != .approved)
-            if !model.isPremium {
-                Text(Copy.Lock.freeLimit(LockController.freeLimit))
-                    .font(Typo.small).foregroundStyle(Palette.ink2)
-            }
         }
         .panel()
     }
@@ -257,7 +250,7 @@ struct LockView: View {
                 }
                 if short && on { RowDivider().transition(.inTurn) }
                 if on {
-                    ListRow(symbol: "lock.fill", title: Copy.Lock.enableTitle, subtitle: Copy.Lock.enableBody, controlSpeaks: true) {
+                    ListRow(symbol: "lock.fill", title: Copy.Lock.enableTitle, controlSpeaks: true) {
                         Toggle(Copy.Lock.enableTitle, isOn: Binding(get: { model.settings.lockEnabled }, set: { setOn($0) }))
                             .labelsHidden()
                             .toggleStyle(SwitchStyle())

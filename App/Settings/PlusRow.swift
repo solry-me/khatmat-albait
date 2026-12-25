@@ -17,10 +17,7 @@ struct PlusRow: View {
             HStack(spacing: 12) {
                 // The app's own face: a calendar here was the record's, two rows below.
                 AppIconTile(size: 40)
-                VStack(alignment: .leading, spacing: 1) {
-                    plusNamed(Copy.Paywall.title).font(Typo.display(18)).foregroundStyle(Palette.ink)
-                    Text(Copy.Paywall.headline).font(Typo.caption).foregroundStyle(Palette.ink2)
-                }
+                plusNamed(Copy.Paywall.title).font(Typo.display(18)).foregroundStyle(Palette.ink)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)

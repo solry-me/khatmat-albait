@@ -97,20 +97,35 @@ private struct PlusLine: View {
     }
 }
 
-/// What Plus brings. An icon to each, so it is understood before it is read.
+/// What Plus brings: an icon and a name to each, straight on the painting's ground. (With a line under every name, in a
+/// card, it was ten lines to read.)
 struct PlusBenefits: View {
     let short: Bool, tight: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            if FeatureFlags.lock { PlusLine(symbol: "lock.fill", name: Copy.Paywall.apps, about: Copy.Paywall.appsAbout, short: short, tight: tight) }
-            PlusLine(symbol: "calendar.badge.checkmark", name: Copy.Paywall.forecast, about: Copy.Paywall.forecastAbout, short: short, tight: tight)
-            PlusLine(symbol: "chart.bar.fill", name: Copy.Paywall.rhythm, about: Copy.Paywall.rhythmAbout, short: short, tight: tight)
-            PlusLine(symbol: "moon.fill", name: Copy.Paywall.year, about: Copy.Paywall.yearAbout, short: short, tight: tight)
-            PlusLine(symbol: "person.2.fill", name: Copy.Paywall.houses, about: Copy.Paywall.housesAbout, short: short, tight: tight)
+        VStack(alignment: .leading, spacing: 0) {
+            if FeatureFlags.lock { line("lock.fill", Copy.Paywall.apps) }
+            line("calendar.badge.checkmark", Copy.Paywall.forecast)
+            line("chart.bar.fill", Copy.Paywall.rhythm)
+            line("moon.fill", Copy.Paywall.year)
+            line("person.2.fill", Copy.Paywall.houses)
         }
-        .padding(.horizontal, 18).padding(.vertical, tight ? 6 : 10)
-        .plusCard()
+        .padding(.horizontal, 16)
+    }
+
+    private func line(_ symbol: String, _ name: String) -> some View {
+        HStack(spacing: short ? 12 : 16) {
+            Image(systemName: symbol).font(.system(size: short ? 18 : 22, weight: .semibold))
+                .frame(width: short ? 28 : 34)
+                .accessibilityHidden(true)
+            Text(name).font(Typo.display(short ? 18 : 21))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(Palette.ink)
+        .multilineTextAlignment(.leading)
+        .frame(minHeight: tight ? 34 : short ? 38 : 46, maxHeight: 62)
+        .accessibilityElement(children: .combine)
     }
 }
 

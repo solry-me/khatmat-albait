@@ -65,11 +65,6 @@ struct WelcomeStep: View {
                             Button(Copy.Onboarding.haveCode, action: join)
                                 .buttonStyle(SecondaryButtonStyle())
                                 .padding(.top, 12)
-                            Text(Copy.Onboarding.welcomeFree)
-                                .font(Typo.small)
-                                .foregroundStyle(Palette.inkSoft)
-                                .multilineTextAlignment(.center)
-                                .padding(.top, 10)
                         }
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionsHeight = $0 }
                     }

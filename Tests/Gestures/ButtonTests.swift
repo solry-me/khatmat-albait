@@ -187,17 +187,17 @@ final class ButtonTests: XCTestCase {
 
     private func goHome(file: StaticString = #filePath, line: UInt = #line) { goTo("الرئيسية", place: 0, file: file, line: line) }
 
-    /// A prayer's «+» and then its «−», at the left end of its row. VoiceOver has the row as one thing to turn up and
-    /// down, so the two can only be found by their place: 44 points each, with 56 for the number between them.
+    /// A prayer's column, then the «+» under the five and the «−».
     private func stepPages(after prayer: String, more: () -> Void = {}, file: StaticString = #filePath, line: UInt = #line) {
         let row = anything("بعد \(prayer)")
         appears(row, "the pages after \(prayer) are not on the screen", file: file, line: line)
         let before = row.value as? String
-        let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
-        start.withOffset(CGVector(dx: 22, dy: 0)).tap()
+        press(row, "the column of \(prayer)", file: file, line: line)
+        XCTAssertTrue(soon { row.isSelected }, "\(prayer) is the one that changes", file: file, line: line)
+        press(button("صفحة أكثر"), "the + under the prayers", file: file, line: line)
         XCTAssertTrue(soon { row.exists && row.value as? String != before }, "the + after \(prayer) adds a page", file: file, line: line)
         more()
-        start.withOffset(CGVector(dx: 122, dy: 0)).tap()
+        press(button("صفحة أقل"), "the − under the prayers", file: file, line: line)
         becomes(row, before ?? "", "the − after \(prayer) takes it back", file: file, line: line)
     }
 
@@ -244,14 +244,14 @@ final class ButtonTests: XCTestCase {
     }
 
     /// The tab itself, not Home's button: after every launch it opened at al-Fatiha.
-    func testPressingTheMushafsTabOpensWhereReadingStopped() throws {
+    func testPressingTheMushafsTabOpensWhereReadingStopped() {
         open("home")
-        let card = anything(saying: "المتابعة من ")
-        appears(card, "Home says where the reading carries on")
-        let sura = try XCTUnwrap(card.label.components(separatedBy: "المتابعة من ").last)
+        let card = button(starting: "قراءة اليوم")
+        appears(card, "Home is up")
         goTo("المصحف", place: 2)
         goes(card, "the mushaf takes Home's place")
-        appears(anything(saying: sura), "the mushaf's tab opens at \(sura)")
+        // Twelve days read as planned and twelve pages of today's: page 244.
+        appears(anything(saying: "سورة يوسف"), "the mushaf's tab opens where the reading stopped")
     }
 
     func testPressingTheGear() {
@@ -1036,10 +1036,10 @@ final class ButtonTests: XCTestCase {
         open("onboarding-plan")
         let khatmah = anything(saying: "ختمة كاملة في رمضان")
         appears(khatmah, "the plan starts at one khatmah")
-        let row = anything("بعد الظهر"), stood = row.frame.midY
+        let row = anything("بعد الظهر"), stood = row.frame.maxY
         stepPages(after: "الظهر", more: {
             self.goes(khatmah, "with a page more, the day is no longer one khatmah's")
-            XCTAssertEqual(row.frame.midY, stood, accuracy: 1, "and the row stays under the finger")
+            XCTAssertEqual(row.frame.maxY, stood, accuracy: 1, "and the columns stand where they stood")
         })
         appears(khatmah, "with the page taken back, it is one khatmah again")
     }

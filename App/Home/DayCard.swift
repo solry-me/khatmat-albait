@@ -44,27 +44,27 @@ struct DayCard: View {
                         .frame(width: 42, height: 42)
                         .background(done && !paused ? Palette.palm : Palette.well, in: Circle())
                         .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) {
-                        // A paused day has no goal on screen: never «اكتملت قراءة اليوم» over «اليوم استراحة».
-                        Text(done && !paused ? Copy.Home.wirdDone : Copy.Home.wirdLabel)
-                            .font(Typo.bodyBold).foregroundStyle(Palette.ink)
-                        // Only while the lock really holds apps: they open with the last page.
-                        Text(paused ? Copy.Home.pausedToday
-                             : finished ? Copy.Home.khatmahDoneLight
-                             : none ? Copy.Home.noWirdToday
-                             : done ? Copy.Home.pagesToday(model.pagesReadToday)
-                             : model.runAtRisk != nil ? Copy.Home.keepsRun(model.pagesLeftToday, model.streak)
-                                  : Copy.Home.pagesLeft(model.pagesLeftToday)
-                                    // Behind: say the count includes catching up (the note under the
-                                    // button has the details), before the apps line.
-                                    + (model.catchUp != nil ? Copy.Home.withCatchUp
-                                       : (FeatureFlags.lock && model.lock.shieldsUp ? Copy.Home.andAppsOpen : "")))
-                            .font(Typo.caption).foregroundStyle(Palette.ink2)
-                            .fixedSize(horizontal: false, vertical: true)
+                    // A paused day has no goal on screen: never «اكتملت قراءة اليوم» over «اليوم استراحة».
+                    let name = Text(done && !paused ? Copy.Home.wirdDone : Copy.Home.wirdLabel)
+                        .font(Typo.bodyBold).foregroundStyle(Palette.ink)
+                    // One fact beside the name, and none once it is done. What a run would lose, the pages caught up on
+                    // and the apps that open were said here too: the star over the house, the note under this card and the
+                    // lock's own page have them.
+                    let fact = (paused ? Copy.Home.pausedToday : finished ? Copy.Home.khatmahDoneLight : none ? Copy.Home.noWirdToday
+                                : done ? nil : Copy.Home.pagesLeft(model.pagesLeftToday))
+                        .map { Text($0).font(Typo.caption).foregroundStyle(Palette.ink2) }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) {
+                            name.fixedSize()
+                            Spacer(minLength: 0)
+                            fact?.fixedSize()
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            name
+                            fact?.fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    // No «١٢ من ٢١» badge beside it: «باقي ٩ صفحات» already says it, and the badge
-                    // pushed the line onto two and the pray button into the tray's fade.
-                    Spacer(minLength: 8)
                     Chevron()
                 }
                 .contentShape(Rectangle())

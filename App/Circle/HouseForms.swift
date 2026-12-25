@@ -75,13 +75,12 @@ private struct Me {
     var face: AvatarKind?
     /// What was missing as the form opened. Asked for until it closes: once chosen the faces left the form on its way down,
     /// and everything under the name jumped up at its first letter.
-    var asksName = false, asksFace = false
+    var asksFace = false
 
     init() {}
     @MainActor init(_ model: AppModel) {
         name = model.settings.displayName
         face = model.myFace
-        asksName = name.isEmpty
         asksFace = face == nil
     }
 
@@ -96,7 +95,7 @@ private struct MyFields: View {
     var body: some View {
         FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $me.name, label: Copy.Circle.yourNameLabel) }
             .id(FormPlace.me)
-        if refused { RefusedName() } else if me.asksName || me.trimmed.isEmpty { NameHint(waits: me.trimmed.isEmpty) }
+        if refused { RefusedName() }
         // Already picked in setup, it isn't asked again (settings change it).
         if me.asksFace {
             FormField(label: Copy.Circle.avatarTitle, fieldSpeaks: false) { AvatarPicker(selection: $me.face) }
@@ -113,18 +112,6 @@ private struct RefusedName: View {
         Text(words).font(Typo.captionBold).foregroundStyle(Palette.ink)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, -6)
-    }
-}
-
-/// Under an empty name field: why the main button waits, said once and quietly.
-private struct NameHint: View {
-    let waits: Bool
-
-    var body: some View {
-        Text(Copy.Circle.yourNameHint).font(Typo.small).foregroundStyle(Palette.inkSoft)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, -6)
-            .opacity(waits ? 1 : 0).accessibilityHidden(!waits)
     }
 }
 

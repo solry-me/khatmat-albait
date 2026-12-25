@@ -10,7 +10,7 @@ struct YouStep: View {
     @State private var face: AvatarKind?
 
     var body: some View {
-        StepScaffold(title: Copy.Onboarding.youTitle, subtitle: Copy.Onboarding.youSubtitle,
+        StepScaffold(title: Copy.Onboarding.youTitle,
                      primary: Copy.Common.next, primaryDisabled: face == nil, secondary: Copy.Common.skip,
                      onPrimary: { model.chooseFace(face); next() },
                      onSecondary: { model.chooseFace(nil); next() }) {
@@ -28,15 +28,15 @@ struct WhoStep: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        StepScaffold(title: Copy.Onboarding.whoTitle, subtitle: Copy.Onboarding.whoSubtitle) {
+        StepScaffold(title: Copy.Onboarding.whoTitle) {
             // One above the other at large text, where half the page is too narrow for the words.
             let tiles = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 14))
                                                      : AnyLayout(HStackLayout(spacing: 14))
             tiles {
-                tile(title: Copy.Onboarding.whoMe, line: Copy.Onboarding.whoMeLine) { pick(false) } art: {
+                tile(title: Copy.Onboarding.whoMe) { pick(false) } art: {
                     face(model.myFace, 122)
                 }
-                tile(title: Copy.Onboarding.whoFamily, line: Copy.Onboarding.whoFamilyLine) { pick(true) } art: { family }
+                tile(title: Copy.Onboarding.whoFamily) { pick(true) } art: { family }
             }
             .fixedSize(horizontal: false, vertical: true)       // both as tall as the taller
         }
@@ -69,7 +69,7 @@ struct WhoStep: View {
         Avatar(name: "", kind: kind, size: size, ring: Palette.card)
     }
 
-    private func tile<Art: View>(title: String, line: String, action: @escaping () -> Void,
+    private func tile<Art: View>(title: String, action: @escaping () -> Void,
                                  @ViewBuilder art: () -> Art) -> some View {
         // Smaller at large text, so the second choice shows its name on the first screen.
         let large = typeSize.isAccessibilitySize
@@ -80,9 +80,6 @@ struct WhoStep: View {
                     .accessibilityHidden(true)
                 Text(title).font(Typo.display(24)).foregroundStyle(Palette.ink)
                     .padding(.top, large ? 6 : 16)
-                Text(line).font(Typo.ui(14)).foregroundStyle(Palette.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 2)
                 Spacer(minLength: 0)
             }
             .multilineTextAlignment(.center)
@@ -108,7 +105,7 @@ struct NameStep: View {
     private var trimmed: String { name.asName }
 
     var body: some View {
-        StepScaffold(title: Copy.Onboarding.nameTitle, subtitle: Copy.Onboarding.nameSubtitle,
+        StepScaffold(title: Copy.Onboarding.nameTitle,
                      primary: Copy.Common.next, primaryDisabled: trimmed.isEmpty || refused,
                      secondary: Copy.Common.skip,
                      onPrimary: save, onSecondary: { focused = false; next() },

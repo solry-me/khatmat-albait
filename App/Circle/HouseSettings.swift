@@ -95,7 +95,7 @@ struct HouseSettingsSheet: View {
         if let dedication = circle.dedication, !dedication.isEmpty { about.append(Copy.Circle.reportDedication(dedication)) }
         about += circle.members.filter { $0.id != model.circles.myID }.map { Copy.Circle.reportName($0.name) }
         return Button { reporting = true } label: {
-            ListRow(symbol: "exclamationmark.bubble.fill", title: Copy.Circle.report, subtitle: Copy.Circle.reportHint) { OutArrow() }
+            ListRow(symbol: "exclamationmark.bubble.fill", title: Copy.Circle.report) { OutArrow() }
         }
         .buttonStyle(.plain)
         .confirmationDialog(Copy.Circle.reportAbout, isPresented: $reporting, titleVisibility: .visible) {

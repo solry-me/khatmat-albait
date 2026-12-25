@@ -2,7 +2,8 @@ import SwiftUI
 import WirdCore
 
 /// The shared khatmah, a display: its name and dedication, one bar of how much is read, and under it how many parts are
-/// read and which are yours. (Thirty pills were too many marks to read; who holds which part is in the details.)
+/// read. (Thirty pills were too many marks to read; who holds which part is in the details, and the big button names your
+/// next.)
 struct KhatmahCard: View {
     let circle: ReadingCircle
     let myID: String
@@ -25,10 +26,7 @@ struct KhatmahCard: View {
             JuzBar(circle: circle, showsFinished: finished).padding(.top, 14)
             let summary = Text(finished ? Copy.Circle.completed : Copy.Circle.juzReadSummary(circle.juzDoneCount))
                 .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
-            let mine = circle.khatmah.filter { $0.memberID == myID }.map(\.juz).sorted()
-            let parts = Text(Copy.Circle.myParts(mine)).font(Typo.small).foregroundStyle(Palette.ink2)
-            // Just finished, the line's other end goes on to the next khatmah instead of naming your parts in it: the
-            // floating button sends the news.
+            // Just finished, the line's other end goes on to the next khatmah: the floating button sends the news.
             let next = Group {
                 if shares {
                     KhatmahShareButton(title: Copy.Circle.cardTitle, line: Copy.Circle.cardLine, at: circle.finishedAt)
@@ -42,12 +40,14 @@ struct KhatmahCard: View {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
                     summary.fixedSize()
-                    if finished || !mine.isEmpty { Spacer(minLength: 0) }
-                    if finished { next.fixedSize() } else if !mine.isEmpty { parts.fixedSize() }
+                    if finished {
+                        Spacer(minLength: 0)
+                        next.fixedSize()
+                    }
                 }
-                VStack(alignment: .leading, spacing: finished ? 10 : 4) {
+                VStack(alignment: .leading, spacing: 10) {
                     summary
-                    if finished { next } else if !mine.isEmpty { parts }
+                    if finished { next }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }

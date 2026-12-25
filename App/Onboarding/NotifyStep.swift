@@ -21,7 +21,7 @@ struct NotifyStep: View {
                          model.settings.readingEnabled = false
                          next()
                      },
-                     footnote: Copy.Onboarding.notifyNoAds, fills: true) {
+                     fills: true) {
             LockScreenPreview()
         }
     }

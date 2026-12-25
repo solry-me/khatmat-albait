@@ -56,7 +56,7 @@ struct FaceSheet: View {
     var body: some View {
         FittedSheet(about: 470) {
             VStack(alignment: .leading, spacing: 20) {
-                ScreenHeader(title: Copy.Settings.face, subtitle: Copy.Settings.faceHint).onSheet(over: 20)
+                ScreenHeader(title: Copy.Settings.face).onSheet(over: 20)
                 FaceGrid(selection: Binding(get: { model.myFace }, set: { model.chooseFace($0) }))
             }
             .sheetMargins()

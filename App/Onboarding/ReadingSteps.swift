@@ -7,8 +7,6 @@ import WirdCore
 struct PlanStep: View {
     @Environment(AppModel.self) private var model
     @Binding var choice: GoalChoice
-    /// Family or invited: say this is one's own reading, apart from the house's shared khatmah.
-    var forFamily = false
     var next: () -> Void
 
     private func pages(khatmahs n: Int) -> Int? {
@@ -29,26 +27,13 @@ struct PlanStep: View {
         return Copy.Onboarding.khatmahEvery(pages)
     }
 
-    private var beforeRamadan: Bool { model.ramadanWindow.map { model.today < $0.start } ?? false }
-    private var isKhatmah: Bool { if case .khatmahs = choice { return true } else { return false } }
-
     var body: some View {
-        let split = WirdPlanner.prayerSplit(pages, over: model.settings.readingSlots, shares: model.settings.shares)
-        StepScaffold(title: Copy.Onboarding.planTitle, subtitle: forFamily ? Copy.Onboarding.goalSubtitleFamily : nil,
-                     primary: Copy.Common.next, onPrimary: next) {
-            VStack(spacing: 18) {
-                DayTotal(pages: pages, line: leadsTo)
-                PagesPerPrayer(split: split, keepsTotal: false) { new in
-                    model.settings.setPages(new)
-                    let total = new.reduce(0, +)
-                    choice = model.ramadanKhatmahChoices.first { pages(khatmahs: $0) == total }.map(GoalChoice.khatmahs) ?? .daily(total)
-                }
-                // A khatmah chosen before Ramadan: these pages start on 1 Ramadan, and until then it's the warm-up. For
-                // any other number the note's room is kept: + and − moved under the finger as it came and went.
-                if beforeRamadan {
-                    NoteLine(text: Copy.Onboarding.planRamadanNote, size: 14, color: Palette.inkSoft)
-                        .opacity(isKhatmah ? 1 : 0).accessibilityHidden(!isKhatmah)
-                }
+        StepScaffold(title: Copy.Onboarding.planTitle, primary: Copy.Common.next, onPrimary: next) {
+            PagesPerPrayer(split: WirdPlanner.prayerSplit(pages, over: model.settings.readingSlots, shares: model.settings.shares),
+                           keepsTotal: false, leadsTo: leadsTo) { new in
+                model.settings.setPages(new)
+                let total = new.reduce(0, +)
+                choice = model.ramadanKhatmahChoices.first { pages(khatmahs: $0) == total }.map(GoalChoice.khatmahs) ?? .daily(total)
             }
         }
     }

@@ -93,8 +93,7 @@ struct SettingsView: View {
                         Toggle(Copy.Settings.reminders, isOn: model.reminderBinding(\.prayerReminders)).labelsHidden()
                     }
                     RowDivider()
-                    ListRow(symbol: "book.fill", title: Copy.Settings.readingReminders,
-                            subtitle: Copy.Settings.readingRemindersHint, controlSpeaks: true) {
+                    ListRow(symbol: "book.fill", title: Copy.Settings.readingReminders, controlSpeaks: true) {
                         Toggle(Copy.Settings.readingReminders, isOn: model.reminderBinding(\.readingEnabled)).labelsHidden()
                     }
                     RowDivider()
@@ -124,21 +123,20 @@ struct SettingsView: View {
                 // How the app looks: your face in it, Home's sky, and its faces outside the app.
                 GroupCard(title: Copy.Settings.appearance) {
                     Button { faceSheet = true } label: {
-                        ListRow(title: Copy.Settings.face, subtitle: Copy.Settings.faceHint) {
+                        ListRow(title: Copy.Settings.face) {
                             Avatar(name: model.settings.displayName, kind: model.myFace, size: 40, ring: nil)
                         } trailing: { Chevron() }
                     }
                     .buttonStyle(.plain)
                     RowDivider()
-                    ListRow(symbol: "sun.horizon.fill", title: Copy.Settings.followSky,
-                                subtitle: Copy.Settings.followSkyHint, controlSpeaks: true) {
+                    ListRow(symbol: "sun.horizon.fill", title: Copy.Settings.followSky, controlSpeaks: true) {
                         Toggle(Copy.Settings.followSky, isOn: Binding(get: { followsSky ?? model.settings.skyFollowsTime },
                                                                       set: { followsSky = $0 }))
                             .labelsHidden()
                     }
                     RowDivider()
                     Button { widgets = true } label: {
-                        ListRow(symbol: "square.grid.2x2.fill", title: Copy.Widget.title, subtitle: Copy.Widget.hint) { Chevron() }
+                        ListRow(symbol: "square.grid.2x2.fill", title: Copy.Widget.title) { Chevron() }
                     }
                     .buttonStyle(.plain)
                 }
@@ -175,13 +173,12 @@ struct SettingsView: View {
 
                 // The privacy policy and deleting what the family house keeps on the server
                 // (Apple requires in-app deletion, anonymous accounts included).
-                GroupCard(title: Copy.Settings.yourData, subtitle: Copy.Settings.yourDataHint) {
+                GroupCard(title: Copy.Settings.yourData) {
                     Link(destination: Config.privacyURL) {
                         ListRow(symbol: "hand.raised.fill", title: Copy.Paywall.privacy) { OutArrow() }
                     }
                     RowDivider()
-                    ActionRow(symbol: "trash.fill", title: Copy.Settings.deleteData,
-                              subtitle: Copy.Settings.deleteDataHint, role: .destructive) { confirmDelete = true }
+                    ActionRow(symbol: "trash.fill", title: Copy.Settings.deleteData, role: .destructive) { confirmDelete = true }
                         // Asked of the service: closed and opened again, this page didn't know that one was under way.
                         .disabled(model.circles.deleting)
                 }
@@ -203,7 +200,7 @@ struct SettingsView: View {
 
                 GroupCard(title: Copy.Settings.about) {
                     Button { EmailToUs(subject: Copy.Settings.contactSubject).open(orShow: $unsent) } label: {
-                        ListRow(symbol: "envelope.fill", title: Copy.Settings.contact, subtitle: Copy.Settings.contactHint) { OutArrow() }
+                        ListRow(symbol: "envelope.fill", title: Copy.Settings.contact) { OutArrow() }
                     }
                     .buttonStyle(.plain)
                     .showsAddress(of: $unsent)

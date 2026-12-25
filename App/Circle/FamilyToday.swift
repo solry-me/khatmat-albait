@@ -13,9 +13,6 @@ struct FamilyToday: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(title: Copy.Circle.familyToday, trailing: Copy.Circle.details, action: openDetails)
-            if let summary = Copy.Circle.todaySummary(circle) {
-                Text(summary).font(Typo.small).foregroundStyle(Palette.ink2).padding(.top, 2)
-            }
             FacesRow(circle: circle, myID: myID, seats: 5, tap: openDetails) { invite }
                 .padding(.top, 12)
         }

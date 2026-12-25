@@ -132,30 +132,10 @@ struct HomeKhatmahCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 SectionHeader(title: Copy.Home.khatmahTitle, trailing: finishLine(complete: progress.isComplete))
                 KhatmahBar(fraction: progress.fraction).padding(.top, 14)
-                let count = Text(progress.isComplete ? Copy.Circle.completed : Copy.Home.juzRead(progress.juzRead, of: totalJuz))
+                Text(progress.isComplete ? Copy.Circle.completed : Copy.Home.juzRead(progress.juzRead, of: totalJuz))
                     .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
-                Group {
-                    // Not beside the way back to the khatmah's place: two suras to go on from said two things.
-                    if !progress.isComplete && gap == nil && model.leftPlace == nil {
-                        let sura = model.quran.headerSura(ofPage: state.nextPage)
-                        let place = Text(Copy.Home.continueFrom(sura.name)).font(Typo.small).foregroundStyle(Palette.ink2)
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 12) {
-                                count.fixedSize()
-                                Spacer(minLength: 0)
-                                place.fixedSize()
-                            }
-                            VStack(alignment: .leading, spacing: 4) {
-                                count
-                                place
-                            }
-                            .fixedSize(horizontal: false, vertical: true)
-                        }
-                    } else {
-                        count
-                    }
-                }
-                .padding(.top, 10)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
             }
             .accessibilityElement(children: .combine)
             if !progress.isComplete, ForecastRow.has(model) {
@@ -207,25 +187,12 @@ struct HomeFamilyCard: View {
     var body: some View {
         Button(action: openFamily) {
             VStack(alignment: .leading, spacing: 12) {
-                let name = Text(circle.name).font(Typo.display(17)).foregroundStyle(Palette.ink)
-                let count = Copy.Circle.todaySummary(circle).map {
-                    Text($0).font(Typo.caption).foregroundStyle(Palette.ink2)
-                }
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        name.fixedSize()
-                        Spacer(minLength: 0)
-                        if let count { count.fixedSize() }
-                        Chevron()
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            name.fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 0)
-                            Chevron()
-                        }
-                        if let count { count.fixedSize(horizontal: false, vertical: true) }
-                    }
+                // The rings say how many have finished.
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(circle.name).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Chevron()
                 }
                 FacesRow(circle: circle, myID: myID, seats: 6) { EmptyView() }
             }

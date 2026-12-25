@@ -111,7 +111,7 @@ struct OnboardingFlow: View {
             .transition(turn)
         case .name: NameStep(next: { advance(from: .name) }).transition(turn)
         case .location: LocationStep(next: { advance(from: .location) }).ignoresSafeArea(.keyboard).transition(turn)
-        case .plan: PlanStep(choice: $choice, forFamily: intent != .me, next: { advance(from: .plan) }).transition(turn)
+        case .plan: PlanStep(choice: $choice, next: { advance(from: .plan) }).transition(turn)
         case .tryIt: TryItStep(next: { advance(from: .tryIt) }).transition(turn)
         case .notify: NotifyStep(next: { advance(from: .notify) }).transition(turn)
         case .lock:

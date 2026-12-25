@@ -51,8 +51,7 @@ struct NightReminderControl: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ListRow(symbol: "moon.stars.fill", title: Copy.LastTen.reminder, subtitle: Copy.LastTen.reminderHint,
-                    controlSpeaks: true) {
+            ListRow(symbol: "moon.stars.fill", title: Copy.LastTen.reminder, controlSpeaks: true) {
                 Toggle(Copy.LastTen.reminder, isOn: model.reminderBinding(\.nightEnabled)).labelsHidden()
             }
             if model.remindersAllowed && model.settings.nightEnabled {

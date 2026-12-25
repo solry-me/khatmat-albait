@@ -13,7 +13,7 @@ struct LockStep: View {
     @State private var selectionIssue: String?
 
     var body: some View {
-        StepScaffold(title: Copy.Lock.stepTitle, subtitle: Copy.Lock.stepSubtitle,
+        StepScaffold(title: Copy.Lock.stepTitle,
                      primary: Copy.Lock.stepPrimary, secondary: Copy.Common.later,
                      onPrimary: { Task { await enable() } }, onSecondary: next) {
             VStack(alignment: .leading, spacing: 12) {

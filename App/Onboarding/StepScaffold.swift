@@ -17,26 +17,36 @@ extension EnvironmentValues {
     }
 }
 
-/// Back button and how far along the steps are: a bright line on a quiet one, in ink, like the tab bar's bright tab.
+/// The back button, and how far along the steps are: a short thin line in the middle, in ink. (As wide as the page and
+/// thick, it was the first thing one saw on every step.)
 ///
 /// `OnboardingFlow` draws it once, over its steps; the page about Plus has one of its own.
 struct OnboardingHeader: View {
     /// What it takes at the top of every step, the same as over the page about Plus.
     static let room: CGFloat = 61
+    /// Not on the last step, over its painting: full there, the line says nothing.
+    var counts = true
     @Environment(\.onboardingNav) private var nav
 
     var body: some View {
-        HStack(spacing: 14) {
-            if let back = nav.back {
-                BackTile(action: back).transition(.inTurn)
+        ZStack {
+            if counts {
+                let wide: CGFloat = 96
+                Capsule().fill(Palette.ink.opacity(0.18))
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(Palette.ink).frame(width: max(4, wide * CGFloat(nav.index) / CGFloat(max(1, nav.total))))
+                    }
+                    .frame(width: wide, height: 4)
+                    .animation(.spring(response: 0.5, dampingFraction: 0.8), value: nav.index)
+                    .accessibilityElement()
+                    .accessibilityLabel(Copy.Onboarding.step(nav.index, of: nav.total))
             }
-            ReadingProgressBar(fraction: Double(nav.index) / Double(max(1, nav.total)), fill: Palette.ink,
-                               track: Palette.ink.opacity(0.3), height: 8)
-                .environment(\.layoutDirection, .rightToLeft)
-            .animation(.spring(response: 0.5, dampingFraction: 0.8), value: nav.index)
-            .accessibilityElement()
-            .accessibilityLabel(Copy.Onboarding.step(nav.index, of: nav.total))
+            HStack {
+                if let back = nav.back { BackTile(action: back).transition(.inTurn) }
+                Spacer(minLength: 0)
+            }
         }
+        .environment(\.layoutDirection, .rightToLeft)
         .frame(height: 53)
     }
 }
@@ -67,8 +77,6 @@ struct StepScaffold<Content: View>: View {
     var onSecondary: (() -> Void)?
     /// What the faded main action waits for, in full ink above it: inside the faded button it can't be read.
     var waiting: String? = nil
-    /// A line said quietly above the main action.
-    var footnote: String? = nil
     /// The content takes all the room between the title and the button (a picture), instead of
     /// standing in the middle of it.
     var fills = false
@@ -141,14 +149,6 @@ struct StepScaffold<Content: View>: View {
                     .padding(.top, 12)
                     .padding(.bottom, 10)
                     .transition(.opacity)
-            }
-            if let footnote {
-                Text(footnote)
-                    .font(Typo.caption).foregroundStyle(Palette.inkSoft)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity)
-                    .padding(.bottom, 14)
             }
             if let primary {
                 Button(primary, action: onPrimary)

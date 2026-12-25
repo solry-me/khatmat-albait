@@ -207,7 +207,7 @@ struct PaywallView: View {
 
     @ViewBuilder private var header: some View {
         if inSetup {
-            OnboardingHeader()
+            OnboardingHeader(counts: false)
                 .environment(\.onboardingNav, OnboardingNav(index: nav.index, total: nav.total, back: onward ? { turn(false) } : nav.back))
                 .padding(.horizontal, Metrics.gutter)
         } else {
