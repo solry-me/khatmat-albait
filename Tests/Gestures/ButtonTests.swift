@@ -911,9 +911,7 @@ final class ButtonTests: XCTestCase {
         press(button("تمّ"), "«تمّ»")
         appears(prayers, "the lock's switches stand where the way to Plus was")
         goes(plusPage, "and that has gone")
-        let was = prayers.value as? String
-        press(prayers, "the lock at each prayer")
-        XCTAssertTrue(soon { prayers.value as? String != was }, "the switch answers")
+        flip("قفل تلقائي عند كل صلاة")
     }
 
     // MARK: The prayer pause (its back button: GestureTests)
