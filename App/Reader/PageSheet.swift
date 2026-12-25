@@ -37,7 +37,8 @@ final class PageSheet: NSObject {
     private var watch: NSKeyValueObservation?
     private var holding = false
     /// The ends the finger came down at: a page hardly taller than the screen has both.
-    private var fromFoot = false, fromTop = false
+    private(set) var fromFoot = false
+    private var fromTop = false
     private enum End { case foot, top }
     /// The end the page has been pulled past, and where it and the finger were then.
     private var passed: (end: End, finger: CGFloat, page: CGFloat)?
@@ -117,7 +118,9 @@ final class PageSheet: NSObject {
         case .began:
             // From the foot already in view, or from the top. A long scroll that runs into an end is reading, not turning:
             // it shot through three pages and counted them all read (the robot finger, 23 Dec 2026).
-            fromFoot = !sliding && next != nil && view.contentOffset.y >= lowest(view) - 16
+            // Nor is a page caught past the mark: its glide threw it there, and a touch would have turned it and counted it.
+            let past = view.contentOffset.y - lowest(view)
+            fromFoot = !sliding && next != nil && past >= -16 && past < Self.mark
             fromTop = !sliding && before != nil && view.contentOffset.y + view.adjustedContentInset.top <= 16
             passed = nil
             if fromFoot, let next { bring(next) }

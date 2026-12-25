@@ -478,7 +478,8 @@ private struct SheetPage<Page: View, Foot: View>: View {
             let beyond = g.contentOffset.y - ReadingFocus.end(g, screen: screen)
             return (min(1, max(0, beyond / PageSheet.mark)) * 40).rounded() / 40
         } action: { _, now in
-            if now != pull { pull = now }
+            // It grows only under a pull: a scroll that ran into the end said that letting go turns the page, and it doesn't.
+            if now < pull || now > pull && sheet.fromFoot { pull = now }
         }
     }
 }
