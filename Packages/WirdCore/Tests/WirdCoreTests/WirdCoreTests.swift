@@ -74,7 +74,7 @@ final class QuranTests: XCTestCase {
             let ref = VerseRef(s, 1)
             let parts = q.displayParts(ref)
             XCTAssertNotNil(parts.basmala, "sura \(s)")
-            XCTAssertTrue(parts.basmala!.hasSuffix("ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"), "sura \(s)")
+            XCTAssertEqual(parts.basmala!.split(separator: " ").suffix(3), q.basmala.split(separator: " ").suffix(3), "sura \(s)")
             // Joining the parts back gives the exact Tanzil text.
             XCTAssertEqual((parts.basmala ?? "") + " " + parts.body, q.text(ref), "sura \(s)")
         }

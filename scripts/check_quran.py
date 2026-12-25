@@ -29,10 +29,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "Packages", "WirdCore", "Sources", "WirdCore", "Resources")
 TEXT, META = os.path.join(DATA, "quran-uthmani.txt"), os.path.join(DATA, "quran-meta.json")
 
-# Tanzil, Uthmani, version 1.1: with pause marks, sajda and rub-el-hizb signs; without tatweel under the small
-# alefs and without sequential tanwin. The same on 6 and on 25 December 2026.
-TANZIL_SHA256 = "4b91f9e6e8ac645d039e4ed85b3be492e795232a31cd22d668ac58238722e26f"
-TANZIL_URL = ("https://tanzil.net/pub/download/index.php?marks=true&sajdah=true&rub=true"
+# Tanzil, Uthmani, version 1.1: with pause marks, sajda and rub-el-hizb signs; with tatweel under the small
+# alefs, so that in our font they stand beside the other marks and not on them, and without sequential tanwin. Read on
+# 25 December 2026; but for its 6,036 more tatweels it is byte for byte the file without them, used until then.
+TANZIL_SHA256 = "7f30c647331a61100ebf24a80507dc0fcdd9f2df97f1312b5b2dfcb982a7f326"
+TANZIL_URL = ("https://tanzil.net/pub/download/index.php?marks=true&sajdah=true&rub=true&tatweel=true"
               "&quranType=uthmani&outType=txt-2&agree=true")
 # The first verse of each page, equal on 25 Dec 2026 to the page fonts of the Madinah mushaf's 1405 print (all 604).
 # The 1421 print begins 25 of its pages at another verse.
