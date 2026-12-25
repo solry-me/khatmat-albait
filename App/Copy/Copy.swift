@@ -754,6 +754,10 @@ enum Copy {
         /// The yearly plan against twelve months, rounded down.
         static func saving(_ percent: Int) -> String { "توفير \(percent.ar)٪" }
         static let headline = "لتكتمل ختمتك"
+        /// With the lock, which is what Plus is then. (New, as the two lines under the apps: proofread.)
+        static let headlineLock = "القرآن أولًا، ثم جوالك"
+        static let appsWait = "مقفلة، المتبقّي: ٩ صفحات"
+        static let appsOpen = "مفتوحة، اكتملت قراءة اليوم"
         // The second page: how it goes from here.
         static func freeFor(_ length: String) -> String { "\(length) مجانًا" }
         static let nothingToday = "لا يُخصم شيء اليوم"
@@ -769,8 +773,8 @@ enum Copy {
         static let renews = "يتجدّد الاشتراك حتى يُلغى"
         static let anyTime = "في أي وقت"
         static let cancels = "الإلغاء من إعدادات حساب Apple"
-        static let apps = "قفل بلا حدود"
-        static let year = "سنتك كاملة"
+        static let apps = "تطبيقاتك مقفلة حتى تقرأ"
+        static let year = "كل شهورك السابقة"
         static let houses = "١٠ بيوت للأهل والأصحاب"
         static let plusShort = "بلس"
         static let yearly = "سنوي"

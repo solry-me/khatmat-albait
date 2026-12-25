@@ -222,7 +222,7 @@ struct PaywallView: View {
 
     private func title(prices: Bool, short: Bool) -> some View {
         let large = typeSize.isAccessibilitySize
-        let words = !prices ? Copy.Paywall.headline : trial ? Copy.Paywall.nothingToday : Copy.Paywall.allFromToday
+        let words = !prices ? (FeatureFlags.lock ? Copy.Paywall.headlineLock : Copy.Paywall.headline) : trial ? Copy.Paywall.nothingToday : Copy.Paywall.allFromToday
         return VStack(spacing: 0) {
             // On the sand by day the lilac of «بلس» held only 3.8:1; this holds seven.
             plusNamed(Copy.Paywall.title, plus: model.skyPhase.isDark ? Palette.lilacInk : Color(hex: 0x3A2768))

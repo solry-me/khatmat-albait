@@ -104,9 +104,15 @@ struct PlusBenefits: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if FeatureFlags.lock { line("lock.fill", Copy.Paywall.apps) }
-            line("moon.fill", Copy.Paywall.year)
+            #if LOCK
+            if FeatureFlags.lock {
+                AppsWaiting(short: short).padding(.top, short ? 4 : 6)
+                RowDivider().padding(.top, short ? 10 : 12).padding(.bottom, short ? 2 : 6)
+                line("lock.fill", Copy.Paywall.apps)
+            }
+            #endif
             line("person.2.fill", Copy.Paywall.houses)
+            line("calendar", Copy.Paywall.year)
         }
         .padding(.horizontal, 18).padding(.vertical, tight ? 6 : 12)
         .plusCard()
@@ -123,10 +129,77 @@ struct PlusBenefits: View {
         }
         .foregroundStyle(Palette.ink)
         .multilineTextAlignment(.leading)
-        .frame(minHeight: tight ? 34 : short ? 38 : 46, maxHeight: 62)
+        .frame(minHeight: tight ? 34 : short ? 36 : 44, maxHeight: 60)
         .accessibilityElement(children: .combine)
     }
 }
+
+#if LOCK
+/// What Plus is, seen before it is read: someone's apps wait, grey, while the day's bar fills; it is full, and they light up
+/// one after the other. Then the next day. Drawn as kinds of app and not as anyone's own icon.
+private struct AppsWaiting: View {
+    let short: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var read = AppsWaiting.begun
+    /// How many have opened.
+    @State private var open = 0
+
+    private static let begun = 12.0 / 21
+    private static let apps: [(symbol: String, colour: UInt32)] = [("play.fill", 0xD8574B), ("camera.fill", 0xC0679F), ("music.note", 0x3F8F86), ("bubble.fill", 0x5E9E5A)]
+
+    var body: some View {
+        let side: CGFloat = short ? 42 : 54, done = open == Self.apps.count
+        VStack(spacing: short ? 10 : 12) {
+            HStack(spacing: 0) {
+                ForEach(Array(Self.apps.enumerated()), id: \.offset) { i, app in
+                    let lit = i < open
+                    Image(systemName: app.symbol).font(.system(size: side * 0.42, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: side, height: side)
+                        .background(Color(hex: app.colour), in: RoundedRectangle(cornerRadius: side * 0.27, style: .continuous))
+                        .saturation(lit ? 1 : 0.1).opacity(lit ? 1 : 0.4)
+                        .scaleEffect(lit ? 1 : 0.92)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            Capsule().fill(Palette.ink.opacity(0.16))
+                .overlay(alignment: .leading) {
+                    GeometryReader { g in Capsule().fill(Palette.saffron).frame(width: g.size.width * read) }
+                }
+                .frame(height: 6)
+                .padding(.horizontal, 6)
+            if !short {
+                Text(done ? Copy.Paywall.appsOpen : Copy.Paywall.appsWait).font(Typo.captionBold).foregroundStyle(Palette.ink)
+                    .takesTurns(done)
+                    .padding(.top, -4)
+            }
+        }
+        .accessibilityHidden(true)      // the first line under it says it
+        .task {
+            guard !reduceMotion, !ScreenshotMode.still else { return }
+            guard await wait(1.4) else { return }
+            while !Task.isCancelled {
+                withAnimation(.easeInOut(duration: 1.6)) { read = 1 }
+                guard await wait(1.65) else { return }
+                for i in 1...Self.apps.count {
+                    withAnimation(.spring(response: 0.36, dampingFraction: 0.62)) { open = i }
+                    guard await wait(0.13) else { return }
+                }
+                guard await wait(3.6) else { return }
+                withAnimation(.easeInOut(duration: 0.5)) {
+                    open = 0
+                    read = Self.begun
+                }
+                guard await wait(2.4) else { return }
+            }
+        }
+    }
+
+    private func wait(_ seconds: Double) async -> Bool {
+        try? await Task.sleep(for: .seconds(seconds))
+        return !Task.isCancelled
+    }
+}
+#endif
 
 /// How it goes from here, a day at a time: free today, a reminder, then the price; or, with no trial, what is paid and
 /// when. It answers the fear of forgetting before it is felt.
