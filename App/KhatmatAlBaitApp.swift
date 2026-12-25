@@ -5,8 +5,8 @@ import WirdCore
 
 /// Renews the reminders in the background every couple of days, so the prayers' keep coming for someone who only reads the
 /// notifications: they're planned about 12 days ahead. (Reading's stop a week after the app was last opened.) iOS runs it
-/// when it sees fit; the last reminder still asks to open the app in case it doesn't. It also asks after the family, and more often while their khatmah nears its end
-/// (`soon`), so that everyone hears of it.
+/// when it sees fit; the last reminder still asks to open the app in case it doesn't. It also asks after the family, and
+/// more often while their khatmah nears its end (`soon`), so that everyone hears of it.
 enum ReminderRefresh {
     static let identifier = "app.khatmatalbait.ios.reminders"
 
