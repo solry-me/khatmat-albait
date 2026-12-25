@@ -41,6 +41,12 @@ extension View {
     @ViewBuilder func softEdges() -> some View {
         if #available(iOS 26.0, *) { scrollEdgeEffectStyle(.soft, for: .all) } else { self }
     }
+
+    /// The top one only while words go under it. It belongs to the page, and moves with it: a page of the mushaf pulled
+    /// down at its top laid iOS 27's blur across the one coming back over it (his phone, 26 Dec 2026).
+    @ViewBuilder func softTop(_ shown: Bool) -> some View {
+        if #available(iOS 26.0, *) { scrollEdgeEffectHidden(!shown, for: .top) } else { self }
+    }
 }
 
 /// iOS's soft edge, asked for where this view lies. SwiftUI's `safeAreaBar` asks for it too, but only a bar holding

@@ -536,6 +536,22 @@ final class GestureTests: XCTestCase {
         XCTAssertTrue(today("١٢").exists, "nothing counted")
     }
 
+    /// The same once the page has been read down and back: iOS's soft edge had words under it by then, and came down with
+    /// the page, a band of blur over the one coming back. Held long enough to be seen in the film; the page still turns.
+    func testPullingDownAfterReading() {
+        open("reader-pages")
+        XCTAssertTrue(onPage("٢٤٤", within: 10))
+        scroll(-240)
+        sleep(1)
+        scroll(300)
+        sleep(1)
+        XCTAssertTrue(onPage("٢٤٤"), "back at its top, and no further")
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 380)), withVelocity: 400, thenHoldForDuration: 4)
+        sleep(2)
+        XCTAssertTrue(onPage("٢٤٣"), "the page before")
+    }
+
     /// «تراجُع» after a page marked by mistake: back on that page, and it isn't counted.
     func testTakingBackAPage() {
         open("reader-pages")

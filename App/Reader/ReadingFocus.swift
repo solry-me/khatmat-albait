@@ -221,6 +221,7 @@ private struct ReadsUnder: ViewModifier {
             .onChange(of: gone > 0) { _, now in held = now ? focus.card : nil }
             .contentMargins(.bottom, focus.bar, for: .scrollContent)
             .ignoresSafeArea(.container, edges: .bottom)
+            .softTop(under)
             .overlay(alignment: .top) {
                 SoftEdge(edge: .top, dark: night, solid: max(1, focus.card - 6), blurs: true)
                     // With the card away, just under the clock.
