@@ -227,7 +227,10 @@ private final class AcrossPan: UIPanGestureRecognizer {
     /// The finger that came down first: the way is its own. Taken from whichever moved, the space between two thumbs
     /// resting on a card was a swipe.
     private var finger: UITouch?
-    var isFollowing: Bool { finger != nil }
+    private var fingersDown = 0
+    /// The first finger is still down, or all are up: on a busy phone iOS may ask about a swipe that is already over. Not
+    /// while only a later finger is left.
+    var isFollowing: Bool { finger != nil || fingersDown == 0 }
     private var began: TimeInterval = 0, latest: TimeInterval = 0
     /// Where the finger was across, and when, in its last tenth of a second.
     private var lately: [(x: CGFloat, at: TimeInterval)] = []
@@ -251,7 +254,9 @@ private final class AcrossPan: UIPanGestureRecognizer {
             began = touch.timestamp
             latest = began
             lately = [(from.x, began)]
+            fingersDown = 0
         }
+        fingersDown += touches.count
         SwipeLog.note("down")
         super.touchesBegan(touches, with: event)
     }
@@ -267,6 +272,7 @@ private final class AcrossPan: UIPanGestureRecognizer {
         let swipe = began
         super.touchesEnded(touches, with: event)
         if let finger, touches.contains(finger) { self.finger = nil }
+        fingersDown = max(0, fingersDown - touches.count)
         // Told in the same breath, if at all. Begun and not over, another finger is still down: iOS tells when it lifts.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
             guard let self, swipe == self.began, !self.isAnswered, self.state != .began, self.state != .changed else { return }
@@ -296,6 +302,7 @@ private final class AcrossPan: UIPanGestureRecognizer {
         super.reset()
         fresh = true
         finger = nil
+        fingersDown = 0
     }
 
     /// The card is a button too, and its press must not take the swipe away.
