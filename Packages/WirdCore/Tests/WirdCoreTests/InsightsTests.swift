@@ -41,35 +41,6 @@ final class InsightsTests: XCTestCase {
         XCTAssertEqual(year.first?.year, 1447)
     }
 
-    func testPaceNeedsThreeDaysAndCountsTheEmptyOnes() {
-        XCTAssertNil(Insights.pace(of: state([:]), today: today))
-        XCTAssertNil(Insights.pace(of: state([3: 5, 1: 5]), today: today))
-        // 5, nothing, 5, 5, then today still open: 15 pages over four days.
-        XCTAssertEqual(Insights.pace(of: state([4: 5, 2: 5, 1: 5]), today: today)!, 3.75, accuracy: 0.001)
-        // Today done counts too.
-        XCTAssertEqual(Insights.pace(of: state([2: 5, 1: 5, 0: 5]), today: today)!, 5, accuracy: 0.001)
-    }
-
-    func testAReadingDatedAheadIsNoPaceYet() {
-        // The phone's date ran two days fast when the page was read, and has been put right since.
-        XCTAssertNil(Insights.pace(of: state([-2: 5]), today: today))
-        XCTAssertNil(Insights.finish(of: state([-3: 5, -2: 5]), today: today))
-    }
-
-    func testTheFinishFollowsThePace() {
-        let s = state([2: 10, 1: 10, 0: 10], goal: 10)
-        XCTAssertEqual(Insights.finish(of: s, today: today), today.adding(days: 58))       // 574 pages at ten a day
-        XCTAssertNil(Insights.finish(of: state([1: 5]), today: today))
-    }
-
-    func testWeekdays() {
-        let s = state([14: 5, 7: 2, 1: 5, 0: 5])
-        let days = Insights.weekdays(of: s, today: today)
-        XCTAssertEqual(days[today.weekday].done, 2)
-        XCTAssertEqual(days[today.weekday].of, 3)
-        XCTAssertEqual(days[today.previous.weekday].done, 1)
-    }
-
     func testTheRunThatWasLost() {
         XCTAssertEqual(Insights.lostRun(of: state([4: 5, 3: 5, 2: 5, 1: 0]), today: today), 3)
         XCTAssertNil(Insights.lostRun(of: state([3: 5, 2: 5, 1: 5]), today: today), "still going until today ends")
@@ -92,7 +63,6 @@ final class InsightsTests: XCTestCase {
         XCTAssertEqual(m.days[3], .missed)
         XCTAssertEqual(m.days.filter { $0 == .missed }.count, 8)
         XCTAssertEqual(m.lit, 3)
-        XCTAssertEqual(m.part, 3 / Double(m.days.count), accuracy: 0.001)
     }
 
     func testAPausedTodayIsPausedAtOnce() {

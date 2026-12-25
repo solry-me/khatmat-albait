@@ -266,15 +266,12 @@ final class ButtonTests: XCTestCase {
 
     func testPressingTheStreak() {
         open("home")
-        let streak = button(saying: "متتال"), year = button(starting: "سنتك شهرًا بشهر"), all = button("عرض السنة كاملة")
+        let streak = button(saying: "متتال"), year = button(starting: "سنتك شهرًا بشهر")
         press(streak, "the streak on Home")
         press(year, "the year's row in the record")
-        press(all, "«عرض السنة كاملة» in the year")
-        appears(plusPage, "the year's button opens the page about Plus")
+        appears(plusPage, "the year's row opens the page about Plus")
         pullDown(plusTitle, plusPage, "the page about Plus")
-        pullDown("سنتك شهرًا بشهر", all, "the year")
         pullDown("سجلّك", year, "the record")
-        // It grew out of the streak and went back into it, so the streak has to answer again.
         press(streak, "the streak on Home, a second time")
         appears(year, "the streak opens the record a second time")
     }

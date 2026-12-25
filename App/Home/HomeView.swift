@@ -53,7 +53,7 @@ struct HomeView: View {
                                     LostRunCard(days: lost, read: openReader)
                                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { lostHeight = $0 }
                                 }
-                                DayCard(openReader: openReader, openLastTen: { showLastTen = true }, zoom: zoom)
+                                DayCard(openReader: openReader, openLastTen: { showLastTen = true })
                                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured($dayCardHeight, $0) }
                                 if model.saveFailed {
                                     NoteLine(text: Copy.Home.notSaved, size: 14, align: .leading, color: Palette.ink.opacity(0.8))
@@ -144,9 +144,9 @@ struct HomeView: View {
             .speaks(model.saveFailed ? Copy.Home.notSaved : nil)
             // Always night, its handle and the bubble its clock opens included: by day those kept the day's light.
             .sheet(isPresented: $showLastTen) {
-                LastTenView().paperSheet(Palette.night).preferredColorScheme(.dark).zooms(from: "lastten", in: zoom)
+                LastTenView().paperSheet(Palette.night).preferredColorScheme(.dark)
             }
-            .sheet(isPresented: $showRecord) { RecordView(height: RecordView.fitting(model)).paperSheet().zooms(from: "record", in: zoom) }
+            .sheet(isPresented: $showRecord) { RecordView(height: RecordView.fitting(model)).paperSheet() }
             .fullScreenCover(isPresented: $showPause) { PrayerPauseFlow().zooms(from: "pause", in: zoom) }
             .task { if ScreenshotMode.screen == "motion" { await playMotionDemo() } }
             .task {
@@ -293,7 +293,6 @@ struct HomeView: View {
             GlassGroup(spacing: 10) {
                 HStack(spacing: 10) {
                     StreakTile(days: model.streak, fading: model.runAtRisk != nil) { showRecord = true }
-                        .zoomSource("record", in: zoom)
                     GlassIconButton(symbol: "gearshape.fill", label: Copy.Settings.title, action: openSettings)
                 }
             }

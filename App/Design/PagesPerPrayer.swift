@@ -50,7 +50,9 @@ struct PagesPerPrayer: View {
                     // At night Isha's black sky was the page's own, and its column had no top.
                     .overlay { Color.white.opacity(slot == .isha && scheme == .dark ? 0.09 : 0) }
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .saturation(pages > 0 ? 1 : 0.12).opacity(pages > 0 ? 1 : 0.5)
+                    .saturation(pages > 0 ? 1 : 0.12)
+                    // The others step back, so the one that + and − change is seen at once.
+                    .opacity(on ? 1 : 0.38)
                 Text(name).font(Typo.ui(14.5, on ? .bold : .medium)).foregroundStyle(on ? Palette.ink : Palette.ink2)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .frame(height: 30, alignment: .bottom)

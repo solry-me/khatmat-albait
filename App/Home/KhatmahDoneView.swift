@@ -1,8 +1,8 @@
 import SwiftUI
 import WirdCore
 
-/// The whole mushaf finished: Home's own house at this hour, its door swinging open and every window lit. Only for
-/// that: a day's reading done has no page, or it stops whoever wants to read on.
+/// The whole mushaf finished: a page comes up whole over it, Home's own house at this hour, and its door swings open with
+/// every window lit. Only for that: a day's reading done has no page, or it stops whoever wants to read on.
 struct KhatmahDoneView: View {
     @Environment(AppModel.self) private var model
     /// Stay where you were (the reader).
@@ -14,9 +14,6 @@ struct KhatmahDoneView: View {
 
     @AccessibilityFocusState private var headingFocused: Bool
     @State private var opened = false
-    /// Only the page: its house and words come once it covers the mushaf, and go before it lifts off Home. (All of it at
-    /// once, the house stood half drawn over the last verses, and then over Home's own house.)
-    @State private var bare = true
     /// The words and both buttons, measured, so the house takes only the height they leave.
     @State private var wordsHeight: CGFloat = 280
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -48,7 +45,6 @@ struct KhatmahDoneView: View {
                 }
             }
         }
-        .opacity(bare ? 0 : 1)
         .paintedPage(.house, at: model.skyMoment)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -57,8 +53,8 @@ struct KhatmahDoneView: View {
         .environment(\.colorScheme, dark ? .dark : .light)
         .sensoryFeedback(.success, trigger: opened)
         .onAppear {
-            withAnimation(.easeOut(duration: 0.4).delay(0.35)) { bare = false }
-            withAnimation(.easeInOut(duration: 1.2).delay(0.6)) {
+            // Once the page has come up and stands.
+            withAnimation(.easeInOut(duration: 1.2).delay(0.7)) {
                 opened = true
             } completion: {
                 if model.khatmahJustDone { headingFocused = true }
@@ -66,17 +62,10 @@ struct KhatmahDoneView: View {
         }
     }
 
-    /// Off to `place`, or back to where you were.
-    private func leave(to place: @escaping () -> Void = {}) {
-        guard !bare else { return }
-        withAnimation(.easeIn(duration: 0.15)) { bare = true }
-        // By the clock, not by the animation's own word that it has ended: were that lost (the app sent away at that
-        // moment), an empty page would stand there with no way out.
-        Task {
-            try? await Task.sleep(for: .milliseconds(160))
-            place()
-            dismiss()
-        }
+    /// Off to `place`, or back to where you were: it is under this page as the page goes down.
+    private func leave(to place: () -> Void = {}) {
+        place()
+        dismiss()
     }
 
     /// The house as on Home (bottom-aligned, the sky giving way at the top), every window lit.
@@ -95,7 +84,7 @@ struct KhatmahDoneView: View {
             .padding(.top, -geo.safeAreaInsets.top)
     }
 
-    /// What was finished, the streak and the apps opening, then the two ways on.
+    /// What was finished, then the ways on.
     private var words: some View {
         VStack(spacing: 0) {
             Text(Copy.Reader.khatmahDone)
@@ -105,20 +94,6 @@ struct KhatmahDoneView: View {
                 .foregroundStyle(Palette.ink)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(Copy.Reader.khatmahBody)
-                .font(Typo.display(20, bold: false))
-                .foregroundStyle(Palette.ink.opacity(0.8))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 4)
-            // The streak, and the apps opening, said in words: a pill reads as a second button.
-            VStack(spacing: 4) {
-                if model.streak > 1 { NoteLine(text: Copy.Home.streak(model.streak), color: Palette.ink.opacity(0.8)) }
-                if FeatureFlags.lock && model.settings.lockEnabled && !model.lock.shieldsUp {
-                    NoteLine(text: Copy.Home.unlockedNote, color: Palette.ink.opacity(0.8))
-                }
-            }
-            .padding(.top, 14)
             // Closure first: Home, where the door is now open. Reading on is the quiet choice.
             Button(Copy.Reader.toHome) { leave(to: goHome) }
             .buttonStyle(PrimaryButtonStyle())

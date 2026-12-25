@@ -146,9 +146,10 @@ final class WirdStateTests: XCTestCase {
         var s = WirdState(goal: .daily(pages: 5))
         _ = s.record(for: d0)                    // setup opened, and left at the city
         s.setGoal(.daily(pages: 8), today: today)
-        XCTAssertEqual(Insights.weekdays(of: s, today: today).map(\.of).reduce(0, +), 9, "nine misses before the first page")
+        let before = (0..<9).map { d0.adding(days: $0) }
+        XCTAssertTrue(before.allSatisfy { Insights.light($0, in: s, today: today) == .missed }, "nine misses before the first page")
         s.startRecord(on: today)
-        XCTAssertEqual(Insights.weekdays(of: s, today: today).map(\.of).reduce(0, +), 0)
+        XCTAssertFalse(before.contains { Insights.light($0, in: s, today: today) == .missed })
         XCTAssertEqual(s.days[today]?.target, 8)
         // The settings lost and setup done again, over a year of reading: nothing goes.
         s.markRead(page: 1, day: today)

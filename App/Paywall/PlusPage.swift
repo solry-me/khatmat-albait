@@ -97,20 +97,19 @@ private struct PlusLine: View {
     }
 }
 
-/// What Plus brings: an icon and a name to each, straight on the painting's ground. (With a line under every name, in a
-/// card, it was ten lines to read.)
+/// What Plus brings, in one card: an icon and a name to each. (With a line under every name it was ten lines to read; with
+/// no card the names hung loose on the ground: "that looked better as a card".)
 struct PlusBenefits: View {
     let short: Bool, tight: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if FeatureFlags.lock { line("lock.fill", Copy.Paywall.apps) }
-            line("calendar.badge.checkmark", Copy.Paywall.forecast)
-            line("chart.bar.fill", Copy.Paywall.rhythm)
             line("moon.fill", Copy.Paywall.year)
             line("person.2.fill", Copy.Paywall.houses)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 18).padding(.vertical, tight ? 6 : 12)
+        .plusCard()
     }
 
     private func line(_ symbol: String, _ name: String) -> some View {

@@ -138,10 +138,6 @@ struct HomeKhatmahCard: View {
                     .padding(.top, 10)
             }
             .accessibilityElement(children: .combine)
-            if !progress.isComplete, ForecastRow.has(model) {
-                RowDivider().padding(.vertical, 12)
-                ForecastRow()
-            }
             // Where the reading was a day or two ago, before an older gap.
             if !progress.isComplete, let left = model.leftPlace {
                 let sura = model.quran.headerSura(ofPage: left).name

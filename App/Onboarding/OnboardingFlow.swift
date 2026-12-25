@@ -33,8 +33,12 @@ struct OnboardingFlow: View {
     @State private var choice: GoalChoice = .khatmahs(1)
     @State private var goalDay: DayKey?
     @State private var intent: Intent = .me
-    /// The way to this step turned the light as well (`go`).
-    @State private var turnedLight = false
+    /// Which way the pages go, and at which end the back button and the line come and go: said before they move (`go`).
+    @State private var forward = true
+    @State private var headerEdge = Edge.trailing
+    /// The welcome has been left: coming back to it, it stands there whole.
+    @State private var welcomed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The steps this person walks through. The name is for the family to see, so reading alone
     /// doesn't ask it (the house asks when one is made); an invited relative has just given it.
@@ -55,12 +59,12 @@ struct OnboardingFlow: View {
         // Membership is already confirmed: back never rejoins.
         let back: (() -> Void)? = index > 0 && !(intent == .join && step == .location) ? { go(path[index - 1]) } : nil
         ZStack(alignment: .top) {
-            page(.inTurn(after: wait))
-            if step != .welcome { header }
+            page(turn)
+            if step != .welcome && step != .plus { header }
         }
         // The page itself never goes: between two steps the window's own white showed.
         .background { PlainPage(dark: plusIsDark) }
-        .settlesFirst(step, for: turnedLight ? 900 : 500)      // until it can be seen
+        .settlesFirst(step)
         .goesBack { back?() }
         .environment(\.onboardingNav, OnboardingNav(index: index, total: path.count - 1, back: back))
         .sheet(isPresented: $joining) {
@@ -74,10 +78,15 @@ struct OnboardingFlow: View {
         .onChange(of: pendingJoinCode, initial: true) { _, code in
             if code != nil, step == .welcome, model.settings.pendingIntent != "joined" { joining = true }
         }
-        .animation(.easeInOut(duration: 0.3), value: step)
         // The last step is light or dark as the hour is, whatever the theme: the clock over it follows, at Maghrib too.
         // (Once setup is done the tabs set the window's style themselves.)
-        .onChange(of: plusIsDark) { _, dark in WindowLight.turnWindows(dark.map { $0 ? UIUserInterfaceStyle.dark : .light } ?? .unspecified) }
+        // On the way in once the page stands there (it has its own light, and the step it pushes out has the phone's), on the
+        // way out at once.
+        .task(id: plusIsDark) {
+            if plusIsDark != nil { try? await Task.sleep(for: .milliseconds(450)) }
+            guard !Task.isCancelled else { return }
+            WindowLight.turnWindows(plusIsDark.map { $0 ? UIUserInterfaceStyle.dark : .light } ?? .unspecified)
+        }
         .onAppear {
             step = startStep
             if model.ramadanWindow == nil { choice = .daily(5) }
@@ -90,15 +99,18 @@ struct OnboardingFlow: View {
         }
     }
 
-    /// A step goes before the next one comes, each whole: they faded through each other, two titles and two buttons in
-    /// one place. Where the light turns too, the step left behind is a picture that takes longer to go (`Dissolve`).
-    /// Not under VoiceOver: its place on the new step would be given before there was one.
-    private var wait: Double { turnedLight && !VoiceOver.orSwitchControl ? 0.6 : 0.16 }
+    /// The page before goes out as the next comes in, both whole, like sheets of paper pushed along: the next from the left,
+    /// as an Arabic book is read, and back from the right. (One faded out before the other faded in, and at night every
+    /// step was a flash of black.)
+    private var turn: AnyTransition {
+        reduceMotion ? .inTurn : .asymmetric(insertion: .move(edge: forward ? .trailing : .leading),
+                                             removal: .move(edge: forward ? .leading : .trailing))
+    }
 
     @ViewBuilder private func page(_ turn: AnyTransition) -> some View {
         switch step {
         case .welcome:
-            WelcomeStep(next: { intent = .me; go(.you) }, join: { joining = true }).transition(turn)
+            WelcomeStep(settled: welcomed, next: { intent = .me; go(.you) }, join: { joining = true }).transition(turn)
         case .you: YouStep(next: { advance(from: .you) }).transition(turn)
         case .who:
             WhoStep { family in
@@ -124,20 +136,16 @@ struct OnboardingFlow: View {
         }
     }
 
-    /// The back button and the line stay while the steps change under them. The page about Plus has its own in the same
-    /// place, for its two steps: once those have come, these are out of the way, off the screen.
+    /// The back button and the line stay while the steps change under them, and go with the first step and the last, which
+    /// have none or their own.
     private var header: some View {
-        let plus = step == .plus
-        return OnboardingHeader()
+        OnboardingHeader()
             .padding(.horizontal, Metrics.gutter)
             .frame(height: OnboardingHeader.room)
-            .offset(y: plus ? -200 : 0)
-            .animation(.linear(duration: 0.01).delay(plus ? wait + 0.26 : 0), value: plus)
             // Drawn over the step, but read before it.
             .accessibilityElement(children: .contain)
             .accessibilitySortPriority(1)
-            .accessibilityHidden(plus)
-            .transition(.inTurn(after: wait))
+            .transition(reduceMotion ? .inTurn : .move(edge: headerEdge))
     }
 
     /// The light of the page about Plus; nil on every other step.
@@ -149,13 +157,14 @@ struct OnboardingFlow: View {
     }
 
     private func go(_ next: Step) {
-        // The page about Plus has the hour's light and the others the phone's. Where the two differ, the step being left
-        // turned from white to black in one frame before it had faded.
-        turnedLight = (next == .plus) != (step == .plus) && model.skyPhase.isDark != model.phoneIsDark
-        if turnedLight {
-            Dissolve.over { step = next }
-        } else {
-            withAnimation { step = next }
+        forward = next.rawValue > step.rawValue
+        headerEdge = next == .plus || step == .plus ? .leading : .trailing
+        if step == .welcome { welcomed = true }
+        let from = step
+        // Once the page on screen knows which way it goes.
+        Task {
+            guard step == from else { return }
+            withAnimation(.smooth(duration: 0.42)) { step = next }
         }
     }
 

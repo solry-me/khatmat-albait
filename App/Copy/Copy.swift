@@ -183,7 +183,6 @@ enum Copy {
         static func prayerHint(prayed: Bool) -> String { prayed ? "إلغاء تسجيل الصلاة" : "تسجيل الصلاة" }
         static let afterEachPrayer = "بعد كل صلاة"
         static let afterSelectedPrayers = "بعد الصلوات المختارة"
-        static let unlockedNote = "تطبيقاتك مفتوحة الآن"
     }
 
     /// «وقفة للصلاة»: the pray button, the pause's length, the pause itself, and its end.
@@ -278,7 +277,6 @@ enum Copy {
         static let toHome = "العودة إلى الرئيسية"
         static let backHome = "العودة"
         static let khatmahDone = "تمّت الختمة، تقبّل الله"
-        static let khatmahBody = "ما أجمل البدء بختمة جديدة."
         static let newKhatmah = "بدء ختمة جديدة"
         static let fontSize = "حجم الخط"
         static let theme = "المظهر"
@@ -631,22 +629,11 @@ enum Copy {
         static let incomplete = "لم يكتمل"
         static let future = "يوم قادم"
         static func today(_ state: String) -> String { "اليوم، \(state)" }
-        static let longest = "أطول فترة مواظبة"
-        static let pages = "صفحات قرأتها"
-        static let khatmahs = "ختمات"
     }
 
     /// The year by its months, and what Plus reads in it.
     enum Year {
         static let title = "سنتك شهرًا بشهر"
-        static func summary(_ days: Int) -> String { days > 0 ? "\(Common.days(days)) من القراءة" : "تبدأ بأول يوم مكتمل" }
-        static func read(_ n: Int, of length: Int) -> String { "\(n.ar) من \(Common.ofDays(length))" }
-        static let seeAll = "عرض السنة كاملة"
-        static let forecast = "الختمة بهذه الوتيرة"
-        static let forecastAsk = "متى الختمة بهذه الوتيرة؟"
-        static let forecastSoon = "يظهر موعد الختمة المتوقّع بعد ٣ أيام من القراءة."
-        /// Never «أثبت»: unvowelled it reads as an order, "prove it".
-        static let weekdays = "أكثر أيام الأسبوع مواظبة"
     }
 
     enum LastTen {
@@ -783,8 +770,6 @@ enum Copy {
         static let anyTime = "في أي وقت"
         static let cancels = "الإلغاء من إعدادات حساب Apple"
         static let apps = "قفل بلا حدود"
-        static let forecast = "موعد ختمتك"
-        static let rhythm = "أكثر أيامك مواظبة"
         static let year = "سنتك كاملة"
         static let houses = "١٠ بيوت للأهل والأصحاب"
         static let plusShort = "بلس"

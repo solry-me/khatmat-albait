@@ -70,6 +70,11 @@ struct NightReminderControl: View {
 struct LastTenView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// How much of its way the light has come since the page opened: it walks up the path to tonight, and lights each kept
+    /// night as it passes.
+    @State private var come: CGFloat = 0
+    private static let walk = 1.9
 
     var body: some View {
         let tonight: Int? = { if case let .ramadan(_, _, t?) = model.season { return t } else { return nil } }()
@@ -118,8 +123,9 @@ struct LastTenView: View {
                     if let tonight {
                         let light = walk(tonight: tonight)
                         LastTenPainting(lit: true)
-                            .mask(TrailLight(full: light.full, end: light.end))
+                            .mask(TrailLight(full: light.full * come, end: light.end * come))
                             .animation(.easeInOut(duration: 0.9), value: light.end)
+                        if !reduceMotion, !ScreenshotMode.still { TrailLife(reach: light.full) }
                     }
                 }
                 .meltsAway(from: 0.8)
@@ -128,9 +134,17 @@ struct LastTenView: View {
                     ForEach(Array(nights.prefix(TrailStops.all.count).enumerated()), id: \.element) { i, n in
                         let stop = TrailStops.all[i]
                         let size = NightMarker.size(at: stop, tonight: n == tonight)
-                        NightMarker(number: n, state: n == tonight ? .tonight : (isLit(n, tonight: tonight) ? .lit : .ahead),
-                                    size: size)
-                            .position(x: stop.x * side, y: stop.y * side)
+                        let lit = n != tonight && isLit(n, tonight: tonight)
+                        ZStack {
+                            NightMarker(number: n, state: n == tonight ? .tonight : .ahead, size: size)
+                            if lit {
+                                NightMarker(number: n, state: .lit, size: size)
+                                    .opacity(come > 0 ? 1 : 0)
+                                    .animation(.easeOut(duration: 0.3).delay(Self.walk * TrailStops.along(i) / TrailStops.along(max(1, tonight - 21))),
+                                               value: come > 0)
+                            }
+                        }
+                        .position(x: stop.x * side, y: stop.y * side)
                     }
                 }
                 ScreenHeader(title: tonight.map(Copy.Season.night) ?? Copy.LastTen.title,
@@ -147,6 +161,12 @@ struct LastTenView: View {
             .frame(width: side, height: side)
         }
         .aspectRatio(1, contentMode: .fit)
+        .task {
+            guard !reduceMotion, !ScreenshotMode.still else { return come = 1 }
+            // Once the page has come up.
+            try? await Task.sleep(for: .milliseconds(450))
+            withAnimation(.easeInOut(duration: Self.walk)) { come = 1 }
+        }
     }
 
     private var ramadanLength: Int {
@@ -363,6 +383,50 @@ struct TrailLight: View, Animatable {
         .luminanceToAlpha()
         .blur(radius: 4)
         .allowsHitTesting(false)
+    }
+}
+
+/// What moves in the painting while someone looks at it, by the clock: the stars, each at its own pace, and a light that
+/// walks the lit path from the first night to the last one kept, again and again, as someone on the way would carry it.
+private struct TrailLife: View {
+    /// How far along the path the light has come.
+    let reach: CGFloat
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// Across, down (of the painting), size, pace and beginning. None behind the page's title.
+    private static let stars: [(x: CGFloat, y: CGFloat, r: CGFloat, pace: Double, from: Double)] = (0..<26).compactMap { i -> (x: CGFloat, y: CGFloat, r: CGFloat, pace: Double, from: Double)? in
+        func part(_ k: Double) -> Double { (Double(i + 1) * k).truncatingRemainder(dividingBy: 1) }
+        let x = CGFloat(0.03 + 0.94 * part(0.618034)), y = CGFloat(0.02 + 0.32 * part(0.754878))
+        if x > 0.42 && y < 0.2 { return nil }
+        return (x: x, y: y, r: CGFloat(0.7 + 0.8 * part(0.569840)), pace: 0.7 + 1.3 * part(0.819173), from: 6.28 * part(0.671044))
+    }
+    /// Seconds from one end to the other.
+    private static let way = 6.5
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: scenePhase == .background)) { time in
+            Canvas { ctx, size in
+                let t = time.date.timeIntervalSinceReferenceDate, side = size.width
+                for star in Self.stars {
+                    let shine = 0.5 + 0.5 * sin(t * star.pace + star.from)
+                    let r = star.r * (0.8 + 0.4 * shine)
+                    ctx.fill(Path(ellipseIn: CGRect(x: star.x * side - r, y: star.y * side - r, width: 2 * r, height: 2 * r)),
+                             with: .color(Color(hex: 0xF3EADB).opacity(0.1 + 0.65 * shine * shine)))
+                }
+                guard reach > 0 else { return }
+                let part = (t / Self.way).truncatingRemainder(dividingBy: 1)
+                let w = TrailStops.walk, k = w.along.firstIndex { $0 >= reach * part } ?? 0, at = w.points[k]
+                let r = max(16, at.width * 2.1 * side), centre = CGPoint(x: at.x * side, y: at.y * side)
+                // It comes up out of the ground's own light and goes back into it.
+                let glow = 0.55 * sin(.pi * part)
+                ctx.fill(Path(ellipseIn: CGRect(x: centre.x - r, y: centre.y - r * 0.7, width: 2 * r, height: 1.4 * r)),
+                         with: .radialGradient(Gradient(colors: [Color(hex: 0xFFE9B8).opacity(glow), Color(hex: 0xFFD98A).opacity(0)]),
+                                               center: centre, startRadius: 0, endRadius: r))
+            }
+        }
+        .blendMode(.plusLighter)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

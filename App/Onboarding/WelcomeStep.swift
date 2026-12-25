@@ -4,12 +4,19 @@ import WirdCore
 struct WelcomeStep: View {
     var next: () -> Void
     var join: () -> Void
-    @State private var appear = false
+    @State private var appear: Bool
     /// The words' and the two actions' heights, measured, so the house takes only what they leave.
     @State private var wordsHeight: CGFloat = 170
     @State private var actionsHeight: CGFloat = 150
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// `settled`: come back to, it is there as it was left. Only the first time do its words rise.
+    init(settled: Bool, next: @escaping () -> Void, join: @escaping () -> Void) {
+        self.next = next
+        self.join = join
+        _appear = State(initialValue: settled)
+    }
 
     var body: some View {
         let moment = SkyMoment.still(scheme == .dark ? .isha : .asr)

@@ -7,8 +7,6 @@ struct DayCard: View {
     @Environment(AppModel.self) private var model
     var openReader: () -> Void
     var openLastTen: () -> Void
-    /// Where the Last Ten sheet grows from (the line at the top of the card).
-    let zoom: Namespace.ID
     /// «إكمال ختمة رمضان», from the leftover row on Eid and Shawwal days.
     @State private var showFinish = false
     @State private var finish: (() -> Void)?
@@ -116,7 +114,6 @@ struct DayCard: View {
                              ? "\(Copy.Season.night(tonight))، \(Copy.Season.maybeQadr)"
                              : Copy.Season.lastTenNight(tonight),
                              symbol: "moon.stars.fill", hint: Copy.LastTen.title, action: openLastTen)
-            .zoomSource("lastten", in: zoom)
         }
 
         if let length = model.eidMoonLength {

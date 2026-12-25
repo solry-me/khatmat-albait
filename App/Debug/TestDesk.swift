@@ -87,6 +87,8 @@ final class TestDesk {
             try? await Task.sleep(for: .milliseconds(80))
             Self.screen = screen
             model = screen.map { AppModel(storage: .scratch, demo: .make(for: ScreenshotMode.screen ?? $0)) }
+            // Its page stands there at once, not after a moment of the Home under it.
+            if let screen, screen.hasPrefix("completion-khatmah") { model?.khatmahJustDone = true }
             turn += 1
             changing = false
             guard screen == nil else { return showTab() }

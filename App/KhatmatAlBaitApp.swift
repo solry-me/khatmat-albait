@@ -155,6 +155,7 @@ struct RootView: View {
     @State private var showSettings = false
     @State private var joinCode: String?
     @State private var locator = LocationService()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
@@ -177,7 +178,7 @@ struct RootView: View {
                                 // One's own, even when the last page was read inside a part for the house.
                                 beginAgain: { model.openReaderAtBookmark(); tab = .mushaf })
                     .background { Color.clear.contentShape(Rectangle()).onTapGesture {}.accessibilityHidden(true) }
-                    .transition(.opacity)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom))
                     .onDisappear {
                         // The marked row may be gone, or Home may now be selected.
                         // Start at the first accessible item of the newly exposed screen.
@@ -185,7 +186,7 @@ struct RootView: View {
                     }
             }
         }
-        .animation(.easeInOut(duration: 0.35), value: model.khatmahJustDone)
+        .animation(.smooth(duration: 0.55), value: model.khatmahJustDone)
         .overlay {
             // "khatmah-card", "khatmah-card-night": the picture «مشاركة الختمة» sends, on its own. "khatmah-card-family":
             // the family's, "khatmah-card-big" with its second row; "-t1735" shows any of them at that hour.

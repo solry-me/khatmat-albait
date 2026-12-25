@@ -99,16 +99,24 @@ private struct RecordPage: View {
         let first = model.today.adding(days: 1 - h.day)
         let length = model.hijri.monthLength(year: h.year, month: h.month)
         if h.month == HijriDate.shawwal, let ramadan = model.hijri.ramadan(ofHijriYear: h.year) {
-            month(HijriDate.ramadan, start: ramadan.start, length: ramadan.end.days(since: ramadan.start) + 1)
-            month(h.month, start: first, length: length, named: title(h.month, h.year))
+            MonthCard(month: HijriDate.ramadan, start: ramadan.start, length: ramadan.end.days(since: ramadan.start) + 1)
+            MonthCard(month: h.month, start: first, length: length, named: title(h.month, h.year))
         } else {
-            month(h.month, start: first, length: length)
+            MonthCard(month: h.month, start: first, length: length)
         }
     }
+}
 
-    /// A Hijri month: a display panel. The first is the one the card above names, so only one under
-    /// it carries its name.
-    private func month(_ month: Int, start: DayKey, length: Int, named: String? = nil) -> some View {
+/// A Hijri month as a card, its days read in a row joined into bands: this month's in the record, and every one before it in
+/// the year. Only one that nothing above it names carries its name.
+struct MonthCard: View {
+    @Environment(AppModel.self) private var model
+    let month: Int
+    let start: DayKey
+    let length: Int
+    var named: String?
+
+    var body: some View {
         let days = (0..<length).map { start.adding(days: $0) }
         return VStack(alignment: .leading, spacing: 14) {
             if let named {

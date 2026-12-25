@@ -1,19 +1,23 @@
 import SwiftUI
 import WirdCore
 
-/// The way to the year from the record.
+/// The way from the record to the months before this one, which come with Plus: without it, to the page about Plus.
 struct YearRow: View {
     @Environment(AppModel.self) private var model
     @State private var open = false
+    @State private var paywall = false
+    /// As in `PlusRow`: it stays what it was until the page it opened has gone.
+    @State private var stays = false
 
     var body: some View {
-        Button { open = true } label: {
+        let plus = model.isPremium && !stays
+        Button { if plus { open = true } else { stays = true; paywall = true } } label: {
             HStack(spacing: 12) {
                 IconTile(symbol: "moon.fill", size: 40)
                 Text(Copy.Year.title).font(Typo.display(18)).foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
-                if !model.isPremium { Text(Copy.Paywall.plusShort).font(Typo.bodyBold).foregroundStyle(Palette.lilacInk) }
+                if !plus { Text(Copy.Paywall.plusShort).font(Typo.bodyBold).foregroundStyle(Palette.lilacInk) }
                 Chevron()
             }
             .panel()
@@ -22,174 +26,42 @@ struct YearRow: View {
         .buttonStyle(FlatPressStyle())
         .accessibilityElement(children: .combine)
         .sheet(isPresented: $open) { YearSheet().paperSheet() }
+        .sheet(isPresented: $paywall, onDismiss: { stays = false }) { PaywallView().plusSheet() }
         .task {
             guard ScreenshotMode.screen?.hasPrefix("year") == true else { return }
             try? await Task.sleep(for: .milliseconds(1200))
-            open = true
+            if model.isPremium { open = true } else { paywall = true }
         }
     }
 }
 
-/// «سنتك شهرًا بشهر»: a bar for each month reading reached, with its days. This month's is everyone's; the ones before
-/// it come with Plus, and so do the day the khatmah would end at this pace, the weekdays that hold and the totals. Bars
-/// and words, so nothing has to be explained.
+/// «سنتك شهرًا بشهر»: the record's own calendar for every month reading reached, the latest first. (It was bars, totals and
+/// a chart of the weekdays: "genuinely wtf is this screen that pops up", 26 Dec 2026.)
 struct YearSheet: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var paywall = false
 
     var body: some View {
-        let months = Insights.year(of: model.state, today: model.today, hijri: model.hijri).filter(\.begun)
-        let shown = model.isPremium ? months : Array(months.suffix(1))
-        FittedSheet(about: model.isPremium ? 760 : 420) {
+        ScrollView {
             VStack(alignment: .leading, spacing: Metrics.cardGap) {
-                ScreenHeader(title: Copy.Year.title, subtitle: Copy.Year.summary(shown.reduce(0) { $0 + $1.lit }))
-                    .onSheet(over: Metrics.cardGap)
-                if !months.isEmpty {
-                    VStack(spacing: 18) {
-                        ForEach(Array(months.reversed().enumerated()), id: \.offset) { i, month in
-                            row(month, open: model.isPremium || i == 0)
-                        }
-                    }
-                    .panel()
-                }
-                if model.isPremium {
-                    ForecastRow().panel()
-                    weekdays
-                    numbers
-                } else {
-                    Button { paywall = true } label: { Text(Copy.Year.seeAll) }
-                        .buttonStyle(PrimaryButtonStyle(fill: Palette.lilacButton))
-                        .padding(.top, 6)
+                ScreenHeader(title: Copy.Year.title).onSheet(over: Metrics.cardGap)
+                ForEach(months, id: \.start) { m in
+                    MonthCard(month: m.month, start: m.start, length: m.length, named: "\(ArabicDate.monthName(m.month)) \(m.year.ar)")
                 }
             }
             .sheetMargins()
         }
-        .sheet(isPresented: $paywall) { PaywallView().plusSheet() }
+        .scrollIndicators(.hidden)
+        .plainPage()
+        .presentationDetents([.large])
+        .environment(\.layoutDirection, .rightToLeft)
     }
 
-    /// Without Plus a month gone by keeps its name and says where its days are.
-    private func row(_ month: Insights.Month, open: Bool) -> some View {
-        let name = ArabicDate.monthName(month.month)
-        let title = Text(name).font(Typo.display(17)).foregroundStyle(Palette.ink)
-        let days = open ? Text(Copy.Year.read(month.lit, of: month.days.count)).font(Typo.ui(14)).foregroundStyle(Palette.ink2)
-                        : Text(Copy.Paywall.plusShort).font(Typo.bodyBold).foregroundStyle(Palette.lilacInk)
-        return VStack(alignment: .leading, spacing: 8) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    title.fixedSize()
-                    Spacer(minLength: 8)
-                    days.fixedSize()
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    title
-                    days
-                }
-            }
-            // Without Plus no bar at all: an empty one said nothing was read.
-            if open { KhatmahBar(fraction: month.part) }
+    private var months: [(month: Int, year: Int, start: DayKey, length: Int)] {
+        var next = model.today.adding(days: 1 - model.hijri.date(for: model.today).day), out: [(Int, Int, DayKey, Int)] = []
+        for (i, m) in Insights.year(of: model.state, today: model.today, hijri: model.hijri).filter(\.begun).reversed().enumerated() {
+            if i > 0 { next = next.adding(days: -m.days.count) }
+            out.append((m.month, m.year, next, m.days.count))
         }
-        .accessibilityElement(children: .combine)
+        return out.map { (month: $0.0, year: $0.1, start: $0.2, length: $0.3) }
     }
-
-    /// Seven bars from Sunday: how much of each weekday's readings were completed.
-    private var weekdays: some View {
-        let days = Insights.weekdays(of: model.state, today: model.today)
-        let best = days.map { $0.of > 0 ? Double($0.done) / Double($0.of) : 0 }.max() ?? 0
-        return VStack(alignment: .leading, spacing: 14) {
-            SectionHeader(title: Copy.Year.weekdays)
-            HStack(alignment: .bottom, spacing: 10) {
-                ForEach(0..<7, id: \.self) { i in
-                    let part = days[i].of > 0 ? Double(days[i].done) / Double(days[i].of) : 0
-                    VStack(spacing: 6) {
-                        ZStack(alignment: .bottom) {
-                            Capsule().fill(Palette.well)
-                            Capsule().fill(part == best && best > 0 ? Palette.palmDeep : Palette.palmDeep.opacity(0.45))
-                                .frame(height: max(part > 0 ? 12 : 0, 92 * part))
-                        }
-                        .frame(height: 92)
-                        Text(Copy.Record.weekdays[i]).font(Typo.caption).foregroundStyle(Palette.ink2)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Copy.Record.weekdayNames[i])
-                    .accessibilityValue(Copy.Home.progress(days[i].done, days[i].of))
-                }
-            }
-        }
-        .panel()
-    }
-
-    private var numbers: some View {
-        let s = model.state
-        var items: [(label: String, value: String)] = [(Copy.Record.longest, Copy.Common.days(max(s.longestStreak(), model.streak))),
-                                                       (Copy.Record.pages, s.days.values.reduce(0) { $0 + $1.pages.count }.ar)]
-        if s.khatmahsCompleted > 0 { items.append((Copy.Record.khatmahs, s.khatmahsCompleted.ar)) }
-        // A third of the card is too narrow for a word of the largest text.
-        let side = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-                                                : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
-        return side {
-            ForEach(items, id: \.label) { item in
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(item.value).font(Typo.display(22)).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.6)
-                    Text(item.label).font(Typo.caption).foregroundStyle(Palette.ink2)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .panel()
-    }
-}
-
-/// «بهذه الوتيرة، الختمة في ١٤ شوّال»: where the reading of the last two weeks leads. Without Plus it is
-/// the question alone, and only once there is an answer to it. (The date stood there blurred: a smudge.)
-struct ForecastRow: View {
-    @Environment(AppModel.self) private var model
-    @State private var paywall = false
-    /// As in `PlusRow`: the question stays under the page it opened until that has gone.
-    @State private var stays = false
-
-    var body: some View {
-        if let day = Insights.finish(of: model.state, today: model.today) {
-            if model.isPremium && !stays {
-                let date = model.hijriDayMonth(day)
-                line(Copy.Year.forecast, Text(date).font(Typo.display(17)).foregroundStyle(Palette.ink))
-            } else {
-                Button { stays = true; paywall = true } label: {
-                    line(Copy.Year.forecastAsk, HStack(spacing: 6) {
-                        Text(Copy.Paywall.plusShort).font(Typo.bodyBold).foregroundStyle(Palette.lilacInk)
-                        Chevron()
-                    })
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(FlatPressStyle())
-                .sheet(isPresented: $paywall, onDismiss: { stays = false }) { PaywallView().plusSheet() }
-            }
-        } else if model.isPremium {
-            Text(Copy.Year.forecastSoon).font(Typo.caption).foregroundStyle(Palette.ink2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private func line(_ words: String, _ value: some View) -> some View {
-        let question = Text(words).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-                question.fixedSize()
-                Spacer(minLength: 8)
-                value.fixedSize()
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                question
-                value
-            }
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    /// Whether there is anything to show, for a card that would draw a divider over it.
-    @MainActor static func has(_ model: AppModel) -> Bool { Insights.finish(of: model.state, today: model.today) != nil }
 }
