@@ -380,7 +380,7 @@ extension UIView: UIAppearance { public static func appearance() -> Self }
   open var screen: UIScreen { get }
   open func makeKeyAndVisible()
   open func sendEvent(_ event: UIEvent)
-  public struct Level: Hashable, Sendable { public static let normal: Level, alert: Level, statusBar: Level }
+  public struct Level: Hashable, Sendable { public var rawValue: CGFloat ; public init(rawValue: CGFloat) ; public static let normal: Level, alert: Level, statusBar: Level }
 }
 @preconcurrency @MainActor open class UILabel: UIView {
   public override init(frame: CGRect)

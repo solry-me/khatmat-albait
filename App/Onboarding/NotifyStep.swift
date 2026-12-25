@@ -36,7 +36,7 @@ private struct LockScreenPreview: View {
     @Environment(\.shortStep) private var short
     @Environment(\.dynamicTypeSize) private var typeSize
     /// How many have arrived.
-    @State private var arrived = ScreenshotMode.screen == nil ? 0 : 2
+    @State private var arrived = ScreenshotMode.still ? 2 : 0
 
     var body: some View {
         let isha = model.prayerDayTimes?.time(.isha)

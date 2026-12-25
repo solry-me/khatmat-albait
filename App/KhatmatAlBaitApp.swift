@@ -79,8 +79,7 @@ struct KhatmatAlBaitApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(model)
+            Shown(own: model)
                 // The app is Arabic-only: always right-to-left, Arabic formatting.
                 .environment(\.layoutDirection, .rightToLeft)
                 .environment(\.locale, Locale(identifier: "ar"))
@@ -95,6 +94,23 @@ struct KhatmatAlBaitApp: App {
             await model.circles.refresh()
             await ReminderRefresh.schedule(soon: model.circles.finishIsNear)     // as the family is now
         }
+    }
+}
+
+/// The app with its own record; in a copy for trying things out, sometimes with a made-up one (`TestDesk`).
+private struct Shown: View {
+    let own: AppModel
+
+    var body: some View {
+        #if DEBUG || TEST_COPY
+        let desk = TestDesk.shared
+        Group {
+            if desk.changing { PlainPage(dark: false) } else { RootView().environment(desk.model ?? own).id(desk.turn) }
+        }
+        .sheet(isPresented: Bindable(desk).listed) { TestDeskList() }
+        #else
+        RootView().environment(own)
+        #endif
     }
 }
 

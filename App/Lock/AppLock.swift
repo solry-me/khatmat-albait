@@ -8,7 +8,7 @@ import WirdCore
 // The project sets the conditions, for every target at once:
 // - project.yml: LOCK in Debug, a simulated lock for the design screens and the robot finger; nothing in Release.
 // - project.lock.yml: LOCK and LOCK_ENTITLED, the real one. Choosing that project is the only switch.
-// The copy for the owner's phone (scripts/ci-phone.sh) asks for LOCK itself, for its design screens.
+// The copy for the owner's phone (scripts/ci-phone.sh) asks for LOCK itself, and plays the lock.
 
 #if LOCK
 typealias AppLock = LockController
@@ -21,9 +21,16 @@ extension FeatureFlags {
     #else
     static let lockEntitled = false
     #endif
-    /// The lock's screens show once it's entitled, and in screenshot builds so the design can be
-    /// reviewed (there the lock is simulated; no Screen Time calls are made), except "+ship" ones.
-    static var lock: Bool { lockEntitled || (ScreenshotMode.screen != nil && !ScreenshotMode.shipping) }
+    /// The lock's screens show once it's entitled, in screenshot builds so the design can be reviewed, and in the copy
+    /// for the owner's phone, who asked where it was (simulated in both; no Screen Time calls are made), except on
+    /// "+ship" ones.
+    static var lock: Bool {
+        #if TEST_COPY
+        return !ScreenshotMode.shipping
+        #else
+        return lockEntitled || (ScreenshotMode.screen != nil && !ScreenshotMode.shipping)
+        #endif
+    }
 }
 #else
 typealias AppLock = NoLock

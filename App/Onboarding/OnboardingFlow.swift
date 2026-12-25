@@ -81,7 +81,7 @@ struct OnboardingFlow: View {
         .onAppear {
             step = startStep
             if model.ramadanWindow == nil { choice = .daily(5) }
-            if ScreenshotMode.screen != nil {
+            if ScreenshotMode.still {
                 intent = .family
                 if ScreenshotMode.screen == "onboarding-join" { joining = true }
             } else if model.settings.pendingIntent == "joined" {

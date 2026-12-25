@@ -139,7 +139,7 @@ struct NameStep: View {
         .onAppear {
             name = model.settings.displayName
             // With VoiceOver the question is read first, and the keyboard comes when it is asked for.
-            if ScreenshotMode.screen == nil { focused = name.isEmpty && !UIAccessibility.isVoiceOverRunning }
+            if !ScreenshotMode.still { focused = name.isEmpty && !UIAccessibility.isVoiceOverRunning }
         }
     }
 
