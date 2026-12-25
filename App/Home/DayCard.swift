@@ -76,9 +76,10 @@ struct DayCard: View {
             if finished && model.homeAction != .lightWird {
                 // While a prayer is due the big button is its pause, so the light wird waits here.
                 Button(Copy.Home.lightWird) {
-                    withAnimation(.spring(response: 0.4)) { model.startLightWird() }
+                    withAnimation(.spring(response: 0.4).onceGone) { model.startLightWird() }
                 }
                 .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
+                .transition(.inTurn)
             }
         }
         .sticker(radius: Metrics.heroRadius)
@@ -87,7 +88,7 @@ struct DayCard: View {
         .sheet(isPresented: $showFinish, onDismiss: {
             guard let chosen = finish else { return }
             finish = nil
-            withAnimation(.spring(response: 0.4), chosen)
+            withAnimation(.spring(response: 0.4).onceGone, chosen)      // the line that opened it goes
         }) {
             FinishRamadanSheet { finish = $0 }.presentationDetents([.medium, .large]).paperSheet()
         }
@@ -166,6 +167,7 @@ struct DayCard: View {
         if let left = model.ramadanLeftover {
             SeasonLineButton(text: Copy.Home.ramadanLeftover(left, rounds: model.khatmahRounds),
                              hint: Copy.Shawwal.finishRamadanTitle) { showFinish = true }
+                .transition(.inTurn)
         }
     }
 }

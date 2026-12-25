@@ -55,7 +55,7 @@ struct HomeView: View {
                                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { lostHeight = $0 }
                                 }
                                 DayCard(openReader: openReader, openLastTen: { showLastTen = true }, zoom: zoom)
-                                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dayCardHeight = $0 }
+                                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured($dayCardHeight, $0) }
                                 if model.saveFailed {
                                     NoteLine(text: Copy.Home.notSaved, size: 14, align: .leading, color: Palette.ink.opacity(0.8))
                                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -66,14 +66,11 @@ struct HomeView: View {
                                 }
                                 // Behind on the khatmah: a note under the day card (the button
                                 // floats above the tab bar, the same place every day).
-                                if !model.isWirdDone, let catchUp = model.catchUp {
+                                // The week's delay can catch the plan up: its undo stays for a few seconds.
+                                let catchUp = model.isWirdDone ? nil : model.catchUp
+                                if catchUp != nil || model.finishMovedAt != nil {
                                     CatchUpNote(info: catchUp)
-                                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { catchUpHeight = $0 }
-                                } else if model.finishMovedAt != nil {
-                                    // The week's delay caught the plan up: the note goes, but its
-                                    // undo stays for a few seconds.
-                                    FinishMovedNote()
-                                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { catchUpHeight = $0 }
+                                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured($catchUpHeight, $0) }
                                 }
                                 // Today's pages are only part of the story. Show how the whole khatmah
                                 // is going, and the family when there's someone to read with: in a
@@ -91,6 +88,9 @@ struct HomeView: View {
                                 default: EmptyView()
                                 }
                             }
+                            // Words that change while the cards move change at once: a new plan's numbers and days
+                            // faded through the old ones, line by line.
+                            .contentTransition(.identity)
                             .padding(.top, -HouseScene.overlap)
                             .padding(.horizontal, Metrics.gutter)
                             .padding(.bottom, 24)
@@ -162,9 +162,18 @@ struct HomeView: View {
                 if screen.hasPrefix("pause") { showPause = true }
             }
         }
-        // After Maghrib (and at dawn) the whole Today screen turns to its night theme.
+        // After Maghrib (and at dawn) the whole Today screen turns to its night theme, under the `Dissolve` of whoever
+        // turns it. (With a movement of its own here, every word that changed at that minute took over a second to fade
+        // through the one before it.)
         .environment(\.colorScheme, phase.isDark ? .dark : .light)
-        .animation(.easeInOut(duration: 1.2), value: phase)
+    }
+
+    /// The house gives way as a card under it grows, and comes back as it shrinks: with the card. Set at once, as it was
+    /// measured, it moved every card in one frame, in the middle of their own movement.
+    private func measured(_ height: Binding<CGFloat?>, _ now: CGFloat) {
+        guard let before = height.wrappedValue else { height.wrappedValue = now; return }
+        let moves = Animation.spring(response: 0.4)
+        withAnimation(now < before ? moves.onceGone : moves) { height.wrappedValue = now }
     }
 
     private func openReader() {
@@ -173,27 +182,31 @@ struct HomeView: View {
     }
 
     /// The day's main action, floating above the tab bar (GLASS.md).
-    @ViewBuilder private var mainAction: some View {
-        // Words only: the old hands glyph read as clapping. The hourglass stays while a pause runs.
+    /// One button whatever the hour asks for, so only its words change.
+    private var mainAction: some View {
         let action = model.homeAction
-        if action == .lightWird {
-            Button(Copy.Home.lightWird) {
-                withAnimation(.spring(response: 0.4)) { model.startLightWird() }
+        return Button {
+            switch action {
+            case .read: openReader()
+            case .lightWird: withAnimation(.spring(response: 0.4)) { model.startLightWird() }
+            case .confirm, .pauseRunning, .pause: showPause = true
             }
-            .buttonStyle(PrimaryButtonStyle())
-            .zoomSource("pause", in: zoom)
-        } else {
-            Button { if action == .read { openReader() } else { showPause = true } } label: {
-                switch action {
-                case .confirm(let slot): Label(Copy.Pause.confirm(slot), systemImage: "checkmark")
-                case .pauseRunning: Label(Copy.Pause.running, systemImage: "hourglass")
-                case .pause(let slot): Text(Copy.Pause.button(slot))
-                case .read, .lightWird: Text(Copy.Reader.keepReading)
-                }
-            }
-            .buttonStyle(PrimaryButtonStyle())
-            .zoomSource("pause", in: zoom)
-            .accessibilityHint(action == .read ? Copy.Home.pagesLeft(model.pagesLeftToday) : "")
+        } label: {
+            words(for: action).takesTurns(action)
+        }
+        .buttonStyle(PrimaryButtonStyle())
+        .zoomSource("pause", in: zoom)
+        .accessibilityHint(action == .read ? Copy.Home.pagesLeft(model.pagesLeftToday) : "")
+    }
+
+    /// Words only: the old hands glyph read as clapping. The hourglass stays while a pause runs.
+    @ViewBuilder private func words(for action: HomeAction) -> some View {
+        switch action {
+        case .confirm(let slot): Label(Copy.Pause.confirm(slot), systemImage: "checkmark")
+        case .pauseRunning: Label(Copy.Pause.running, systemImage: "hourglass")
+        case .pause(let slot): Text(Copy.Pause.button(slot))
+        case .lightWird: Text(Copy.Home.lightWird)
+        case .read: Text(Copy.Reader.keepReading)
         }
     }
 

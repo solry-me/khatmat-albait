@@ -2,24 +2,29 @@ import SwiftUI
 import WirdCore
 
 /// Shown under the day card when a khatmah has fallen behind: the new numbers, said kindly, and
-/// one way to make it lighter. A frosted card with readable text and a real button (it was a
-/// dashed see-through note with small text and a small blue link; the owner, 17 Dec 2026, on Home's
-/// bottom: "needs work in terms of accessibility"). Never red.
+/// one way to make it lighter. The same card then says when it ends now, with its undo, for a few
+/// seconds: `info` is nil once the delay has caught the plan up. (That was a second card, which faded
+/// in through this one.) A frosted card with readable text and a real button (it was a dashed
+/// see-through note with small text and a small blue link; the owner, 17 Dec 2026, on Home's bottom:
+/// "needs work in terms of accessibility"). Never red.
 struct CatchUpNote: View {
     @Environment(AppModel.self) private var model
-    let info: CatchUp
+    let info: CatchUp?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             let end = model.khatmahEnd
-            Text(Copy.Home.catchUpTitle(info.perDay, until: end.map(model.hijriDayMonth) ?? ""))
-                .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
+            if let info {
+                Text(Copy.Home.catchUpTitle(info.perDay, until: end.map(model.hijriDayMonth) ?? ""))
+                    .font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(.inTurn)
+            }
             if model.finishMovedAt != nil {
-                FinishMovedLine()
-            } else {
+                FinishMovedLine().transition(.inTurn)
+            } else if let info {
                 Button {
-                    withAnimation(.spring(response: 0.4)) { model.moveFinishAWeekLater() }
+                    withAnimation(.spring(response: 0.4).onceGone) { model.moveFinishAWeekLater() }
                     // The button goes with the press, and «تراجُع» stands in its place.
                     VoiceOver.say(model.finishMovedWords)
                 } label: {
@@ -29,6 +34,7 @@ struct CatchUpNote: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
+                .transition(.inTurn)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -57,17 +63,6 @@ private struct FinishMovedLine: View {
             }
             .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
         }
-    }
-}
-
-/// When the delay caught the plan up and the catch-up note has gone.
-struct FinishMovedNote: View {
-    var body: some View {
-        FinishMovedLine()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .frosted(radius: Metrics.cardRadius)
-            .transition(.opacity)
     }
 }
 

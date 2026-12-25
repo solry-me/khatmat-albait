@@ -142,6 +142,7 @@ struct PrayerStep: View {
             if pages > 0 && showsPages {
                 Text(Copy.Common.pages(pages)).font(Typo.smallBold).foregroundStyle(Palette.ink2)
                     .lineLimit(1).minimumScaleFactor(0.5)
+                    .transition(.inTurn)
             }
         }
         // The name and pages answer a tap too, as in setup and in the row layout: only the
