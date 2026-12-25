@@ -1,3 +1,4 @@
+#if LOCK      // App/Lock/AppLock.swift
 import DeviceActivity
 import FamilyControls
 import Foundation
@@ -129,3 +130,4 @@ enum LockShield {
         sync()
     }
 }
+#endif

@@ -1,3 +1,4 @@
+#if LOCK      // App/Lock/AppLock.swift
 import Foundation
 
 /// Today's reading, shared between the app and its Screen Time extensions through the App Group.
@@ -92,3 +93,4 @@ extension SharedProgress {
         registeredAt = optional(.registeredAt)
     }
 }
+#endif

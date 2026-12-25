@@ -921,17 +921,19 @@ enum Copy {
         /// streak carries on. Only a khatmah with days still ahead spreads today's pages; on its last
         /// day or after it, the pages simply wait (r36).
         enum PauseEffect { case spreads, waits, rest }
-        static func pauseHint(pause: PauseEffect, lock: Bool) -> String {
+        static func pauseHint(pause: PauseEffect, lock: String?) -> String {
             var parts: [String]
             switch pause {
             case .spreads: parts = ["تتوزّع صفحات اليوم على بقية الختمة"]
             case .waits: parts = ["تُؤجَّل صفحات اليوم"]
             case .rest: parts = ["لا قراءة مطلوبة اليوم"]
             }
-            if lock { parts.append("ويُفتح القفل") }
+            if let lock { parts.append(lock) }
             parts.append("ولا تنقطع مواظبتك")
             return parts.joined(separator: "، ") + "."
         }
+        /// Handed to `pauseHint` by the settings, so an app without the lock doesn't hold the words.
+        static let lockOpens = "ويُفتح القفل"
         static let lock = "القفل"
         static let subscription = "الاشتراك"
         static let about = "عن التطبيق"

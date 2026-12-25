@@ -22,6 +22,7 @@
 		11E6548700754DBA70E8C567 /* ArabicDate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47AC105333B55036C56D8E24 /* ArabicDate.swift */; };
 		1227728DC1C7928B8F60F235 /* LockController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2E9411CC7116396B318EE96 /* LockController.swift */; };
 		14FB71A3B90A919E38F6E541 /* WidgetsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74BD284540B26F8F34023CB4 /* WidgetsSheet.swift */; };
+		15BDA429362838E916271811 /* DemoApps.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0F839A09BC6B210837734FD3 /* DemoApps.xcassets */; };
 		19B98824DE333D591183980B /* ReaderHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93C34489117FB4887F5D3E27 /* ReaderHeader.swift */; };
 		1CA8FFE40CAC227277A00BFC /* RecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D861473B01E4DC06AAD3AAA /* RecordView.swift */; };
 		1CABC5775C4B086D0404F003 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F800635BF350C17E7F4ABB /* Theme.swift */; };
@@ -44,6 +45,7 @@
 		429D81BC2F0567DCA563CA29 /* BalooBhaijaan2-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DB511EE6AA1B85C15361D2D1 /* BalooBhaijaan2-ExtraBold.ttf */; };
 		4757778116FF134B469964BE /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E9B184FB0DBC524D40BA463 /* AppModel.swift */; };
 		4995A02E6BDE9BDA7E952973 /* IBMPlexSansArabic-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 30E0152415B5A7F4D97B031F /* IBMPlexSansArabic-Medium.ttf */; };
+		4CB97E5988AC42517A290BB3 /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAF981A31AEF35B3CD65665D /* AppLock.swift */; };
 		4D234DFEE6F9612721C272AC /* KhatmahShareCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F55970AC16DA2DBE6FC29DF2 /* KhatmahShareCard.swift */; };
 		50C75D6A3EE6EE75FB65F44A /* WirdWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8B1BA7306FA96CE44EEE1B79 /* WirdWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		51DBE1B1306F5CB25E7E342F /* Amiri-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 436059C79D67658AA3E9367D /* Amiri-Bold.ttf */; };
@@ -162,6 +164,7 @@
 		0C6606394DC92E3D775BF66F /* SoftEdge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoftEdge.swift; sourceTree = "<group>"; };
 		0DB708727C95ED730F31252D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		0F3F0D8A7DE01834B6363E1E /* AppModel+Lock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Lock.swift"; sourceTree = "<group>"; };
+		0F839A09BC6B210837734FD3 /* DemoApps.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = DemoApps.xcassets; sourceTree = "<group>"; };
 		0FE78CE430BE77087877F0E2 /* CircleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircleView.swift; sourceTree = "<group>"; };
 		10D202324B7C88D56BCFE2C8 /* WidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetViews.swift; sourceTree = "<group>"; };
 		17B28223BCBE50D9F124E5C6 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
@@ -238,6 +241,7 @@
 		B7973E5481C0E2779E2A17B1 /* HouseForms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseForms.swift; sourceTree = "<group>"; };
 		B8ECC66583F1D07E41988A07 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		B9287EC1C2E1E18CE63F8486 /* CircleSessionKeychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircleSessionKeychain.swift; sourceTree = "<group>"; };
+		BAF981A31AEF35B3CD65665D /* AppLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLock.swift; sourceTree = "<group>"; };
 		BE9A5022057C890DE3424AFA /* IBMPlexSansArabic-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-Bold.ttf"; sourceTree = "<group>"; };
 		C16571815D56EB02EEF6607C /* KhatmatAlBait.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KhatmatAlBait.entitlements; sourceTree = "<group>"; };
 		CDA36AADEA6B186374B70655 /* GestureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureTests.swift; sourceTree = "<group>"; };
@@ -322,6 +326,8 @@
 		3E90D9CD23A029C0EDCC2A5F /* Lock */ = {
 			isa = PBXGroup;
 			children = (
+				BAF981A31AEF35B3CD65665D /* AppLock.swift */,
+				0F839A09BC6B210837734FD3 /* DemoApps.xcassets */,
 				E2E9411CC7116396B318EE96 /* LockController.swift */,
 				A469669F85D1BA0209BCA2F3 /* LockView.swift */,
 			);
@@ -702,6 +708,7 @@
 				8FA1792DF547A33ECB8E6622 /* Assets.xcassets in Resources */,
 				429D81BC2F0567DCA563CA29 /* BalooBhaijaan2-ExtraBold.ttf in Resources */,
 				3FD750C733475F5DF34DDAE3 /* BalooBhaijaan2-SemiBold.ttf in Resources */,
+				15BDA429362838E916271811 /* DemoApps.xcassets in Resources */,
 				A860487CAB1DD6809A76E72A /* IBMPlexSansArabic-Bold.ttf in Resources */,
 				7A852605F0255F266DA45928 /* IBMPlexSansArabic-Medium.ttf in Resources */,
 				54B8502706F251DCD55C3DF9 /* IBMPlexSansArabic-Regular.ttf in Resources */,
@@ -743,6 +750,7 @@
 				2EDA19D60F7382B0CB6D3A04 /* AboutYouSteps.swift in Sources */,
 				41D44DD0785299EB0E8A15FF /* Analytics.swift in Sources */,
 				A3EBB9B8822123569552534D /* AppGroup.swift in Sources */,
+				4CB97E5988AC42517A290BB3 /* AppLock.swift in Sources */,
 				5B3E7E04566A054933FE6F23 /* AppModel+Lock.swift in Sources */,
 				4757778116FF134B469964BE /* AppModel.swift in Sources */,
 				041D0DBB9DAAF2A67406FDAF /* AppSettings.swift in Sources */,
@@ -987,7 +995,7 @@
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG LOCK";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 			};
@@ -1033,6 +1041,7 @@
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				EXCLUDED_SOURCE_FILE_NAMES = DemoApps.xcassets;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;

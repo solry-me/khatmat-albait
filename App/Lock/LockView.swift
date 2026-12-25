@@ -1,3 +1,4 @@
+#if LOCK      // App/Lock/AppLock.swift
 import FamilyControls
 import SwiftUI
 import WirdCore
@@ -322,3 +323,4 @@ private struct LockedApp<Icon: View, Name: View>: View {
         .frame(maxWidth: .infinity)
     }
 }
+#endif
