@@ -22,7 +22,6 @@ final class LockController {
     private(set) var selection: FamilyActivitySelection
     /// Mirrors the shared progress for the screens (refreshed on every sync).
     private(set) var progress: SharedProgress
-    private var scheduledReset: Int?
     /// A demo's clock stands still at the hour it shows.
     private let stopped: Date?
     private var now: Date { stopped ?? Date() }
@@ -131,10 +130,14 @@ final class LockController {
         syncedAt = now
         var p = live ? SharedProgress.load() : progress
         if p.day != day.description {
+            // Empty: the monitor has begun this day, and a short unlock may have been taken since. It goes on, and counts.
+            if !p.day.isEmpty {
+                p.emergencyUsed = 0
+                p.emergencyUntil = nil
+            }
             p.day = day.description
-            p.emergencyUsed = 0
-            p.emergencyUntil = nil
         }
+        p.writtenAt = now
         p.pausedDay = paused ? day.description : nil
         p.pagesRead = pagesRead
         p.target = target
@@ -151,20 +154,14 @@ final class LockController {
         LockShield.sync(p)
         LockShield.followPrayers(p.prayers)
         // The new day comes for either lock: with the reading's off it still brings the short unlocks back.
-        let reset = resetLocal.hour * 60 + resetLocal.minute
-        if p.isOn, scheduledReset != reset {
-            LockShield.scheduleDaily(hour: resetLocal.hour, minute: resetLocal.minute)
-            scheduledReset = reset
-        } else if !p.isOn {
-            LockShield.stopAll()
-            scheduledReset = nil
-        }
+        if p.isOn { LockShield.scheduleDaily(hour: resetLocal.hour, minute: resetLocal.minute) } else { LockShield.stopAll() }
     }
 
     /// A five-minute unlock from inside the app.
     @discardableResult
     func shortUnlock() -> Bool {
-        guard shieldsUp, !progress.inPrayerPause(at: now), live else { return false }
+        guard shieldsUp else { return false }
+        guard live else { return progress.openBriefly(at: now) }
         let ok = LockShield.startEmergency()
         progress = SharedProgress.load()
         return ok

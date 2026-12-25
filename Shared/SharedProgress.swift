@@ -13,7 +13,7 @@ struct SharedProgress: Codable, Equatable {
     var pausedDay: String?
     /// The reading lock is enabled and Screen Time access was granted.
     var lockOn = false
-    /// Short unlocks allowed per day (2, or 3 with Plus).
+    /// Short unlocks spent today, of `emergencyPerDay`.
     var emergencyUsed = 0
     var emergencyUntil: Date?
     /// A prayer pause («وقفة للصلاة») shields the chosen apps until this time, whatever the reading.
@@ -25,14 +25,16 @@ struct SharedProgress: Codable, Equatable {
     /// The plan's reading target for the coming days, by day key ("2027-03-12"), so a phone left closed for days locks
     /// with that day's own target (none once a khatmah is finished), not the last one the app wrote.
     var upcoming: [String: Int]?
-    /// When the app last registered the daily schedule: iOS can start an interval the moment it's registered, and that
-    /// mustn't begin a new reading day in the middle of one.
-    var registeredAt: Date?
+    /// When today was last written, by the app or by the monitor as it began the day: iOS's call for a new day can come
+    /// late, twice, or the moment its hours are asked for, and none of those may begin a day that has begun.
+    var writtenAt: Date?
     /// The week's prayers the apps lock for by themselves; none with that switch off. Kept under a key of its own,
     /// which only the app writes: an extension saving its part just as a prayer is ticked would put it back.
     var prayers: [LockedPrayer] = []
 
     static let emergencyMinutes = 5, emergencyPerDay = 3
+    /// No pause is longer (`PrayerPauseFlow` offers up to 45).
+    static let longestPauseMinutes = 60
 
     var pagesLeft: Int { max(0, target - pagesRead) }
     var isDone: Bool { target > 0 && pagesRead >= target }
@@ -45,8 +47,14 @@ struct SharedProgress: Codable, Equatable {
     var inPrayerPause: Bool { inPrayerPause(at: Date()) }
     var shouldShield: Bool { shouldShield(at: Date()) }
 
-    func inEmergency(at now: Date) -> Bool { (emergencyUntil ?? .distantPast) > now }
-    func inPrayerPause(at now: Date) -> Bool { (prayerPauseUntil ?? .distantPast) > now }
+    func inEmergency(at now: Date) -> Bool { runs(until: emergencyUntil, at: now, atMost: Self.emergencyMinutes) }
+    func inPrayerPause(at now: Date) -> Bool { runs(until: prayerPauseUntil, at: now, atMost: Self.longestPauseMinutes) }
+    /// One with longer to go than any can last isn't running: the phone's clock was put back. (A pause then held the apps
+    /// until that hour came round again, a day later.)
+    private func runs(until end: Date?, at now: Date, atMost minutes: Int) -> Bool {
+        // A minute over: the phone sets its clock right by a second or two at any time.
+        end.map { now < $0 && $0.timeIntervalSince(now) < TimeInterval((minutes + 1) * 60) } ?? false
+    }
     /// The prayer the apps are locked for. Of two that stand close together, the later: its time has come.
     func prayer(at now: Date) -> LockedPrayer? { prayers.filter { $0.holds(at: now) }.max { $0.start < $1.start } }
     /// Until today's reading is done; not on Eid, nor on a day given to rest.
@@ -59,6 +67,14 @@ struct SharedProgress: Codable, Equatable {
     /// a pause begun by hand.
     func shouldShield(at now: Date) -> Bool {
         inPrayerPause(at: now) || !inEmergency(at: now) && (prayer(at: now) != nil || readingHolds(at: now))
+    }
+
+    /// Spends one of the day's short unlocks, if something it can lift holds the apps and one is left.
+    mutating func openBriefly(at now: Date) -> Bool {
+        guard !inPrayerPause(at: now), shouldShield(at: now), emergencyLeft > 0 else { return false }
+        emergencyUsed += 1
+        emergencyUntil = now.addingTimeInterval(TimeInterval(Self.emergencyMinutes * 60))
+        return true
     }
 
     /// A date's key in `upcoming`, on the phone's own Gregorian calendar.
@@ -98,7 +114,7 @@ extension SharedProgress {
     /// Not `prayers` (see there).
     enum CodingKeys: String, CodingKey {
         case day, pagesRead, target, pausedDay, lockOn, emergencyUsed, emergencyUntil
-        case prayerPauseUntil, quiet, upcoming, registeredAt
+        case prayerPauseUntil, quiet, upcoming, writtenAt
     }
 
     init(from decoder: Decoder) throws {
@@ -117,7 +133,7 @@ extension SharedProgress {
         prayerPauseUntil = optional(.prayerPauseUntil)
         quiet = optional(.quiet)
         upcoming = optional(.upcoming)
-        registeredAt = optional(.registeredAt)
+        writtenAt = optional(.writtenAt)
     }
 }
 #endif

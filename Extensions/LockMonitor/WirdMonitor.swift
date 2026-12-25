@@ -27,10 +27,12 @@ final class WirdMonitor: DeviceActivityMonitor {
 
     private func startDay() {
         var progress = SharedProgress.load()
-        let now = Date()
-        // Started because the app just registered the schedule (a cold launch, Fajr's minute
-        // moving): today's reading, unlocks and shields stay as they are.
-        if let registered = progress.registeredAt, abs(now.timeIntervalSince(registered)) < 120 { return }
+        // iOS may call a moment early.
+        let now = Date(), began = LockShield.dayBegan(at: now.addingTimeInterval(60)) ?? now
+        // This day is written already: the call is late, or a second one, or the app has only asked for the hours anew.
+        // Taken for a new day it locked the apps again after the reading was done.
+        if let written = progress.writtenAt, written >= began { return }
+        progress.writtenAt = max(now, began)
         progress.day = ""                 // the app writes the real day key when it next opens
         progress.pagesRead = 0
         progress.emergencyUsed = 0
