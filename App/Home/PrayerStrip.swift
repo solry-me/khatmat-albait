@@ -86,8 +86,8 @@ struct PrayerStep: View {
             if asRow {
                 Button(action: action) {
                     HStack(spacing: 8) {
-                        PrayerAllocationRow(slot: slot, title: Copy.Prayer.name(slot), pages: pages,
-                                            lit: prayed, titleColor: isNow ? Palette.ink : Palette.ink2)
+                        PrayerRow(slot: slot, title: Copy.Prayer.name(slot), pages: pages,
+                                  lit: prayed, titleColor: isNow ? Palette.ink : Palette.ink2)
                         // Beside words this large the lit picture is small, and its colour alone said prayed.
                         // The check's place is kept, so the pages stay in one column.
                         ListCheck(kind: .done, size: 20).opacity(prayed ? 1 : 0)
@@ -149,5 +149,64 @@ struct PrayerStep: View {
         // picture did, and at Isha the pale name stood out more than the faded sky (r31).
         .contentShape(Rectangle())
         .onTapGesture(perform: action)
+    }
+}
+
+/// The five prayers side by side, or in rows at accessibility sizes.
+private struct PrayerChoices<Choice: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ViewBuilder var choice: (Int, PrayerSlot, Bool) -> Choice
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 12) { prayers(asRows: true) }
+        } else {
+            HStack(alignment: .top, spacing: 0) { prayers(asRows: false) }
+        }
+    }
+
+    private func prayers(asRows: Bool) -> some View {
+        ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
+            choice(i, slot, asRows).frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// A prayer as a row. The sky stays beside the words when the page count needs its own line.
+private struct PrayerRow: View {
+    let slot: PrayerSlot
+    let title: String
+    let pages: Int
+    let lit: Bool
+    let titleColor: Color
+
+    private var labels: some View { Text(title).font(Typo.bodyBold).foregroundStyle(titleColor) }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            PrayerSky(slot: slot, side: 34)
+                .saturation(lit ? 1 : 0.25)
+                .opacity(lit ? 1 : 0.5)
+                .glassRim(radius: 10)
+                .accessibilityHidden(true)
+            if pages > 0 {
+                let count = Text(Copy.Common.pages(pages)).font(Typo.display(15)).foregroundStyle(Palette.ink)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        labels.fixedSize()
+                        Spacer(minLength: 0)
+                        count.fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        labels
+                        count
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                labels.fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

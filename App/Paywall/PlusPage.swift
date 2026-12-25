@@ -145,3 +145,13 @@ struct PlusSteps: View {
         .plusCard()
     }
 }
+
+/// Text with the word «بلس» in Plus's own colour: Plus is marked by its name, not a glyph. A lilac
+/// "+" tile stood for it, but a plus sign says "add" (owner, 19 Dec 2026: "whats that dumb plus sign").
+func plusNamed(_ string: String, plus colour: Color = Palette.lilacInk) -> Text {
+    var line = AttributedString(string)
+    if let plus = line.range(of: Copy.Paywall.plusShort) {
+        line[plus].swiftUI.foregroundColor = colour
+    }
+    return Text(line)
+}
