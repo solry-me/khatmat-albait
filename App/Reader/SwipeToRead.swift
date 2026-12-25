@@ -276,6 +276,7 @@ private final class AcrossPan: UIPanGestureRecognizer {
             let was = self.isEnabled
             self.isEnabled = false      // which is how a recognizer starts over
             self.isEnabled = was
+            self.fresh = true           // `reset` is only promised after a gesture iOS knows of
             self.isStartingOver = false
             self.unanswered(self)
         }
