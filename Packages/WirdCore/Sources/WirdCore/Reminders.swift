@@ -42,6 +42,8 @@ public struct PlannedReminder: Equatable, Sendable {
     public let date: Date
     /// The day a prayer belongs to (Isha after midnight is still the evening's); nil for the rest.
     public var day: DayKey? = nil
+    /// Without a sound, and without lighting the screen: Friday's Dhuhr, whose reminder comes in the khutbah.
+    public var quiet = false
 }
 
 /// The settings the reminders depend on (a plain copy of the app's own).
@@ -302,7 +304,8 @@ public enum ReminderPlanner {
                         ? prayerSplit(target: record?.target ?? left, remaining: left, options: o, day: day,
                                       times: t, nextFajr: nextFajr, now: fire, prayed: record?.prayers ?? [])[i]
                         : 0
-                    prayers.append(PlannedReminder(id: "prayer-\(day)-\(slot.rawValue)", kind: .prayer(slot, pages: pages), date: fire, day: day))
+                    prayers.append(PlannedReminder(id: "prayer-\(day)-\(slot.rawValue)", kind: .prayer(slot, pages: pages), date: fire, day: day,
+                                                   quiet: slot == .dhuhr && day.weekday == DayKey.friday))
                 }
             }
             // A further day goes in whole, with room left for the closing notice, or not at all.

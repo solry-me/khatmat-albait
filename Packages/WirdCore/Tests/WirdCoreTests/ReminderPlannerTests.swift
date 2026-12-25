@@ -431,6 +431,20 @@ final class ReminderPlannerTests: XCTestCase {
         }
     }
 
+    /// Twenty minutes after Friday's adhan is the khutbah: Dhuhr's reminder rang in it. That one alone comes quietly, at
+    /// the same minute as ever.
+    func testFridaysDhuhrComesQuietly() {
+        let tz = riyadh.timeZone, monday = DayKey(year: 2027, month: 2, day: 1)
+        var o = options(riyadh, .ummAlQura)
+        o.nightReminderMinute = 150
+        let plan = ReminderPlanner.plan(o, state: WirdState(goal: .daily(pages: 5)), hijri: HijriCalendar(timeZone: tz), now: at(monday, 4, 0, tz), budget: 60)
+        XCTAssertEqual(plan.filter(\.quiet).map(\.id), ["prayer-2027-02-05-dhuhr"])
+        for day in [monday, DayKey(year: 2027, month: 2, day: 5)] {
+            let dhuhr = PrayerCalculator.times(on: day, at: riyadh, method: .ummAlQura)!.dhuhr
+            XCTAssertEqual(plan.first { $0.id == "prayer-\(day)-dhuhr" }?.date, dhuhr.addingTimeInterval(20 * 60))
+        }
+    }
+
     /// It asks for the app to be opened. With the app open it came over the very pages it asks for, every night to someone
     /// who reads after Taraweeh. A prayer's reminder still comes.
     func testOnlyTheEveningNudgeStaysAwayFromAnOpenApp() {

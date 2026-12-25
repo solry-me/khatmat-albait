@@ -64,7 +64,8 @@ final class NotificationScheduler {
                 content.userInfo["slot"] = slot.rawValue
                 content.userInfo["day"] = planned.day?.description
                 content.body = pages > 0 ? Copy.Notify.prayerWithPages(slot, in: away, pages: pages) : Copy.Notify.prayer(slot, in: away)
-                content.sound = .default
+                content.sound = planned.quiet ? nil : .default
+                if planned.quiet { content.interruptionLevel = .passive }
             case .wird:
                 // With a run behind it the evening's reminder says what tonight would end. For a day ahead
                 // the run only counts if every day before it is done, so it is never a guess.
