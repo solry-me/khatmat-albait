@@ -1,22 +1,17 @@
 import SwiftUI
 import WirdCore
 
+/// Where in these forms a word can be refused; the page then scrolls there.
+private enum FormPlace { case house, me, dedication }
+
 struct CreateCircleSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
-    @State private var myName = ""
+    @State private var me = Me()
     @State private var dedication = ""
     /// Where a word was refused, until something is typed again.
-    @State private var refused: Field?
-    @State private var avatar: AvatarKind?
-    /// Asked as the form opened: chosen, the faces left it as it closed.
-    @State private var asksFace = false
-    @State private var asksName = false
-
-    private enum Field { case house, me, dedication }
-
-    private var trimmedName: String { myName.asName }
+    @State private var refused: FormPlace?
 
     var body: some View {
         ScrollViewReader { page in
@@ -24,17 +19,11 @@ struct CreateCircleSheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ScreenHeader(title: Copy.Circle.createTitle).padding(.bottom, 4)
                     FormField(label: Copy.Circle.nameLabel) { FieldBox(placeholder: Copy.Circle.namePlaceholder, text: $name, label: Copy.Circle.nameLabel) }
-                        .id(Field.house)
+                        .id(FormPlace.house)
                     if refused == .house { RefusedName() }
-                    FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName, label: Copy.Circle.yourNameLabel) }
-                        .id(Field.me)
-                    if refused == .me { RefusedName() } else if asksName || trimmedName.isEmpty { NameHint(waits: trimmedName.isEmpty) }
-                    // Already picked in setup, it isn't asked again (settings change it).
-                    if asksFace {
-                        FormField(label: Copy.Circle.avatarTitle, fieldSpeaks: false) { AvatarPicker(selection: $avatar) }
-                    }
+                    MyFields(me: $me, refused: refused == .me)
                     FormField(label: Copy.Circle.dedicationLabel) { FieldBox(placeholder: Copy.Circle.dedicationPlaceholder, text: $dedication, label: Copy.Circle.dedicationLabel) }
-                        .id(Field.dedication)
+                        .id(FormPlace.dedication)
                     if refused == .dedication { RefusedName(words: Copy.Circle.dedicationRefused) }
                     Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
                     Button(Copy.Circle.createButton) {
@@ -47,19 +36,19 @@ struct CreateCircleSheet: View {
                         }
                         // The family sees this name. «أنت» is only ever the local label for oneself,
                         // so a blank name can't be sent as one (the button waits for a name).
-                        let display = trimmedName
+                        let display = me.trimmed
                         model.settings.displayName = display
                         model.circles.create(name: name.asName.isEmpty ? Copy.Circle.defaultName : name,
                                              myName: display,
-                                             avatar: avatar?.rawValue,
+                                             avatar: me.face?.rawValue,
                                              dedication: dedication.asName.isEmpty ? nil : dedication,
                                              premium: model.isPremium)
-                        model.chooseFace(avatar)
+                        model.chooseFace(me.face)
                         model.reportToHouses()
                         dismiss()
                     }
                     .buttonStyle(PrimaryButtonStyle())
-                    .disabled(trimmedName.isEmpty || refused != nil)
+                    .disabled(me.trimmed.isEmpty || refused != nil)
                     .padding(.top, 8)
                 }
                 .padding(24)
@@ -68,20 +57,50 @@ struct CreateCircleSheet: View {
         .plainPage()
         .environment(\.layoutDirection, .rightToLeft)
         .presentationDetents([.large])
-        .onAppear {
-            myName = model.settings.displayName
-            avatar = model.myFace
-            asksFace = avatar == nil
-            asksName = myName.isEmpty
-        }
-        .onChange(of: [name, myName, dedication]) { _, _ in refused = nil }
+        .onAppear { me = Me(model) }
+        .onChange(of: [name, me.name, dedication]) { _, _ in refused = nil }
     }
 
     /// Looked at when the button is pressed: a good name can begin with a bad word, and would be refused halfway.
-    private var refusedField: Field? {
+    private var refusedField: FormPlace? {
         if NameFilter.refuses(name, cutTo: CircleService.houseNameLimit) { return .house }
-        if NameFilter.refuses(myName, cutTo: CircleService.memberNameLimit) { return .me }
+        if NameFilter.refuses(me.name, cutTo: CircleService.memberNameLimit) { return .me }
         return NameFilter.refuses(dedication, cutTo: CircleService.dedicationLimit) ? .dedication : nil
+    }
+}
+
+/// Who you are in a house, as the form has it.
+private struct Me {
+    var name = ""
+    var face: AvatarKind?
+    /// What was missing as the form opened. Asked for until it closes: once chosen the faces left the form on its way down,
+    /// and everything under the name jumped up at its first letter.
+    var asksName = false, asksFace = false
+
+    init() {}
+    @MainActor init(_ model: AppModel) {
+        name = model.settings.displayName
+        face = model.myFace
+        asksName = name.isEmpty
+        asksFace = face == nil
+    }
+
+    var trimmed: String { name.asName }
+}
+
+/// Your name and your face, the same in both forms.
+private struct MyFields: View {
+    @Binding var me: Me
+    let refused: Bool
+
+    var body: some View {
+        FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $me.name, label: Copy.Circle.yourNameLabel) }
+            .id(FormPlace.me)
+        if refused { RefusedName() } else if me.asksName || me.trimmed.isEmpty { NameHint(waits: me.trimmed.isEmpty) }
+        // Already picked in setup, it isn't asked again (settings change it).
+        if me.asksFace {
+            FormField(label: Copy.Circle.avatarTitle, fieldSpeaks: false) { AvatarPicker(selection: $me.face) }
+        }
     }
 }
 
@@ -97,8 +116,7 @@ private struct RefusedName: View {
     }
 }
 
-/// Under an empty name field: why the main button waits, said once and quietly. Opened without a name, the form keeps
-/// its place: everything under it jumped up at the first letter.
+/// Under an empty name field: why the main button waits, said once and quietly.
 private struct NameHint: View {
     let waits: Bool
 
@@ -150,13 +168,9 @@ struct JoinCircleSheet: View {
     @Binding var pendingJoinCode: String?
     var onJoined: () -> Void = {}
     @State private var code = ""
-    @State private var myName = ""
+    @State private var me = Me()
     /// The name was refused, until it is typed again.
     @State private var refused = false
-    @State private var avatar: AvatarKind?
-    /// As in the form for a new house.
-    @State private var asksFace = false
-    @State private var asksName = false
     @State private var joining = false
     /// Joining is taking its time: said, or the spinner alone looks stuck.
     @State private var slow = false
@@ -164,10 +178,6 @@ struct JoinCircleSheet: View {
     /// A pasted sentence with no code in it: say so instead of leaving the button silently off.
     @State private var unreadablePaste = false
     @State private var paywall = false
-
-    private static let nameField = "name"
-
-    private var trimmedName: String { myName.asName }
 
     var body: some View {
         ScrollViewReader { page in
@@ -190,23 +200,17 @@ struct JoinCircleSheet: View {
                             .environment(\.layoutDirection, .leftToRight)
                     }
                     if unreadablePaste { Text(Copy.Circle.codeUnreadable).font(Typo.captionBold).foregroundStyle(Palette.ink) }
-                    FormField(label: Copy.Circle.yourNameLabel) { FieldBox(placeholder: Copy.Circle.yourName, text: $myName, label: Copy.Circle.yourNameLabel) }
-                        .id(Self.nameField)
-                    if refused { RefusedName() } else if asksName || trimmedName.isEmpty { NameHint(waits: trimmedName.isEmpty) }
-                    // Already picked in setup, it isn't asked again (settings change it).
-                    if asksFace {
-                        FormField(label: Copy.Circle.avatarTitle, fieldSpeaks: false) { AvatarPicker(selection: $avatar) }
-                    }
+                    MyFields(me: $me, refused: refused)
                     Text(Copy.Circle.privacy).font(Typo.small).foregroundStyle(Palette.inkSoft)
                     // A sentence is ink (GLASS.md): red measured 2.1–2.8:1 on the sheet's wash.
                     if let message = slow ? Copy.Circle.slowLine : message { Text(message).font(Typo.captionBold).foregroundStyle(Palette.ink) }
                     Button {
-                        guard !NameFilter.refuses(myName, cutTo: CircleService.memberNameLimit) else {
+                        guard !NameFilter.refuses(me.name, cutTo: CircleService.memberNameLimit) else {
                             refused = true
                             message = nil
                             VoiceOver.say(Copy.Circle.nameRefused)
                             // As in the form for a new house: at large text the faces stand between the two.
-                            withAnimation { page.scrollTo(Self.nameField, anchor: .center) }
+                            withAnimation { page.scrollTo(FormPlace.me, anchor: .center) }
                             return
                         }
                         // A new house past the plan's limit: Free offers Plus; Plus at ten says so.
@@ -222,12 +226,12 @@ struct JoinCircleSheet: View {
                         joining = true
                         Task {
                             // The family sees this name; «أنت» stays the local label for oneself.
-                            let name = trimmedName
-                            let ok = await model.circles.join(code: code, myName: name, avatar: avatar?.rawValue, premium: model.isPremium)
+                            let name = me.trimmed
+                            let ok = await model.circles.join(code: code, myName: name, avatar: me.face?.rawValue, premium: model.isPremium)
                             joining = false
                             if ok {
                                 model.settings.displayName = name
-                                model.chooseFace(avatar)
+                                model.chooseFace(me.face)
                                 model.reportToHouses()
                                 onJoined()
                                 dismiss()
@@ -242,7 +246,7 @@ struct JoinCircleSheet: View {
                     }
                     .buttonStyle(PrimaryButtonStyle())
                     .accessibilityLabel(Copy.Circle.joinAction)      // while the spinner stands for the word, too
-                    .disabled(!InviteCode.isValid(code) || trimmedName.isEmpty || refused)
+                    .disabled(!InviteCode.isValid(code) || me.trimmed.isEmpty || refused)
                     .padding(.top, 6)
                 }
                 .padding(24)
@@ -261,19 +265,14 @@ struct JoinCircleSheet: View {
         .presentationDetents([.large])
         .interactiveDismissDisabled(joining)
         .sheet(isPresented: $paywall) { PaywallView().plusSheet() }
-        .onChange(of: myName) { _, _ in refused = false }
+        .onChange(of: me.name) { _, _ in refused = false }
         .onChange(of: pendingJoinCode, initial: true) { _, incoming in
             guard let incoming else { return }
             code = normalizedCode(incoming)
             pendingJoinCode = nil
             message = nil
         }
-        .onAppear {
-            myName = model.settings.displayName
-            avatar = model.myFace
-            asksFace = avatar == nil
-            asksName = myName.isEmpty
-        }
+        .onAppear { me = Me(model) }
     }
 
     /// The bare code, its link or the whole WhatsApp invitation all give the same eight characters.
