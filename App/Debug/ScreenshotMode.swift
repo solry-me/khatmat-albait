@@ -13,8 +13,9 @@ enum ScreenshotMode {
         guard let screen, let at = screen.range(of: "-held[0-9]{2}$", options: .regularExpression) else { return nil }
         return Double(screen[at].dropFirst(5)).map { CGFloat($0 / 100) }
     }
-    /// Nothing moves by itself, so every shot of a screen is the same; measuring the app's smoothness is the exception.
-    static var still: Bool { screen != nil && !Smoothness.isOn }
+    /// Nothing moves by itself, so every shot of a screen is the same; measuring the app's smoothness is an exception, and
+    /// "circle-empty-alive": all that moves on a person's phone moves, for what no still picture can show.
+    static var still: Bool { screen != nil && !Smoothness.isOn && screen?.hasSuffix("-alive") != true }
     /// "home+ship": the screen as the shipping app shows it. Screenshot builds otherwise always
     /// show the lock for design review; App Store captures must not until Family Controls is
     /// granted (FeatureFlags.lockEntitled).
@@ -39,6 +40,12 @@ enum ScreenshotMode {
                 Thread.sleep(forTimeInterval: 0.5)
             }
         }
+    }
+
+    /// "reader-busy": the app stands still for two seconds, looks up for a tenth of one, and so on, as on a phone with far
+    /// too much to do. A whole swipe made meanwhile is waiting for it when it does.
+    @MainActor static func standStill() {
+        Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in Thread.sleep(forTimeInterval: 2.2) }
     }
 
     /// CI waits for this file before taking the shot (`scripts/ci-shoot.sh`): launches on the Intel runner vary by

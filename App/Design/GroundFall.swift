@@ -194,19 +194,26 @@ extension View {
     func breathes() -> some View { modifier(Breathing()) }
 }
 
+/// By the clock, never by an animation that repeats: SwiftUI gives such an animation every other change made while it
+/// begins, and the page finding its place was one. The ground then slid to and fro beside the painting for as long as the
+/// page was up, with a hard edge where it had been.
 private struct Breathing: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var out = false
-    private static let long: CGFloat = 1.24, short: CGFloat = 0.92
+    @Environment(\.scenePhase) private var scenePhase
+    private static let long = 1.24, short = 0.92
+    /// Down and back up, in seconds.
+    private static let breath = 10.4
 
     func body(content: Content) -> some View {
-        let still = reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled || ScreenshotMode.still
-        // "home-breath": the light at its longest, held for a screenshot.
-        let held: CGFloat = ScreenshotMode.screen?.hasSuffix("-breath") == true ? Self.long : 1
-        content
-            .scaleEffect(x: 1, y: still ? held : (out ? Self.long : Self.short), anchor: .top)
-            .animation(still ? nil : .easeInOut(duration: 5.2).repeatForever(autoreverses: true), value: out)
-            .onAppear { if !still { out = true } }
+        if reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled || ScreenshotMode.still {
+            // "home-breath": the light at its longest, held for a screenshot.
+            content.scaleEffect(x: 1, y: ScreenshotMode.screen?.hasSuffix("-breath") == true ? Self.long : 1, anchor: .top)
+        } else {
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: scenePhase != .active)) { time in
+                let turn = time.date.timeIntervalSinceReferenceDate / Self.breath * 2 * .pi
+                content.scaleEffect(x: 1, y: (Self.long + Self.short) / 2 - (Self.long - Self.short) / 2 * cos(turn), anchor: .top)
+            }
+        }
     }
 }
 
