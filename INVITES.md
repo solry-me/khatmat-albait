@@ -18,6 +18,8 @@ Steps 1 to 4 are done.
 6. **The day the app's record is made in App Store Connect,** before any review (Apple gives the number then, so version 1.0 can already carry the link), put its number at the end of the link with the class `store` in `docs/join.html` (`https://apps.apple.com/app/id` becomes `https://apps.apple.com/app/id1234567890`). The download part of the page appears by itself. No app update is needed.
 7. **Set `FeatureFlags.invitePage = true`** (`App/Model/AppSettings.swift`) and make version 1.0 with it.
 
+`scripts/set_store_id.sh THE_NUMBER` does steps 6 and 7 together, and `scripts/check_refs.py` fails if the app sends people to a page without the number.
+
 Sending people to the page before step 6 is only useful to those who already have the app.
 
 After the first invitation is sent, the address can't change: old messages keep pointing at it. The app finds the code after `join.html#` (`InviteCode.swift`). `scripts/check_refs.py` fails if the page's address or the codes it accepts stop matching the app's.
