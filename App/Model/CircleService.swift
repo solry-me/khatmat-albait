@@ -53,6 +53,8 @@ final class CircleService {
     /// While someone reads, how old the houses may grow before a page read asks for them again: a part being read for
     /// the family can change hands.
     private static let looksLast: TimeInterval = 300
+    /// Houses joined since the server was last asked for them: its answer can be from before that.
+    @ObservationIgnored private var justJoined: Set<String> = []
     /// The last sync left something unsent or unanswered.
     @ObservationIgnored private var behind = false
     /// Kept in a file until the family tab has shown it: the sync that opens the app, on Home, is the one that learns a
@@ -562,9 +564,9 @@ final class CircleService {
         do {
             // Not signed in, the houses would only ask to be, once more.
             if !signedIn, let failure { throw failure }
-            let previous = Set(sharing.keys)
             let shown = circles.filter { !$0.code.isEmpty }
             let requestedDay = today
+            justJoined = []
             let fetched = try await remote.myCircles(today: requestedDay)
             guard requestedDay == today else {
                 pace.looked(failing: false, at: .now)
@@ -572,15 +574,17 @@ final class CircleService {
                 return
             }
             lastLook = (.now, today)
-            // Forget removed memberships, preserving joins that finished during the fetch.
-            for id in previous.subtracting(fetched.map(\.id)) {
+            // Forget removed memberships, preserving joins that finished during the fetch: also in a house this phone
+            // still shows, whose owner had removed this member before.
+            let joined = circles.filter { house in justJoined.contains(house.id) && !fetched.contains { $0.id == house.id } }
+            for id in Set(sharing.keys).subtracting(fetched.map(\.id)).subtracting(justJoined) {
                 sharing[id] = nil
                 lastReported[id] = nil
             }
             // A house gone from the server's list without being left: its owner removed this member, and it is said.
-            removedFrom = shown.filter { house in !isLeaving(house.id) && !fetched.contains { $0.id == house.id } }.map(\.name)
+            removedFrom = shown.filter { house in !isLeaving(house.id) && !justJoined.contains(house.id) && !fetched.contains { $0.id == house.id } }.map(\.name)
             let provisional = circles.filter { circle in pending.contains { $0.kind == "create" && $0.circleID == circle.id } }
-            let retained = Set((fetched + provisional).map(\.id))
+            let retained = Set((fetched + joined + provisional).map(\.id))
             juzLedger = juzLedger.filter { retained.contains(String($0.key.prefix { $0 != "|" })) }
             // One of them may be on the server already, only the answer lost: beside its own draft it showed twice. It
             // stays the draft until its creation, asked again, says which house it is.
@@ -588,7 +592,7 @@ final class CircleService {
             let known = Dictionary(shown.map { ($0.id, $0.khatmahsCompleted) }, uniquingKeysWith: max)
             circles = fetched.filter { house in
                 house.ownerID != myID || sharing[house.id] != nil || shown.contains { $0.id == house.id } || !making.contains(house.name)
-            } + provisional
+            } + joined + provisional
             for action in pending { apply(action) }
             tickReadParts()
             applyReport()
@@ -793,6 +797,7 @@ final class CircleService {
             guard !deleting else { lastError = Copy.Circle.connectionFailed; return false }
             guard !isLeaving(id) else { lastError = Copy.Circle.leaving; return false }
             sharing[id] = myID
+            justJoined.insert(id)
             lastReported[id] = nil
             selectedID = id
             notice.answered()
