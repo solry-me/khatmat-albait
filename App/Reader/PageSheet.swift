@@ -37,7 +37,8 @@ final class PageSheet: NSObject {
     private var watch: NSKeyValueObservation?
     private var holding = false
     /// The ends the finger came down at: a page hardly taller than the screen has both.
-    private var fromFoot = false, fromTop = false
+    private(set) var fromFoot = false
+    private var fromTop = false
     private enum End { case foot, top }
     /// The end the page has been pulled past, and where it and the finger were then.
     private var passed: (end: End, finger: CGFloat, page: CGFloat)?
