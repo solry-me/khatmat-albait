@@ -465,18 +465,23 @@ struct CantAffordSheet: View {
                 // The words before keep their room, so the sheet keeps its height once Plus is on.
                 ZStack(alignment: .topLeading) {
                     Text(Copy.Paywall.cantAffordBody).opacity(granted ? 0 : 1).accessibilityHidden(granted)
-                    if granted && charging { Text(Copy.Paywall.stillCharging) }
+                        .animation(.easeIn(duration: 0.12), value: granted)
+                    if granted && charging { Text(Copy.Paywall.stillCharging).transition(.inTurn) }
                 }
                 .font(Typo.body).foregroundStyle(Palette.inkSoft)
                 .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
-                Button(granted ? Copy.Common.done : Copy.Paywall.cantAffordButton) {
+                let words = granted ? Copy.Common.done : Copy.Paywall.cantAffordButton
+                Button {
                     if granted { dismiss(); done() } else {
                         model.settings.cantAffordGranted = true
                         Analytics.track(.cantAffordUsed)
                         withAnimation { granted = true }
                     }
+                } label: {
+                    Text(words).takesTurns(words)
                 }
                 .buttonStyle(PrimaryButtonStyle())
+                .accessibilityLabel(words)
                 .padding(.top, 8)
             }
             .padding(24)

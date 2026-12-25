@@ -133,6 +133,8 @@ struct ReaderHeader: View {
         }
         .font(Typo.captionBold).foregroundStyle(cream)
         .accessibilityElement(children: .combine)
+        // Its numbers roll; another sentence comes once this one has gone.
+        .takesTurns("\(done)" + text.filter { !$0.isNumber }, at: .leading)
     }
 
     @ViewBuilder private var undoButton: some View {

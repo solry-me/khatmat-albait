@@ -117,10 +117,13 @@ struct VerseReader: View {
             ScrollView(.vertical) {
                 VStack(spacing: 12) {
                     if let back = back(section) {
-                        BackSlot(name: back.name, label: back.label, read: back.read, night: night, act: back.act).transition(.opacity)
+                        BackSlot(name: back.name, label: back.label, read: back.read, night: night, act: back.act).transition(.inTurn)
                     }
                     ForEach(items(for: section)) { item in
-                        row(item, reading: reading, basmalaCurrent: basmalaCurrent).transition(.opacity)
+                        // One brought back slides in whole, over those that make room for it.
+                        row(item, reading: reading, basmalaCurrent: basmalaCurrent)
+                            .zIndex(item.id == returning ? 1 : 0)
+                            .transition(.asymmetric(insertion: item.id == returning ? .identity : .opacity, removal: .inTurn))
                     }
                 }
                 .padding(.horizontal, 16)

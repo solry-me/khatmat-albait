@@ -411,7 +411,7 @@ private struct PageFoot: View {
                 .padding(.bottom, 12)
             Text(Copy.Reader.page(next)).font(Typo.display(20)).foregroundStyle(ink)
             Text(hint(ready)).font(Typo.ui(14)).foregroundStyle(ink.opacity(0.85))
-                .contentTransition(.opacity)
+                .contentTransition(.identity)       // at once, with the tap that is felt
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 16)
