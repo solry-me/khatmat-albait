@@ -192,6 +192,7 @@ final class LiveHouseTests: XCTestCase {
         paste(into: field, "the code")
         becomes(field, shown, "the form finds the code in the message, and shows it")
         goes(none, "what was said of the wrong code goes with it")
+        field.typeText("\n")        // the keyboard lies over the button
         press(join, "«الانضمام» with the invitation")
         reaches(Step.city, within: 60)
         try theRelativeSees("the app's person in the house") { $0.members.contains { $0.name == me } }
