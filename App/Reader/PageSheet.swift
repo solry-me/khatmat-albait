@@ -118,7 +118,9 @@ final class PageSheet: NSObject {
         case .began:
             // From the foot already in view, or from the top. A long scroll that runs into an end is reading, not turning:
             // it shot through three pages and counted them all read (the robot finger, 23 Dec 2026).
-            fromFoot = !sliding && next != nil && view.contentOffset.y >= lowest(view) - 16
+            // Nor is a page caught past the mark: its glide threw it there, and a touch would have turned it and counted it.
+            let past = view.contentOffset.y - lowest(view)
+            fromFoot = !sliding && next != nil && past >= -16 && past < Self.mark
             fromTop = !sliding && before != nil && view.contentOffset.y + view.adjustedContentInset.top <= 16
             passed = nil
             if fromFoot, let next { bring(next) }
