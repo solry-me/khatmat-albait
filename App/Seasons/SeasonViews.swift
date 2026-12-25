@@ -199,8 +199,7 @@ struct LastTenView: View {
         let open = model.isNightNow
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(Copy.LastTen.deedsTitle).font(Typo.display(19)).foregroundStyle(Palette.ink)
-                    .accessibilityAddTraits(.isHeader)
+                SectionHeader(title: Copy.LastTen.deedsTitle)
                 if !open { Text(Copy.LastTen.deedsAfterMaghrib).font(Typo.small).foregroundStyle(Palette.inkSoft) }
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0, alignment: .top),

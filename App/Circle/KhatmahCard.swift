@@ -18,8 +18,7 @@ struct KhatmahCard: View {
         // still refuse the last tick, and a finish is never announced before it agrees.
         let finished = circle.hasJustFinished(for: myID)
         VStack(alignment: .leading, spacing: 0) {
-            Text(Copy.Circle.khatmahTitle).font(Typo.display(19)).foregroundStyle(Palette.ink)
-                .accessibilityAddTraits(.isHeader)
+            SectionHeader(title: Copy.Circle.khatmahTitle)
             if let d = circle.dedication, !d.isEmpty {
                 Text(d).font(Typo.caption).foregroundStyle(Palette.inkSoft).padding(.top, 2)
             }

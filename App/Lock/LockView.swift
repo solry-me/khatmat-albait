@@ -76,7 +76,8 @@ struct LockView: View {
                 // Neutral: the saffron button under it is the one thing to press here.
                 IconTile(symbol: "hand.raised.fill")
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(Copy.Lock.accessTitle).font(Typo.title).foregroundStyle(Palette.ink)
+                    Text(Copy.Lock.accessTitle).font(Typo.display(17)).foregroundStyle(Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     Text(Copy.Lock.accessBody).font(Typo.caption).foregroundStyle(Palette.ink2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -183,7 +184,7 @@ struct LockView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(Copy.Lock.appsTitle).font(Typo.title).foregroundStyle(Palette.ink)
+                    Text(Copy.Lock.appsTitle).font(Typo.display(17)).foregroundStyle(Palette.ink)
                         .accessibilityAddTraits(.isHeader)
                     Text(Copy.Lock.callsNote).font(Typo.small).foregroundStyle(Palette.ink2)
                 }

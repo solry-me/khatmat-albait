@@ -12,23 +12,9 @@ struct FamilyToday: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(Copy.Circle.familyToday).font(Typo.display(17)).foregroundStyle(Palette.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
-                Button(action: openDetails) {
-                    HStack(spacing: 6) {
-                        Text(Copy.Circle.details).font(Typo.captionBold)
-                        Chevron()
-                    }
-                    .foregroundStyle(Palette.inkSoft)
-                    .frame(minHeight: 44)       // Apple's minimum touch target
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
+            SectionHeader(title: Copy.Circle.familyToday, trailing: Copy.Circle.details, action: openDetails)
             if let summary = Copy.Circle.todaySummary(circle) {
-                Text(summary).font(Typo.small).foregroundStyle(Palette.inkSoft)
+                Text(summary).font(Typo.small).foregroundStyle(Palette.inkSoft).padding(.top, 2)
             }
             FacesRow(circle: circle, myID: myID, seats: 5, tap: openDetails) { invite }
                 .padding(.top, 12)

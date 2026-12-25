@@ -209,7 +209,7 @@ struct HomeFamilyCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 let name = Text(circle.name).font(Typo.display(17)).foregroundStyle(Palette.ink)
                 let count = Copy.Circle.todaySummary(circle).map {
-                    Text($0).font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                    Text($0).font(Typo.caption).foregroundStyle(Palette.ink2)
                 }
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {

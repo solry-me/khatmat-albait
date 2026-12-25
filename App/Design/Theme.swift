@@ -157,7 +157,6 @@ enum Typo {
     /// Every screen's title (through ScreenHeader), one size across the app.
     static let screenTitle = display(28)
     // Asked anew each time, for Bold Text.
-    static let title = ui(17, .bold, relativeTo: .headline)
     static var body: Font { ui(15) }
     static let bodyBold = ui(15, .bold)
     static var caption: Font { ui(12.5, relativeTo: .caption) }
