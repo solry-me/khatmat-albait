@@ -3,7 +3,7 @@ import Foundation
 /// What Home's one big button does. It follows the day, as the plan does (pray, then read that prayer's
 /// pages): at a prayer's time, a pause for it; once it's ticked, or between sunrise and Dhuhr, back to the
 /// reading while pages are left.
-public enum HomeAction: Equatable, Sendable {
+public enum HomeAction: Hashable, Sendable {
     /// A pause has run out: say whether this prayer was prayed.
     case confirm(PrayerSlot)
     /// A pause is running: back to it.

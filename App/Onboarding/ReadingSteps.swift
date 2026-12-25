@@ -97,6 +97,7 @@ struct TryItStep: View {
                 if !done, let basmala = quran.displayParts(VerseRef(sura, 1)).basmala {
                     Text(basmala).font(Typo.quran(24)).foregroundStyle(Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
+                        .transition(.inTurn)
                 }
                 if done {
                     VStack(spacing: 18) {
@@ -110,7 +111,8 @@ struct TryItStep: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.top, 70)
-                    .transition(reduceMotion ? .opacity : .scale(scale: 0.7).combined(with: .opacity))
+                    // It stands where the basmala and the last verse's place were: once they have gone.
+                    .transition(reduceMotion ? .inTurn : .inTurn.combined(with: .scale(scale: 0.7)))
                 } else {
                     if let last = read.last {
                         BackSlot(name: Copy.Reader.aya(last, of: nil), label: Copy.Reader.unmarkAya(last), night: scheme == .dark) {
@@ -121,7 +123,7 @@ struct TryItStep: View {
                             }
                             VoiceOver.later { heard = last }
                         }
-                        .transition(.opacity)
+                        .transition(.inTurn)
                     }
                     ForEach(1...count, id: \.self) { aya in
                         if !read.contains(aya) {
@@ -143,7 +145,9 @@ struct TryItStep: View {
                                       },
                                       markRead: focus == aya ? mark : nil)
                                 .accessibilityFocused($heard, equals: aya)
-                                .transition(.opacity)
+                                // Brought back, it slides in whole, over the ones that make room for it.
+                                .zIndex(focus == aya ? 1 : 0)
+                                .transition(.asymmetric(insertion: .identity, removal: .inTurn))
                         }
                     }
                 }

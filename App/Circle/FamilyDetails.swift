@@ -136,6 +136,8 @@ struct MembersCard: View {
                             .buttonStyle(FlatPressStyle())
                             .accessibilityValue(slot.done ? Copy.Circle.legendRead : "")
                         }
+                        // Once whoever stands under them has made room.
+                        .transition(.inTurn)
                     } label: {
                         Text(Copy.Circle.reviewParts).font(Typo.captionBold)
                             .foregroundStyle(Palette.ink)

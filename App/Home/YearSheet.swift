@@ -39,7 +39,7 @@ struct PlusRow: View {
     @State private var stays = false
 
     var body: some View {
-        if !model.isPremium || stays { row }
+        if !model.isPremium || stays { row.transition(.inTurn) }
     }
 
     private var row: some View {
@@ -60,7 +60,7 @@ struct PlusRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(FlatPressStyle())
-        .sheet(isPresented: $open, onDismiss: { withAnimation(.easeOut(duration: 0.25)) { stays = false } }) {
+        .sheet(isPresented: $open, onDismiss: { withAnimation(.easeOut(duration: 0.25).onceGone) { stays = false } }) {
             PaywallView().plusSheet()
         }
     }

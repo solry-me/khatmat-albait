@@ -15,6 +15,9 @@ struct KhatmahDoneView: View {
 
     @AccessibilityFocusState private var headingFocused: Bool
     @State private var opened = false
+    /// Only the page: its house and words come once it covers the mushaf, and go before it lifts off Home. (All of it at
+    /// once, the house stood half drawn over the last verses, and then over Home's own house.)
+    @State private var bare = true
     /// The words and both buttons, measured, so the house takes only the height they leave.
     @State private var wordsHeight: CGFloat = 280
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -47,19 +50,30 @@ struct KhatmahDoneView: View {
                 }
             }
         }
+        .opacity(bare ? 0 : 1)
         .paintedPage()
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         // VoiceOver's own way back, a Z drawn with two fingers.
-        .accessibilityAction(.escape, dismiss)
+        .accessibilityAction(.escape) { leave() }
         .environment(\.colorScheme, dark ? .dark : .light)
         .sensoryFeedback(.success, trigger: opened)
         .onAppear {
-            withAnimation(.easeInOut(duration: 1.2).delay(0.35)) {
+            withAnimation(.easeOut(duration: 0.4).delay(0.35)) { bare = false }
+            withAnimation(.easeInOut(duration: 1.2).delay(0.6)) {
                 opened = true
             } completion: {
                 if model.khatmahJustDone { headingFocused = true }
             }
+        }
+    }
+
+    /// Off to `place`, or back to where you were.
+    private func leave(to place: @escaping () -> Void = {}) {
+        guard !bare else { return }
+        withAnimation(.easeIn(duration: 0.15)) { bare = true } completion: {
+            place()
+            dismiss()
         }
     }
 
@@ -68,7 +82,7 @@ struct KhatmahDoneView: View {
         SkyPainting(moment: moment,
                     size: CGSize(width: geo.size.width, height: geo.safeAreaInsets.top + house),
                     doorOpen: opened, lights: DayRecord.windows)
-            .animation(.easeInOut(duration: 1.4), value: opened)
+            .animation(.easeInOut(duration: 1.4).delay(0.6), value: opened)
             .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.86),
                                          .init(color: .clear, location: 1)],
                                  startPoint: .top, endPoint: .bottom))
@@ -105,20 +119,14 @@ struct KhatmahDoneView: View {
             }
             .padding(.top, 14)
             // Closure first: Home, where the door is now open. Reading on is the quiet choice.
-            Button(Copy.Reader.toHome) {
-                goHome()
-                dismiss()
-            }
+            Button(Copy.Reader.toHome) { leave(to: goHome) }
             .buttonStyle(PrimaryButtonStyle())
             .padding(.top, 26)
             // Worth telling the family about.
             KhatmahShareButton(title: Copy.Circle.cardTitle, line: Copy.Circle.cardLine)
                 .buttonStyle(SecondaryButtonStyle())
                 .padding(.top, 10)
-            Button(Copy.Reader.newKhatmah) {
-                beginAgain()
-                dismiss()
-            }
+            Button(Copy.Reader.newKhatmah) { leave(to: beginAgain) }
                 .buttonStyle(QuietButtonStyle())
                 .padding(.top, 4)
         }
@@ -129,6 +137,6 @@ struct KhatmahDoneView: View {
         .offset(y: opened || reduceMotion ? 0 : 20)
         // Not before they can be read: this page comes over the button that finished the mushaf, and a second press there
         // left it unseen.
-        .settlesFirst(opened, for: 900)
+        .settlesFirst(opened, for: 1150)
     }
 }

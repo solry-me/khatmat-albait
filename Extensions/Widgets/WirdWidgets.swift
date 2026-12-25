@@ -74,7 +74,7 @@ private struct WirdWidgetEntry: View {
 
     var body: some View {
         // On every size: the Lock Screen's had no link, and a tap opened whichever tab was left open.
-        content.widgetURL(URL(string: "khatmatalbait://read"))
+        content.contentTransition(.identity).widgetURL(URL(string: "khatmatalbait://read"))
     }
 
     @ViewBuilder private var content: some View {
@@ -129,7 +129,7 @@ private struct PrayersWidgetEntry: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.showsWidgetContainerBackground) private var picture
 
-    var body: some View { content.widgetURL(URL(string: "khatmatalbait://today")) }
+    var body: some View { content.contentTransition(.identity).widgetURL(URL(string: "khatmatalbait://today")) }
 
     @ViewBuilder private var content: some View {
         if let moment = entry.moment {

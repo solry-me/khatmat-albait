@@ -44,6 +44,8 @@ private struct LockScreenPreview: View {
         let evening = isha.map { $0.addingTimeInterval(60 * 60) }       // as ReminderPlanner has it
         // With no pages due at Isha the preview is the plain prayer line, never «بعدها ٠ صفحة».
         let pages = model.prayerSplit.last ?? 0
+        // Down from no further than the gap under the clock: on a small phone a reminder came half transparent over it.
+        let gap: CGFloat = short ? 8 : 22, arrives = AnyTransition.offset(y: -gap).combined(with: .opacity)
         VStack(spacing: 0) {
             VStack(spacing: -6) {
                 Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.civilToday.startDate(in: model.timeZone), tz: model.timeZone))
@@ -55,17 +57,17 @@ private struct LockScreenPreview: View {
             }
             .foregroundStyle(.white)
             .accessibilityElement(children: .combine)
-            Spacer(minLength: short ? 8 : 22)
+            Spacer(minLength: gap)
             VStack(spacing: 8) {
                 if arrived > 1 {
                     banner(title: Copy.Notify.wirdTitle, body: Copy.Notify.wirdBody, time: Copy.Onboarding.notifyPreviewNow)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .transition(arrives)
                 }
                 if arrived > 0 {
                     banner(title: Copy.Prayer.name(.isha),
                            body: pages > 0 ? Copy.Notify.prayerWithPages(.isha, pages: pages) : Copy.Notify.prayer(.isha),
                            time: arrived > 1 ? (isha?.clock(model.timeZone).arabicDigits ?? "") : Copy.Onboarding.notifyPreviewNow)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .transition(arrives)
                 }
             }
         }
@@ -115,6 +117,7 @@ private struct LockScreenPreview: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     Text(time).font(Typo.small).opacity(0.72)
+                        .takesTurns(time, at: .trailing)        // «الآن» until the next one comes
                 }
                 Text(body).font(Typo.ui(13.5))
                     .fixedSize(horizontal: false, vertical: true)

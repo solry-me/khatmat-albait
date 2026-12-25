@@ -497,6 +497,7 @@ struct ShawwalCard: View {
                     NoteLine(text: Copy.Shawwal.fromSecond, size: 13, align: .leading)
                 } else if kept > 0 {
                     Text(Copy.Shawwal.kept(kept)).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
+                        .transition(.inTurn)
                 }
             }
             let side = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
@@ -505,11 +506,14 @@ struct ShawwalCard: View {
                 if kept < 6 {
                     Button(Copy.Shawwal.logFast) { log(done) }
                         .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
+                        // With the sixth taken back, once «تراجُع» has slid out of its place.
+                        .transition(.inTurn(after: 0.25))
                 }
                 if kept > 0 {
                     Button(Copy.Circle.undo) { undo(done) }
                         .buttonStyle(QuietButtonStyle())
                         .accessibilityLabel(Copy.Shawwal.undoFast)
+                        .transition(.inTurn)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -526,14 +530,18 @@ struct ShawwalCard: View {
     /// Marks the lowest fast not yet kept (older saves may hold any of the six indices).
     private func log(_ done: Set<Int>) {
         guard let next = (0..<6).first(where: { !done.contains($0) }) else { return }
-        withAnimation(.easeInOut(duration: 0.25)) { model.toggleShawwalFast(next) }
+        // The sixth takes the button away, and «تراجُع» comes into its place.
+        withAnimation(done.count < 5 ? Self.moves : Self.moves.onceGone) { model.toggleShawwalFast(next) }
     }
 
     /// Gives back the last fast kept.
     private func undo(_ done: Set<Int>) {
         guard let last = done.max() else { return }
-        withAnimation(.easeInOut(duration: 0.25)) { model.toggleShawwalFast(last) }
+        // The last of them takes the count away.
+        withAnimation(done.count > 1 ? Self.moves : Self.moves.onceGone) { model.toggleShawwalFast(last) }
     }
+
+    private static let moves = Animation.easeInOut(duration: 0.25)
 }
 
 /// «إكمال ختمة رمضان»: a short sheet from the leftover row on Eid and Shawwal days. Two ways to

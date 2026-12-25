@@ -35,6 +35,8 @@ struct OnboardingFlow: View {
     @State private var choice: GoalChoice = .khatmahs(1)
     @State private var goalDay: DayKey?
     @State private var intent: Intent = .me
+    /// The way to this step turned the light as well (`go`).
+    @State private var turnedLight = false
 
     /// The steps this person walks through. The name is for the family to see, so reading alone
     /// doesn't ask it (the house asks when one is made); an invited relative has just given it.
@@ -54,26 +56,13 @@ struct OnboardingFlow: View {
         let index = path.firstIndex(of: step) ?? 0
         // Membership is already confirmed: back never rejoins.
         let back: (() -> Void)? = index > 0 && !(intent == .join && step == .location) ? { go(path[index - 1]) } : nil
-        ZStack {
-            switch step {
-            case .welcome:
-                WelcomeStep(next: { intent = .me; go(.you) }, join: { joining = true })
-            case .you: YouStep(next: { advance(from: .you) })
-            case .who:
-                WhoStep { family in
-                    intent = family ? .family : .me
-                    advance(from: .who)
-                }
-            case .name: NameStep(next: { advance(from: .name) })
-            case .location: LocationStep(next: { advance(from: .location) })
-            case .plan: PlanStep(choice: $choice, forFamily: intent != .me, next: { advance(from: .plan) })
-            case .tryIt: TryItStep(next: { advance(from: .tryIt) })
-            case .notify: NotifyStep(next: { advance(from: .notify) })
-            case .lock: LockStep(next: { advance(from: .lock) })
-            case .plus: PaywallView(inSetup: true) { finish() }
-            }
+        ZStack(alignment: .top) {
+            page(.inTurn(after: wait))
+            if step != .welcome { header }
         }
-        .settlesFirst(step)
+        // The page itself never goes: between two steps the window's own white showed.
+        .background { PlainPage(dark: plusIsDark) }
+        .settlesFirst(step, for: turnedLight ? 900 : 500)      // until it can be seen
         .goesBack { back?() }
         .environment(\.onboardingNav, OnboardingNav(index: index, total: path.count - 1, back: back))
         .sheet(isPresented: $joining) {
@@ -108,6 +97,50 @@ struct OnboardingFlow: View {
         }
     }
 
+    /// A step goes before the next one comes, each whole: they faded through each other, two titles and two buttons in
+    /// one place. Where the light turns too, the step left behind is a picture that takes longer to go (`Dissolve`).
+    private var wait: Double { turnedLight ? 0.6 : 0.16 }
+
+    @ViewBuilder private func page(_ turn: AnyTransition) -> some View {
+        switch step {
+        case .welcome:
+            WelcomeStep(next: { intent = .me; go(.you) }, join: { joining = true }).transition(turn)
+        case .you: YouStep(next: { advance(from: .you) }).transition(turn)
+        case .who:
+            WhoStep { family in
+                intent = family ? .family : .me
+                advance(from: .who)
+            }
+            // Beside the step with a name to type: laid out as if the keyboard had already gone, or it came in while
+            // still sliding down after it.
+            .ignoresSafeArea(.keyboard)
+            .transition(turn)
+        case .name: NameStep(next: { advance(from: .name) }).transition(turn)
+        case .location: LocationStep(next: { advance(from: .location) }).ignoresSafeArea(.keyboard).transition(turn)
+        case .plan: PlanStep(choice: $choice, forFamily: intent != .me, next: { advance(from: .plan) }).transition(turn)
+        case .tryIt: TryItStep(next: { advance(from: .tryIt) }).transition(turn)
+        case .notify: NotifyStep(next: { advance(from: .notify) }).transition(turn)
+        case .lock: LockStep(next: { advance(from: .lock) }).transition(turn)
+        case .plus: PaywallView(inSetup: true) { finish() }.transition(turn)
+        }
+    }
+
+    /// The back button and the line stay while the steps change under them. The page about Plus has its own in the same
+    /// place, for its two steps: once those have come, these are out of the way, off the screen.
+    private var header: some View {
+        let plus = step == .plus
+        return OnboardingHeader()
+            .padding(.horizontal, 20)
+            .frame(height: OnboardingHeader.room)
+            .offset(y: plus ? -200 : 0)
+            .animation(.linear(duration: 0.01).delay(plus ? wait + 0.26 : 0), value: plus)
+            // Drawn over the step, but read before it.
+            .accessibilityElement(children: .contain)
+            .accessibilitySortPriority(1)
+            .accessibilityHidden(plus)
+            .transition(.inTurn(after: wait))
+    }
+
     /// The light of the page about Plus; nil on every other step.
     private var plusIsDark: Bool? { step == .plus ? model.skyPhase.isDark : nil }
 
@@ -119,7 +152,8 @@ struct OnboardingFlow: View {
     private func go(_ next: Step) {
         // The page about Plus has the hour's light and the others the phone's. Where the two differ, the step being left
         // turned from white to black in one frame before it had faded.
-        if (next == .plus) != (step == .plus), model.skyPhase.isDark != model.phoneIsDark {
+        turnedLight = (next == .plus) != (step == .plus) && model.skyPhase.isDark != model.phoneIsDark
+        if turnedLight {
             Dissolve.over { step = next }
         } else {
             withAnimation { step = next }

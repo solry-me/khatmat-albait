@@ -487,13 +487,6 @@ struct CantAffordSheet: View {
     }
 }
 
-extension AnyTransition {
-    /// One after the other in the same place, never both at once: what goes is gone before what comes is there.
-    static var inTurn: AnyTransition {
-        .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.24).delay(0.16)), removal: .opacity.animation(.easeIn(duration: 0.12)))
-    }
-}
-
 @MainActor
 @Observable
 private final class Run {

@@ -219,6 +219,34 @@ private struct SettlesFirst<Value: Equatable>: ViewModifier {
     }
 }
 
+// MARK: One thing in another's place
+
+extension AnyTransition {
+    /// One after the other in the same place, never both at once: what goes is gone before what comes is there. (They
+    /// lay half transparent over each other; owner, 25 Dec 2026: "you can see the bad parts clearly if you look at it
+    /// frame by frame".)
+    static var inTurn: AnyTransition { inTurn(after: 0.16) }
+
+    /// The same, coming later: something else has to be out of the way first.
+    static func inTurn(after wait: Double) -> AnyTransition {
+        .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.24).delay(wait)), removal: .opacity.animation(.easeIn(duration: 0.12)))
+    }
+}
+
+extension Animation {
+    /// What closes up behind something that goes `inTurn` waits until it has gone, and never slides over it.
+    var onceGone: Animation { delay(0.12) }
+}
+
+extension View {
+    /// Words that change where they stand: the old ones go, then the new ones come. Left to itself, iOS fades the one
+    /// through the other whenever the change is part of a movement. (`contentTransition(.identity)` where they answer
+    /// every press: there they change at once.)
+    func takesTurns(_ words: some Hashable, at alignment: Alignment = .center) -> some View {
+        ZStack(alignment: alignment) { self.id(words).transition(.inTurn) }
+    }
+}
+
 // MARK: One look for each job (design/CONSISTENCY.md). Screens build from these; they don't restyle them.
 
 /// The top of a screen: its title (always `Typo.screenTitle`) and an optional line under it, laid
@@ -249,10 +277,12 @@ struct ScreenHeader: View {
                 Text(title).font(Typo.screenTitle).foregroundStyle(Palette.ink)
                     .accessibilityAddTraits(.isHeader)
                     .modifier(ClosesSheet(offered: !hasTile))
+                    .takesTurns(title, at: .leading)
                 if let subtitle {
                     // Ink, a little softened: grey ink2 sinks into a coloured sky.
                     Text(subtitle).font(Typo.ui(14, .medium)).foregroundStyle(Palette.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
+                        .takesTurns(subtitle, at: .leading)
                 }
             }
             Spacer(minLength: 0)

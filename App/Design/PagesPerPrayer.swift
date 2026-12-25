@@ -84,9 +84,8 @@ struct DayTotal: View {
         VStack(spacing: 2) {
             total
             if let line {
+                // A sentence, new with every press: it changes at once. Rolled like a number, its words lay over each other.
                 Text(line).font(Typo.ui(16, .bold)).foregroundStyle(Palette.palmDeep)
-                    .contentTransition(.numericText())
-                    .animation(.spring(response: 0.3), value: line)
             }
         }
         .frame(maxWidth: .infinity)
@@ -103,12 +102,18 @@ struct DayTotal: View {
                     number
                     Text(verbatim: "\(Copy.Common.pageNoun(pages)) \(Copy.Onboarding.inADay)").font(Typo.display(19))
                 }
+                .transition(.inTurn)
             } else {
                 // One page and two are words alone («٢ صفحتان» said it twice), in the number's height.
-                number.hidden()
-                Text(verbatim: "\(Copy.Common.pages(pages)) \(Copy.Onboarding.inADay)").font(Typo.display(28))
+                ZStack {
+                    number.hidden()
+                    Text(verbatim: "\(Copy.Common.pages(pages)) \(Copy.Onboarding.inADay)").font(Typo.display(28))
+                }
+                .transition(.inTurn)
             }
         }
+        // The number rolls (its own `numericText`); the words beside it change at once.
+        .contentTransition(.identity)
         .foregroundStyle(Palette.ink)
         .lineLimit(1).minimumScaleFactor(0.6)
         .frame(maxWidth: .infinity)

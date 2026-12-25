@@ -112,7 +112,7 @@ struct NameStep: View {
         StepScaffold(title: Copy.Onboarding.nameTitle, subtitle: Copy.Onboarding.nameSubtitle,
                      primary: Copy.Common.next, primaryDisabled: trimmed.isEmpty,
                      secondary: Copy.Common.skip,
-                     onPrimary: save, onSecondary: next) {
+                     onPrimary: save, onSecondary: { focused = false; next() }) {
             VStack(spacing: 18) {
                 Avatar(name: trimmed, kind: model.myFace, size: 112, ring: Palette.card)
                     .modifier(CardShadow())
@@ -144,6 +144,7 @@ struct NameStep: View {
 
     private func save() {
         model.settings.displayName = trimmed
+        focused = false     // the keyboard goes with the step, not after it
         next()
     }
 }
