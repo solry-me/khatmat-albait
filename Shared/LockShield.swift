@@ -84,9 +84,7 @@ enum LockShield {
     @discardableResult
     static func startEmergency(now: Date = Date()) -> Bool {
         var progress = SharedProgress.load()
-        guard !progress.inPrayerPause, progress.shouldShield, !progress.inEmergency, progress.emergencyLeft > 0 else { return false }
-        progress.emergencyUsed += 1
-        progress.emergencyUntil = now.addingTimeInterval(TimeInterval(SharedProgress.emergencyMinutes * 60))
+        guard progress.openBriefly(at: now) else { return false }
         progress.save()
         ManagedSettingsStore().clearAllSettings()
 
@@ -133,13 +131,9 @@ enum LockShield {
     static func scheduleDaily(hour: Int, minute: Int) {
         let center = DeviceActivityCenter()
         let start = hour * 60 + minute
-        // Already running at this minute (each cold launch asked again): leave it be.
-        if center.activities.contains(wirdDay), AppGroup.defaults?.object(forKey: scheduledMinuteKey) as? Int == start { return }
-        // Marked first: if iOS starts the interval at once, the monitor sees it's a registration,
-        // not a new day (WirdMonitor).
-        var progress = SharedProgress.load()
-        progress.registeredAt = Date()
-        progress.save()
+        // Already running at this minute: leave it be.
+        if center.activities.contains(wirdDay), scheduledMinute == start { return }
+        // Marked first: iOS can start the hours at once, and the monitor asks when the day began (`dayBegan`).
         AppGroup.defaults?.set(start, forKey: scheduledMinuteKey)
         let endMinute = (hour * 60 + minute + 24 * 60 - 1) % (24 * 60)
         let schedule = DeviceActivitySchedule(
@@ -147,10 +141,19 @@ enum LockShield {
             intervalEnd: DateComponents(hour: endMinute / 60, minute: endMinute % 60),
             repeats: true)
         center.stopMonitoring([wirdDay])
-        try? center.startMonitoring(wirdDay, during: schedule)
+        // Refused, it is asked again at the app's next sync.
+        do { try center.startMonitoring(wirdDay, during: schedule) } catch { AppGroup.defaults?.removeObject(forKey: scheduledMinuteKey) }
     }
 
     private static let scheduledMinuteKey = "wirdDayMinute"
+    private static var scheduledMinute: Int? { AppGroup.defaults?.object(forKey: scheduledMinuteKey) as? Int }
+
+    /// When the reading day running at `now` began, by the phone's own clock, as iOS has its hours.
+    static func dayBegan(at now: Date) -> Date? {
+        scheduledMinute.flatMap {
+            Calendar.current.nextDate(after: now, matching: DateComponents(hour: $0 / 60, minute: $0 % 60), matchingPolicy: .nextTime, direction: .backward)
+        }
+    }
 
     /// Stops the locks that come by themselves; an independent prayer pause keeps its shields and monitor.
     static func stopAll() {

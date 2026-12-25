@@ -22,7 +22,6 @@ final class LockController {
     private(set) var selection: FamilyActivitySelection
     /// Mirrors the shared progress for the screens (refreshed on every sync).
     private(set) var progress: SharedProgress
-    private var scheduledReset: Int?
     /// A demo's clock stands still at the hour it shows.
     private let stopped: Date?
     private var now: Date { stopped ?? Date() }
@@ -35,7 +34,7 @@ final class LockController {
         stopped = demo
         syncedAt = demo ?? Date()
         if live {
-            access = Self.map(AuthorizationCenter.shared.authorizationStatus)
+            access = Self.knownAccess()
             selection = LockShield.loadSelection()
             progress = SharedProgress.load()
         } else {
@@ -55,8 +54,10 @@ final class LockController {
     /// The prayer the apps are locked for by themselves, if it is one, and until when.
     var held: LockedPrayer? { shieldsUp && !progress.inPrayerPause(at: now) ? progress.prayer(at: now) : nil }
     var heldPrayer: PrayerSlot? { held.flatMap { PrayerSlot(rawValue: $0.slot) } }
-    /// Open for five minutes over a prayer's time.
-    var isBriefAtPrayer: Bool { progress.inEmergency(at: now) && progress.prayer(at: now) != nil }
+    var inPrayerPause: Bool { progress.inPrayerPause(at: now) }
+    var inShortUnlock: Bool { progress.inEmergency(at: now) }
+    /// When a short unlock running now is over and the apps lock again; nil when nothing will hold them by then.
+    var locksAgain: Date? { inShortUnlock ? progress.emergencyUntil.flatMap { progress.shouldShield(at: $0) ? $0 : nil } : nil }
     /// The next prayer they will lock for.
     var nextPrayer: PrayerSlot? {
         progress.prayers.filter { $0.start > now }.min { $0.start < $1.start }.flatMap { PrayerSlot(rawValue: $0.slot) }
@@ -65,7 +66,7 @@ final class LockController {
     /// Refresh changes made in Settings or by the shield extensions.
     func refresh() {
         guard live else { return }
-        access = Self.map(AuthorizationCenter.shared.authorizationStatus)
+        access = Self.knownAccess()
         selection = LockShield.loadSelection()
         progress = SharedProgress.load()
     }
@@ -103,14 +104,30 @@ final class LockController {
 
     func requestAccess() async {
         guard live else { return }
+        lastError = nil
         do {
             try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
-            lastError = nil
+            Self.wasAllowed = true
         } catch {
-            lastError = Copy.Lock.accessFailed
+            // Only an answer takes back what was allowed, not a request that never reached Apple.
+            switch error as? FamilyControlsError {
+            case .networkError, .unavailable: break
+            default: Self.wasAllowed = false
+            }
         }
-        access = Self.map(AuthorizationCenter.shared.authorizationStatus)
+        access = Self.knownAccess()
+        if access != .approved { lastError = Copy.Lock.accessFailed }
     }
+
+    /// Asks Apple anew in this run whether what was allowed still is. Nothing shows to whoever has it; whoever took it back
+    /// in Settings is asked once.
+    func confirmAccess() async {
+        guard live, !confirming, access == .approved, AuthorizationCenter.shared.authorizationStatus == .notDetermined else { return }
+        confirming = true
+        await requestAccess()
+        confirming = false
+    }
+    @ObservationIgnored private var confirming = false
 
     /// Saves a new choice of apps.
     func choose(_ new: FamilyActivitySelection) {
@@ -131,10 +148,14 @@ final class LockController {
         syncedAt = now
         var p = live ? SharedProgress.load() : progress
         if p.day != day.description {
+            // Empty: the monitor has begun this day, and a short unlock may have been taken since. It goes on, and counts.
+            if !p.day.isEmpty {
+                p.emergencyUsed = 0
+                p.emergencyUntil = nil
+            }
             p.day = day.description
-            p.emergencyUsed = 0
-            p.emergencyUntil = nil
         }
+        p.writtenAt = now
         p.pausedDay = paused ? day.description : nil
         p.pagesRead = pagesRead
         p.target = target
@@ -151,31 +172,32 @@ final class LockController {
         LockShield.sync(p)
         LockShield.followPrayers(p.prayers)
         // The new day comes for either lock: with the reading's off it still brings the short unlocks back.
-        let reset = resetLocal.hour * 60 + resetLocal.minute
-        if p.isOn, scheduledReset != reset {
-            LockShield.scheduleDaily(hour: resetLocal.hour, minute: resetLocal.minute)
-            scheduledReset = reset
-        } else if !p.isOn {
-            LockShield.stopAll()
-            scheduledReset = nil
-        }
+        if p.isOn { LockShield.scheduleDaily(hour: resetLocal.hour, minute: resetLocal.minute) } else { LockShield.stopAll() }
     }
 
     /// A five-minute unlock from inside the app.
     @discardableResult
     func shortUnlock() -> Bool {
-        guard shieldsUp, !progress.inPrayerPause(at: now), live else { return false }
+        guard shieldsUp else { return false }
+        guard live else { return progress.openBriefly(at: now) }
         let ok = LockShield.startEmergency()
         progress = SharedProgress.load()
         return ok
     }
 
-    private static func map(_ status: AuthorizationStatus) -> Access {
-        switch status {
-        case .approved: return .approved
-        case .denied: return .denied
-        default: return .notDetermined
+    /// Apple's status is `notDetermined` in every new run until access is asked for again, allowed or not. Until then what
+    /// was last known holds: taken at its word, each launch took the lock down, and one iOS makes out of sight left it so.
+    private static func knownAccess() -> Access {
+        switch AuthorizationCenter.shared.authorizationStatus {
+        case .approved: wasAllowed = true; return .approved
+        case .denied: wasAllowed = false; return .denied
+        default: return wasAllowed ? .approved : .notDetermined
         }
+    }
+
+    private static var wasAllowed: Bool {
+        get { AppGroup.defaults?.bool(forKey: "lockAllowed") ?? false }
+        set { if newValue != wasAllowed { AppGroup.defaults?.set(newValue, forKey: "lockAllowed") } }
     }
 }
 #endif

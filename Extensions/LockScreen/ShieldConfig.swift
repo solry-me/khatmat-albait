@@ -19,7 +19,7 @@ final class ShieldConfig: ShieldConfigurationDataSource {
         let progress = SharedProgress.load(), now = Date()
         let short = progress.emergencyLeft > 0 ? LockText.emergency(progress.emergencyLeft) : nil
         if progress.inPrayerPause(at: now), let until = progress.prayerPauseUntil {
-            return screen(LockText.pauseTitle, LockText.pauseBody(until), button: LockText.pauseClose)
+            return screen(LockText.pauseTitle, LockText.pauseBody(until, thenReading: progress.readingHolds(at: until)), button: LockText.pauseClose)
         }
         // iOS hasn't called the monitor yet: the button opens the apps (ShieldActionHandler).
         guard progress.shouldShield(at: now) else { return screen(LockText.overTitle, nil, button: LockText.overButton) }

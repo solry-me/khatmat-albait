@@ -60,5 +60,6 @@ extension AppModel {
     var locksAtPrayers: Bool { false }
     var locksInPause: Bool { false }
     func syncLock() {}
+    func confirmLock() async {}
 }
 #endif

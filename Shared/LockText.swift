@@ -29,8 +29,9 @@ enum LockText {
 
     /// The lock screen during a prayer pause.
     static let pauseTitle = "وقت الصلاة"
-    static func pauseBody(_ until: Date) -> String {
-        "تنتهي وقفة الصلاة عند \(clock(until))، ويبقى قفل القراءة إن لم تكتمل قراءة اليوم."
+    /// `thenReading`: the reading's own lock, which not everyone has on, goes on after it.
+    static func pauseBody(_ until: Date, thenReading: Bool) -> String {
+        "تنتهي وقفة الصلاة عند \(clock(until))" + (thenReading ? "، ويبقى قفل القراءة إن لم تكتمل قراءة اليوم." : ".")
     }
     private static func clock(_ date: Date) -> String {
         let f = DateFormatter()

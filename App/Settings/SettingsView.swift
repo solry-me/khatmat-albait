@@ -288,8 +288,8 @@ struct SettingsView: View {
         return end > model.today ? .spreads : .waits
     }
 
-    /// What today's rest does to the lock, when there is one and it is on.
-    private var lockHint: String? { model.locksUntilRead || model.locksAtPrayers ? Copy.Settings.lockOpens : nil }
+    /// What today's rest does to the lock, when there is one, it is on and it can lock (`locksInPause`: allowed, apps chosen).
+    private var lockHint: String? { model.locksInPause && (model.locksUntilRead || model.locksAtPrayers) ? Copy.Settings.lockOpens : nil }
 
     /// What Home and the plan say: before Ramadan the warm-up and then the khatmah; a khatmah with its real finish day,
     /// so a week's delay into Shawwal shows here too.

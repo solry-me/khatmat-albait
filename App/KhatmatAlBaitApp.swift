@@ -221,6 +221,7 @@ struct RootView: View {
                 Task { await model.circles.refresh() }
                 // A subscription can end, or begin on another phone, while the app is away.
                 Task { await model.store.refreshEntitlements() }
+                Task { await model.confirmLock() }
             }
         }
         .task { await model.updateNotificationPermission() }
