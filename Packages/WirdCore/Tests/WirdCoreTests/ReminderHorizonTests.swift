@@ -1,8 +1,8 @@
 import XCTest
 @testable import WirdCore
 
-/// Prayer reminders fill the room iOS leaves past the week of nudges, and a last notice asks for
-/// the app to be opened so they carry on (launch audit r43 #5).
+/// Prayer reminders fill the room iOS leaves past the week of nudges, and a last notice asks for the app to be opened
+/// so they carry on.
 final class ReminderHorizonTests: XCTestCase {
     let riyadh = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: nil)
     let invercargill = PrayerLocation(latitude: -46.4132, longitude: 168.3538, timeZoneID: "Pacific/Auckland", countryCode: "NZ", cityName: nil)

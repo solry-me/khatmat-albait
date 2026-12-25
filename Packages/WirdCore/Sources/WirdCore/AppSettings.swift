@@ -4,7 +4,7 @@ import Foundation
 public struct AppSettings: Codable, Equatable {
     public init() {}
 
-    /// Pinned: these names are the keys in every user's settings.json (r43 #6).
+    /// Pinned: these names are the keys in every user's settings.json.
     enum CodingKeys: String, CodingKey {
         case onboardingDone, displayName, avatar, location, method, hanafiAsr, hijriAdjustment, ramadanLength
         case prayerReminders, readingReminders, trialReminders, splitAfterPrayers, readingPrayers, scheduledGoal
@@ -94,11 +94,11 @@ public struct AppSettings: Codable, Equatable {
         }
     }
 
-    /// The day's pages over the five prayers as set by hand, in `PrayerSlot.obligatory` order. A prayer
-    /// with none leaves the reading; an even split isn't kept as a choice, so it stays even later on.
-    /// `shown`: the split it was changed from. In a small day a prayer can round to none without having been
-    /// set to none (9, 3, 3, 3, 3 makes 2, 1, 1, 1, 0 of a five-page warm-up); left alone, it keeps its place
-    /// in the reading, or Ramadan's plan would drop it (review, 24 Dec 2026).
+    /// The day's pages over the five prayers as set by hand, in `PrayerSlot.obligatory` order. A prayer with none
+    /// leaves the reading; an even split isn't kept as a choice, so it stays even later on. `shown`: the split it was
+    /// changed from. In a small day a prayer can round to none without having been set to none (9, 3, 3, 3, 3 makes 2,
+    /// 1, 1, 1, 0 of a five-page warm-up); left alone, it keeps its place in the reading, or Ramadan's plan would drop
+    /// it.
     public mutating func setPages(_ split: [Int], from shown: [Int]? = nil) {
         let slots = PrayerSlot.obligatory
         guard split.count == slots.count, split.contains(where: { $0 > 0 }) else { return }
@@ -177,7 +177,7 @@ public struct AppSettings: Codable, Equatable {
     /// When a free trial started here ends; a reminder can go out two days before.
     public var trialEndsAt: Date?
 
-    /// Answers to a setup quiz that is gone (23 Dec 2026). Nothing reads them; older saves still hold the key.
+    /// Answers to a setup quiz that is gone. Nothing reads them; older saves still hold the key.
     public var onboardingAnswers: OnboardingAnswers?
     /// "family" creates a house, "joined" resumes personal setup then opens the house.
     /// Older saves may still have "join" (enter a code after setup).

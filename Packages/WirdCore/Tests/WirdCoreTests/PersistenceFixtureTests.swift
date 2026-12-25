@@ -1,9 +1,8 @@
 import XCTest
 @testable import WirdCore
 
-/// Saves written by 1.0 must open in every later version (r43). These two files are the format the
-/// launch build writes, frozen on 21 Dec 2026: never edit them; add a v1.1 pair beside them when
-/// the format changes, and keep both decoding.
+/// Saves written by 1.0 must open in every later version. These two files are the format the launch build writes,
+/// frozen on 21 Dec 2026: never edit them; add a v1.1 pair beside them when the format changes, and keep both decoding.
 final class PersistenceFixtureTests: XCTestCase {
     static let settingsV1 = #"""
 {"activePause":{"day":"2027-02-08","locks":true,"minutes":15,"slot":"asr","start":823792800},"avatar":"son","cantAffordGranted":true,"displayName":"عبدالله","emergencyUnlocksUsed":{"2027-02-08":2},"followSky":false,"hanafiAsr":false,"hijriAdjustment":1,"location":{"cityName":"مكة المكرمة","countryCode":"SA","latitude":21.4225,"longitude":39.8262,"timeZoneID":"Asia\/Riyadh"},"lockEnabled":true,"nightReminderMinute":200,"nightReminders":true,"onboardingAnswers":{"forFamily":true,"hope":"calm","obstacles":["phone"],"phoneHours":5},"onboardingDone":true,"pauseLength":15,"pendingIntent":"family","prayerReminders":true,"ramadanLength":{"1448":30},"readerFontSize":28,"readerLayoutChoice":"pages","readerTheme":"night","readingPrayers":["isha","maghrib","fajr"],"readingReminders":true,"resetRule":"midnight","scheduledGoal":{"khatmah":{"count":2,"deadline":{"ramadan":{"extraDays":0,"year":1448}},"end":"2027-03-09","start":"2027-02-08"}},"splitAfterPrayers":true,"trialEndsAt":824192800,"trialReminders":false}
@@ -109,8 +108,8 @@ final class PersistenceFixtureTests: XCTestCase {
         XCTAssertEqual(w.pausedDays, [DayKey(year: 2027, month: 2, day: 13)])
     }
 
-    /// A save read in full says so; one with a value this version couldn't read says that too, so
-    /// Storage keeps a copy aside and leaves the backup alone (r44 #4).
+    /// A save read in full says so; one with a value this version couldn't read says that too, so Storage keeps a copy
+    /// aside and leaves the backup alone.
     func testLossyDecodingIsReported() throws {
         func lossy<T: Decodable>(_ type: T.Type, _ json: String) throws -> Bool {
             let flag = LossyDecoding()

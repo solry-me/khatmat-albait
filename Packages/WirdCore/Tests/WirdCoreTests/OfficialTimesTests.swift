@@ -47,7 +47,7 @@ final class OfficialTimesTests: XCTestCase {
         ]),
     ]
 
-    /// Ministry of Islamic Affairs: islam.gov.bh/PrayerTimes (2018, Wayback Machine); Qatar Calendar House almanac (24 Dec 2026)
+    /// Ministry of Islamic Affairs: islam.gov.bh/PrayerTimes (2018, Wayback Machine); Qatar Calendar House almanac
     private static let bahrain: [City] = [
         City(name: "Manama", lat: 26.2235, lon: 50.5876, zone: "Asia/Bahrain", country: "BH", utcMinutes: 180, days: [
             ("2018-02-06", false, "05:01 06:19 11:52 15:01 17:25 18:55"),

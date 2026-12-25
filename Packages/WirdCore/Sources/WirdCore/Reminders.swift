@@ -129,9 +129,9 @@ public enum ReminderPlanner {
         return amounts
     }
 
-    /// Home's row: the same five amounts, but a prayer already past shows none. Its planned pages and what is
-    /// left today never added up (٥+٥+٧+٧+٧ beside «المتبقّي: ٢١», r29). The tiles of now and later share what
-    /// is left, so the row always sums to the day's remainder.
+    /// Home's row: the same five amounts, but a prayer already past shows none. Its planned pages and what is left
+    /// today never added up (٥+٥+٧+٧+٧ beside «المتبقّي: ٢١»). The tiles of now and later share what is left, so the
+    /// row always sums to the day's remainder.
     public static func livePrayerSplit(target: Int, remaining: Int, options: ReminderOptions,
                                        day: DayKey, times: PrayerTimesDay, nextFajr: Date?,
                                        now: Date, prayed: Set<PrayerSlot>) -> [Int] {
@@ -224,8 +224,7 @@ public enum ReminderPlanner {
             let record = state.existingRecord(for: day)
             let target: Int
             if let scheduled = o.scheduledGoal, case let .khatmah(_, start, _, _) = scheduled, day >= start {
-                // Activation starts a fresh round (startFreshRound), so nothing carries over
-                // from the warm-up (r28 #7).
+                // Activation starts a fresh round (startFreshRound), so nothing carries over from the warm-up.
                 target = WirdPlanner.target(for: scheduled, on: day, pagesReadBefore: 0)
             } else {
                 // Confirming paper reading leaves today's fixed wird untouched. Future

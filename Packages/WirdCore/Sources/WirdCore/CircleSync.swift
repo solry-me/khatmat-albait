@@ -35,10 +35,10 @@ public struct SyncPace: Sendable, Equatable {
     }
 }
 
-/// Something that happened to a person's change or place in a house (their part went to a relative,
-/// their membership ended). It's known only to the sync that met it, and the next one, often within
-/// the second, used to clear it unread. It stands until the family screen has shown it long enough to be
-/// read: a sync on Home meets it too, and its half minute was over before the family tab was opened.
+/// Something that happened to a person's change or place in a house (their part went to a relative, their membership
+/// ended). It's known only to the sync that met it, and the next one, often within the second, must not clear it
+/// unread. It stands until the family screen has shown it long enough to be read, however long ago a sync on Home met
+/// it.
 public struct SyncNotice: Sendable, Equatable {
     public static let stands: TimeInterval = 30
     private var text: String?

@@ -52,9 +52,9 @@ extension WirdState {
     public mutating func logPrayer(_ slot: PrayerSlot, day: DayKey, today: DayKey) -> Bool {
         guard existingRecord(for: day)?.prayers.contains(slot) != true else { return false }
         if existingRecord(for: day) == nil {
-            // The app stayed closed that day. Its record says what it already was, so the tick neither
-            // mends a run nor ends one: nothing set after a finished khatmah, otherwise a missed day,
-            // whatever has been read since (a khatmah finished today would plan it at zero, r34).
+            // The app stayed closed that day. Its record says what it already was, so the tick neither mends a run nor
+            // ends one: nothing set after a finished khatmah, otherwise a missed day, whatever has been read since (a
+            // khatmah finished today would plan it at zero).
             let planned = WirdPlanner.target(for: goal, on: day, pagesReadBefore: goalPagesCovered(before: today))
             days[day] = DayRecord(target: isGoalFreeGap(day) ? 0 : max(1, planned))
         }

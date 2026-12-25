@@ -1,9 +1,8 @@
-/// When the mushaf's card and the tab bar step aside, as in a book app: reading on (scrolling down) sends them
-/// away, scrolling back a little brings them back. A verse marked or the bounce at an end does neither (owner, 23 Dec
-/// 2026, of a bar that hid after a verse: "the tab hiding is very inconsistent").
+/// When the mushaf's card and the tab bar step aside, as in a book app: reading on (scrolling down) sends them away,
+/// scrolling back a little brings them back. A verse marked or the bounce at an end does neither.
 ///
-/// They leave only once words have filled the card's place, and are back before it empties: at the top of a page
-/// there was a black gap where the card had been (owner, 24 Dec 2026: "the card and tab should still be shown").
+/// They leave only once words have filled the card's place, and are back before it empties: at the top of a page there
+/// was a black gap where the card had been.
 public struct ReadingMotion: Equatable, Sendable {
     /// How far a finger reads on before they go, and back before they return: a little more, so a hand that wavers
     /// doesn't call them.

@@ -1,13 +1,13 @@
 import Foundation
 
-// Saves must outlive the version that wrote them (r43 #6). Synthesized Codable fails a whole file
-// on one bad key: an unknown enum case, a renamed field, a changed type. Everything the app saves
-// decodes through these instead, so one unreadable value falls back alone and the rest of the
-// user's streak, record and plan survive. Keys are pinned with explicit CodingKeys on each type.
+// Saves must outlive the version that wrote them. Synthesized Codable fails a whole file on one bad key: an unknown
+// enum case, a renamed field, a changed type. Everything the app saves decodes through these instead, so one unreadable
+// value falls back alone and the rest of the user's streak, record and plan survive. Keys are pinned with explicit
+// CodingKeys on each type.
 
-/// Raised by the lenient decoders when a value that was there couldn't be read: the save was only
-/// partly understood (a newer or older format), so Storage keeps a copy of it aside and leaves the
-/// backup alone (r44 #4). Pass one in `JSONDecoder.userInfo[.lossy]`.
+/// Raised by the lenient decoders when a value that was there couldn't be read: the save was only partly understood (a
+/// newer or older format), so Storage keeps a copy of it aside and leaves the backup alone. Pass one in
+/// `JSONDecoder.userInfo[.lossy]`.
 public final class LossyDecoding: @unchecked Sendable {
     public private(set) var happened = false
     public init() {}
@@ -66,9 +66,9 @@ struct LenientReader<K: CodingKey> {
 }
 
 extension String {
-    /// Trimmed and cut to `limit` Unicode scalars, the way the server counts (`char_length`), never
-    /// splitting a letter from its harakat or an emoji. Cutting by visible letters let a vowelled
-    /// dedication through that the server refused, and the refusal deleted the new house (r43 #4).
+    /// Trimmed and cut to `limit` Unicode scalars, the way the server counts (`char_length`), never splitting a letter
+    /// from its harakat or an emoji. Cutting by visible letters let a vowelled dedication through that the server
+    /// refused, and the refusal deleted the new house.
     public func clipped(toScalars limit: Int) -> String {
         var out = ""
         var count = 0

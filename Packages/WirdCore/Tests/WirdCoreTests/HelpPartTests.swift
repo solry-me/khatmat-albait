@@ -1,7 +1,7 @@
 import XCTest
 @testable import WirdCore
 
-/// «أساعد»: a part no one holds comes before a relative's part (r36 #5).
+/// «أساعد»: a part no one holds comes before a relative's part.
 final class HelpPartTests: XCTestCase {
     private func house(_ edit: (inout [JuzSlot]) -> Void) -> ReadingCircle {
         let members = ["me", "m2", "m3"].map { CircleMember(id: $0, name: $0, todayPages: 0, todayTarget: 0, streak: 0) }

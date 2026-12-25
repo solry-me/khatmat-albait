@@ -8,8 +8,8 @@ public enum HomeAction: Hashable, Sendable {
     case confirm(PrayerSlot)
     /// A pause is running: back to it.
     case pauseRunning
-    /// A finished plan with nothing due: the next step is the light wird, so it is the day's one big button (a
-    /// vague «متابعة القراءة» led, the real step sat small; r41 #3).
+    /// A finished plan with nothing due: the next step is the light wird, so it is the day's one big button (a vague
+    /// «متابعة القراءة» led, the real step sat small).
     case lightWird
     case read
     /// A pause, for the prayer whose time it is until it's ticked.

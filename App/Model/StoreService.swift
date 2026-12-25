@@ -54,8 +54,8 @@ final class StoreService {
     var monthly: Product? { products.first { $0.id == Self.monthlyID } }
 
     var offersTrial: Bool { Self.showsDemoPrices || (trialEligible && trialDuration != nil) }
-    /// A week: the day the khatmah ends can be told only after three days of reading, and three days was the
-    /// whole trial (24 Dec 2026). The App Store's own offer decides once it is loaded.
+    /// A week: the day the khatmah ends can be told only after three days of reading, so a shorter trial would end as
+    /// it appears. The App Store's own offer decides once it is loaded.
     var trialLength: String { trialDuration ?? Copy.Common.days(7) }
     private(set) var trialDays = 7
     var showsTrialReminder: Bool { ScreenshotMode.screen != nil || trialHasReminderWindow }

@@ -2,10 +2,9 @@ import Foundation
 
 /// A house code, read out of whatever someone typed or pasted into «رمز البيت».
 ///
-/// Families mostly receive the code inside the WhatsApp invitation
-/// (`Copy.Circle.inviteMessage`), so the field accepts the bare code (any case, grouped with a
-/// space or hyphen, typed with Arabic-Indic digits), either of the app's links, or the whole message.
-/// Anything ambiguous reads as no code at all, never as a guess (r37).
+/// Families mostly receive the code inside the WhatsApp invitation (`Copy.Circle.inviteMessage`), so the field accepts
+/// the bare code (any case, grouped with a space or hyphen, typed with Arabic-Indic digits), either of the app's links,
+/// or the whole message. Anything ambiguous reads as no code at all, never as a guess.
 public enum InviteCode {
     /// The server's alphabet (`new_circle_code` in supabase/schema.sql): no I, L, O, 0 or 1.
     public static let alphabet = Set("ABCDEFGHJKMNPQRSTUVWXYZ23456789")
@@ -20,8 +19,8 @@ public enum InviteCode {
 
     public static func read(_ input: String) -> Reading {
         let text = westernDigits(input).uppercased()
-        // The invitation names its code twice: after «الرمز» and in the link. Both must agree,
-        // so a forwarded message with another house's link can't join that house (r37 #1).
+        // The invitation names its code twice: after «الرمز» and in the link. Both must agree, so a forwarded message
+        // with another house's link can't join that house.
         var found: [String?] = []
         // The link is khatmatalbait://join/K7Q2MXAF, or the page's …/join.html#K7Q2MXAF (docs/join.html).
         for start in ["JOIN/", "JOIN.HTML#"] {
@@ -87,8 +86,8 @@ public enum InviteCode {
 
     private static func isLetterOrDigit(_ c: Character) -> Bool { c.isASCII && (c.isLetter || c.isNumber) }
 
-    /// Arabic-Indic (and other decimal) digits become 0–9. Only single decimal digits convert:
-    /// «⑩» has the value 10, and building one Character from "10" crashed the paste (r37 #4).
+    /// Arabic-Indic (and other decimal) digits become 0–9. Only single decimal digits convert: «⑩» has the value 10,
+    /// and building one Character from "10" crashed the paste.
     private static func westernDigits(_ s: String) -> String {
         String(s.map { c -> Character in
             guard !c.isASCII, c.unicodeScalars.count == 1, let scalar = c.unicodeScalars.first,

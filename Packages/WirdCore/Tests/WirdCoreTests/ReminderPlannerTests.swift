@@ -1,7 +1,7 @@
 import XCTest
 @testable import WirdCore
 
-/// The reminder queue across prayer and reading-day boundaries (time-logic review r25).
+/// The reminder queue across prayer and reading-day boundaries.
 final class ReminderPlannerTests: XCTestCase {
     let riyadh = PrayerLocation(latitude: 24.7136, longitude: 46.6753, timeZoneID: "Asia/Riyadh", countryCode: "SA", cityName: nil)
     let invercargill = PrayerLocation(latitude: -46.4132, longitude: 168.3538, timeZoneID: "Pacific/Auckland", countryCode: "NZ", cityName: nil)
@@ -42,8 +42,8 @@ final class ReminderPlannerTests: XCTestCase {
     }
 
     func testScheduledRamadanRemindersStartFromAFreshRound() {
-        // 300 warm-up pages must not shrink 1 Ramadan's reminders: activation starts a fresh
-        // round (r28 #7). With nothing read yet, Isha's reminder asks for the whole day.
+        // 300 warm-up pages must not shrink 1 Ramadan's reminders: activation starts a fresh round. With nothing read
+        // yet, Isha's reminder asks for the whole day.
         let warm = DayKey(year: 2027, month: 2, day: 7)
         let start = warm.next
         let goal = WirdGoal.khatmah(count: 1, start: start, end: DayKey(year: 2027, month: 3, day: 8))

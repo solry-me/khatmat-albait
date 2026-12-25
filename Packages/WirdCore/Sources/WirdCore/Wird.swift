@@ -241,7 +241,7 @@ public struct WirdState: Codable, Equatable, Sendable {
     }
     private var leftPlaceStore: LeftPlace?
 
-    /// Pinned: these names, the private ones too, are the keys in every user's wird.json (r43 #6).
+    /// Pinned: these names, the private ones too, are the keys in every user's wird.json.
     enum CodingKeys: String, CodingKey {
         case goal, nextPage, khatmahsCompleted, goalPagesRead, days, pausedDays, shawwalFasts
         case khatmahPagesStore, goalRoundsStore, goalFinishedOnStore, leftPlaceStore
@@ -345,9 +345,8 @@ public struct WirdState: Codable, Equatable, Sendable {
     public func existingRecord(for day: DayKey) -> DayRecord? { days[day] }
 
     public mutating func setGoal(_ goal: WirdGoal, today: DayKey) {
-        // Days the app wasn't opened after the old plan was finished had no goal: keep them so
-        // before the plan changes, or the streak they bridged breaks at the first tap of
-        // «٥ صفحات يوميًا» (r34).
+        // Days the app wasn't opened after the old plan was finished had no goal: keep them so before the plan changes,
+        // or the streak they bridged breaks at the first tap of «٥ صفحات يوميًا».
         if let finished = finishedGoalDay {
             var d = finished.next
             while d < today {
@@ -418,9 +417,9 @@ public struct WirdState: Codable, Equatable, Sendable {
         precondition((1...Quran.pageCount).contains(page))
         var r = record(for: day)
         guard !r.pages.contains(page) else {
-            // Counted today already, but a round may have closed since (its last gap, or paper):
-            // reading it again covers it for the new round without adding to today's wird.
-            // Otherwise its verses stayed marked while the round never got the page (r28 #2).
+            // Counted today already, but a round may have closed since (its last gap, or paper): reading it again
+            // covers it for the new round without adding to today's wird. Otherwise its verses stayed marked while the
+            // round never got the page.
             var read = khatmahPages
             guard coversNewRound, read.insert(page).inserted else { return .alreadyCounted }
             r.newlyCoveredPages = (r.newlyCoveredPages ?? khatmahPages.intersection(r.pages).count) + 1
@@ -475,10 +474,10 @@ public struct WirdState: Codable, Equatable, Sendable {
                            khatmahs: khatmahsCompleted)
     }
 
-    /// Takes one counted page back: off its own day, out of the khatmah if it was new there, and the bookmark
-    /// back where it stood unless it has moved on. Prayers, other pages and later days stay. (It put back a
-    /// whole saved copy, and so did nothing once a prayer had been ticked or Fajr had passed; the verse could
-    /// then be swiped again and the page counted on both days: review, 24 Dec 2026.)
+    /// Takes one counted page back: off its own day, out of the khatmah if it was new there, and the bookmark back
+    /// where it stood unless it has moved on. Prayers, other pages and later days stay. (Putting back a whole saved
+    /// copy does nothing once a prayer has been ticked or Fajr has passed; the verse can then be swiped again and the
+    /// page counted on both days.)
     public mutating func takeBack(_ receipt: PageReceipt) {
         let uncovered = receipt.covered && receipt.khatmahs == khatmahsCompleted && khatmahPages.contains(receipt.page)
         if uncovered { khatmahPagesStore = khatmahPages.subtracting([receipt.page]) }
@@ -567,17 +566,17 @@ public struct WirdState: Codable, Equatable, Sendable {
 
     // MARK: Streak
 
-    /// A day the app wasn't opened after the khatmah plan was finished: there was no goal to miss,
-    /// so it bridges the streak like a day with no target. Skipping a day of Eid wiped the streak,
-    /// while opening the app kept it (r33). Under a live goal a missing day still breaks it.
+    /// A day the app wasn't opened after the khatmah plan was finished: there was no goal to miss, so it bridges the
+    /// streak like a day with no target. Skipping a day of Eid wiped the streak, while opening the app kept it. Under a
+    /// live goal a missing day still breaks it.
     func isGoalFreeGap(_ day: DayKey) -> Bool {
         guard days[day] == nil, let finished = finishedGoalDay else { return false }
         return day > finished
     }
 
-    /// The day a dated khatmah plan was finished, or its end day for older saves; nil while the
-    /// plan is open. From the real day, not the deadline: a finish on 26 Ramadan bridged nothing
-    /// before Eid, and a finish after Eid forgave the days missed on the way (r34).
+    /// The day a dated khatmah plan was finished, or its end day for older saves; nil while the plan is open. From the
+    /// real day, not the deadline: a finish on 26 Ramadan bridged nothing before Eid, and a finish after Eid forgave
+    /// the days missed on the way.
     private var finishedGoalDay: DayKey? {
         guard case let .khatmah(count, _, end, _) = goal, goalRoundsCompleted >= count else { return nil }
         return goalFinishedOnStore ?? end

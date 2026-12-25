@@ -378,8 +378,8 @@ final class WirdStateTests: XCTestCase {
     }
 
     func testReReadingTodayAfterAClosedRoundCoversTheNewRound() {
-        // Paper closes the round today; Al-Fatiha, read earlier today, is read again for the new
-        // round. It must cover the new round without a second count for today (r28 #2).
+        // Paper closes the round today; Al-Fatiha, read earlier today, is read again for the new round. It must cover
+        // the new round without a second count for today.
         var s = WirdState(goal: .daily(pages: 5))
         s.markRead(page: 1, day: d0)
         s.markRead(page: 604, day: d0)
@@ -395,7 +395,7 @@ final class WirdStateTests: XCTestCase {
     }
 
     func testEidDaysWithoutTheAppKeepTheStreakAfterAFinishedKhatmah() {
-        // Finish on the last day, then open the app on 1 and 4 Shawwal only (r33).
+        // Finish on the last day, then open the app on 1 and 4 Shawwal only.
         let end = d0.adding(days: 28)
         var s = WirdState(goal: .khatmah(count: 1, start: d0, end: end))
         var page = 1
@@ -428,7 +428,7 @@ final class WirdStateTests: XCTestCase {
     }
 
     func testAnEarlyFinishBridgesTheUnopenedDaysBeforeTheDeadline() {
-        // Finished on day 26 of 29; days 27–29 never opened (r34 #2).
+        // Finished on day 26 of 29; days 27–29 never opened.
         let end = d0.adding(days: 28)
         var s = WirdState(goal: .khatmah(count: 1, start: d0, end: end))
         var page = 1
@@ -440,8 +440,8 @@ final class WirdStateTests: XCTestCase {
     }
 
     func testStartingALightWirdAfterEidKeepsTheStreak() {
-        // Finished on the last day, opened on 1 Shawwal, skipped the 2nd and 3rd, then chose
-        // «٥ صفحات يوميًا» on the 4th (r34 #1).
+        // Finished on the last day, opened on 1 Shawwal, skipped the 2nd and 3rd, then chose «٥ صفحات يوميًا» on the
+        // 4th.
         let end = d0.adding(days: 28)
         var s = WirdState(goal: .khatmah(count: 1, start: d0, end: end))
         var day = d0
@@ -461,7 +461,7 @@ final class WirdStateTests: XCTestCase {
     }
 
     func testALateFinishDoesNotForgiveTheDaysMissedOnTheWay() {
-        // Unfinished at the deadline; a day after it skipped, then finished later (r34 #2).
+        // Unfinished at the deadline; a day after it skipped, then finished later.
         let end = d0.adding(days: 28)
         var s = WirdState(goal: .khatmah(count: 1, start: d0, end: end))
         var page = 1
@@ -474,7 +474,7 @@ final class WirdStateTests: XCTestCase {
     }
 
     func testPostponingAWeekCanBeUndone() {
-        // Home's «تراجُع» after «تأجيل الختمة أسبوعًا» moves the finish back exactly (r29).
+        // Home's «تراجُع» after «تأجيل الختمة أسبوعًا» moves the finish back exactly.
         let goal = WirdGoal.khatmah(count: 1, start: d0, end: d0.adding(days: 28), deadline: .ramadan(year: 1448, extraDays: 0))
         var s = WirdState(goal: goal)
         for page in 1...40 { s.markRead(page: page, day: d0) }

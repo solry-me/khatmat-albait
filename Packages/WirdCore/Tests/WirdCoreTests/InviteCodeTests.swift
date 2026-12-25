@@ -62,13 +62,13 @@ final class InviteCodeTests: XCTestCase {
     }
 
     func testCircledNumberDoesNotCrash() {
-        // «⑩» has the whole-number value 10 (r37 #4).
+        // «⑩» has the whole-number value 10.
         XCTAssertEqual(InviteCode.extract(from: "⑩ الرمز: K7Q2MXAF"), "K7Q2MXAF")
         XCTAssertEqual(InviteCode.extract(from: "½ ⑩ ٣"), "")
     }
 
     func testLabelAndLinkMustAgree() {
-        // A forwarded message whose link belongs to another house (r37 #1).
+        // A forwarded message whose link belongs to another house.
         let mixed = "الرمز: K7Q2MXAF — khatmatalbait://join/ABCDEFGH"
         XCTAssertEqual(InviteCode.read(mixed), .unreadable)
         XCTAssertTrue(InviteCode.isUnreadablePaste(mixed))

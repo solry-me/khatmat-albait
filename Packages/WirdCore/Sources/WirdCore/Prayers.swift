@@ -173,8 +173,8 @@ public struct PrayerTimesDay: Equatable, Sendable {
         return nil
     }
 
-    /// Between Maghrib and Fajr, by the civil day's own times. Without any (far north in winter), a plain
-    /// evening window, 18:00 to 05:00 (r37 #11).
+    /// Between Maghrib and Fajr, by the civil day's own times. Without any (far north in winter), a plain evening
+    /// window, 18:00 to 05:00.
     public static func isNight(at date: Date, times: PrayerTimesDay?, timeZone: TimeZone) -> Bool {
         guard let times else {
             var cal = Calendar(identifier: .gregorian); cal.timeZone = timeZone

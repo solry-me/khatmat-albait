@@ -148,11 +148,11 @@ public struct HijriCalendar: Sendable {
     }
 
     /// When the lock stays off for Eid, whatever the plan: leftover Ramadan pages, or a finish date chosen on
-    /// Eid morning, don't shut a family's apps on Eid (r33, the lead's call). From reset to reset.
+    /// Eid morning, don't shut a family's apps on Eid. From reset to reset.
     ///
     /// The days are the sighting's three once it is chosen, or once the 29th's evening has passed and the app is
     /// open on the day after: then the app's own calendar decides (a choice equal to the computed length isn't
-    /// stored, so most years were still "unsighted" and left Ramadan 30 or 4 Shawwal open; r42).
+    /// stored, so most years were still "unsighted" and left Ramadan 30 or 4 Shawwal open).
     /// - Parameters:
     ///   - civil: the calendar day; `reading`: the reading day, which may still be the evening's.
     public func eidQuiet(civil: DayKey, reading: DayKey, clock: WirdClock) -> [DateInterval] {

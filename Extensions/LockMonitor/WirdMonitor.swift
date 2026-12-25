@@ -22,7 +22,7 @@ final class WirdMonitor: DeviceActivityMonitor {
         progress.pagesRead = 0
         progress.emergencyUsed = 0
         progress.emergencyUntil = nil
-        // The plan's own target for today, when the app left one (r42 #3).
+        // The plan's own target for today, when the app left one.
         if let target = progress.upcoming?[SharedProgress.dayKey(now)] { progress.target = target }
         progress.save()
         LockShield.sync(progress)

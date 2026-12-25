@@ -229,7 +229,7 @@ final class CircleSyncTests: XCTestCase {
         XCTAssertEqual(done["expected_khatmah"] as? Int, 4)
         XCTAssertEqual(done["d"] as? Bool, true)
     }
-    /// r37 #2/#3: a transfer or release names the round it was confirmed in, and a refusal (the
+    /// A transfer or release names the round it was confirmed in, and a refusal (the
     /// round moved on, the part moved) comes back as false rather than being taken as done.
     /// PostgREST answers every `raise exception` with a 400. Too many new houses this hour is "not
     /// yet", so the queued house has to survive it; too many houses altogether is a refusal.

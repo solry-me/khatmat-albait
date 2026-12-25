@@ -41,16 +41,15 @@ public struct Tone: Equatable, Sendable {
     }
 }
 
-/// The colour under a painting. A painted screen carries on from the ground its picture stands on
-/// and falls to the page (owner, 23 Dec 2026: "they should extend relative to the illustration down
-/// to the background color"), so there is never a second colour starting where the painting stops.
+/// The colour under a painting. A painted screen carries on from the ground its picture stands on and falls to the
+/// page, so there is never a second colour starting where the painting stops.
 public enum GroundTone {
     /// The lane stands on the pages that offer Plus: two pictures, the night's and the dusk's.
     public enum Painting: CaseIterable, Sendable { case house, majlis, lane }
 
     /// Each painting's own ground at its foot, in seven places from its left edge to its right, sampled by
-    /// scripts/sample_ground.py. Run it again after a painting changes. (One colour for the whole width drew a line
-    /// under the majlis at night, whose floor is lamplit in the middle and dark at its sides: owner, 25 Dec 2026.)
+    /// scripts/sample_ground.py. Run it again after a painting changes. (One colour for the whole width draws a line
+    /// under the majlis at night, whose floor is lamplit in the middle and dark at its sides.)
     static func ground(_ painting: Painting, _ frame: SkyFrame) -> [Tone] {
         func tones(_ hexes: UInt32...) -> [Tone] { hexes.map(Tone.init(hex:)) }
         switch (painting, frame) {

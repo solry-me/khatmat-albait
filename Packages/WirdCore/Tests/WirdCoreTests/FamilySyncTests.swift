@@ -41,7 +41,7 @@ private final class ScriptedHTTP: URLProtocol {
     override func stopLoading() {}
 }
 
-/// The launch review of the family house (24 Dec 2026).
+/// The launch review of the family house.
 final class FamilySyncTests: XCTestCase {
     private func client() -> SupabaseCircles {
         let config = URLSessionConfiguration.ephemeral

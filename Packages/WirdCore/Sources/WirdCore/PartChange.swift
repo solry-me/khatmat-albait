@@ -13,8 +13,7 @@ public struct PartChange: Equatable, Sendable {
     }
 
     public let juz: Int
-    /// The round it was confirmed for (`khatmahsCompleted` then). A part moves only in that round, as on the
-    /// server (r37 #2).
+    /// The round it was confirmed for (`khatmahsCompleted` then). A part moves only in that round, as on the server.
     public let round: Int
     public let kind: Kind
 
@@ -30,9 +29,9 @@ public struct PartChange: Equatable, Sendable {
 extension ReadingCircle {
     /// Shows a change made by the member `me`. False, and nothing changes, when it no longer fits the house.
     ///
-    /// `finishesRound`: a house kept on this phone alone begins its next round with the last tick. With a
-    /// server the round finishes only when it accepts that tick and its next roster says so (r37 #3): until then
-    /// all thirty stay read here, and nothing announces a family finish the server might still refuse.
+    /// `finishesRound`: a house kept on this phone alone begins its next round with the last tick. With a server the
+    /// round finishes only when it accepts that tick and its next roster says so: until then all thirty stay read here,
+    /// and nothing announces a family finish the server might still refuse.
     public mutating func apply(_ change: PartChange, by me: String, finishesRound: Bool) -> Bool {
         guard khatmahsCompleted == change.round, let j = khatmah.firstIndex(where: { $0.juz == change.juz }) else { return false }
         switch change.kind {

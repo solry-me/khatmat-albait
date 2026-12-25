@@ -25,7 +25,7 @@ struct FamilyCredit {
 final class CircleService {
     var circles: [ReadingCircle] = []
     var lastError: String?
-    /// The last «حذف بياناتي» could only clear this phone: the server had ended its session (r44 #2).
+    /// The last «حذف بياناتي» could only clear this phone: the server had ended its session.
     private(set) var deletedOnPhoneOnly = false
     /// The file that remembers an account whose session the server ended.
     private static let lostAccount = "circle-lost-account"
@@ -74,9 +74,9 @@ final class CircleService {
     /// House -> account that confirmed joining or creating it on this phone.
     private var sharing: [String: String] = [:]
     @ObservationIgnored private var sending: (circleID: String, cancel: () -> Void)?
-    /// Provisional id -> the id the server gave a house created offline. A part opened in the
-    /// reader before the house reached the server keeps naming the provisional id, so the passage
-    /// stays put; everything that looks the part up resolves it here (r37 #6).
+    /// Provisional id -> the id the server gave a house created offline. A part opened in the reader before the house
+    /// reached the server keeps naming the provisional id, so the passage stays put; everything that looks the part up
+    /// resolves it here.
     private var realIDs: [String: String] = [:]
     /// Verses of each assigned juz read for the family in its current round, keyed
     /// "circle|round|juz". Personal khatmah history never counts toward a family window.
@@ -200,10 +200,9 @@ final class CircleService {
         Task { await refresh() }
     }
 
-    /// A house file this version can't read: it was a dead end (every action refused, only a
-    /// reinstall out, and that wiped the personal record). The server keeps the houses and the
-    /// Keychain the account, so it's set aside and the next refresh brings them back; sharing is
-    /// asked again by the usual prompt. Only changes still queued are lost (r43 #3).
+    /// A house file this version can't read: it was a dead end (every action refused, only a reinstall out, and that
+    /// wiped the personal record). The server keeps the houses and the Keychain the account, so it's set aside and the
+    /// next refresh brings them back; sharing is asked again by the usual prompt. Only changes still queued are lost.
     private func setAsideUnreadable() {
         try? files.quarantineState()
         lastError = Copy.Circle.unmatched
@@ -215,7 +214,7 @@ final class CircleService {
         do { stored = try files.read(Snapshot.self, "state") }
         catch is DecodingError { return setAsideUnreadable() }
         if let saved = stored {
-            // Another version's format: set aside, as an undecodable one is (r43 #3).
+            // Another version's format: set aside, as an undecodable one is.
             guard saved.version == 1 else { return setAsideUnreadable() }
             let matches = myID.isEmpty ? saved.account == draftID && saved.draftsOnly : saved.account == myID
             guard saved.project == project, matches else {
@@ -273,9 +272,8 @@ final class CircleService {
     /// Free has one house, Plus up to ten. Houses already held are never taken away.
     func canAddHouse(premium: Bool) -> Bool { houseCount < Self.circleLimit(premium: premium) }
 
-    /// Every house this phone holds a place in: the roster, drafts not yet on the server, and a
-    /// join the server confirmed whose roster hasn't arrived yet (r37 #7). A house being left
-    /// no longer counts.
+    /// Every house this phone holds a place in: the roster, drafts not yet on the server, and a join the server
+    /// confirmed whose roster hasn't arrived yet. A house being left no longer counts.
     var houseCount: Int {
         let leaving = Set(pending.filter { $0.kind == "leave" }.map(\.circleID))
         return Set(circles.map(\.id)).union(sharing.keys).subtracting(leaving).count
@@ -360,9 +358,9 @@ final class CircleService {
         }
     }
 
-    /// The server ended this phone's session for good (r43 #2): its houses can't be reached as
-    /// this account any more, and every sync said "offline" forever. The house data is set aside
-    /// and the credentials dropped, so the next join starts a new account, and it says why.
+    /// The server ended this phone's session for good: its houses can't be reached as this account any more. The house
+    /// data is set aside and the credentials dropped, so the next join starts a new account, and it says why. (Kept,
+    /// every sync said "offline" forever.)
     private func forgetLostAccount() {
         // «حذف بياناتي» can't reach that account from here any more, and must not say it did.
         try? files.write(true, Self.lostAccount)
@@ -404,8 +402,7 @@ final class CircleService {
     }
 
     private func synchronize(_ remote: SupabaseCircles, looking: Bool) async {
-        // A page read, with no one looking at the family: the page is told, and nothing is asked. Every page used to
-        // fetch every house whole (25 Dec 2026).
+        // A page read, with no one looking at the family: the page is told, and nothing is asked.
         if !looking, pending.isEmpty, lookIsNewer(than: Self.looksLast) {
             guard let error = await tell(circles.filter { !$0.code.isEmpty }, remote) else { return }
             pace.looked(failing: SupabaseCircles.serverIsFailing(error), at: .now)
@@ -446,8 +443,8 @@ final class CircleService {
                 do {
                     switch action.kind {
                     case "create":
-                        // A queued action missing what it needs (written by another version) is
-                        // dropped, not unwrapped: a crash here repeated on every open (r43 #7).
+                        // A queued action missing what it needs (written by another version) is dropped, not unwrapped:
+                        // a crash here repeated on every open.
                         guard let name = action.name, let memberName = action.memberName else { break }
                         let id = try await remote.create(name: name, memberName: memberName, dedication: action.dedication,
                                                          maxMembers: action.limit ?? Self.memberLimit(premium: false), requestID: action.id)
@@ -457,8 +454,8 @@ final class CircleService {
                         for key in juzLedger.keys where key.hasPrefix(action.circleID + "|") {
                             juzLedger[id + key.dropFirst(action.circleID.count)] = juzLedger.removeValue(forKey: key)
                         }
-                        // The draft keeps its roster and parts under the real id until the server's
-                        // arrive: emptying them stranded a part open in the reader (r37 #6).
+                        // The draft keeps its roster and parts under the real id until the server's arrive: emptying
+                        // them stranded a part open in the reader.
                         if let i = circles.firstIndex(where: { $0.id == action.circleID }) {
                             let draft = circles[i]
                             var real = ReadingCircle(id: id, name: draft.name, code: "", members: draft.members, khatmah: draft.khatmah,
@@ -498,8 +495,8 @@ final class CircleService {
                                     pending.removeAll { $0.kind == "take" && $0.circleID == action.circleID && $0.juz == juz && ($0.round ?? round) == round }
                                 }
                             }
-                            // A refused tick (the part moved, the round moved on) never stands here,
-                            // even if the fetch below fails: nothing may announce it (r37 #3).
+                            // A refused tick (the part moved, the round moved on) never stands here, even if the fetch
+                            // below fails: nothing may announce it.
                             if !accepted { contested.append(action); revert(action) }
                         }
                     case "take":
@@ -575,8 +572,7 @@ final class CircleService {
                 sharing[id] = nil
                 lastReported[id] = nil
             }
-            // A house gone from the server's list without being left: its owner removed this member. It
-            // used to vanish without a word.
+            // A house gone from the server's list without being left: its owner removed this member, and it is said.
             removedFrom = shown.filter { house in !isLeaving(house.id) && !fetched.contains { $0.id == house.id } }.map(\.name)
             let provisional = circles.filter { circle in pending.contains { $0.kind == "create" && $0.circleID == circle.id } }
             let retained = Set((fetched + provisional).map(\.id))
@@ -717,8 +713,8 @@ final class CircleService {
         if house.revert(change, by: myID) { circles[c] = house }
     }
 
-    /// The first sign-in. Houses drafted before it named this phone with an empty id; they name
-    /// the account now, so a part open in the reader stays this reader's (r37 #6).
+    /// The first sign-in. Houses drafted before it named this phone with an empty id; they name the account now, so a
+    /// part open in the reader stays this reader's.
     private func adoptAccount(_ account: String) {
         let previous = myID
         myID = account
@@ -735,13 +731,13 @@ final class CircleService {
         }
     }
 
-    /// The database's limits (circles.name, members.name, circles.dedication), in Unicode scalars (r43 #4): longer input
-    /// would be refused for good, so it is cut.
+    /// The database's limits (circles.name, members.name, circles.dedication), in Unicode scalars: longer input would
+    /// be refused for good, so it is cut.
     static let houseNameLimit = 60, memberNameLimit = 40, dedicationLimit = 80
 
     func create(name: String, myName: String, avatar: String? = nil, dedication: String? = nil, premium: Bool = false) {
         guard !unavailable, !deleting else { return }
-        // A name the server would refuse once clipped: the refusal deleted the draft (r44 #8).
+        // A name the server would refuse once clipped: the refusal deleted the draft.
         guard !myName.clipped(toScalars: Self.memberNameLimit).isEmpty else { lastError = Copy.Circle.nameTooLong; return }
         guard canAddHouse(premium: premium) else { lastError = Copy.Circle.houseLimit; return }
         if isRemote && myID.isEmpty && draftID == nil {
@@ -768,7 +764,7 @@ final class CircleService {
 
     func join(code: String, myName: String, avatar: String?, premium: Bool) async -> Bool {
         guard !unavailable else { lastError = Copy.Circle.storageFailed; return false }
-        // A name the server would refuse once clipped (r44 #8).
+        // A name the server would refuse once clipped.
         guard !myName.clipped(toScalars: Self.memberNameLimit).isEmpty else { lastError = Copy.Circle.nameTooLong; return false }
         // Joining a house again (its code) is allowed at the limit; a new one is not.
         guard house(withCode: code) != nil || canAddHouse(premium: premium) else { lastError = Copy.Circle.houseLimit; return false }
@@ -803,7 +799,7 @@ final class CircleService {
         } catch SupabaseCircles.Failure.codeNotFound {
             lastError = Copy.Circle.joinFailed
         } catch SupabaseCircles.Failure.authLost {
-            // Forget the lost account first; joining again starts a new one (r44 #1).
+            // Forget the lost account first; joining again starts a new one.
             forgetLostAccount()
             await remote.startOver()
         } catch let failure as SupabaseCircles.Failure where failure.isJoinLimit {
@@ -936,9 +932,9 @@ final class CircleService {
         if changed { save() }
     }
 
-    /// A verse unmarked in the personal reader: it no longer counts for parts still open. A
-    /// finished part keeps its record (removing a verse there left it done with one missing:
-    /// r28 #6); «تراجُع» on the part itself is the way to reopen it.
+    /// A verse unmarked in the personal reader: it no longer counts for parts still open. A finished part keeps its
+    /// record (removing a verse there left it done with one missing); «تراجُع» on the part itself is the way to reopen
+    /// it.
     func uncreditRead(_ verse: VerseRef) {
         var changed = false
         for circle in circles where countsReading(in: circle) {
@@ -950,9 +946,9 @@ final class CircleService {
         if changed { save() }
     }
 
-    /// «تراجُع» on a done part. A part finished by reading has every verse in its record, so it
-    /// reopened with nothing to read and no way to finish it again (r28 #4): its last verse is
-    /// given back. A paper tick keeps whatever was really read.
+    /// «تراجُع» on a done part. A part finished by reading has every verse in its record, so it reopened with nothing
+    /// to read and no way to finish it again: its last verse is given back. A paper tick keeps whatever was really
+    /// read.
     func undoJuz(_ juz: Int, in circleID: String, quran: Quran) {
         guard let circle = house(circleID),
               let slot = circle.khatmah.first(where: { $0.juz == juz }), slot.memberID == myID, slot.done else { return }
@@ -964,10 +960,9 @@ final class CircleService {
         setJuzDone(juz, in: circleID, done: false)
     }
 
-    /// Takes a part from `holder` (nil: a free part). The holder is the one named when it was
-    /// offered: if the part has moved since, nothing changes and the family's list is said to be new.
-    /// `round` is the one on screen when it was offered: a transfer confirmed in one round never
-    /// takes a part in the next, even when it waited offline (r37 #2).
+    /// Takes a part from `holder` (nil: a free part). The holder is the one named when it was offered: if the part has
+    /// moved since, nothing changes and the family's list is said to be new. `round` is the one on screen when it was
+    /// offered: a transfer confirmed in one round never takes a part in the next, even when it waited offline.
     func takeJuz(_ juz: Int, in circleID: String, from holder: String?, round: Int) {
         guard let house = self.house(circleID),
               let slot = house.khatmah.first(where: { $0.juz == juz }), !slot.done else { return }
@@ -1065,8 +1060,8 @@ final class CircleService {
             // on the server while `myID` is still empty.
             let deleted: String?
             do { deleted = try await remote.deleteExistingAccount() }
-            // The session was ended by the server: nothing more can be asked of it there, so only
-            // this phone's copy goes, and it says so honestly (r44 #2).
+            // The session was ended by the server: nothing more can be asked of it there, so only this phone's copy
+            // goes, and it says so honestly.
             catch SupabaseCircles.Failure.authLost {
                 deleted = nil
                 deletedOnPhoneOnly = true
@@ -1123,9 +1118,8 @@ final class CircleService {
         await asOwner { try await remote.rotateCode(circleID: circleID) }
     }
 
-    /// Something only the house's owner may do. The house can pass to someone else unseen (its owner
-    /// 30 days away): that was called a connection fault, and trying again could never work. The new
-    /// roster takes the owner's buttons away.
+    /// Something only the house's owner may do. The house can pass to someone else unseen (its owner 30 days away): no
+    /// connection fault, and trying again can never work. The new roster takes the owner's buttons away.
     private func asOwner(_ work: @MainActor () async throws -> Void) async {
         do {
             try await work()

@@ -5,9 +5,8 @@ import Foundation
 /// is tested on Linux.
 public struct SavedFiles {
     public let directory: URL
-    /// What this run learned about its files: names that exist but couldn't be read yet (still
-    /// locked before the first unlock: never written over, r43 #1), and names read only in part (a
-    /// newer or older format: the backup is left alone, r44 #4).
+    /// What this run learned about its files: names that exist but couldn't be read yet (still locked before the first
+    /// unlock: never written over), and names read only in part (a newer or older format: the backup is left alone).
     private let run = Run()
     private final class Run {
         var blocked: Set<String> = []
@@ -30,11 +29,10 @@ public struct SavedFiles {
     /// Read the blocked files again on the next `load`.
     public func retryBlocked() { run.blocked.removeAll() }
 
-    /// The saved value, or nil for "nothing saved". A file this version can't decode is kept aside
-    /// (never overwritten) and the last good copy stands in; a file that can't be read yet is left
-    /// alone for this run. It used to read every failure as "new user", and the empty state was
-    /// saved over the real one before the first frame (r43 #1). A file read only in part (a value
-    /// or a key this version doesn't know) is used, but a copy is kept and the backup left alone.
+    /// The saved value, or nil for "nothing saved". A file this version can't decode is kept aside (never overwritten)
+    /// and the last good copy stands in; a file that can't be read yet is left alone for this run. Neither may read as
+    /// "new user": the empty state would be saved over the real one before the first frame. A file read only in part (a
+    /// value or a key this version doesn't know) is used, but a copy is kept and the backup left alone.
     public func load<T: Codable>(_ type: T.Type, from name: String) -> T? {
         let data: Data
         do { data = try Data(contentsOf: file(name)) }
@@ -128,8 +126,8 @@ public struct SavedFiles {
         return try? JSONDecoder().decode(T.self, from: data)
     }
 
-    /// One copy per name of a file this version couldn't fully read, kept for a later version;
-    /// the first one stays (it was written on every launch; r44 #7).
+    /// One copy per name of a file this version couldn't fully read, kept for a later version; the first one stays (it
+    /// was written on every launch).
     private func keepAside(_ data: Data, _ name: String) {
         let aside = directory.appendingPathComponent("\(name).unreadable.json")
         guard !FileManager.default.fileExists(atPath: aside.path) else { return }

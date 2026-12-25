@@ -60,7 +60,7 @@ final class AppModel {
             if rebuild { now = frozenNow ?? .now }
             if calendarChanged {
                 moonChangedAt = nil
-                // The plan's dates move, so a pending «تراجُع» no longer matches it (r34).
+                // The plan's dates move, so a pending «تراجُع» no longer matches it.
                 finishMovedAt = nil
                 postponedGoal = nil
                 // Do this before refreshDay can activate a plan on its old start date.
@@ -78,10 +78,9 @@ final class AppModel {
         }
     }
 
-    /// How the mushaf looks. Kept in the settings, but watched on its own: as one of them, a new theme or each
-    /// step of the text size worked out the prayer times, the plan and the widgets again, told the family's
-    /// server, wrote the files, and redrew every tab (owner, 24 Dec 2026: "changing the theme causes very high
-    /// drop frames").
+    /// How the mushaf looks. Kept in the settings, but watched on its own: as one of them, a new theme or each step of
+    /// the text size worked out the prayer times, the plan and the widgets again, told the family's server, wrote the
+    /// files, and redrew every tab.
     private var lookValue: AppSettings.ReaderLook
     var look: AppSettings.ReaderLook {
         get { lookValue }
@@ -132,8 +131,8 @@ final class AppModel {
     private var refreshedBeforeFajr = false
     private var previousPrayerTimes: PrayerTimesDay?
 
-    /// The whole mushaf has just been finished: its own page (`KhatmahDoneView`) is up. A day's reading done
-    /// has none: whoever wants to read on just does, and the reader's card says it (owner, 24 Dec 2026).
+    /// The whole mushaf has just been finished: its own page (`KhatmahDoneView`) is up. A day's reading done has none:
+    /// the reader's card says it, and whoever wants to read on just does.
     var khatmahJustDone = false
 
     /// That page goes, and the mushaf under it opens where the next khatmah begins. A part open for the house stays
@@ -269,8 +268,8 @@ final class AppModel {
                 readVerses = []
                 state.startFreshRound()
                 state.setGoal(scheduled, today: today)
-                // An open reader jumps to al-Fatiha with the bookmark, so a turn away from the warm-up
-                // page it was showing can't credit that page to Ramadan (r34).
+                // An open reader jumps to al-Fatiha with the bookmark, so a turn away from the warm-up page it was
+                // showing can't credit that page to Ramadan.
                 readerPart = nil
                 readerPage = state.nextPage
                 readerJump += 1
@@ -308,9 +307,9 @@ final class AppModel {
                               place: quran.headerSura(ofPage: state.nextPage).name, waiting: waiting)
     }
 
-    /// The plan's target for each of the coming days, as if nothing more were read: the widgets and the lock's
-    /// monitor start those days with it when the app isn't opened (r42 #3). The khatmah waiting for 1 Ramadan is
-    /// included: a phone left closed over the month's start locked with the warm-up's five pages.
+    /// The plan's target for each of the coming days, as if nothing more were read: the widgets and the lock's monitor
+    /// start those days with it when the app isn't opened. The khatmah waiting for 1 Ramadan is included: a phone left
+    /// closed over the month's start locked with the warm-up's five pages.
     func plannedTargets(days: Int) -> [DayKey: Int] {
         state.plannedTargets(after: today, days: days, scheduled: settings.scheduledGoal)
     }
@@ -326,7 +325,7 @@ final class AppModel {
     /// Today's pages as the widgets and the lock hear of them: a day finished keeps its finish, however the
     /// target has moved since.
     var pagesCounted: Int { isWirdDone ? max(pagesReadToday, targetToday) : pagesReadToday }
-    /// The goal the reader shows and the family sees: none on a paused day, which Home already calls a rest (r31).
+    /// The goal the reader shows and the family sees: none on a paused day, which Home already calls a rest.
     var shownTargetToday: Int { isPausedToday ? 0 : targetToday }
     var isPausedToday: Bool { state.pausedDays.contains(today) }
     var pagesLeftToday: Int { max(0, targetToday - pagesReadToday) }
@@ -342,8 +341,8 @@ final class AppModel {
     /// Set when a khatmah has fallen behind (the plan already spread the missed pages).
     var catchUp: CatchUp? {
         guard !isPausedToday else { return nil }
-        // After Ramadan the leftover has its own offer («إكمال ختمة رمضان»); accepting its pace
-        // set off «وزّعنا ما فات…» at once against the old even pace (r34).
+        // After Ramadan the leftover has its own offer («إكمال ختمة رمضان»); accepting its pace set off «وزّعنا ما
+        // فات…» at once against the old even pace.
         switch season {
         case .eid, .shawwal: return nil
         default: break
@@ -352,8 +351,8 @@ final class AppModel {
                                    pagesReadBefore: state.goalPagesCovered(before: today))
     }
 
-    /// From Eid through Shawwal, the pages still unread in a khatmah whose finish day has passed:
-    /// Home's way into «إكمال ختمة رمضان». Gone once a new finish day is accepted (r36 #7).
+    /// From Eid through Shawwal, the pages still unread in a khatmah whose finish day has passed: Home's way into
+    /// «إكمال ختمة رمضان». Gone once a new finish day is accepted.
     var ramadanLeftover: Int? {
         state.ramadanLeftover(on: today, season: season)
     }
@@ -387,9 +386,8 @@ final class AppModel {
         Analytics.track(.goalSet, ["goal": "khatmah", "moved": "pace"])
     }
 
-    /// «تخفيف القراءة إلى نحو ٥ صفحات يوميًا حتى ٢٥ شوّال»: every round left stays in the plan,
-    /// only its pace and finish day change. It replaced two rounds with an open-ended daily goal
-    /// (r36 #3).
+    /// «تخفيف القراءة إلى نحو ٥ صفحات يوميًا حتى ٢٥ شوّال»: every round left stays in the plan, only its pace and
+    /// finish day change. It replaced two rounds with an open-ended daily goal.
     func finishLighter() {
         syncClock()
         guard let plan = lighterFinish else { return }
@@ -426,8 +424,8 @@ final class AppModel {
         }.first
     }
 
-    /// This year's sighting was chosen on this phone. Home then states the result plainly
-    /// rather than offering the opposite sighting, which read as a newer announcement (r36).
+    /// This year's sighting was chosen on this phone. Home then states the result plainly rather than offering the
+    /// opposite sighting, which read as a newer announcement.
     var eidMoonChosen: Bool { settings.ramadanLength?[hijriToday.year] != nil }
 
     /// «تغيير» under a chosen sighting: back to the computed calendar and its open question,
@@ -438,8 +436,8 @@ final class AppModel {
         settings.setRamadanLength(length == 29 ? 30 : 29, for: hijriToday.year)
     }
 
-    /// What the sighting choice replaced, kept for its whole «تراجُع» window: a tap just after
-    /// Fajr found the evening's question closed and left the choice in place (r37 #5).
+    /// What the sighting choice replaced, kept for its whole «تراجُع» window: a tap just after Fajr found the evening's
+    /// question closed and left the choice in place.
     @ObservationIgnored private var moonUndo: (year: Int, previous: Int?)?
 
     func changeEidMoon() {
@@ -470,8 +468,8 @@ final class AppModel {
         state.extendFinish(days: 7, today: today)
         refreshAndReschedule()
         Analytics.track(.goalSet, ["goal": "khatmah", "moved": "7"])
-        // One tap changed the plan: Home offers «تراجُع» for a few seconds (r29), for this
-        // plan only: a goal chosen meanwhile must not lose a week (r31).
+        // One tap changed the plan: Home offers «تراجُع» for a few seconds, for this plan only: a goal chosen meanwhile
+        // must not lose a week.
         let stamp = Date.now
         finishMovedAt = stamp
         postponedGoal = state.goal
@@ -571,11 +569,11 @@ final class AppModel {
         var updated = state
         let result = updated.markRead(page: page, day: today, at: now, coversNewRound: swipedAgain, keepsBookmark: keepBookmark)
         state = updated
-        // A page read on one of the ten nights (after Maghrib, or before Fajr) also lights the
-        // night's «قراءة القرآن»: the same reading was logged twice (r33). A tap still undoes it.
+        // A page read on one of the ten nights (after Maghrib, or before Fajr) also lights the night's «قراءة القرآن»:
+        // the same reading was logged twice. A tap still undoes it.
         let atNight = isNightNow
-        // Only on a night whose record exists (or today's): creating last night's record after
-        // the reading planned it at zero erased a missed target (r34).
+        // Only on a night whose record exists (or today's): creating last night's record after the reading planned it
+        // at zero erased a missed target.
         if result != .alreadyCounted, season.isLastTenNights, atNight,
            state.days[nightDay] != nil || nightDay == today,
            !(state.days[nightDay]?.night.contains(.quran) ?? false) {
@@ -625,7 +623,7 @@ final class AppModel {
 
     private(set) var readerPart: FamilyPart?
 
-    /// Why the family part open in the reader stopped being this reader's (r36 #4).
+    /// Why the family part open in the reader stopped being this reader's.
     enum FamilyPartChange { case redistributed, finished }
 
     /// Set while the open family part is no longer yours: the household finished its khatmah (a
@@ -633,8 +631,8 @@ final class AppModel {
     /// page, stops marking, and offers the way back to the family instead of jumping elsewhere.
     var readerPartChange: FamilyPartChange? {
         guard let part = readerPart, circles.assignment(part) == nil else { return nil }
-        // Only the server's roster advances a house's round (r37 #3), and a house made offline is
-        // found under its real id once it has one (r37 #6).
+        // Only the server's roster advances a house's round, and a house made offline is found under its real id once
+        // it has one.
         if let house = circles.house(for: part), house.khatmahsCompleted > part.round {
             return .finished
         }
@@ -731,8 +729,8 @@ final class AppModel {
             }
             return
         }
-        // The clock first: a boundary at this instant (1 Ramadan's fresh round) clears the marks
-        // before this one is added, not after it has completed a page with them (r28 #5).
+        // The clock first: a boundary at this instant (1 Ramadan's fresh round) clears the marks before this one is
+        // added, not after it has completed a page with them.
         syncClock()
         if readVerses.contains(ref) {
             readVerses.remove(ref)
@@ -742,9 +740,9 @@ final class AppModel {
         readVerses.insert(ref)
         credits += circles.creditRead([ref], quran: quran)
         let page = quran.page(of: ref)
-        // Count the page without crediting it again: the family has this verse already, and a
-        // whole-page replay could land in the round this very verse just opened (r28 #1).
-        // Every verse swiped anew is a real re-read, so it covers a round closed earlier today.
+        // Count the page without crediting it again: the family has this verse already, and a whole-page replay could
+        // land in the round this very verse just opened. Every verse swiped anew is a real re-read, so it covers a
+        // round closed earlier today.
         if quran.verses(onPage: page).allSatisfy(readVerses.contains) { countPage(page, swipedAgain: true) }
     }
 
@@ -820,9 +818,8 @@ final class AppModel {
                                  night: lit ? nightDay : nil))
     }
 
-    /// «تراجُع» is for the mark just made, so it goes when its day has: the next morning one tap took the last
-    /// page out of a finished yesterday, and the run with it, for good (review, 24 Dec 2026). The reading
-    /// history still gives the verse back.
+    /// «تراجُع» is for the mark just made, so it goes when its day has: the next morning one tap would take the last
+    /// page out of a finished yesterday, and the run with it, for good. The reading history still gives the verse back.
     func canUndo(_ marks: [ReadingMark]) -> Bool { readerPartChange == nil && marks.last?.day == today }
 
     /// The verses come back, and with them what they had counted: the page on its own day, its place in the
@@ -890,9 +887,9 @@ final class AppModel {
         })
     }
 
-    /// The files couldn't be read at launch (the phone not yet unlocked since it started): the app
-    /// waits (`RecordUnread`) rather than showing onboarding to someone with a record (r44 #3).
-    /// Stored, so the page is observed and goes once the files are read.
+    /// The files couldn't be read at launch (the phone not yet unlocked since it started): the app waits
+    /// (`RecordUnread`) rather than showing onboarding to someone with a record. Stored, so the page is observed and
+    /// goes once the files are read.
     private(set) var storageLocked = false
 
     /// Reads the files again once the phone is unlocked, and only then lets the day, the reminders
@@ -923,8 +920,8 @@ final class AppModel {
     }
 
     func rescheduleNotifications() async {
-        // Never plan from the empty defaults of a run that couldn't read its files yet: that
-        // removed every pending reminder (r44 #3).
+        // Never plan from the empty defaults of a run that couldn't read its files yet: that removes every pending
+        // reminder.
         guard frozenNow == nil, !storage.hasBlocked else { return }
         await notifications.reschedule(settings: settings, state: state, hijri: hijri)
     }
@@ -1021,8 +1018,8 @@ final class AppModel {
         }
     }
 
-    /// A prayer not ticked whose time hasn't come yet on the row's day. Home asks before logging
-    /// it: a stray tap on a later prayer used to tick it and cancel its reminder.
+    /// A prayer not ticked whose time hasn't come yet on the row's day. Home asks before logging it: a stray tap on a
+    /// later prayer would tick it and cancel its reminder.
     func isAheadOfTime(_ slot: PrayerSlot) -> Bool {
         guard !prayersPrayed.contains(slot), let time = prayerDayTimes?.time(slot) else { return false }
         return time > now
@@ -1076,8 +1073,8 @@ final class AppModel {
         return true
     }
 
-    /// Between Maghrib and Fajr. Only then has the night the checklist belongs to begun: by day the
-    /// tiles waited for tonight, and last night's qiyam logged after school lit the wrong night (r36).
+    /// Between Maghrib and Fajr. Only then has the night the checklist belongs to begun: by day the tiles wait for
+    /// tonight, or last night's qiyam logged after school would light the wrong night.
     var isNightNow: Bool { PrayerTimesDay.isNight(at: now, times: prayerTimes, timeZone: timeZone) }
 
     func toggleNightDeed(_ deed: NightDeed) {
@@ -1089,7 +1086,7 @@ final class AppModel {
     }
 
     func toggleShawwalFast(_ index: Int) {
-        // No fasting on Eid day itself (the boxes are faded then, r33).
+        // No fasting on Eid day itself (the button is faded then).
         guard season != .eid(day: 1) else { return }
         state.toggleShawwalFast(index, hijriYear: hijriToday.year)
     }
@@ -1150,11 +1147,9 @@ final class AppModel {
         }
     }
 
-    /// «بدء قراءة يومية من ٥ صفحات»: a light daily wird once a khatmah plan is finished (in Ramadan
-    /// or after). Any season: Home offered it only in Shawwal, and a finished plan sat on
-    /// «لا قراءة محدّدة اليوم» the rest of the year (r33). Never for a plan with pages left: at Eid
-    /// it swapped two rounds for an open-ended goal (r36 #3); that plan's lighter way is
-    /// `finishLighter`.
+    /// «بدء قراءة يومية من ٥ صفحات»: a light daily wird once a khatmah plan is finished, in any season, or Home would
+    /// say «لا قراءة محدّدة اليوم» for the rest of the year. Never for a plan with pages left: at Eid it would swap two
+    /// rounds for an open-ended goal; that plan's lighter way is `finishLighter`.
     func startLightWird() {
         syncClock()
         guard state.goal.isKhatmah, state.isKhatmahGoalFinished else { return }

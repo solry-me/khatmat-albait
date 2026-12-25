@@ -34,7 +34,7 @@ private final class QueuedHTTP: URLProtocol {
     override func stopLoading() {}
 }
 
-/// r43 #2 and #9: a session the server ended, a refresh reply lost on the way, a 401 on a token
+/// A session the server ended, a refresh reply lost on the way, a 401 on a token
 /// the phone still thought valid.
 final class SessionRecoveryTests: XCTestCase {
     private let token = #"{"access_token":"a2","refresh_token":"r2","expires_in":3600,"user":{"id":"same-user"}}"#
@@ -60,7 +60,7 @@ final class SessionRecoveryTests: XCTestCase {
         let gone = await remote.session
         XCTAssertTrue(lost)
         XCTAssertNil(gone)
-        // Nothing signs in on its own while the app hasn't forgotten the old account (r44 #1).
+        // Nothing signs in on its own while the app hasn't forgotten the old account.
         do { _ = try await remote.myCircles(); XCTFail("expected authLost") }
         catch { XCTAssertEqual(error as? SupabaseCircles.Failure, .authLost) }
         XCTAssertEqual(QueuedHTTP.seen(), ["/auth/v1/token"])

@@ -31,8 +31,7 @@ enum Copy {
             let ending = n % 100
             let noun = (3...10).contains(ending) ? plural :
                 (ending < 3 ? singular : (countedSingular ?? singular))
-            // A no-break space: a count never ends one line with its noun on the next («٢١ |
-            // صفحة» at large text, r32).
+            // A no-break space: a count never ends one line with its noun on the next («٢١ | صفحة» at large text).
             return "\(n.ar)\u{00A0}\(noun)"
         }
         /// A price (or any short figure) kept on one line: StoreKit's «٩٩ ر.س» has a plain space.
@@ -105,14 +104,14 @@ enum Copy {
     }
 
     enum Home {
-        /// Tab bar label (the owner's tab names: home, lock, family).
+        /// Tab bar label.
         static let tab = "الرئيسية"
         static let continueReading = "متابعة القراءة"
         /// "٦ من ٢١": words, not a slash, so it can't be read backwards in a right-to-left line.
         static func progress(_ read: Int, _ target: Int) -> String { "\(read.ar) من \(target.ar)" }
         static let wirdLabel = "قراءة اليوم"
-        // Dates, not counts: «أسبوعًا» didn't say the finish moves past Eid, and the card had two
-        // different 18s, days left and pages a day (r33).
+        // Dates, not counts: «أسبوعًا» doesn't say the finish moves past Eid, and two counts in one card (days left,
+        // pages a day) are taken for each other.
         static func catchUpTitle(_ perDay: Int, until: String) -> String {
             "وزّعنا ما فات على الأيام الباقية: \(Common.pages(perDay)) يوميًا حتى \(until)."
         }
@@ -151,7 +150,7 @@ enum Copy {
         /// After a finished khatmah (in Ramadan once it's read early, or any time after): a light
         /// daily wird keeps the habit, with one button for it.
         static let khatmahDoneLight = "تمّت الختمة، وتستمرّ المواظبة بقراءة خفيفة"
-        /// The daily choice once the plan is finished: secondary, under the reading row (r36 #8).
+        /// The daily choice once the plan is finished: secondary, under the reading row.
         static let lightWird = "بدء قراءة يومية من \(Common.pages(5))"
         /// Eid and Shawwal with the Ramadan khatmah unfinished: what's left of it, the way into
         /// «إكمال ختمة رمضان». Two rounds say «ختمتَي». New: the owner proofreads.
@@ -162,8 +161,8 @@ enum Copy {
         static let restToday = "استراحة اليوم"
         static let pausedToday = "اليوم يوم استراحة، ومواظبتك محفوظة"
         static let khatmahTitle = "ختمتك"
-        /// Before Ramadan, on the warm-up: the khatmah card says what is coming, not warm-up
-        /// progress that 1 Ramadan would take back to zero (r33).
+        /// Before Ramadan, on the warm-up: the khatmah card says what is coming, not warm-up progress that 1 Ramadan
+        /// would take back to zero.
         static let ramadanKhatmahTitle = "ختمة رمضان"
         static let ramadanKhatmahStarts = "تبدأ من الفاتحة في أول يوم من رمضان."
         static func khatmahFinish(_ day: Int, month: String) -> String { "موعد الختمة: \(day.ar) \(month)" }
@@ -278,11 +277,11 @@ enum Copy {
         static let basmalaHint = "الانتقال إلى أول آية"
         static func page(_ n: Int) -> String { "صفحة \(n.ar)" }
         static func juz(_ n: Int) -> String { "الجزء \(n.ar)" }
-        /// «ختمة البيت» is the app's name; the house's khatmah is «الختمة المشتركة» (r30).
+        /// «ختمة البيت» is the app's name; the house's khatmah is «الختمة المشتركة».
         static func familyPart(_ n: Int) -> String { "\(juz(n)) من الختمة المشتركة" }
         static let versesDone = "تمّت قراءة الآيات"
         static let partDone = "تمّ الجزء"
-        /// The family part open in the reader stopped being yours: the page stays put (r36 #4).
+        /// The family part open in the reader stopped being yours: the page stays put.
         static let partMoved = "تغيّر توزيع الأجزاء"
         static let familyFinished = "تمّت الختمة المشتركة، الحمد لله"
         static let backToFamily = "العودة إلى العائلة"
@@ -431,7 +430,7 @@ enum Copy {
         /// Changing the code or removing someone, after the house passed to another of its people.
         static let ownerChanged = "انتقلت إدارة هذا البيت إلى فرد آخر من أهله."
         static let readJuz = "قراءة الجزء"
-        /// Says where it was read, so it can't be taken for «قراءة الجزء» above it (r26).
+        /// Says where it was read, so it can't be taken for «قراءة الجزء» above it.
         static let markJuzRead = "قرأتُه من المصحف الورقي"
         /// «مراجعة» reads as revising memorised parts in a Quran app; this is the list of them.
         static let reviewParts = "أجزاؤك"
@@ -440,10 +439,10 @@ enum Copy {
         static let undo = "تراجُع"
         static let release = "أتركه لغيري"
         static let take = "أتولّى هذا الجزء"
-        /// Taking a part a relative holds: their name, and a question before it moves (r36 #5).
+        /// Taking a part a relative holds: their name, and a question before it moves.
         static func transferTitle(_ juz: Int) -> String { "نقل \(Reader.juz(juz)) إليّ؟" }
         static func transferNote(_ name: String) -> String { "سينتقل الجزء من \(name) إليّ." }
-        /// Inside the transfer question, whose title and button already say «إليّ» (r38).
+        /// Inside the transfer question, whose title and button already say «إليّ».
         static func transferHolder(_ name: String) -> String { "الجزء الآن مع \(name)." }
         static let transferConfirm = "نقل الجزء إليّ"
         /// Details, only while some unfinished part has no one: so it isn't missed.
@@ -526,8 +525,8 @@ enum Copy {
         static func readParts(_ completed: [Int], total: Int) -> String {
             guard !completed.isEmpty, completed.count < total else { return "" }
             let parts = completed.sorted()
-            // Three or more in a row as a span; one or two as themselves, all joined by «و» so they
-            // stay apart when VoiceOver doesn't pause at commas: «١ و٣ ومن ٥ إلى ٨» (r42).
+            // Three or more in a row as a span; one or two as themselves, all joined by «و» so they stay apart when
+            // VoiceOver doesn't pause at commas: «١ و٣ ومن ٥ إلى ٨».
             var runs: [String] = []
             var start = 0
             for end in parts.indices {
@@ -541,10 +540,9 @@ enum Copy {
             }
             return (parts.count == 1 ? "الجزء المقروء: " : "الأجزاء المقروءة: ") + runs.joined(separator: " و")
         }
-        /// The same on every phone (r31: excluding only the viewer's day off made two relatives
-        /// see different totals). «٢ من ٥» only when everyone has a goal today; when anyone's
-        /// is unknown or off (not opened yet, a day off, Shawwal), just how many have finished,
-        /// so a gap never reads as falling behind and one early reader is never «١ من ١».
+        /// The same on every phone, so two relatives see one total. «٢ من ٥» only when everyone has a goal today; when
+        /// anyone's is unknown or off (not opened yet, a day off, Shawwal), just how many have finished, so a gap never
+        /// reads as falling behind and one early reader is never «١ من ١».
         static func todaySummary(_ circle: ReadingCircle) -> String? {
             let done = circle.doneTodayCount
             guard circle.members.allSatisfy({ $0.todayTarget > 0 }) else {
@@ -566,7 +564,7 @@ enum Copy {
             pages == 0 ? "لم تُسجَّل قراءة اليوم بعد" : "اليوم \(pages.ar) من \(Common.pages(target, afterPreposition: true))"
         }
         /// nil name = me.
-        // The family tab (owner, 15 Dec 2026: better layout and picture).
+        // The family tab.
         static func juzReadSummary(_ done: Int) -> String { done == 0 ? "٣٠ جزءًا بانتظاركم" : "قُرئ \(juzDone(done))" }
         /// Your own parts, under the khatmah's bar: «أجزاؤك من ٢٦ إلى ٣٠», «جزؤك ٤» or a list.
         static func myParts(_ parts: [Int]) -> String {
@@ -691,10 +689,9 @@ enum Copy {
 
     enum Shawwal {
         static let sixTitle = "صيام الستّ من شوّال"
-        /// The fasts kept, as a plain count: «يومان من ٦» (r36: numbered boxes read as dates).
-        /// New: the owner proofreads.
+        /// The fasts kept, as a plain count: «يومان من ٦». New: the owner proofreads.
         static func kept(_ n: Int) -> String {
-            // All six kept: a word of acceptance, not a count (r38).
+            // All six kept: a word of acceptance, not a count.
             n >= 6 ? "تمّ صيام الستّ، تقبّل الله" : "\(Common.days(n)) من \(6.ar)"
         }
         static let logFast = "تسجيل يوم صيام"
@@ -819,8 +816,8 @@ enum Copy {
         static let loading = "جارٍ تحميل الأسعار…"
         static let yearlyPeriod = "في السنة"
         static let monthlyPeriod = "في الشهر"
-        // The amount, its currency and its period stay together: at large text «ثم ٩٩» ended a
-        // line with «ر.س سنويًا» lost under the fade (r32).
+        // The amount, its currency and its period stay together: at large text «ثم ٩٩» ended a line with «ر.س سنويًا»
+        // lost under the fade.
         static func monthlyEquivalent(_ price: String) -> String { "أي \(Common.unbroken(price)) في الشهر" }
         static let ctaTrial = "بدء التجربة المجانية"
         static let ctaBuy = "الاشتراك الآن"
@@ -874,8 +871,7 @@ enum Copy {
             "\(Common.pages(pages)) يوميًا حتى رمضان، ثم \(khatmahCount(n))"
         }
         static let yourData = "بياناتك"
-        /// Says what really goes to the server: the house and today's pages and goal, which the
-        /// family sees (r31).
+        /// Says what really goes to the server: the house and today's pages and goal, which the family sees.
         static let yourDataHint = "سجلّ القراءة والإعدادات على الجوال. بيانات البيت وتقدّم اليوم على الخادم."
         static let deleteData = "حذف بياناتي من الخادم"
         static let deleteDataHint = "يشمل مغادرة كل البيوت."
@@ -917,9 +913,8 @@ enum Copy {
         static let resetAfterFajr = "بعد الفجر"
         static let resetMidnight = "منتصف الليل"
         static let pauseToday = "استراحة اليوم"
-        /// What pausing today really does: no reading due, the lock opens if it is on, and the
-        /// streak carries on. Only a khatmah with days still ahead spreads today's pages; on its last
-        /// day or after it, the pages simply wait (r36).
+        /// What pausing today really does: no reading due, the lock opens if it is on, and the streak carries on. Only
+        /// a khatmah with days still ahead spreads today's pages; on its last day or after it, the pages simply wait.
         enum PauseEffect { case spreads, waits, rest }
         static func pauseHint(pause: PauseEffect, lock: String?) -> String {
             var parts: [String]
@@ -982,7 +977,7 @@ enum Copy {
         static let eidBody = "عيدكم مبارك. يعود القفل بعد العيد، والقراءة تُحسب كالمعتاد."
         static let pausedTitle = "القفل متوقّف اليوم"
         static let pausedBody = "التطبيقات مفتوحة اليوم، ويعود القفل مع يوم القراءة الجديد."
-        /// Resuming brings back today's pages as well as the lock, so it says both (r31).
+        /// Resuming brings back today's pages as well as the lock, so it says both.
         static let resumeToday = "استئناف القراءة والقفل"
         static let prayerTitle = "مقفلة لوقفة الصلاة"
         static let prayerBody = "تبقى التطبيقات مقفلة حتى نهاية الوقفة، ولو اكتملت قراءة اليوم."
@@ -1038,7 +1033,7 @@ extension Copy.Onboarding {
     static let whoMe = "لي"
     static let whoMeLine = "قراءة يومية تناسب وقتك، وتذكير بالصلوات."
     static let whoFamily = "لي ولأهلي"
-    /// «ختمة البيت» is the app's name; the house's khatmah is «الختمة المشتركة» everywhere (r31).
+    /// «ختمة البيت» is the app's name; the house's khatmah is «الختمة المشتركة» everywhere.
     static let whoFamilyLine = "ختمة واحدة، تتوزّع أجزاؤها الثلاثون بينكم."
 
     static let nameTitle = "بماذا نناديك؟"

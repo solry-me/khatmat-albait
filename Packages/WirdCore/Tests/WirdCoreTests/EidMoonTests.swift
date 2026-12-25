@@ -125,8 +125,8 @@ final class EidMoonTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings)), settings)
     }
 
-    // The lock's Eid days (r34 #4): three days once sighted, and before that every day Eid could
-    // be, so neither a 29- nor a 30-day Ramadan locks a phone on any of Eid's three days.
+    // The lock's Eid days: three days once sighted, and before that every day Eid could be, so neither a 29- nor a
+    // 30-day Ramadan locks a phone on any of Eid's three days.
     func testEidDaysCoverBothSightings() throws {
         for year in 1447...1452 {
             let base = HijriCalendar(timeZone: zone)

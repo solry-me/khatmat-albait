@@ -1,8 +1,7 @@
 import Foundation
 
-// Ramadan into Eid and Shawwal (r33 journey): what is left of a dated khatmah once its day has
-// passed, a finish date that keeps the plan's own pace, a finished plan, and the 29th evening
-// whose next day hangs on the moon.
+// Ramadan into Eid and Shawwal: what is left of a dated khatmah once its day has passed, a finish date that keeps the
+// plan's own pace, a finished plan, and the 29th evening whose next day hangs on the moon.
 
 extension WirdState {
     /// Every round of a dated khatmah has been read (the plan is done, Home has nothing set).
@@ -51,11 +50,10 @@ extension WirdPlanner {
         return finish(for: goal, on: day, pagesReadBefore: pagesReadBefore, pace: pace)
     }
 
-    /// The lighter way to finish the same khatmah: every round still in the plan, at about
-    /// `lightPace` pages a day, so the finish day moves later (124 pages from 1 Shawwal: 25 Shawwal
-    /// at 5 a day). Two rounds keep both rounds; only the date and the pace change (r36 #3).
-    /// Use the lowest whole pace that still finishes before next Ramadan's goal choices open.
-    /// Nil when that would no longer lighten the load.
+    /// The lighter way to finish the same khatmah: every round still in the plan, at about `lightPace` pages a day, so
+    /// the finish day moves later (124 pages from 1 Shawwal: 25 Shawwal at 5 a day). Two rounds keep both rounds; only
+    /// the date and the pace change. Use the lowest whole pace that still finishes before next Ramadan's goal choices
+    /// open. Nil when that would no longer lighten the load.
     public static func lighterFinish(for goal: WirdGoal, on day: DayKey, pagesReadBefore: Int,
                                      hijri: HijriCalendar = HijriCalendar()) -> (end: DayKey, perDay: Int)? {
         // Anchor the limit to the plan's Ramadan. A different sighting may still put the

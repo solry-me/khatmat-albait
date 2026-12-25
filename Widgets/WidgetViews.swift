@@ -10,8 +10,8 @@ private extension View {
     func widgetText() -> some View { dynamicTypeSize(...DynamicTypeSize.xxLarge) }
 }
 
-/// Today's reading at the hour's own house, small: the pages left in its sky, a window lit for each
-/// fifth read at night, and the door open once it's done, as on Home.
+/// Today's reading at the hour's own house, small: the pages left in its sky, a window lit for each third read at
+/// night, and the door open once it's done, as on Home.
 struct WirdSmallFace: View {
     let moment: WidgetMoment
     /// A tinted or clear Home Screen takes the picture away: a bar stands in for the windows.

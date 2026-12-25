@@ -19,16 +19,15 @@ struct SharedProgress: Codable, Equatable {
     var emergencyUntil: Date?
     /// A prayer pause («وقفة للصلاة») shields the chosen apps until this time, whatever the reading.
     var prayerPauseUntil: Date?
-    /// The days of Eid, from one reading-day reset to another: no reading shield inside them, but
-    /// the daily schedule keeps running, so the lock returns by itself after Eid (r34 #4). Until the
-    /// sighting is chosen it spans every day Eid could fall on.
+    /// The days of Eid, from one reading-day reset to another: no reading shield inside them, but the daily schedule
+    /// keeps running, so the lock returns by itself after Eid. Until the sighting is chosen it spans every day Eid
+    /// could fall on.
     var quiet: [DateInterval]?
-    /// The plan's reading target for the coming days, by day key ("2027-03-12"), so a phone left
-    /// closed for days locks with that day's own target (none once a khatmah is finished), not the
-    /// last one the app wrote (r42 #3).
+    /// The plan's reading target for the coming days, by day key ("2027-03-12"), so a phone left closed for days locks
+    /// with that day's own target (none once a khatmah is finished), not the last one the app wrote.
     var upcoming: [String: Int]?
-    /// When the app last registered the daily schedule: iOS can start an interval the moment it's
-    /// registered, and that mustn't begin a new reading day in the middle of one (r42 #6).
+    /// When the app last registered the daily schedule: iOS can start an interval the moment it's registered, and that
+    /// mustn't begin a new reading day in the middle of one.
     var registeredAt: Date?
 
     static let emergencyMinutes = 5
@@ -64,9 +63,9 @@ struct SharedProgress: Codable, Equatable {
     }
 }
 
-// Field by field: a value one version can't read takes its default alone, so the extension of an
-// updated app still reads what the old app wrote (synthesized decoding failed the whole blob, and
-// the lock stayed off until the app was opened; r43 #10). In an extension, the memberwise init stays.
+// Field by field: a value one version can't read takes its default alone, so the extension of an updated app still
+// reads what the old app wrote (synthesized decoding failed the whole blob, and the lock stayed off until the app was
+// opened). In an extension, the memberwise init stays.
 extension SharedProgress {
     enum CodingKeys: String, CodingKey {
         case day, pagesRead, target, pausedDay, lockOn, emergencyPerDay, emergencyUsed, emergencyUntil

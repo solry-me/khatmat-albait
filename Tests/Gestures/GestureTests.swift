@@ -1,12 +1,12 @@
 import XCTest
 
-/// A finger on the real app. Screenshots can't show a gesture that jumps, sticks or needs too much
-/// force, and the owner found all three on his phone (23 Dec 2026). CI films these while they run.
+/// A finger on the real app: screenshots can't show a gesture that jumps, sticks or needs too much force. CI films
+/// these while they run.
 final class GestureTests: XCTestCase {
     private var app: XCUIApplication!
 
-    /// The first launch on a build machine took 36 seconds and swallowed the first touch (24 Dec 2026): one
-    /// launch before the tests, so what they measure is the app.
+    /// The first launch on a build machine took 36 seconds and swallowed the first touch: one launch before the tests,
+    /// so what they measure is the app.
     override class func setUp() {
         let app = XCUIApplication()
         app.launchArguments = ["-screenshot", "reader"]
@@ -42,8 +42,8 @@ final class GestureTests: XCTestCase {
                    thenHoldForDuration: hold)
     }
 
-    /// Asked again and again for a quarter of a minute: on a slow build machine one look takes a second or more,
-    /// and four seconds ran out on a verse the film shows already marked (24 Dec 2026).
+    /// Asked again and again for a quarter of a minute: on a slow build machine one look takes a second or more, and
+    /// four seconds ran out on a verse the film shows already marked.
     private func gone(_ card: XCUIElement) -> Bool {
         let until = Date().addingTimeInterval(15)
         while card.exists {
@@ -119,7 +119,7 @@ final class GestureTests: XCTestCase {
             usleep(200_000)
         }
     }
-    /// Not `slowly`, the page glides on after it: 270 pt after a drag of 60 (25 Dec 2026).
+    /// Not `slowly`, the page glides on after it: 270 pt after a drag of 60.
     private func scroll(_ dy: CGFloat, slowly: Bool = false) {
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
         from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: slowly ? 80 : 500, thenHoldForDuration: slowly ? 0.6 : 0.2)
@@ -154,10 +154,10 @@ final class GestureTests: XCTestCase {
                 scroll(-300)
                 bars(false, "\(screen): reading on, they go")
                 scroll(-300)
-                // Well past the 56 pt that call them back (`ReadingMotion`, whose own tests hold it to that), and from far
-                // enough down that they can't end at the top: a slow Mac moved the page by 52 of a drag of 100, and another
-                // stood still for nine seconds and handed over the whole of it as one flick, which glides, or as one step with the
-                // finger already up, for which the bars didn't come back at all (25 Dec 2026).
+                // Well past the 56 pt that call them back (`ReadingMotion`, whose own tests hold it to that), and from
+                // far enough down that they can't end at the top: a slow Mac moves the page by 52 of a drag of 100, or
+                // stands still for nine seconds and hands over the whole of it as one flick, which glides, or as one
+                // step with the finger already up.
                 scroll(170, slowly: true)
                 bars(true, "\(screen): scrolling back, they return")
                 XCTAssertLessThan(verse("٢٨٢").frame.minY, 60, "still well down the verse")
@@ -175,8 +175,8 @@ final class GestureTests: XCTestCase {
         }
     }
 
-    /// At the top of a page there are no words behind the card: gone, it left a black gap (owner, 24 Dec 2026). So the
-    /// words go up into its place, and come down again with it.
+    /// At the top of a page there are no words behind the card: gone, it left a black gap. So the words go up into its
+    /// place, and come down again with it.
     func testTheTopOfAPageFillsTheCardsPlace() {
         for screen in ["reader", "reader-pages"] {
             open(screen)
@@ -200,8 +200,8 @@ final class GestureTests: XCTestCase {
         bars(true, "a tap leaves them where a sura is done")
     }
 
-    /// Marking a verse isn't scrolling: whatever was there stays, away or not. (It once hid the tab bar, and nobody
-    /// could say when it would be back.) And the next verse stands where the last one stood.
+    /// Marking a verse isn't scrolling: whatever was there stays, away or not. And the next verse stands where the last
+    /// one stood.
     func testMarkingAVerseMovesNoBar() {
         open("reader")
         bars(true, "the mushaf opens with them")
@@ -277,7 +277,7 @@ final class GestureTests: XCTestCase {
         XCTAssertEqual(start.frame.minY, before, accuracy: 1.5, "let go, it is back in its place")
     }
 
-    /// The mushaf opens where the reading is, however far down the sura (it stayed at the top; 24 Dec 2026).
+    /// The mushaf opens where the reading is, however far down the sura (it stayed at the top).
     func testOpeningFarDownALongSura() {
         // Al-Baqara 282, taller than the screen: read up to there, as whoever reads in order comes to it; and with all
         // of the sura unread.
@@ -310,8 +310,8 @@ final class GestureTests: XCTestCase {
 
     // MARK: The prayer pause
 
-    /// The way a person gets there and back: Home's big button, then the back button. The painting's unseen
-    /// part lay over it and took every press (owner, 24 Dec 2026).
+    /// The way a person gets there and back: Home's big button, then the back button. The painting's unseen part lay
+    /// over it and took every press.
     func testThePauseCanBeLeft() {
         open("home-t2130")       // Isha has come and isn't ticked, so the big button offers the pause
         for _ in 1...2 {
@@ -353,8 +353,8 @@ final class GestureTests: XCTestCase {
         sleep(2)
     }
 
-    /// A short sheet is as tall as what it says, so nothing in it slides. On iOS 27 it came out shorter than that, and a
-    /// finger left the title up under the handle (25 Dec 2026).
+    /// A short sheet is as tall as what it says, so nothing in it slides. On iOS 27 it came out shorter than that, and
+    /// a finger left the title up under the handle.
     func testShortSheetsHoldStill() {
         for (screen, title) in [("home-times", "مواقيت اليوم"), ("record", "سجلّك"), ("paywall-cantafford", "بلس مجانًا لك")] {
             open(screen)
@@ -378,16 +378,15 @@ final class GestureTests: XCTestCase {
     }
 
     /// Down to the page's foot, and no further: one more swipe from there is the pull that turns the page. The last
-    /// stretch goes in short drags, held at the end, too short to count as that pull. (When one of them did turn
-    /// the page, 24 Dec 2026, the app was at fault, not this.)
+    /// stretch goes in short drags, held at the end, too short to count as that pull.
     private func toFoot(of n: String) -> XCUIElement {
         let foot = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "قرأتُ صفحة \(n)")).firstMatch
         let bar = app.tabBars.firstMatch.frame.minY
         for _ in 0..<5 where !foot.exists || foot.frame.minY > bar {
             app.scrollViews.firstMatch.swipeUp(velocity: .slow)
             sleep(1)
-            // Looked at only once it lies still: on a slow Mac the page was still gliding when it was read as short of the
-            // foot, and the next swipe, from the foot by then, turned the page as it should (25 Dec 2026).
+            // Looked at only once it lies still: on a slow Mac the page was still gliding when it was read as short of
+            // the foot, and the next swipe, from the foot by then, turned the page as it should.
             var was = CGFloat.infinity
             for _ in 0..<8 where foot.exists {
                 let now = foot.frame.minY
@@ -432,7 +431,7 @@ final class GestureTests: XCTestCase {
         open("reader-pages")
         XCTAssertTrue(onPage("٢٤٤", within: 10))
         let foot = toFoot(of: "٢٤٤")
-        // Its name and what to do stand clear of the tab bar and the blur over it (82 pt too low, 25 Dec 2026).
+        // Its name and what to do stand clear of the tab bar and the blur over it (82 pt too low).
         if !index.exists { tapThePage() }
         bars(true, "the card and the tab bar at the foot")
         XCTAssertLessThan(foot.frame.minY + 70, app.tabBars.firstMatch.frame.minY - 40, "the next page's edge can be read")
@@ -484,7 +483,7 @@ final class GestureTests: XCTestCase {
         bars(false, "reading on, it goes")
     }
 
-    /// Pages turned sideways too, until 24 Dec 2026.
+    /// A sideways drag, however far, turns nothing.
     func testSidewaysTurnsNothing() {
         open("reader-pages")
         XCTAssertTrue(onPage("٢٤٤", within: 10))

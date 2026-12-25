@@ -7,10 +7,9 @@ extension AppModel {
     /// Shares today's reading with the lock and puts the shields up or down to match.
     func syncLock() {
         guard FeatureFlags.lock else { return }
-        // The daily schedule stays on whenever the lock is: switching it off on a day with nothing
-        // to read, or on Eid, left a phone that stayed closed afterwards without its lock (r34 #4).
-        // A day with no target shields nothing anyway, and the days of Eid are passed to the
-        // extension as quiet intervals.
+        // The daily schedule stays on whenever the lock is: switching it off on a day with nothing to read, or on Eid,
+        // left a phone that stayed closed afterwards without its lock. A day with no target shields nothing anyway, and
+        // the days of Eid are passed to the extension as quiet intervals.
         lock.sync(day: today, pagesRead: pagesCounted,
                   target: targetToday, on: settings.lockEnabled, paused: isPausedToday,
                   quiet: eidQuiet, upcoming: plannedTargets(days: 7), emergencyPerDay: isPremium ? 3 : 2,

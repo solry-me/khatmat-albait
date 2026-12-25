@@ -1,7 +1,7 @@
 import XCTest
 
-/// Every button pressed the way a person would, and its answer looked for on the screen. The prayer pause's back
-/// button was dead and no screenshot could show it: an unseen part of a painting lay over it (24 Dec 2026).
+/// Every button pressed the way a person would, and its answer looked for on the screen. The prayer pause's back button
+/// was dead and no screenshot could show it: an unseen part of a painting lay over it.
 ///
 /// Nothing here leaves the app, buys, shares, deletes or asks iOS for a permission. Screens open with "+ship": as in
 /// the first release, without the lock. CI runs them on their own switch, `-f buttons=true`.
@@ -75,7 +75,7 @@ final class ButtonTests: XCTestCase {
 
     /// Asked again and again: one look takes a second or more on a slow build machine.
     private func soon(within s: TimeInterval = 20, _ answer: () -> Bool) -> Bool {
-        // Three looks at least: on a slow build machine one has taken 45 seconds (24 Dec 2026).
+        // Three looks at least: on a slow build machine one has taken 45 seconds.
         let until = Date().addingTimeInterval(s)
         var looks = 1
         while !answer() {
@@ -88,7 +88,7 @@ final class ButtonTests: XCTestCase {
 
     /// A touch where the control stands, as a finger does it: whatever lies over it takes the touch, and then what the
     /// press should have done doesn't come, which every test looks for. (`isHittable` isn't asked: on iOS 27 it says no
-    /// to controls that answer a finger perfectly well; 24 Dec 2026.) It waits for the control to be there, on the
+    /// to controls that answer a finger perfectly well.) It waits for the control to be there, on the
     /// screen and standing still. A question to the app takes half a second, on an old build machine two, so few are asked.
     private func press(_ control: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
         var seen = false, last = CGRect.null
@@ -366,8 +366,8 @@ final class ButtonTests: XCTestCase {
         }
     }
 
-    /// What VoiceOver asks before it lets a finger rest on something. iOS 27 answered no for the whole app, though every
-    /// press got through (24 Dec 2026).
+    /// What VoiceOver asks before it lets a finger rest on something. iOS 27 answered no for the whole app, though
+    /// every press got through.
     func testMainControlsCanBeTouched() {
         for (screen, names) in [("home", ["الإعدادات", "متابعة القراءة"]), ("reader", ["الفهرس", "إعدادات القراءة"]),
                                 ("circle", ["إعدادات البيت"]), ("onboarding-welcome", ["لنبدأ"])] {

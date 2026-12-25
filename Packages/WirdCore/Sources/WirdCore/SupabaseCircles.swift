@@ -18,8 +18,8 @@ public actor SupabaseCircles {
         }
     }
 
-    /// `authLost`: the server ended this phone's session for good (a refresh token used twice,
-    /// the user gone). The next request signs in afresh as a new account (r43 #2).
+    /// `authLost`: the server ended this phone's session for good (a refresh token used twice, the user gone). The next
+    /// request signs in afresh as a new account.
     public enum Failure: Error, Equatable {
         case http(Int, String), notConfigured, decoding, codeNotFound, authLost
 
@@ -133,14 +133,13 @@ public actor SupabaseCircles {
         var attempt = 0
         while true {
             do {
-                // A short timeout, so a retry still lands inside the server's reuse window (r44 #5).
+                // A short timeout, so a retry still lands inside the server's reuse window.
                 let data = try await send(path: "auth/v1/token", query: [URLQueryItem(name: "grant_type", value: "refresh_token")],
                                           body: ["refresh_token": s.refreshToken], auth: false, timeout: 10)
                 return try store(data)
             } catch is URLError where attempt < 2 {
-                // The reply was lost, so the server may already have rotated the token. Asked again
-                // within its reuse window it answers with the current one; asked later it revokes
-                // the whole session (r43 #2).
+                // The reply was lost, so the server may already have rotated the token. Asked again within its reuse
+                // window it answers with the current one; asked later it revokes the whole session.
                 attempt += 1
                 try await Task.sleep(nanoseconds: 600_000_000 * UInt64(attempt))
             } catch Failure.http(let status, let body) where [400, 401, 403].contains(status) && Self.endsSession(body) {
@@ -178,8 +177,8 @@ public actor SupabaseCircles {
     }
 
     private func validSession() async throws -> Session {
-        // After a lost session nothing signs in on its own: a request would quietly become a new
-        // account under the app (r44 #1). The app forgets the old one, then calls `startOver()`.
+        // After a lost session nothing signs in on its own: a request would quietly become a new account under the app.
+        // The app forgets the old one, then calls `startOver()`.
         if sessionLost { throw Failure.authLost }
         if let s = session, s.expiresAt > Date() {
             if sessionNeedsSave { try saveSession(s); sessionNeedsSave = false }
@@ -277,10 +276,9 @@ public actor SupabaseCircles {
         return try Self.decodeBool(data)
     }
 
-    /// A part read to its end whose tick was refused, because the house shared its parts out again
-    /// while the tick waited (someone joined or left). It was read, so it's taken from whoever holds
-    /// it now and ticked; the reading used to be thrown away. Returns false when the round moved on or
-    /// a relative has read it too.
+    /// A part read to its end whose tick was refused, because the house shared its parts out again while the tick
+    /// waited (someone joined or left). It was read, so it's taken from whoever holds it now and ticked. Returns false
+    /// when the round moved on or a relative has read it too.
     public func reclaimJuz(circleID: String, juz: Int, khatmah: Int) async throws -> Bool {
         let me = try await userID()
         // The parts can be shared out once more between two of these requests: then it looks again.
@@ -348,7 +346,7 @@ public actor SupabaseCircles {
     public func deleteExistingAccount() async throws -> String? {
         // A sign-up or refresh already in flight decides which account is the saved one.
         if let authentication { _ = try? await authentication.value }
-        // A lost session isn't "never had an account": the server still holds it (r44 #2).
+        // A lost session isn't "never had an account": the server still holds it.
         if sessionLost { throw Failure.authLost }
         guard let saved = session else { return nil }
         // An empty id is the app's stand-in for credentials it could not read (a locked
@@ -465,8 +463,8 @@ public actor SupabaseCircles {
         try Task.checkCancellation()
         let (data, response) = try await urlSession.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        // A token the phone still thinks valid was refused (the clock moved back, the server ended it
-        // early): refresh once and try again, rather than "offline" until it expires here (r43 #9).
+        // A token the phone still thinks valid was refused (the clock moved back, the server ended it early): refresh
+        // once and try again, rather than "offline" until it expires here.
         if status == 401, auth, !retried, session != nil {
             session?.expiresAt = .distantPast
             return try await send(path: path, method: method, query: query, body: body, auth: auth, timeout: timeout, retried: true)

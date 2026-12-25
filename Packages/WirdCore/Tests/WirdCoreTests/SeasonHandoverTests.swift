@@ -1,7 +1,7 @@
 import XCTest
 @testable import WirdCore
 
-/// Ramadan into Eid (r33 journey #1, #5, #7).
+/// Ramadan into Eid.
 final class SeasonHandoverTests: XCTestCase {
     let start = DayKey(year: 2027, month: 2, day: 8)          // 1 Ramadan 1448 (29 days)
     var end: DayKey { start.adding(days: 28) }
