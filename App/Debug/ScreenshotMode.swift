@@ -15,7 +15,12 @@ enum ScreenshotMode {
     }
     /// Nothing moves by itself, so every shot of a screen is the same; measuring the app's smoothness is an exception, and
     /// "circle-empty-alive": all that moves on a person's phone moves, for what no still picture can show.
-    static var still: Bool { screen != nil && !Smoothness.isOn && screen?.hasSuffix("-alive") != true }
+    static var still: Bool {
+        #if DEBUG || TEST_COPY
+        if TestDesk.screen != nil { return false }
+        #endif
+        return screen != nil && !Smoothness.isOn && screen?.hasSuffix("-alive") != true
+    }
     /// "home+ship": the screen as the shipping app shows it. Screenshot builds otherwise always
     /// show the lock for design review; App Store captures must not until Family Controls is
     /// granted (FeatureFlags.lockEntitled).
@@ -61,6 +66,9 @@ enum ScreenshotMode {
     /// Never in the App Store's build: Apple allows no hidden features there (App Review 2.5.19). The simulator's
     /// optimised build (`scripts/ci-smooth.sh`) and the copy on the owner's phone (`TEST_COPY`) keep it.
     private static var raw: String? {
+        #if DEBUG || TEST_COPY
+        if let screen = TestDesk.screen { return screen }
+        #endif
         #if DEBUG || TEST_COPY || targetEnvironment(simulator)
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-screenshot"), i + 1 < args.count else { return nil }
@@ -107,7 +115,8 @@ struct DemoScenario {
             readToday = 21
         // The Today screen through the day (Riyadh, 12 Ramadan).
         case let s where s.hasSuffix("-friday"): readToday = 0       // al-Kahf read, the khatmah waiting at page 232
-        case "reader-pages-last": readToday = 20                   // the day's last page
+        // The day's last page, in either layout; "-focus-done": read by itself, with the card away.
+        case let s where s.hasPrefix("reader-pages-last") || s.hasPrefix("reader-last"): readToday = 20
         case "home-dawn": hour = 5; minute = 40; readToday = 3
         case "home-day": hour = 10; minute = 0; readToday = 6
         case "home-golden": hour = 16; minute = 40; readToday = 9

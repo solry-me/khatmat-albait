@@ -77,7 +77,7 @@ final class GroundGlow {
 
     func light(at date: Date) -> Light {
         // "home-tilt", "circle-t2130-swell": the light held still for a screenshot.
-        if let screen = ScreenshotMode.screen {
+        if ScreenshotMode.still, let screen = ScreenshotMode.screen {
             return Light(x: screen.hasSuffix("-tilt") ? -0.9 : 0, y: screen.hasSuffix("-tilt") ? 0.5 : 0,
                          swell: screen.hasSuffix("-swell") ? 1 : 0)
         }

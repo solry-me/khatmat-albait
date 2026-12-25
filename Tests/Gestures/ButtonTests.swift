@@ -219,6 +219,19 @@ final class ButtonTests: XCTestCase {
 
     // MARK: Home
 
+    /// The owner's copy can open any page by hand (`TestDesk`): one is chosen, it opens, and the tab at the edge leads back
+    /// to the list.
+    func testTryingAScreenByHand() {
+        open("settings-desk")
+        for (name, sign) in [("Setup, from the first page", "لنبدأ"), ("The lock, on", "القفل")] {
+            if name.hasPrefix("Setup") { press(button(starting: "Try every screen"), "the row in the settings") }
+            press(button(name), "«\(name)» in the list")
+            appears(anything(saying: sign), "\(name) has opened")
+            press(button("Back to my own app"), "the way back")
+            appears(button("Setup, from the first page"), "the list is there for the next one")
+        }
+    }
+
     func testPressingEveryTab() {
         open("home")
         goTo("العائلة", place: 1)

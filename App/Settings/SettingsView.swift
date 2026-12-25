@@ -28,6 +28,9 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 header
+                #if DEBUG || TEST_COPY
+                if TestDesk.isOffered { TestDeskRow() }
+                #endif
 
                 // Plus is one row (its name, the trial as the hint), so the settings come first.
                 PlusRow()

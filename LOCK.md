@@ -10,7 +10,7 @@ The project that is generated decides, and nothing else. It sets two compilation
 |---|---|---|
 | `project.yml`, Release: **the App Store** | none | None of it: no Screen Time framework, screen, setup step, tab or words |
 | `project.yml`, Debug: the simulator, design screens and tests | `LOCK` | Simulated, on screens opened with `-screenshot` (not `+ship`) |
-| `scripts/ci-phone.sh`: the copy for the owner's phone | `TEST_COPY LOCK` | The same: none when the app is opened as usual |
+| `scripts/ci-phone.sh`: the copy for the owner's phone | `TEST_COPY LOCK` | Simulated, always (the owner asked where it was, 26 Dec 2026); its list of screens has Home without it, as the App Store gets it |
 | `project.lock.yml` | `LOCK LOCK_ENTITLED` | The real one, with its three extensions and the entitlement |
 
 `App/Lock/AppLock.swift` is the one place where the two apps part. The rest of the app asks `AppLock`, which is `LockController`, or `NoLock` where there is none. The lock's own files are compiled only with `LOCK`; outside them only the tab (`AppTab`, its light in `App/Design/TabLight.swift`, and `App/KhatmatAlBaitApp.swift`) and the setup step (`App/Onboarding/OnboardingFlow.swift`) say `#if LOCK`. A new line or word about the lock goes behind `FeatureFlags.lock`, which the App Store's build knows to be false while compiling, so it leaves them out.
