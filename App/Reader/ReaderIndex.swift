@@ -47,14 +47,16 @@ struct ReaderIndexSheet: View {
                         Button { choose(hit) } label: { row(hit, read) }
                             .buttonStyle(FlatPressStyle())
                             .accessibilityAddTraits(isCurrent(hit) ? .isSelected : [])
-                            .listRowInsets(EdgeInsets(top: 5, leading: Metrics.gutter, bottom: 5, trailing: Metrics.gutter))
+                            .listRowInsets(EdgeInsets(top: Metrics.cardGap / 2, leading: Metrics.gutter,
+                                                       bottom: Metrics.cardGap / 2, trailing: Metrics.gutter))
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                     }
                     .listStyle(.plain)
                     .scrollContentBackground(.hidden)
                     .scrollDismissesKeyboard(.immediately)
-                    .contentMargins(.top, 10, for: .scrollContent)
+                    .contentMargins(.top, 0, for: .scrollContent)
+                    .contentMargins(.bottom, Metrics.sheetFoot - Metrics.cardGap / 2, for: .scrollContent)
                     // Out of sight softly under the switch, not cut off by it.
                     // No deeper than the room over a card, so the first one keeps its edge.
                     .mask {
@@ -70,7 +72,7 @@ struct ReaderIndexSheet: View {
                 }
                 // A new list for the search and for each tab, so each opens at its own place.
                 .id(searching ? 2 : (tab == .suras ? 0 : 1))
-                .padding(.top, 8)
+                .padding(.top, Metrics.cardGap / 2)
             }
         }
         .environment(\.layoutDirection, .rightToLeft)
@@ -88,7 +90,7 @@ struct ReaderIndexSheet: View {
     private func parts(_ read: [Int: Int]) -> some View {
         GeometryReader { geo in
             let gap: CGFloat = 9
-            let tall = min(104, max(65, (geo.size.height - 16 - Metrics.sheetFoot - gap * 5) / 6))
+            let tall = min(104, max(65, (geo.size.height - Metrics.cardGap - Metrics.sheetFoot - gap * 5) / 6))
             ScrollView {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap), count: 5), spacing: gap) {
                     ForEach(1...Quran.juzCount, id: \.self) { juz in
@@ -102,7 +104,7 @@ struct ReaderIndexSheet: View {
                         .accessibilityAddTraits(here ? .isSelected : [])
                     }
                 }
-                .padding(.top, 16)
+                .padding(.top, Metrics.cardGap)
                 .sheetMargins()
             }
             .scrollIndicators(.hidden)
@@ -187,11 +189,11 @@ private struct IndexRow: View {
             if here { Text(Copy.Reader.youAreHere).font(Typo.smallBold).foregroundStyle(Palette.ink) }
             if done != nil { ListCheck(kind: .done) } else if !here { Chevron() }
         }
-        .padding(.horizontal, 14).padding(.vertical, 9)
+        .padding(.horizontal, Metrics.cardInset).padding(.vertical, 9)
         .frame(minHeight: 66)
         .background { ReadFill(share: share, from: .leading) }
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .frosted(radius: 22)
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.heroRadius, style: .continuous))
+        .panel(padding: 0)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityValue(done ?? "")
