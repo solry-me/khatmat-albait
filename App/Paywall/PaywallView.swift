@@ -348,7 +348,7 @@ struct PaywallView: View {
                 VStack(spacing: 0) {
                     // A purchase or restore error stays with the controls.
                     if let error = model.store.lastError, !demo {
-                        Text(error).font(Typo.caption).foregroundStyle(Palette.inkSoft)
+                        Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 8)

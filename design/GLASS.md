@@ -36,7 +36,7 @@ Small wells inside a card (a neutral icon tile, a quiet day) are see-through (`P
 ## Text and marks over colour
 
 - **Secondary text straight on a painting's ground is `inkSoft`** (ink at 88% by day), not grey: `ink2` sank to 2.5:1 there. Text-only buttons under the main action are full ink. `ink2` and `ink3` are for text on cards. Small text needs 4.5:1, and meaningful marks (a tracker's empty slot, a chevron) need 3:1.
-- **Sentences are ink.** Palm means done and red means an error, so an encouraging or next-step line in palm or red reads wrong. Colour stays on ticks and the main action.
+- **Sentences are ink.** Palm means done and red removes something for good, so an encouraging line, a next step or an error in palm or red reads wrong. An error is `Typo.small` in `inkSoft`, beside what failed. Colour stays on ticks and the main action.
 - **"Now" wears no ring.** The current verse is its full ink, the ones after it a little dimmed; the prayer of now is its name in full ink and its pages (owner, 18 Dec 2026: "idk whats with you and the yellow outline on the cards").
 - **No glass on the green card.** By day it came out as pale grey discs, the brightest things on the card. Its two tools are cream glyphs on a paler round of the card's own green.
 - **A state drawn on content must match the truth**: an app shows its padlock only while the shield holds.

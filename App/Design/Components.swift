@@ -102,7 +102,7 @@ struct OptionCard: View {
                 ListCheck(kind: .chosen).opacity(selected ? 1 : 0)
             }
             .padding(14)
-            .frosted(radius: 20, tint: selected ? Palette.saffronSoft.opacity(0.85) : nil)
+            .frosted(radius: Metrics.cardRadius, tint: selected ? Palette.saffronSoft.opacity(0.85) : nil)
             .animation(.easeOut(duration: 0.15), value: selected)
         }
         .buttonStyle(.plain)

@@ -84,7 +84,7 @@ struct LockView: View {
                 }
             }
             if let error = model.lock.lastError {
-                Text(error).font(Typo.caption).foregroundStyle(Palette.red)
+                Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft)
             }
             Button(Copy.Lock.allow) { setOn(true) }
                 .buttonStyle(PrimaryButtonStyle())
