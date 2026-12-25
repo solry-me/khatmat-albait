@@ -130,7 +130,8 @@ struct PaywallView: View {
         }
         .settlesFirst(onward)       // the links come where the first step's way on was
         .onChange(of: priced) { _, now in paint(for: now) }
-        .onChange(of: onward) { _, _ in VoiceOver.screenChanged() }
+        // Also when the prices come by themselves: the step VoiceOver stood on is hidden from it then.
+        .onChange(of: [onward, priced]) { _, _ in VoiceOver.screenChanged() }
         .onChange(of: Smoothness.Hand.shared.prices) { _, open in turn(open) }
         // Plus can come while the page waits: a parent approves, or it was bought on another phone.
         .onChange(of: model.store.hasPlus) { _, has in if has { finish() } }
