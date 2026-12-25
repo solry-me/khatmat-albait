@@ -7,7 +7,12 @@
 public class CGColor { public var alpha: CGFloat { get } ; public var components: [CGFloat]? { get } }
 public class CGImage { public var width: Int { get } ; public var height: Int { get } }
 public class CGPath {}
+public class CGColorSpace {}
+public func CGColorSpaceCreateDeviceRGB() -> CGColorSpace
+public enum CGImageAlphaInfo: UInt32 { case none, premultipliedLast, premultipliedFirst, last, first, noneSkipLast, noneSkipFirst, alphaOnly }
 public class CGContext {
+  public init?(data: UnsafeMutableRawPointer?, width: Int, height: Int, bitsPerComponent: Int, bytesPerRow: Int, space: CGColorSpace, bitmapInfo: UInt32)
+  public func draw(_ image: CGImage, in rect: CGRect)
   public func saveGState()
   public func restoreGState()
   public func translateBy(x: CGFloat, y: CGFloat)
