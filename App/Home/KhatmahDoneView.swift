@@ -87,9 +87,7 @@ struct KhatmahDoneView: View {
                     size: CGSize(width: geo.size.width, height: geo.safeAreaInsets.top + house),
                     doorOpen: opened, lights: DayRecord.windows)
             .animation(.easeInOut(duration: 1.4).delay(0.6), value: opened)
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.86),
-                                         .init(color: .clear, location: 1)],
-                                 startPoint: .top, endPoint: .bottom))
+            .meltsAway(from: 0.86)
             // One flat picture (as `PrayerSky`): while the page fades, the sun stood in a dark square of its own.
             .compositingGroup()
             .overlay(alignment: .top) { SkyAbove(moment: moment) }

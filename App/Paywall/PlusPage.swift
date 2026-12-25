@@ -39,9 +39,7 @@ struct PlusHouse: View {
     var body: some View {
         Image(dark ? Art.laneNight : Art.laneEvening).resizable()
             .frame(width: width, height: PlusScene.height(width))
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: whole),
-                                         .init(color: .clear, location: gone)],
-                                 startPoint: .top, endPoint: .bottom))
+            .meltsAway(from: whole, to: gone)
             // Its sky goes on above, behind the clock and past a page pulled down. Here, so that both copies have it: the
             // one over the steps covered the soft join, and in setup a line stood across the sky under the clock.
             .overlay(alignment: .top) { SkyAbove(painting: .lane, moment: .still(dark ? .isha : .asr), melt: 24) }

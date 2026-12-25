@@ -25,7 +25,6 @@ struct HomeView: View {
     /// Sheets grow out of the control that opens them (GLASS.md).
     @Namespace private var zoom
 
-
     var body: some View {
         let moment = model.skyMoment
         let phase = moment.phase
@@ -43,7 +42,7 @@ struct HomeView: View {
                                     .frame(height: geo.safeAreaInsets.top + band)
                                 header(dark: moment.dominant.isDark)
                                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
-                                    .nearest(rest: geo.safeAreaInsets.top + 6, lag: reduceMotion ? 0 : Depth.lag)
+                                    .nearest(rest: geo.safeAreaInsets.top + 6, lag: Depth.lag(reduceMotion))
                                     .padding(.top, geo.safeAreaInsets.top + 6)
                                     .padding(.horizontal, Metrics.gutter)
                             }
@@ -100,7 +99,7 @@ struct HomeView: View {
                     .ignoresSafeArea(edges: .top)
                     .scrollIndicators(.hidden)
                     .statusBarScrim(ScreenTop(painting: .house, moment: moment, foot: (geo.safeAreaInsets.top + heroHeight(geo)) * HouseScene.foot,
-                                               lag: reduceMotion ? 0 : Depth.lag))
+                                               lag: Depth.lag(reduceMotion)))
                     .tabBarScrim()
                     .floatingAction {
                         mainAction

@@ -93,7 +93,7 @@ struct CircleView: View {
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
                         MajlisScene(moment: moment)
-                            .frame(height: geo.size.width * 0.94)
+                            .frame(height: MajlisScene.height(width: geo.size.width))
                         Text(Copy.Circle.emptyTitle)
                             .font(Typo.screenTitle).foregroundStyle(Palette.ink)
                             .accessibilityAddTraits(.isHeader)
@@ -132,8 +132,8 @@ struct CircleView: View {
             }
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
-            .statusBarScrim(ScreenTop(painting: .majlis, moment: moment, foot: MajlisScene.foot(height: geo.size.width * 0.94),
-                                       lag: reduceMotion ? 0 : Depth.lag))
+            .statusBarScrim(ScreenTop(painting: .majlis, moment: moment, foot: MajlisScene.foot(height: MajlisScene.height(width: geo.size.width)),
+                                       lag: Depth.lag(reduceMotion)))
             .tabBarScrim()
         }
     }
@@ -214,7 +214,7 @@ struct CircleDetail: View {
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
                         MajlisScene(moment: moment)
-                            .frame(height: geo.size.width * 0.94)
+                            .frame(height: MajlisScene.height(width: geo.size.width))
                         if !moment.dominant.isDark {
                             // By day a soft light falls from the top behind the title: dark ink
                             // crossed a dark ceiling beam at 2.2:1 (r39 #6). Gone before the window.
@@ -229,7 +229,7 @@ struct CircleDetail: View {
                                 .accessibilityHidden(true)
                         }
                         header(dark: moment.dominant.isDark)
-                            .nearest(rest: geo.safeAreaInsets.top + 6, lag: reduceMotion ? 0 : Depth.lag)
+                            .nearest(rest: geo.safeAreaInsets.top + 6, lag: Depth.lag(reduceMotion))
                             .padding(.top, geo.safeAreaInsets.top + 6)
                             .padding(.horizontal, Metrics.gutter)
                     }
@@ -268,8 +268,8 @@ struct CircleDetail: View {
             }
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
-            .statusBarScrim(ScreenTop(painting: .majlis, moment: moment, foot: MajlisScene.foot(height: geo.size.width * 0.94),
-                                       lag: reduceMotion ? 0 : Depth.lag))
+            .statusBarScrim(ScreenTop(painting: .majlis, moment: moment, foot: MajlisScene.foot(height: MajlisScene.height(width: geo.size.width)),
+                                       lag: Depth.lag(reduceMotion)))
             .tabBarScrim()
             // Your next juz floats above the tab bar, where Home's main button is (it sat squeezed
             // between the khatmah and the family: the owner, 18 Dec 2026).

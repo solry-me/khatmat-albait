@@ -12,6 +12,7 @@ struct WelcomeStep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let moment = SkyMoment.still(scheme == .dark ? .isha : .asr)
         GeometryReader { outer in
             // Up to 400 pt of house; on a short phone it gives way so both ways in stay on the first
             // screen (on an SE «عندي رمز دعوة من أهلي» was below the fold, r59). At very large text
@@ -22,7 +23,7 @@ struct WelcomeStep: View {
                     // Home's own house (the one the user will see every day): afternoon by day, after
                     // Isha by night. No separate hero painting.
                     GeometryReader { g in
-                        SkyPainting(moment: .still(scheme == .dark ? .isha : .asr), size: g.size)
+                        SkyPainting(moment: moment, size: g.size)
                             .frame(width: g.size.width, height: g.size.height)
                             .clipped()
                             .compositingGroup()     // one flat picture, or the sun shows as a square while the step fades
@@ -30,16 +31,13 @@ struct WelcomeStep: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: painting, alignment: .bottom)
                     .clipped()
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .overlay(alignment: .top) {
-                        SkyAbove(moment: .still(scheme == .dark ? .isha : .asr))
-                    }
+                    .meltsAway(from: 0.8)
+                    .overlay(alignment: .top) { SkyAbove(moment: moment) }
                     // The house settles from a slight zoom and the words rise; with Reduce Motion
                     // they only fade in.
                     .scaleEffect(appear || reduceMotion ? 1 : 1.04)
                     .background(alignment: .top) {
-                        GroundFall(painting: .house, moment: .still(scheme == .dark ? .isha : .asr), from: painting * 0.8)
+                        GroundFall(painting: .house, moment: moment, from: painting * 0.8)
                     }
                     VStack(spacing: 0) {
                         VStack(spacing: 0) {

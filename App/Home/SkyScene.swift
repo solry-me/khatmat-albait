@@ -58,13 +58,11 @@ struct HouseScene: View {
 
     var body: some View {
         GeometryReader { g in
-            let lag = reduceMotion ? 0 : Depth.lag
+            let lag = Depth.lag(reduceMotion)
             ZStack(alignment: .top) {
                 GroundFall(painting: .house, moment: moment, from: g.size.height * Self.foot, lag: lag)
                 SkyPainting(moment: moment, size: g.size, doorOpen: doorOpen, lights: lights)
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: Self.foot),
-                                                 .init(color: .clear, location: 1)],
-                                         startPoint: .top, endPoint: .bottom))
+                    .meltsAway(from: Self.foot)
                     .overlay(alignment: .top) { SkyAbove(moment: moment) }
                     .animation(.easeInOut(duration: 1.5), value: moment)
                     .animation(.easeInOut(duration: 1.2), value: doorOpen)
@@ -84,6 +82,7 @@ struct HouseScene: View {
 struct MajlisScene: View {
     let moment: SkyMoment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    static func height(width: CGFloat) -> CGFloat { width * 0.94 }
     /// The painting ends this far above the scene's own foot, on which the cards stand: the rug ends just over them, and
     /// the window stays clear of the family's name.
     private static let lift: CGFloat = 28
@@ -94,7 +93,7 @@ struct MajlisScene: View {
 
     var body: some View {
         GeometryReader { g in
-            let lag = reduceMotion ? 0 : Depth.lag
+            let lag = Depth.lag(reduceMotion)
             // The painting's foot, on the floor above the cards.
             let foot = max(0, g.size.height - Self.lift)
             ZStack(alignment: .top) {
@@ -128,10 +127,7 @@ struct MajlisScene: View {
             Image(Art.majlisAbove(frame)).resizable().frame(width: width, height: above)
             Image(Art.majlis(frame)).resizable().frame(width: width, height: tall)
                 // Its own foot melts away into the floor's colour under it (GroundFall).
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0),
-                                             .init(color: .black, location: 1 - Self.melt * foot / max(1, tall)),
-                                             .init(color: .clear, location: 1)],
-                                     startPoint: .top, endPoint: .bottom))
+                .meltsAway(from: 1 - Self.melt * foot / max(1, tall))
         }
         .fixedSize()
         .offset(y: foot - tall - above)

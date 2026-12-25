@@ -135,8 +135,7 @@ struct LastTenView: View {
                             .animation(.easeInOut(duration: 0.9), value: light.end)
                     }
                 }
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
-                                     startPoint: .top, endPoint: .bottom))
+                .meltsAway(from: 0.8)
                 if let tonight {
                     let nights = Array(21...max(21, ramadanLength))
                     ForEach(Array(nights.prefix(TrailStops.all.count).enumerated()), id: \.element) { i, n in
@@ -413,7 +412,7 @@ struct DuneWash: View {
     var body: some View {
         VStack(spacing: 0) {
             Self.dune.frame(height: side * 0.88)
-LinearGradient(from: Self.duneTone, dark: true)
+            LinearGradient(from: Self.duneTone, dark: true)
         }
         .accessibilityHidden(true)
     }

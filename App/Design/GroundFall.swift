@@ -73,8 +73,8 @@ struct GroundFall: View {
 /// right now"): the painting stands further away than the cards, so it goes by more slowly and they come up over it, and
 /// what lies over its sky goes first. Pulled down, or with Reduce Motion, all of it moves as one.
 enum Depth {
-    /// How much of a scroll the painting stays behind by.
-    static let lag: CGFloat = 0.36
+    /// How much of a scroll the painting stays behind by: nothing with Reduce Motion.
+    static func lag(_ reduceMotion: Bool) -> CGFloat { reduceMotion ? 0 : 0.36 }
 
     /// How far the screen has been scrolled, for a view that stands at its very top.
     static func scrolled(_ place: GeometryProxy) -> CGFloat { max(0, -place.frame(in: .scrollView).minY) }
@@ -114,6 +114,13 @@ struct GivesWay: View {
 }
 
 extension View {
+    /// A painting's foot gives way to what goes on under it (`GroundFall`): whole down to one part of its height, gone by
+    /// the other.
+    func meltsAway(from whole: CGFloat, to gone: CGFloat = 1) -> some View {
+        mask(LinearGradient(stops: [.init(color: .black, location: whole), .init(color: .clear, location: gone)],
+                            startPoint: .top, endPoint: .bottom))
+    }
+
     /// A painting at the top of a scrolling screen: further away.
     func farAway(lag: CGFloat) -> some View {
         visualEffect { scene, place in scene.offset(y: Depth.scrolled(place) * lag) }

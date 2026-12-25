@@ -68,7 +68,6 @@ private struct RecordPage: View {
     private func title(_ month: Int, _ year: Int) -> String { "\(ArabicDate.monthName(month)) \(year.ar)" }
 
     private var progress: some View {
-        let cream = Color(hex: 0xFFF6E3)
         let month = lead
         let end = month.start.adding(days: month.length - 1)
         let read = (0..<month.length).filter { model.state.days[month.start.adding(days: $0)]?.isComplete == true }.count
@@ -104,7 +103,7 @@ private struct RecordPage: View {
             .lineLimit(1).minimumScaleFactor(0.6)
             .padding(.top, 10)
         }
-        .foregroundStyle(cream)
+        .foregroundStyle(Palette.onNight)
         .padding(.horizontal, 20).padding(.vertical, 18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frosted(radius: Metrics.heroRadius, tint: Palette.teal)
