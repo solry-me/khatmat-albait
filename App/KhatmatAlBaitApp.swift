@@ -337,6 +337,8 @@ struct RootView: View {
             model.readAgain(sura: 2)
             for page in 2...47 { model.markVerses(model.quran.verses(onPage: page), on: page) }
             model.openReader(at: 48); tab = .mushaf
+        case let s where s.hasPrefix("reader-pages-p"):      // "reader-pages-p446": that page of the mushaf, for its marks
+            model.openReader(at: Int(s.dropFirst(14)) ?? 1); tab = .mushaf
         case "reader-suradone": model.openReader(at: 1); tab = .mushaf      // al-Fatiha, read
         case let s where s.hasPrefix("smooth"):
             Task { await Smoothness(model: model) { tab = $0 }.run() }
