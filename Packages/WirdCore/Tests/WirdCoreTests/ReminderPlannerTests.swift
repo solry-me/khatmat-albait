@@ -317,6 +317,28 @@ final class ReminderPlannerTests: XCTestCase {
                                             now: at(day, 12, 0, riyadh.timeZone)).first { $0.kind == .wird }?.date, isha.addingTimeInterval(3600))
     }
 
+    /// On Ramadan's nights Taraweeh follows Isha, and an hour after the adhan the nudge came in the middle of it, every
+    /// night of the month. From the evening before 1 Ramadan to the 29th's, whose night may be the 30th.
+    func testTheEveningNudgeWaitsForTaraweeh() throws {
+        for location in [riyadh, place(30.04, 31.24, "Africa/Cairo", "EG"), place(51.5, -0.12, "Europe/London", "GB")] {
+            let tz = location.timeZone, hijri = HijriCalendar(timeZone: tz)
+            let ramadan = try XCTUnwrap(hijri.ramadan(ofHijriYear: 1448))
+            func wait(_ day: DayKey) throws -> TimeInterval {
+                let o = options(location, location.automaticMethod)
+                let t = try XCTUnwrap(PrayerCalculator.times(on: day, at: location, method: o.method, inRamadan: hijri.isRamadan(day)))
+                let plan = ReminderPlanner.plan(o, state: WirdState(goal: .daily(pages: 5)), hijri: hijri, now: at(day, 12, 0, tz), days: 1)
+                return try XCTUnwrap(plan.first { $0.kind == .wird }).date.timeIntervalSince(t.isha)
+            }
+            for offset in -1..<29 { XCTAssertEqual(try wait(ramadan.start.adding(days: offset)), 2 * 3600, "\(location.timeZoneID) \(offset)") }
+            for day in [ramadan.start.adding(days: -2), ramadan.end.next] { XCTAssertEqual(try wait(day), 3600, "\(location.timeZoneID) \(day)") }
+        }
+        // Where Isha is late it still stops at 23:00, clear of Isha's own reminder.
+        let dunedin = place(-45.88, 170.5, "Pacific/Auckland", "NZ"), tz = dunedin.timeZone, day = DayKey(year: 2027, month: 3, day: 1)
+        let plan = ReminderPlanner.plan(options(dunedin, dunedin.automaticMethod), state: WirdState(goal: .daily(pages: 5)),
+                                        hijri: HijriCalendar(timeZone: tz), now: at(day, 12, 0, tz), days: 1)
+        XCTAssertEqual(plan.first { $0.kind == .wird }?.date, at(day, 23, 0, tz))
+    }
+
     /// The nudge stops at 23:00 and Isha's reminder comes 20 minutes after its adhan: in London in June they rang
     /// minutes apart, about the same pages. In Reykjavik it was Maghrib's, in the same minute.
     func testTheEveningNudgeNeverRingsWithAPrayersReminder() {

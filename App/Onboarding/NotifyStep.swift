@@ -28,8 +28,8 @@ struct NotifyStep: View {
 }
 
 /// What the reminders look like where they arrive: the phone's lock screen in the evening, with the two that would be
-/// on it. Isha's, with the pages to read after it, and an hour later the evening's, which only comes while pages are
-/// left. The times are this city's own.
+/// on it. Isha's, with the pages to read after it, and later the evening's, which only comes while pages are left. The
+/// times are this city's own.
 private struct LockScreenPreview: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -40,7 +40,7 @@ private struct LockScreenPreview: View {
 
     var body: some View {
         let isha = model.prayerDayTimes?.time(.isha)
-        let evening = isha.map { $0.addingTimeInterval(60 * 60) }       // as ReminderPlanner has it
+        let evening = isha.map { $0.addingTimeInterval(ReminderPlanner.nudgeDelay(on: model.prayerDay, hijri: model.hijri)) }
         // With no pages due at Isha the preview is the plain prayer line, never «بعدها ٠ صفحة».
         let pages = model.prayerSplit.last ?? 0
         // Down from no further than the gap under the clock: on a small phone a reminder came half transparent over it.

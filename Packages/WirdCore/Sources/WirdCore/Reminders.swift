@@ -155,7 +155,14 @@ public enum ReminderPlanner {
         return parts
     }
 
-    /// The evening nudge: an hour after Isha, or by `latestNudgeHour` where Isha is late, but after
+    /// How long after Isha's adhan the evening nudge comes: an hour, and two on the evenings that may have Taraweeh, from
+    /// the one before 1 Ramadan to the last day's (whose night is the 30th if the moon isn't seen). An hour after the
+    /// adhan it came in the middle of that prayer.
+    public static func nudgeDelay(on day: DayKey, hijri: HijriCalendar) -> TimeInterval {
+        (hijri.isRamadan(day) || hijri.isRamadan(day.next) ? 2 : 1) * 60 * 60
+    }
+
+    /// The evening nudge: `nudgeDelay` after Isha, or by `latestNudgeHour` where Isha is late, but after
     /// Maghrib while its day lasts (the sun can set close to midnight).
     ///
     /// `besidePrayers`: the prayers' reminders are on, and the nudge keeps `nudgeGap` from them (London's Isha is
@@ -165,7 +172,7 @@ public enum ReminderPlanner {
                           nextFajr: Date? = nil) -> Date {
         func at(_ hour: Int) -> Date { WirdClock(timeZone: rule.location.timeZone, resetMinute: hour * 60).start(of: day) }
         guard let times else { return at(nudgeHourWithoutTimes) }
-        let evening = min(times.isha.addingTimeInterval(60 * 60), at(latestNudgeHour))
+        let evening = min(times.isha.addingTimeInterval(nudgeDelay(on: day, hijri: rule.hijri)), at(latestNudgeHour))
         let afterMaghrib = times.maghrib.addingTimeInterval(prayerDelay[.maghrib] ?? 0)
         var nudge = evening < afterMaghrib && rule.day(at: afterMaghrib) == day ? afterMaghrib : evening
         guard besidePrayers else { return nudge }
