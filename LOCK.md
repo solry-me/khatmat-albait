@@ -13,7 +13,7 @@ The project that is generated decides, and nothing else. It sets two compilation
 | `scripts/ci-phone.sh`: the copy for the owner's phone | `TEST_COPY LOCK` | The same: none when the app is opened as usual |
 | `project.lock.yml` | `LOCK LOCK_ENTITLED` | The real one, with its three extensions and the entitlement |
 
-`App/Lock/AppLock.swift` is the one place where the two apps part. The rest of the app asks `AppLock`, which is `LockController`, or `NoLock` where there is none. The lock's own files are compiled only with `LOCK`; outside them only the tab (`App/KhatmatAlBaitApp.swift`) and the setup step (`App/Onboarding/OnboardingFlow.swift`) say `#if LOCK`. A new line or word about the lock goes behind `FeatureFlags.lock`, which the App Store's build knows to be false while compiling, so it leaves them out.
+`App/Lock/AppLock.swift` is the one place where the two apps part. The rest of the app asks `AppLock`, which is `LockController`, or `NoLock` where there is none. The lock's own files are compiled only with `LOCK`; outside them only the tab (`AppTab` and `App/KhatmatAlBaitApp.swift`) and the setup step (`App/Onboarding/OnboardingFlow.swift`) say `#if LOCK`. A new line or word about the lock goes behind `FeatureFlags.lock`, which the App Store's build knows to be false while compiling, so it leaves them out.
 
 `scripts/check_store_build.sh path/to/KhatmatAlBait.app` fails if a build links a Screen Time framework or holds the lock's names or words. CI runs it on a build made as for the App Store with `-f store=true`.
 

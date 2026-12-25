@@ -351,7 +351,9 @@ struct RootView: View {
         case "home-moved": model.moveFinishAWeekLater()
         case "ramadan-last-evening", "ramadan-moon-chosen", "ramadan-day-30", "eid-after-30": tab = .today
         case let s where s.hasPrefix("circle") || s.hasPrefix("juz"): tab = .circle
+        #if LOCK
         case let s where s.hasPrefix("lock"): tab = .lock
+        #endif
         case let s where s.hasPrefix("settings"): presentLater { showSettings = true }
         case let s where s.hasPrefix("paywall"): presentLater { paywall = true }
         case let s where s.hasPrefix("completion-khatmah"): model.khatmahJustDone = true

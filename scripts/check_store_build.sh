@@ -2,8 +2,9 @@
 # Fails if a built app holds anything of the Screen Time lock (LOCK.md): an App Store build without Apple's permission may
 # not carry it, even asleep (App Review 2.5.19). Looks through every program in the app, its extensions' too: the
 # frameworks it links, the lock's names, and the lock's words (a Release build keeps only the words something says);
-# then the extensions' kinds and the icons of the simulated lock. A Debug build and the copy for the owner's phone
-# fail, as they should: they play the lock. On a Mac, or on Linux with the app unpacked:
+# then the extensions' kinds and the icons of the simulated lock. A word of seven letters or fewer it can't see: Swift
+# keeps up to 15 bytes in the instructions, not as text («القفل», the tab's name, was in the build). A Debug build and
+# the copy for the owner's phone fail, as they should: they play the lock. On a Mac, or on Linux with the app unpacked:
 #   scripts/check_store_build.sh path/to/KhatmatAlBait.app
 set -uo pipefail
 export LC_ALL=C
