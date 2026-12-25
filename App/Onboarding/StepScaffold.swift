@@ -20,13 +20,17 @@ extension EnvironmentValues {
 /// Back button and how far along the steps are: a bright line on a quiet one, in ink, like the tab
 /// bar's bright tab (owner, 23 Dec 2026: brightness, not the primary colour). The deep amber it was
 /// read as brown.
+///
+/// `OnboardingFlow` draws it once, over its steps; the page about Plus has one of its own.
 struct OnboardingHeader: View {
+    /// What it takes at the top of every step, the same as over the page about Plus.
+    static let room: CGFloat = 61
     @Environment(\.onboardingNav) private var nav
 
     var body: some View {
         HStack(spacing: 14) {
             if let back = nav.back {
-                BackTile(action: back)
+                BackTile(action: back).transition(.inTurn)
             }
             ReadingProgressBar(fraction: Double(nav.index) / Double(max(1, nav.total)), fill: Palette.ink,
                                track: Palette.ink.opacity(0.3), height: 8)
@@ -49,7 +53,7 @@ extension EnvironmentValues {
     }
 }
 
-/// Shared layout: header, a centred title and subtitle, content, and the buttons pinned at the
+/// Shared layout: the header's room, a centred title and subtitle, content, and the buttons pinned at the
 /// bottom. No picture for its own sake: each step's content is its picture.
 struct StepScaffold<Content: View>: View {
     let title: String
@@ -84,7 +88,7 @@ struct StepScaffold<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            OnboardingHeader().padding(.top, 8)
+            Color.clear.frame(height: OnboardingHeader.room)
             ScrollView {
                 // A short step stands in the middle of the room it has. Held up under the title it
                 // left the lower half of the screen empty (owner, 20 Dec 2026: "horrible").

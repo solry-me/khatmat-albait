@@ -930,7 +930,7 @@ final class ButtonTests: XCTestCase {
         for before in [Step.reminders, Step.trial, Step.plan, Step.city, Step.name, Step.who, Step.face] {
             press(button("رجوع"), "the back button on «\(here)»")
             appears(text(before), "the back button on «\(here)» goes back to «\(before)»")
-            // The two fade into each other: the next press must find only this one's button.
+            // One goes and then the other comes: the next press must find this one's button.
             goes(text(here), "«\(here)» makes way for the step before it")
             here = before
         }
