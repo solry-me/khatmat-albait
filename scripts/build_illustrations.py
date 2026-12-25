@@ -48,10 +48,47 @@ def bg_mask(img, tol=28):
                 mp[x, y] = 255
     return m
 
-def avatar(name, size=216):
+def own_ground(img):
+    """The painter tore holes in the coloured ground of two of the six, with a dark halo round them: the figure is lifted off
+    and stands on that ground made whole. The other four come back as they were."""
+    import cv2
+    a = np.array(img)
+    alpha, bgr = a[..., 3], a[..., 2::-1].copy()
+    size = alpha.shape[0]
+    y, x = np.mgrid[0:size, 0:size]
+    far = np.hypot(x - size / 2, y - size / 2) / (size / 2)
+    disc = far < .995
+    if (alpha[far < .9] > 200).all():
+        return img
+    lab = cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB).astype(float)
+    tone = np.median(lab[disc & (y < size * .1) & (alpha > 250)], 0)       # above the head it is clean
+    turn, strength = np.arctan2(lab[..., 2] - 128, lab[..., 1] - 128), np.hypot(lab[..., 1] - 128, lab[..., 2] - 128)
+    hue = np.abs(np.angle(np.exp(1j * (turn - np.arctan2(tone[2] - 128, tone[1] - 128)))))
+    torn = alpha < 200
+    ground = disc & (torn | (hue < .16) & (strength > .72 * np.hypot(*(tone[1:] - 128))) & (np.abs(lab[..., 0] - tone[0]) < 26))
+    near = cv2.dilate((torn & disc).astype(np.uint8), np.ones((61, 61))) == 1
+    head = ((x - size / 2) / (size * .135)) ** 2 + ((y - size * .44) / (size * .21)) ** 2 < 1
+    body = ((x - size / 2) / (size * .275)) ** 2 + ((y - size * .925) / (size * .175)) ** 2 < 1
+    m = np.full(alpha.shape, cv2.GC_PR_FGD, np.uint8)
+    m[near & (hue < .35)] = cv2.GC_PR_BGD
+    m[(head | body) & ~ground] = cv2.GC_FGD
+    m[ground | ~disc] = cv2.GC_BGD
+    cv2.grabCut(bgr, m, None, np.zeros((1, 65)), np.zeros((1, 65)), 6, cv2.GC_INIT_WITH_MASK)
+    outline = max(cv2.findContours(((m == 1) | (m == 3)).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=cv2.contourArea)
+    figure = cv2.drawContours(np.zeros_like(alpha), [outline], -1, 255, -1)
+    # A pixel in from the edge, and the edge itself in the figure's own colours, or a line of the old ground goes with it.
+    inside = cv2.erode(figure, np.ones((5, 5)))
+    own = cv2.inpaint(bgr, ((figure > 0) & (inside == 0)).astype(np.uint8), 4, cv2.INPAINT_TELEA)
+    k = cv2.GaussianBlur(cv2.erode(figure, np.ones((3, 3))), (0, 0), 1.2)[..., None] / 255
+    flat = cv2.cvtColor(np.uint8([[tone]]), cv2.COLOR_LAB2BGR)[0, 0].astype(float)
+    out = own * k + flat * (1 - k)
+    return Image.fromarray(np.dstack([np.uint8(np.clip(out, 0, 255))[..., ::-1], np.where(disc, 255, alpha)]).astype(np.uint8), "RGBA")
+
+def avatar(name, size=400):
+    """`size`: three pixels a point at the largest a face is drawn, in setup."""
     img = load(name)
     if img.mode == "RGBA":                      # true transparency: crop to the disc
-        img = center_square(img.crop(img.getchannel("A").getbbox()))
+        img = own_ground(center_square(img.crop(img.getchannel("A").getbbox())))
         img = img.resize((size, size), Image.LANCZOS)
         # Fill any see-through patches inside the disc with the disc colour (sampled near the rim).
         px = img.load()
