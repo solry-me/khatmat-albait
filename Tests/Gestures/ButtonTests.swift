@@ -898,6 +898,24 @@ final class ButtonTests: XCTestCase {
         appears(button(starting: "الهدف"), "Home answers again after Plus")
     }
 
+    // MARK: The lock (Plus's; the App Store's build doesn't have it yet, so without "+ship")
+
+    /// From its page without Plus to the prices, Plus for free, and the lock's own switches in the same place.
+    func testPressingFromTheLockToPlus() {
+        app.launchArguments = ["-screenshot", "lock-free"]
+        app.launch()
+        let prayers = app.switches["قفل تلقائي عند كل صلاة"].firstMatch
+        press(plusPage, "the button on the lock's page")
+        press(button("لا أستطيع الدفع الآن"), "«لا أستطيع الدفع الآن», at the prices at once")
+        press(button("تفعيل بلس مجانًا"), "«تفعيل بلس مجانًا»")
+        press(button("تمّ"), "«تمّ»")
+        appears(prayers, "the lock's switches stand where the way to Plus was")
+        goes(plusPage, "and that has gone")
+        let was = prayers.value as? String
+        press(prayers, "the lock at each prayer")
+        XCTAssertTrue(soon { prayers.value as? String != was }, "the switch answers")
+    }
+
     // MARK: The prayer pause (its back button: GestureTests)
 
     func testPressingThroughThePause() {

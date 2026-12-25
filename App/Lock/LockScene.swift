@@ -14,15 +14,14 @@ struct LockScene: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// What the disc measures, and how far down its middle is.
-    private var disc: CGFloat { min(148, height * 0.38) }
+    private var disc: CGFloat { min(148, height * 0.42) }
     private var heart: CGFloat { height * 0.56 }
 
     var body: some View {
         let dark = scheme == .dark, page = dark ? Palette.night : Palette.plainPage
         ZStack(alignment: .top) {
-            AppWall().equatable()
+            BehindGlass(clear: clear, heart: heart, tint: page.opacity(dark ? 0.46 : 0.4)) { AppWall(frosted: $0).equatable() }
                 .frame(height: height, alignment: .top)
-                .overlay { Frost(clear: clear, heart: heart, tint: page.opacity(dark ? 0.34 : 0.22)) }
                 .mask {
                     LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7), .init(color: .clear, location: 1)],
                                    startPoint: .top, endPoint: .bottom)
@@ -58,37 +57,40 @@ struct LockScene: View {
     }
 }
 
-/// One pane of frosted glass with a hole that grows from `heart`, its middle that far down: cleared, nothing has faded
-/// through anything.
-struct Frost: View {
+/// Apps behind frosted glass that clears in a circle from `heart`, its middle that far down: the same apps twice, sharp
+/// inside the circle and frosted outside it, so nothing fades through anything. (The glass is drawn, by `AppTile`: iOS's
+/// own thinnest material left smudges where the apps had been.)
+struct BehindGlass<Apps: View>: View {
     let clear: Bool
     let heart: CGFloat
     let tint: Color
+    @ViewBuilder let apps: (_ frosted: Bool) -> Apps
 
     var body: some View {
         ZStack {
-            Rectangle().fill(.ultraThinMaterial)
-            tint
+            apps(false).clipShape(Opening(hole: clear ? 1 : 0, heart: heart, outside: false))
+            apps(true).drawingGroup()
+                .overlay { tint }
+                .clipShape(Opening(hole: clear ? 1 : 0, heart: heart, outside: true), style: FillStyle(eoFill: true))
         }
-        .clipShape(Around(hole: clear ? 1 : 0, heart: heart), style: FillStyle(eoFill: true))
+    }
+}
+
+/// A circle round the lock, which grows past the corners, or everything but that.
+private struct Opening: Shape {
+    /// 0 to 1.
+    var hole: CGFloat
+    let heart: CGFloat, outside: Bool
+    var animatableData: CGFloat {
+        get { hole }
+        set { hole = newValue }
     }
 
-    /// Everything but a circle round the lock, which grows past the corners.
-    private struct Around: Shape {
-        /// 0 to 1.
-        var hole: CGFloat
-        let heart: CGFloat
-        var animatableData: CGFloat {
-            get { hole }
-            set { hole = newValue }
-        }
-
-        func path(in rect: CGRect) -> Path {
-            var path = Path(rect.insetBy(dx: -20, dy: -20))
-            let reach = hypot(rect.width / 2, max(heart, rect.height - heart)) * 1.1 * hole
-            path.addEllipse(in: CGRect(x: rect.midX - reach, y: heart - reach, width: reach * 2, height: reach * 2))
-            return path
-        }
+    func path(in rect: CGRect) -> Path {
+        var path = outside ? Path(rect.insetBy(dx: -20, dy: -20)) : Path()
+        let reach = hypot(rect.width / 2, max(heart, rect.height - heart)) * 1.1 * hole
+        path.addEllipse(in: CGRect(x: rect.midX - reach, y: heart - reach, width: reach * 2, height: reach * 2))
+        return path
     }
 }
 
@@ -122,6 +124,7 @@ enum LockDay {
 
 /// Five columns of apps, each a little lower or higher than the next, running out of the screen on every side.
 private struct AppWall: View, Equatable {
+    let frosted: Bool
     private static let columns = [[7, 1, 5, 9, 2, 8], [0, 4, 2, 8, 3, 6], [5, 3, 9, 0, 7, 1], [8, 6, 1, 4, 5, 2], [2, 0, 7, 3, 6, 9]]
 
     var body: some View {
@@ -131,7 +134,7 @@ private struct AppWall: View, Equatable {
             HStack(alignment: .top, spacing: gap) {
                 ForEach(Array(Self.columns.enumerated()), id: \.offset) { i, column in
                     VStack(spacing: gap) {
-                        ForEach(Array(column.enumerated()), id: \.offset) { _, kind in AppTile(kind: kind, side: side) }
+                        ForEach(Array(column.enumerated()), id: \.offset) { _, kind in AppTile(kind: kind, side: side, frosted: frosted) }
                     }
                     .padding(.top, i.isMultiple(of: 2) ? 0 : side * 0.55)
                 }
@@ -148,6 +151,8 @@ private struct AppWall: View, Equatable {
 /// and greens belonged to another app.
 struct AppTile: View {
     let kind: Int, side: CGFloat
+    /// As through frosted glass: its shape and colour stay, its picture is out of focus and its colour glows round it.
+    var frosted = false
 
     static let kinds: [(symbol: String, colour: UInt32)] = [
         ("play.fill", 0xC9472F), ("music.note", 0x1F7A6B), ("gamecontroller.fill", 0x5A4A9C), ("bubble.fill", 0x4E9163),
@@ -158,11 +163,13 @@ struct AppTile: View {
     var body: some View {
         let app = Self.kinds[kind], shape = RoundedRectangle(cornerRadius: side * 0.27, style: .continuous)
         Image(systemName: app.symbol).font(.system(size: side * 0.42, weight: .bold)).foregroundStyle(.white)
+            .blur(radius: frosted ? side * 0.08 : 0).opacity(frosted ? 0.8 : 1)
             .frame(width: side, height: side)
             .background {
                 shape.fill(Color(hex: app.colour))
                     .overlay { shape.fill(LinearGradient(colors: [.white.opacity(0.2), .clear], startPoint: .top, endPoint: .center)) }
-                    .shadow(color: .black.opacity(0.16), radius: 6, y: 4)
+                    .shadow(color: frosted ? Color(hex: app.colour).opacity(0.55) : .black.opacity(0.16),
+                            radius: frosted ? side * 0.16 : 6, y: frosted ? 0 : 4)
             }
     }
 }

@@ -15,16 +15,19 @@ struct LockView: View {
     @State private var paywall = false
     /// As in `PlusRow`: the page stays what it was until the page about Plus has gone.
     @State private var stays = false
+    /// How tall what stands under the picture is on the page without Plus. The picture takes what is left, so that the
+    /// button is never behind the tabs: on an SE it was.
+    @State private var offer: CGFloat = 320
 
     var body: some View {
         let lock = model.lock
         GeometryReader { geo in
-            let tall = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom
+            let tall = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom, seen = geo.size.height + geo.safeAreaInsets.top
             ScrollView {
                 if model.isPremium && !stays {
-                    page(scene: max(230, min(340, tall * 0.38)))
+                    page(scene: tall < 700 ? 200 : min(340, tall * 0.38))
                 } else {
-                    LockOffer(scene: max(230, min(400, tall * 0.46))) { stays = true; paywall = true }
+                    LockOffer(scene: max(180, min(400, seen - offer)), under: $offer) { stays = true; paywall = true }
                 }
             }
             .ignoresSafeArea(edges: .top)
@@ -265,6 +268,7 @@ private struct ChosenApp<Icon: View>: View {
 /// The «القفل» tab for whoever hasn't Plus: what the lock does, seen before it is read, and the way to it.
 private struct LockOffer: View {
     let scene: CGFloat
+    @Binding var under: CGFloat
     let open: () -> Void
     @Environment(AppModel.self) private var model
     @State private var read = LockDay.startsOpen ? 1 : LockDay.begun
@@ -272,7 +276,14 @@ private struct LockOffer: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            LockScene(progress: read, clear: clear, height: scene).padding(.horizontal, -Metrics.gutter)
+            LockScene(progress: read, clear: clear, height: scene)
+            words.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { under = $0 }
+        }
+        .task { await LockDay.play(read: $read, clear: $clear) }
+    }
+
+    private var words: some View {
+        VStack(spacing: 0) {
             Text(clear ? Copy.Lock.offerOpens : Copy.Lock.offerWaits)
                 .font(Typo.display(34)).foregroundStyle(Palette.ink)
                 .lineLimit(1).minimumScaleFactor(0.6)
@@ -292,8 +303,7 @@ private struct LockOffer: View {
                 .padding(.top, 14)
         }
         .padding(.horizontal, Metrics.gutter)
-        .padding(.bottom, 24)
-        .task { await LockDay.play(read: $read, clear: $clear) }
+        .padding(.bottom, 20)
     }
 }
 #endif

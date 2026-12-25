@@ -153,18 +153,20 @@ private struct AppsWaiting: View {
     var body: some View {
         let side: CGFloat = short ? 42 : 54, tall = side + 24
         VStack(spacing: short ? 8 : 10) {
-            HStack(spacing: 0) {
-                ForEach([0, 4, 2, 3], id: \.self) { AppTile(kind: $0, side: side).frame(maxWidth: .infinity) }
-            }
-            .frame(height: tall)
-            .overlay { Frost(clear: clear, heart: tall / 2, tint: (scheme == .dark ? Palette.night : Color.white).opacity(0.16)) }
-            .overlay {
-                Image(systemName: clear ? "lock.open.fill" : "lock.fill").font(.system(size: side * 0.4, weight: .bold))
-                    .foregroundStyle(Palette.ink)
-                    .contentTransition(.symbolEffect(.replace))
-                    .opacity(clear ? 0 : 1)
+            BehindGlass(clear: clear, heart: tall / 2, tint: (scheme == .dark ? Palette.night : Palette.card).opacity(0.3)) { frosted in
+                HStack(spacing: 0) {
+                    ForEach([0, 4, 2, 3], id: \.self) { AppTile(kind: $0, side: side, frosted: frosted).frame(maxWidth: .infinity) }
+                }
+                .frame(height: tall)
             }
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay {
+                Image(systemName: "lock.fill").font(.system(size: side * 0.4, weight: .bold)).foregroundStyle(Palette.ink)
+                    .frame(width: side * 0.86, height: side * 0.86)
+                    .background { Circle().fill(Palette.card).shadow(color: .black.opacity(0.2), radius: 6, y: 3) }
+                    // It goes as the glass clears from under it.
+                    .scaleEffect(clear ? 0.001 : 1)
+            }
             Capsule().fill(Palette.ink.opacity(0.16))
                 .overlay(alignment: .leading) {
                     GeometryReader { g in Capsule().fill(read >= 1 ? Palette.palm : Palette.saffron).frame(width: g.size.width * read) }
