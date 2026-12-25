@@ -178,7 +178,7 @@ struct PaywallView: View {
                             plans
                         }
                     } else {
-                        PlusBenefits(short: short, tight: tight)
+                        PlusBenefits(short: short, tight: tight, plays: !onward || !selectedAvailable)
                     }
                 }
                 .padding(.horizontal, Metrics.gutter)

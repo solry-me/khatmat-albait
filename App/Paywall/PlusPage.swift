@@ -101,12 +101,14 @@ private struct PlusLine: View {
 /// no card the names hung loose on the ground: "that looked better as a card".)
 struct PlusBenefits: View {
     let short: Bool, tight: Bool
+    /// Not once the page has gone on to the prices, where nobody sees it.
+    let plays: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             #if LOCK
             if FeatureFlags.lock {
-                AppsWaiting(short: short).padding(.top, short ? 4 : 6)
+                AppsWaiting(short: short, plays: plays).padding(.top, short ? 4 : 6)
                 RowDivider().padding(.top, short ? 10 : 12).padding(.bottom, short ? 2 : 6)
                 PlusBenefit(symbol: "lock.fill", name: Copy.Paywall.apps, short: short, tight: tight)
                 PlusBenefit(symbol: "clock.fill", name: Copy.Lock.prayersTitle, short: short, tight: tight)
@@ -124,6 +126,7 @@ struct PlusBenefits: View {
 struct PlusBenefit: View {
     let symbol: String, name: String
     var short = false, tight = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: short ? 12 : 16) {
@@ -136,7 +139,9 @@ struct PlusBenefit: View {
         }
         .foregroundStyle(Palette.ink)
         .multilineTextAlignment(.leading)
-        .frame(minHeight: tight ? 34 : short ? 36 : 44, maxHeight: 60)
+        // As `PlusLine`: at the largest sizes a name takes two lines, and ran into the next.
+        .padding(.vertical, typeSize.isAccessibilitySize ? 9 : 0)
+        .frame(minHeight: tight ? 34 : short ? 36 : 44, maxHeight: typeSize > .xLarge ? .infinity : 60)
         .accessibilityElement(children: .combine)
     }
 }
@@ -145,7 +150,7 @@ struct PlusBenefit: View {
 /// What Plus is, seen before it is read: someone's apps wait behind frosted glass while the day's bar fills; it is full, and
 /// the glass clears. The lock's own page does the same, larger (`LockScene`).
 private struct AppsWaiting: View {
-    let short: Bool
+    let short: Bool, plays: Bool
     @Environment(\.colorScheme) private var scheme
     @State private var read = LockDay.begun
     @State private var clear = false
@@ -179,7 +184,7 @@ private struct AppsWaiting: View {
             }
         }
         .accessibilityHidden(true)      // the first line under it says it
-        .task { await LockDay.play(read: $read, clear: $clear) }
+        .task(id: plays) { if plays { await LockDay.play(read: $read, clear: $clear) } }
     }
 }
 #endif
