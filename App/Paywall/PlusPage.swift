@@ -21,8 +21,6 @@ struct PlusScene: View {
             GroundFall(painting: .lane, moment: moment, from: height * Self.melts)
             // The foot of the door's frame is at 87%: whole, then the ground is the page's own.
             PlusHouse(dark: dark, width: width, whole: Self.melts, gone: 0.98)
-                // Its sky goes on above, behind the clock and past a page pulled down.
-                .overlay(alignment: .top) { SkyAbove(painting: .lane, moment: moment, melt: 24) }
         }
         .environment(\.layoutDirection, .leftToRight)
         .allowsHitTesting(false)
@@ -30,8 +28,8 @@ struct PlusScene: View {
     }
 }
 
-/// The painting alone. Once more over the steps it can't be told from the one under them, and what slides past goes behind
-/// the house: the headline and the card went across its door (the slow film, 25 Dec 2026).
+/// The painting and its sky, without its ground. Once more over the steps it can't be told from the one under them, and
+/// what slides past goes behind the house: the headline and the card went across its door (the slow film, 25 Dec 2026).
 struct PlusHouse: View {
     let dark: Bool
     let width: CGFloat
@@ -44,6 +42,9 @@ struct PlusHouse: View {
             .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: whole),
                                          .init(color: .clear, location: gone)],
                                  startPoint: .top, endPoint: .bottom))
+            // Its sky goes on above, behind the clock and past a page pulled down. Here, so that both copies have it: the
+            // one over the steps covered the soft join, and in setup a line stood across the sky under the clock.
+            .overlay(alignment: .top) { SkyAbove(painting: .lane, moment: .still(dark ? .isha : .asr), melt: 24) }
             .environment(\.layoutDirection, .leftToRight)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
