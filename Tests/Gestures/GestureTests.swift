@@ -336,7 +336,7 @@ final class GestureTests: XCTestCase {
     /// The way a person gets there and back: Home's big button, then the back button. The painting's unseen part lay
     /// over it and took every press.
     func testThePauseCanBeLeft() {
-        open("home-t2130")       // Isha has come and isn't ticked, so the big button offers the pause
+        open("home-t2000")       // Isha has just come and isn't ticked, so the big button offers the pause
         for _ in 1...2 {
             let start = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "وقفة")).firstMatch
             XCTAssertTrue(start.waitForExistence(timeout: 10))
