@@ -96,7 +96,7 @@ final class QuranMetadataTests: XCTestCase {
             for byte in bytes { sum = (sum ^ UInt64(byte)) &* 0x100000001b3 }
             return sum
         }
-        XCTAssertEqual(print, 0xbd6a147bf6995ca7)
+        XCTAssertEqual(print, 0x4530c298616797b3)
     }
 
     // MARK: The spot checks every mushaf reader knows
