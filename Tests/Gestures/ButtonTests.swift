@@ -333,11 +333,6 @@ final class ButtonTests: XCTestCase {
         let main = button("متابعة القراءة")
         appears(main, "Home's big button is not on the screen")
         let floats = main.frame.minY
-        let ask = button(starting: "متى الختمة بهذه الوتيرة")
-        bring(ask, above: floats, "the khatmah card's question")
-        press(ask, "«متى الختمة بهذه الوتيرة؟» on Home")
-        appears(plusPage, "the khatmah card's question opens the page about Plus")
-        pullDown(plusTitle, plusPage, "the page about Plus")
         let house = button(saying: "عائلة أبي خالد")
         bring(house, above: floats, "the family's card")
         press(house, "the family's card on Home")

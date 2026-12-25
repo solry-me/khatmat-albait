@@ -145,29 +145,32 @@ struct PlusBenefit: View {
 /// What Plus is, seen before it is read: someone's apps wait, grey, while the day's bar fills; it is full, and they light up
 /// one after the other. Then the next day. Drawn as kinds of app and not as anyone's own icon.
 struct AppsWaiting: View {
-    let short: Bool
+    var short = false
+    /// Two rows of them, larger, as on a phone's own first screen: where they are the page's picture (the lock's tab).
+    var whole = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var read = AppsWaiting.begun
     /// How many have opened.
     @State private var open = 0
 
     private static let begun = 12.0 / 21
-    private static let apps: [(symbol: String, colour: UInt32)] = [("play.fill", 0xD8574B), ("camera.fill", 0xC0679F), ("music.note", 0x3F8F86), ("bubble.fill", 0x5E9E5A)]
+    private static let kinds: [(symbol: String, colour: UInt32)] = [
+        ("play.fill", 0xD8574B), ("camera.fill", 0xC0679F), ("music.note", 0x3F8F86), ("bubble.fill", 0x5E9E5A),
+        ("gamecontroller.fill", 0x7A6BC4), ("cart.fill", 0xDE8F3C), ("tv.fill", 0x4A7FB5), ("newspaper.fill", 0x8C7461),
+    ]
+    private var apps: ArraySlice<(symbol: String, colour: UInt32)> { Self.kinds.prefix(whole ? 8 : 4) }
 
     var body: some View {
-        let side: CGFloat = short ? 42 : 54, done = open == Self.apps.count
+        let side: CGFloat = whole ? 64 : short ? 42 : 54, done = open == apps.count
         VStack(spacing: short ? 10 : 12) {
-            HStack(spacing: 0) {
-                ForEach(Array(Self.apps.enumerated()), id: \.offset) { i, app in
-                    let lit = i < open
-                    Image(systemName: app.symbol).font(.system(size: side * 0.42, weight: .bold)).foregroundStyle(.white)
-                        .frame(width: side, height: side)
-                        .background(Color(hex: app.colour), in: RoundedRectangle(cornerRadius: side * 0.27, style: .continuous))
-                        .saturation(lit ? 1 : 0.1).opacity(lit ? 1 : 0.4)
-                        .scaleEffect(lit ? 1 : 0.92)
-                        .frame(maxWidth: .infinity)
+            VStack(spacing: 18) {
+                ForEach(Array(stride(from: 0, to: apps.count, by: 4)), id: \.self) { first in
+                    HStack(spacing: 0) {
+                        ForEach(first..<first + 4, id: \.self) { i in tile(apps[i], side: side, lit: i < open) }
+                    }
                 }
             }
+            .padding(.bottom, whole ? 10 : 0)
             Capsule().fill(Palette.ink.opacity(0.16))
                 .overlay(alignment: .leading) {
                     GeometryReader { g in Capsule().fill(Palette.saffron).frame(width: g.size.width * read) }
@@ -187,7 +190,7 @@ struct AppsWaiting: View {
             while !Task.isCancelled {
                 withAnimation(.easeInOut(duration: 1.6)) { read = 1 }
                 guard await wait(1.65) else { return }
-                for i in 1...Self.apps.count {
+                for i in 1...apps.count {
                     withAnimation(.spring(response: 0.36, dampingFraction: 0.62)) { open = i }
                     guard await wait(0.13) else { return }
                 }
@@ -199,6 +202,15 @@ struct AppsWaiting: View {
                 guard await wait(2.4) else { return }
             }
         }
+    }
+
+    private func tile(_ app: (symbol: String, colour: UInt32), side: CGFloat, lit: Bool) -> some View {
+        Image(systemName: app.symbol).font(.system(size: side * 0.42, weight: .bold)).foregroundStyle(.white)
+            .frame(width: side, height: side)
+            .background(Color(hex: app.colour), in: RoundedRectangle(cornerRadius: side * 0.27, style: .continuous))
+            .saturation(lit ? 1 : 0.1).opacity(lit ? 1 : 0.4)
+            .scaleEffect(lit ? 1 : 0.92)
+            .frame(maxWidth: .infinity)
     }
 
     private func wait(_ seconds: Double) async -> Bool {

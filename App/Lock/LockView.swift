@@ -355,8 +355,8 @@ private struct LockOffer: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            AppsWaiting(short: false).padding(.top, 4)
-            RowDivider().padding(.top, 16).padding(.bottom, 8)
+            AppsWaiting(whole: true).padding(.top, 8)
+            RowDivider().padding(.top, 18).padding(.bottom, 8)
             PlusBenefit(symbol: "book.closed.fill", name: Copy.Paywall.apps)
             PlusBenefit(symbol: "clock.fill", name: Copy.Lock.prayersTitle)
             PlusBenefit(symbol: "phone.fill", name: Copy.Lock.stepPoints[0])
