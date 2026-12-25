@@ -305,12 +305,38 @@ final class GestureTests: XCTestCase {
     /// the majlis and the words, where nothing else is.
     func testTheGroundStaysUnderItsPainting() {
         open("circle-empty-t2130-alive")
-        XCTAssertTrue(app.buttons["إنشاء البيت"].firstMatch.waitForExistence(timeout: 60))
-        for look in 1...8 {
-            let edge = hardestEdge(from: 352, to: 376)
-            print("EDGE \(edge.step) at \(edge.x)")
-            XCTAssertLessThan(edge.step, 15, "look \(look): an edge down the floor, \(edge.x) points from the left")
+        let create = app.buttons["إنشاء البيت"].firstMatch
+        XCTAssertTrue(create.waitForExistence(timeout: 60))
+        looks("opened there")
+        // As people come to it: from another tab, and back to the app. Opened straight on it, the page never slid, not
+        // even in the copy that did on a phone.
+        for time in 1...2 {
+            goTo("الرئيسية") { _ in 0 }
+            sleep(2)
+            goTo("العائلة") { $0 - 2 }
+            XCTAssertTrue(create.waitForExistence(timeout: 30))
+            looks("from Home, \(time)")
+        }
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        app.activate()
+        XCTAssertTrue(create.waitForExistence(timeout: 30))
+        looks("back in the app")
+    }
+
+    /// The tabs' names are drawn in their pictures; should iOS not say one, its place among them will do.
+    private func goTo(_ tab: String, place: (Int) -> Int) {
+        let tabs = app.tabBars.firstMatch.buttons, named = tabs[tab].firstMatch
+        (named.exists ? named : tabs.element(boundBy: place(tabs.count))).tap()
+    }
+
+    /// Three looks at the floor under the majlis, over most of one breath of its light.
+    private func looks(_ when: String) {
+        for look in 1...3 {
             usleep(1_300_000)
+            let edge = hardestEdge(from: 352, to: 376)
+            print("EDGE \(when), look \(look): \(edge.step) at \(edge.x)")
+            XCTAssertLessThan(edge.step, 15, "\(when), look \(look): an edge down the floor, \(edge.x) points from the left")
         }
     }
 
