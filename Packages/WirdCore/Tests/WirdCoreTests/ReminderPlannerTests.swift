@@ -381,6 +381,18 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertEqual(plan(isha.date.addingTimeInterval(60)).first { $0.kind == .wird }, nudge)
     }
 
+    /// It asks for the app to be opened. With the app open it came over the very pages it asks for, every night to someone
+    /// who reads after Taraweeh. A prayer's reminder still comes.
+    func testOnlyTheEveningNudgeStaysAwayFromAnOpenApp() {
+        let tz = riyadh.timeZone, day = DayKey(year: 2027, month: 2, day: 27)
+        var o = options(riyadh, .ummAlQura)
+        o.nightReminderMinute = 150
+        let plan = ReminderPlanner.plan(o, state: WirdState(goal: .daily(pages: 5)), hijri: HijriCalendar(timeZone: tz), now: at(day, 12, 0, tz), budget: 60)
+        XCTAssertTrue(plan.contains { $0.kind == .wird } && plan.contains { $0.kind == .reopen })
+        for r in plan { XCTAssertEqual(ReminderPlanner.showsOverOpenApp(r.id), r.kind != .wird, r.id) }
+        XCTAssertTrue(ReminderPlanner.showsOverOpenApp("trial-reminder") && ReminderPlanner.showsOverOpenApp("finished-house-1"))
+    }
+
     /// iOS is handed date parts, and a phone set to Saudi Arabia counts in Umm al-Qura's years.
     func testTheTriggerNamesItsCalendar() {
         let tz = riyadh.timeZone

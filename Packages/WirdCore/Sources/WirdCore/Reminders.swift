@@ -168,6 +168,10 @@ public enum ReminderPlanner {
         (hijri.isRamadan(day) || hijri.isRamadan(day.next) ? 2 : 1) * 60 * 60
     }
 
+    /// Whether a reminder that comes while the app is open is shown over it. Not the evening's: it asks for the app to be
+    /// opened, and came over the pages being read.
+    public static func showsOverOpenApp(_ id: String) -> Bool { !id.hasPrefix("wird-") }
+
     /// The evening nudge: `nudgeDelay` after Isha, or by `latestNudgeHour` where Isha is late, but after
     /// Maghrib while its day lasts (the sun can set close to midnight).
     ///
