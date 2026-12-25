@@ -59,6 +59,18 @@ final class PersistenceFixtureTests: XCTestCase {
         XCTAssertEqual(before, try decode(AppSettings.self, Self.settingsV1))
     }
 
+    /// Later than 1.0 too: the lock at each prayer, off until it is asked for.
+    func testTheLockAtEachPrayerIsOptional() throws {
+        XCTAssertNil(try decode(AppSettings.self, Self.settingsV1).prayerLock)
+        XCTAssertNil(AppSettings().prayerLock)
+        let s = try decode(AppSettings.self, Self.settingsV1.replacingOccurrences(of: #""lockEnabled":true"#, with: #""lockEnabled":true,"prayerLock":true"#))
+        XCTAssertEqual(s.prayerLock, true)
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(s)), s)
+        var before = s
+        before.prayerLock = nil
+        XCTAssertEqual(before, try decode(AppSettings.self, Self.settingsV1))
+    }
+
     func testWirdV1Decode() throws {
         let w = try decode(WirdState.self, Self.wirdV1)
         XCTAssertEqual(w.days.count, 6)
