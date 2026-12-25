@@ -16,7 +16,7 @@ struct CreateCircleSheet: View {
 
     private enum Field { case house, me, dedication }
 
-    private var trimmedName: String { myName.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var trimmedName: String { myName.asName }
 
     var body: some View {
         ScrollViewReader { page in
@@ -49,10 +49,10 @@ struct CreateCircleSheet: View {
                         // so a blank name can't be sent as one (the button waits for a name).
                         let display = trimmedName
                         model.settings.displayName = display
-                        model.circles.create(name: name.isEmpty ? Copy.Circle.defaultName : name,
+                        model.circles.create(name: name.asName.isEmpty ? Copy.Circle.defaultName : name,
                                              myName: display,
                                              avatar: avatar?.rawValue,
-                                             dedication: dedication.isEmpty ? nil : dedication,
+                                             dedication: dedication.asName.isEmpty ? nil : dedication,
                                              premium: model.isPremium)
                         model.chooseFace(avatar)
                         model.reportToHouses()
@@ -167,7 +167,7 @@ struct JoinCircleSheet: View {
 
     private static let nameField = "name"
 
-    private var trimmedName: String { myName.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var trimmedName: String { myName.asName }
 
     var body: some View {
         ScrollViewReader { page in

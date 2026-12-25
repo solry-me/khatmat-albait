@@ -108,7 +108,7 @@ struct NameStep: View {
     @State private var refused = false
     @FocusState private var focused: Bool
 
-    private var trimmed: String { name.trimmingCharacters(in: .whitespaces) }
+    private var trimmed: String { name.asName }
 
     var body: some View {
         StepScaffold(title: Copy.Onboarding.nameTitle, subtitle: Copy.Onboarding.nameSubtitle,

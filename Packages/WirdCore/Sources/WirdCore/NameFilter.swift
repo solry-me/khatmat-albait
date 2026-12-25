@@ -28,10 +28,13 @@ public enum NameFilter {
         var bare = String.UnicodeScalarView()
         for u in text.decomposedStringWithCompatibilityMapping.unicodeScalars {
             switch u.properties.generalCategory {
-            case .nonspacingMark, .enclosingMark, .format: continue
-            // Persian and Urdu keyboards have a kāf and a yāʾ of their own.
+            // A skin colour is a modifier symbol; the Hangul filler is a letter nobody sees.
+            case .nonspacingMark, .enclosingMark, .format, .modifierSymbol: continue
+            case _ where u == "\u{3164}" || u == "\u{1160}": continue
+            // Persian and Urdu keyboards have a kāf, a yāʾ and a hāʾ of their own.
             case _ where u == "\u{06A9}": bare.append("\u{0643}")
             case _ where u == "\u{06CC}": bare.append("\u{064A}")
+            case _ where u == "\u{06C1}" || u == "\u{06BE}": bare.append("\u{0647}")
             default: bare.append(u)
             }
         }
@@ -41,5 +44,20 @@ public enum NameFilter {
     /// FNV-1a, salted. It keeps the words out of sight, not secret: whoever guesses one can check it, as with any hash.
     static func hash(_ words: String) -> UInt64 {
         (RefusedWords.salt + words).utf8.reduce(0xcbf2_9ce4_8422_2325) { ($0 ^ UInt64($1)) &* 0x100_0000_01b3 }
+    }
+}
+
+extension String {
+    /// A name as it was typed, without the spaces round it; empty when there is nothing in it to see, or whoever chose it
+    /// stood in the family with no name at all.
+    public var asName: String {
+        let seen = unicodeScalars.contains { u in
+            switch u.properties.generalCategory {
+            case .spaceSeparator, .lineSeparator, .paragraphSeparator, .control, .format, .nonspacingMark, .enclosingMark, .unassigned: false
+            // Letters and a symbol that are drawn as nothing: the Hangul fillers and the empty Braille cell.
+            default: !["\u{115F}", "\u{1160}", "\u{3164}", "\u{FFA0}", "\u{2800}"].contains(u)
+            }
+        }
+        return seen ? trimmingCharacters(in: .whitespacesAndNewlines) : ""
     }
 }

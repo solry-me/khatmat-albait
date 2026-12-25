@@ -51,6 +51,23 @@ final class NameFilterTests: XCTestCase {
         XCTAssertFalse(NameFilter.refuses("بيت العائلة x7x7x7", cutTo: 11), "nobody reads what is cut off")
     }
 
+    /// Dressed up with what isn't seen, or with a colour of skin, it is the same word.
+    func testNothingUnseenHidesAWord() {
+        for typed in ["x7x7x7\u{3164}", "x7\u{3164}x7x7", "x7x7x7\u{1F3FD}", "x7\u{200D}x7x7"] {
+            XCTAssertTrue(NameFilter.refuses(typed), "\(Array(typed.unicodeScalars))")
+        }
+        XCTAssertEqual(NameFilter.words(in: "\u{06C1}\u{06BE}"), NameFilter.words(in: "\u{0647}\u{0647}"))
+    }
+
+    func testANameHasSomethingInItToSee() {
+        for blank in ["", "  ", "\n", "\u{200F}\u{200E}", "\u{3164}", "\u{2800}\u{2800}", "\u{064B}", "\u{200B} \u{FEFF}"] {
+            XCTAssertEqual(blank.asName, "", "\(Array(blank.unicodeScalars))")
+        }
+        for (typed, name) in [(" أم خالد ", "أم خالد"), ("🌙", "🌙"), ("٧", "٧"), ("نورة\u{200F}", "نورة\u{200F}"), ("👨‍👩‍👧", "👨‍👩‍👧")] {
+            XCTAssertEqual(typed.asName, name)
+        }
+    }
+
     // MARK: What must never be refused
 
     private func accepts(_ list: String, file: StaticString = #filePath, line: UInt = #line) {
