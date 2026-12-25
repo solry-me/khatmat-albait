@@ -356,6 +356,7 @@ set request.jwt.claim.sub='77777777-7777-7777-7777-777777777777';
 update circle_juz set done=(juz<>5), user_id='77777777-7777-7777-7777-777777777777' where circle_id=:'rh';
 select khatmahs_completed as round from circles where id=:'rh' \gset
 update circle_members set joined_at=now()-interval '1 day' where circle_id=:'rh';
+update circle_juz set user_id='88888888-8888-8888-8888-888888888888' where circle_id=:'rh' and juz in (3,30);
 select pg_temp.assert(set_juz_done(:'rh',5,true,:round), 'the last part');
 select pg_temp.assert((select finished_at > now() - interval '1 minute' from circles where id=:'rh'), 'finished now');
 update circle_members set joined_at=now()+interval '1 minute' where circle_id=:'rh' and user_id='88888888-8888-8888-8888-888888888888';
@@ -363,6 +364,11 @@ select pg_temp.assert((select extract(epoch from now())::bigint - (h->>'finished
     and (select count(*) = 1 from jsonb_array_elements(h->'members') m where m->'joined_since' = 'true')
     and (select bool_and(m ? 'today_pages') from jsonb_array_elements(h->'members') m)
   from jsonb_array_elements(my_circles_since(current_date, null)::jsonb->'houses') h where h->>'id' = :'rh'), 'its day, and who came after');
+select pg_temp.assert((select jsonb_agg(m->>'finished_parts' order by length(m->>'finished_parts')) = '["3 30", "1 2 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29"]'
+  from jsonb_array_elements(my_circles(current_date)::jsonb) h, jsonb_array_elements(h->'members') m where h->>'id' = :'rh' and m ? 'finished_parts'), 'who read which');
+update circle_juz set done=true where circle_id=:'rh' and juz=1;
+select pg_temp.assert(not exists(select from jsonb_array_elements(my_circles(current_date)::jsonb) h, jsonb_array_elements(h->'members') m
+  where h->>'id' = :'rh' and m ? 'finished_parts'), 'gone from the answer once the next has a part read');
 delete from circles where id = :'rh';
 delete from auth.users where id in ('77777777-7777-7777-7777-777777777777','88888888-8888-8888-8888-888888888888','99999999-9999-9999-9999-999999999999');
 -- A code is tried in a request of its own, so that every try is counted.

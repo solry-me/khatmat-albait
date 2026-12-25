@@ -98,6 +98,7 @@ final class LiveSupabaseTests: XCTestCase {
             _ = try await b.join(code: code, memberName: "ب")
             let later = try await a.myCircles(), withB = try XCTUnwrap(later.first)
             XCTAssertEqual(withB.finishers.count, 2, "whoever comes afterwards wasn't in it")
+            XCTAssertEqual(withB.finishers.flatMap { $0.finishedParts ?? [] }.isEmpty, false, "and who read which")
             let me = try await a.userID(), newcomer = try await b.userID(), theirs = try await b.myCircles()
             XCTAssertTrue(withB.hasJustFinished(for: me))
             XCTAssertEqual(theirs.first?.hasJustFinished(for: newcomer), false, "and finds the next one")

@@ -518,6 +518,13 @@ enum Copy {
             if last - first + 1 == parts.count { return "الأجزاء من \(first.ar) إلى \(last.ar)" }
             return "الأجزاء " + parts.map(\.ar).joined(separator: "، ")
         }
+        /// Under a name in the finished khatmah's picture, in a column sixty points wide.
+        static func partsPictured(_ parts: [Int]) -> String {
+            guard let first = parts.first, let last = parts.last else { return "" }
+            if parts.count <= 2 { return memberParts(parts) }
+            if last - first + 1 == parts.count { return "الأجزاء \(first.ar)–\(last.ar)" }
+            return "\(parts.count.ar) \(parts.count <= 10 ? "أجزاء" : "جزءًا")"
+        }
         /// The total already describes an empty or fully read assignment. Speak ranges
         /// with «إلى» so they remain clear even when punctuation isn't announced.
         static func readParts(_ completed: [Int], total: Int) -> String {

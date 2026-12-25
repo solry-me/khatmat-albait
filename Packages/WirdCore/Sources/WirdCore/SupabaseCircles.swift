@@ -402,6 +402,8 @@ public actor SupabaseCircles {
         let today_pages: Int; let today_target: Int
         let avatar: String?
         let joined_since: Bool?
+        /// "7 8 9 22".
+        let finished_parts: String?
     }
     private struct JuzDTO: Decodable { let juz: Int; let user_id: String?; let done: Bool }
 
@@ -431,7 +433,8 @@ public actor SupabaseCircles {
                 let current = m.day == nil || today == nil || m.day == today
                 return CircleMember(id: localID(m.id), name: m.name, todayPages: current && m.today_target > 0 ? m.today_pages : 0,
                                     todayTarget: current ? m.today_target : 0, streak: 0, avatar: m.avatar,
-                                    joinedSince: m.joined_since)
+                                    joinedSince: m.joined_since,
+                                    finishedParts: m.finished_parts.map { $0.split(separator: " ").compactMap { Int($0) } })
             }
             var circle = ReadingCircle(id: c.id, name: c.name, code: c.code, members: members,
                                        khatmah: try c.parts.map { try slots($0, members) }

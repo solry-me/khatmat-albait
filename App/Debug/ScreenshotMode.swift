@@ -313,8 +313,11 @@ struct DemoScenario {
                       ("m8", "سارة", 5, 5, 8, "daughter"), ("m9", "عبد الرحمن", 0, 10, 2, "son")]
         }
         if screen.hasPrefix("circle-alone") { names = [names[0]] }      // a house just made
-        let members = names.map { CircleMember(id: $0.0, name: $0.1, todayPages: $0.2, todayTarget: $0.3, streak: $0.4, avatar: $0.5) }
+        var members = names.map { CircleMember(id: $0.0, name: $0.1, todayPages: $0.2, todayTarget: $0.3, streak: $0.4, avatar: $0.5) }
         var khatmah = KhatmahSplit.assign(memberIDs: members.map(\.id))
+        if screen.hasPrefix("circle-finished") || screen.hasPrefix("khatmah-card") {      // the round just read was dealt the same way
+            for i in members.indices { members[i].finishedParts = khatmah.filter { $0.memberID == members[i].id }.map(\.juz) }
+        }
         for i in khatmah.indices {
             let j = khatmah[i].juz
             khatmah[i].done = [1, 2, 3, 7, 8, 9, 10, 13, 14, 19, 20, 25, 26, 27].contains(j)

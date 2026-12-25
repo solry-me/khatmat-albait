@@ -10,10 +10,13 @@ public struct CircleMember: Codable, Hashable, Sendable, Identifiable {
     public var avatar: String?
     /// Joined after the house's last khatmah was finished, so it isn't theirs.
     public var joinedSince: Bool?
+    /// The parts of that khatmah this member read, in order; nil once the next one has been begun.
+    public var finishedParts: [Int]?
 
-    public init(id: String, name: String, todayPages: Int, todayTarget: Int, streak: Int, avatar: String? = nil, joinedSince: Bool? = nil) {
+    public init(id: String, name: String, todayPages: Int, todayTarget: Int, streak: Int, avatar: String? = nil, joinedSince: Bool? = nil,
+                finishedParts: [Int]? = nil) {
         self.id = id; self.name = name; self.todayPages = todayPages; self.todayTarget = todayTarget; self.streak = streak
-        self.avatar = avatar; self.joinedSince = joinedSince
+        self.avatar = avatar; self.joinedSince = joinedSince; self.finishedParts = finishedParts
     }
 
     public var isDoneToday: Bool { todayTarget > 0 && todayPages >= todayTarget }

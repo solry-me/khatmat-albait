@@ -40,7 +40,7 @@ psql -d upgraded -f /sql/migrations/20261221_owner_handover.sql >/dev/null
 psql -d upgraded -f /sql/migrations/20261221_owner_handover.sql >/dev/null
 # The newest migrations meet a house in use: every row must come out as it went in.
 psql -d upgraded -c "update circle_members set day='2026-12-24', today_pages=4, today_target=9, avatar='baba' where name='b'; update circle_juz set done=true where juz in (1,2,30);" >/dev/null
-rows() { psql -d upgraded -Atc "select md5(string_agg(r, '|' order by r)) from (select (to_jsonb(c) - 'finished_at')::text r from circles c union all select (to_jsonb(m) - 'day_ends')::text from circle_members m union all select to_jsonb(j)::text from circle_juz j) x"; }
+rows() { psql -d upgraded -Atc "select md5(string_agg(r, '|' order by r)) from (select (to_jsonb(c) - 'finished_at' - 'finished_parts')::text r from circles c union all select (to_jsonb(m) - 'day_ends')::text from circle_members m union all select to_jsonb(j)::text from circle_juz j) x"; }
 before=$(rows)
 psql -d upgraded -f /sql/migrations/20261224_fair_rounds_and_day_ends.sql >/dev/null
 psql -d upgraded -f /sql/migrations/20261224_fair_rounds_and_day_ends.sql >/dev/null
@@ -50,6 +50,8 @@ psql -d upgraded -f /sql/migrations/20261226_limits_that_hold.sql >/dev/null
 psql -d upgraded -f /sql/migrations/20261226_limits_that_hold.sql >/dev/null
 psql -d upgraded -f /sql/migrations/20261227_finish_day.sql >/dev/null
 psql -d upgraded -f /sql/migrations/20261227_finish_day.sql >/dev/null
+psql -d upgraded -f /sql/migrations/20261228_who_read_what.sql >/dev/null
+psql -d upgraded -f /sql/migrations/20261228_who_read_what.sql >/dev/null
 [ -n "$before" ] && [ "$before" = "$(rows)" ] || { echo "a migration changed existing rows"; exit 1; }
 psql -d upgraded -v orphan_code="$orphan_code" <<'SQL' >/dev/null
 do $$ begin
