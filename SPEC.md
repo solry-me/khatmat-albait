@@ -17,7 +17,7 @@ The owner proofreads all Arabic text and has all religious text checked.
 1. **Never change Quran text.** Use Tanzil's text exactly as it is. AI never writes, edits or "fixes" any Quran text, adhkar or du'a.
 2. **Every du'a and dhikr shows its source**, for example "رواه الترمذي" or the Hisn al-Muslim number. Copy it word for word from the source.
 3. **No religious rulings (fatwa) in the app.** Features stay neutral. Example: "pause days" exists, but the app never says who should use it or why.
-4. **Worship is free. Tools are paid.** The Quran, adhkar, du'a, reminders and the Ramadan and last-10-nights content are free for everyone. Plus pays for tools: when you will finish, your week's rhythm, the year month by month, more and bigger houses and, with the lock, locking more apps. This answers the most common 1-star complaint in this category: "why charge for a religious app?"
+4. **Worship is free. Tools are paid.** The Quran, adhkar, du'a, reminders and the Ramadan and last-10-nights content are free for everyone. Plus pays for tools: when you will finish, your week's rhythm, the year month by month, more and bigger houses and, with the lock, locking more apps and locking them at each prayer. This answers the most common 1-star complaint in this category: "why charge for a religious app?"
 5. **The lock should never feel like a trap.** Emergency unlock always works (limited per day). Phone calls are never blocked. Chat apps are off the lock list by default. FivePrayer's Saudi reviews include "Locked all my apps and won't open".
 6. **Anyone who can't afford Plus can get it free.** This is a "can't afford it?" option. FivePrayer's reviewers love it.
 
