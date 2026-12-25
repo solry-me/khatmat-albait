@@ -56,7 +56,7 @@ struct HomeView: View {
                                 DayCard(openReader: openReader, openLastTen: { showLastTen = true })
                                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured($dayCardHeight, $0) }
                                 if model.saveFailed {
-                                    NoteLine(text: Copy.Home.notSaved, size: 14, align: .leading, color: Palette.ink.opacity(0.8))
+                                    Text(Copy.Home.notSaved).font(Typo.small).foregroundStyle(Palette.inkSoft)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                 }
                                 if model.settings.effectiveLocation.needsRefresh(in: deviceZone) {

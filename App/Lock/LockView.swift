@@ -43,13 +43,13 @@ struct LockView: View {
                     }
                     VStack(spacing: Metrics.cardGap) {
                         if let error = lock.lastError {
-                            NoteLine(text: error, size: 14, align: .leading, color: Palette.ink.opacity(0.8))
+                            Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         if !plus { offer.transition(.inTurn) } else if lock.access == .approved { controls.transition(.inTurn) }
                         // Said while the apps are being chosen, not every day after.
                         if plus, lock.access != .approved || lock.chosenCount == 0 {
-                            NoteLine(text: Copy.Lock.privacy, size: 14, color: Palette.ink.opacity(0.8))
+                            NoteLine(text: Copy.Lock.privacy, size: 14, color: Palette.inkSoft)
                         }
                     }
                     .contentTransition(.identity)
