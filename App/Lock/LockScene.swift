@@ -39,7 +39,8 @@ struct LockScene: View {
     }
 
     private func lock(dark: Bool) -> some View {
-        let full = clear || progress ?? 0 >= 1, line = disc * 0.05
+        // Palm is done: a short unlock clears the glass over a reading still under way.
+        let full = progress ?? 0 >= 1, line = disc * 0.05
         return ZStack {
             Circle().fill(dark ? Color(hex: 0x1E1A18).opacity(0.9) : Color(hex: 0xFFFCF5).opacity(0.92))
                 .shadow(color: .black.opacity(dark ? 0.5 : 0.2), radius: 18, y: 8)

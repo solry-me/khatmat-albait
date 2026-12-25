@@ -54,8 +54,10 @@ final class LockController {
     /// The prayer the apps are locked for by themselves, if it is one, and until when.
     var held: LockedPrayer? { shieldsUp && !progress.inPrayerPause(at: now) ? progress.prayer(at: now) : nil }
     var heldPrayer: PrayerSlot? { held.flatMap { PrayerSlot(rawValue: $0.slot) } }
-    /// Open for five minutes over a prayer's time.
-    var isBriefAtPrayer: Bool { progress.inEmergency(at: now) && progress.prayer(at: now) != nil }
+    var inPrayerPause: Bool { progress.inPrayerPause(at: now) }
+    var inShortUnlock: Bool { progress.inEmergency(at: now) }
+    /// When a short unlock running now is over and the apps lock again; nil when nothing will hold them by then.
+    var locksAgain: Date? { inShortUnlock ? progress.emergencyUntil.flatMap { progress.shouldShield(at: $0) ? $0 : nil } : nil }
     /// The next prayer they will lock for.
     var nextPrayer: PrayerSlot? {
         progress.prayers.filter { $0.start > now }.min { $0.start < $1.start }.flatMap { PrayerSlot(rawValue: $0.slot) }

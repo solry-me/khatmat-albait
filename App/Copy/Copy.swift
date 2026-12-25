@@ -931,7 +931,7 @@ enum Copy {
         static let openBody = "اكتملت قراءة اليوم، تقبّل الله."
         static let noReadingBody = "لا قراءة محدّدة اليوم، والتطبيقات مفتوحة."
         static let briefTitle = "مفتوحة مؤقتًا"
-        static let briefBody = "تُقفل من جديد بعد ٥ دقائق."
+        static func briefBody(_ time: String) -> String { "تُقفل من جديد عند \(time)." }
         static let offTitle = "القفل متوقّف"
         static let offBody = "بتفعيل القفل تبقى التطبيقات المختارة مقفلة حتى تكتمل قراءة اليوم."
         static let noAppsTitle = "لم تُختَر تطبيقات"

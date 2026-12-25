@@ -25,9 +25,10 @@ struct LockView: View {
             let tall = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom, seen = geo.size.height + geo.safeAreaInsets.top
             ScrollView {
                 if model.isPremium && !stays {
-                    page(scene: tall < 700 ? 200 : min(340, tall * 0.38))
+                    page(scene: tall < 700 ? 200 : min(340, tall * 0.38)).transition(.inTurn)
                 } else {
-                    LockOffer(scene: max(180, min(400, seen - offer)), under: $offer) { stays = true; paywall = true }
+                    LockOffer(scene: max(180, min(400, seen - offer)), under: $offer, plays: !paywall) { stays = true; paywall = true }
+                        .transition(.inTurn)
                 }
             }
             .ignoresSafeArea(edges: .top)
@@ -109,7 +110,7 @@ struct LockView: View {
 
     private var state: Status {
         let lock = model.lock, on = model.settings.lockEnabled, atPrayers = model.locksAtPrayers
-        if lock.shieldsUp, lock.progress.inPrayerPause {
+        if lock.shieldsUp, lock.inPrayerPause {
             return Status(title: Copy.Lock.prayerTitle, words: Copy.Lock.prayerBody,
                           ring: model.settings.activePause.map { gone(from: $0.start, to: $0.end) })
         }
@@ -120,13 +121,15 @@ struct LockView: View {
         if lock.access != .approved { return Status(title: Copy.Lock.accessTitle, words: Copy.Lock.accessBody, action: .allow) }
         if lock.chosenCount == 0 { return Status(title: Copy.Lock.noAppsTitle, words: Copy.Lock.noAppsBody, action: .choose) }
         if !on && !atPrayers { return Status(title: Copy.Lock.offTitle, words: Copy.Lock.offBody) }
-        if lock.isBriefAtPrayer { return Status(title: Copy.Lock.briefTitle, words: Copy.Lock.briefBody) }
+        if let until = lock.locksAgain {
+            return Status(title: Copy.Lock.briefTitle, words: Copy.Lock.briefBody(until.clock(model.timeZone).arabicDigits),
+                          ring: lock.progress.readingHolds(at: until) ? model.todayRecord.progress : nil)
+        }
         if on && model.inEidQuiet { return Status(title: Copy.Lock.eidTitle, words: Copy.Lock.eidBody) }
         if lock.progress.isPausedToday { return Status(title: Copy.Lock.pausedTitle, words: Copy.Lock.pausedBody, action: .resume) }
         if !on { return Status(title: Copy.Lock.openTitle, words: lock.nextPrayer.map(Copy.Lock.untilPrayer) ?? "") }
         if model.targetToday == 0 { return Status(title: Copy.Lock.openTitle, words: Copy.Lock.noReadingBody) }
         if model.isWirdDone { return Status(title: Copy.Lock.openTitle, words: Copy.Lock.openBody, ring: 1) }
-        if lock.progress.inEmergency { return Status(title: Copy.Lock.briefTitle, words: Copy.Lock.briefBody, ring: model.todayRecord.progress) }
         return Status(title: Copy.Lock.lockedTitle, words: Copy.Lock.lockedBody(model.pagesLeftToday), ring: model.todayRecord.progress, action: .read)
     }
 
@@ -137,8 +140,8 @@ struct LockView: View {
     private func button(_ action: Action) -> some View {
         Group {
             switch action {
-            case .allow: Button(Copy.Lock.allow) { setOn(true) }.buttonStyle(PrimaryButtonStyle())
-            case .choose: Button(Copy.Lock.chooseApps, action: choose).buttonStyle(PrimaryButtonStyle())
+            case .allow: Button(Copy.Lock.allow, action: begin).buttonStyle(PrimaryButtonStyle())
+            case .choose: Button(Copy.Lock.chooseApps, action: begin).buttonStyle(PrimaryButtonStyle())
             case .resume: Button(Copy.Lock.resumeToday) { model.pauseToday() }.buttonStyle(SecondaryButtonStyle())
             case .read: Button(Copy.Reader.keepReading, action: openReader).buttonStyle(PrimaryButtonStyle())
             case .logPrayer:
@@ -157,7 +160,7 @@ struct LockView: View {
     /// left the next thing under the finger.
     private var shortUnlockShows: Bool {
         let lock = model.lock
-        return (lock.shieldsUp || lock.progress.inEmergency) && !lock.progress.inPrayerPause
+        return (lock.shieldsUp || lock.inShortUnlock) && !lock.inPrayerPause
     }
 
     /// One row each: the apps, what locks them, and five minutes when they're needed (three times a day).
@@ -189,7 +192,7 @@ struct LockView: View {
                     }
                         .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
                         .fixedSize()
-                        .disabled(left == 0 || lock.progress.inEmergency)
+                        .disabled(left == 0 || lock.inShortUnlock)
                         .accessibilityLabel(Copy.Lock.shortButton)
                 }
                 .transition(.inTurn)
@@ -232,25 +235,30 @@ struct LockView: View {
 
     private func setPrayers(_ on: Bool) {
         model.settings.prayerLock = on
-        if on, model.lock.chosenCount == 0, model.lock.live { picking = true }
+        if on { complete() }
     }
 
     private func setOn(_ on: Bool) {
         model.settings.lockEnabled = on
         if on {
             Analytics.track(.lockEnabled)
-            if model.lock.access != .approved {
-                Task {
-                    await model.lock.requestAccess()
-                    if model.lock.access != .approved { model.settings.lockEnabled = false }
-                    else if model.lock.chosenCount == 0 && model.lock.live { picking = true }
-                    model.syncLock()
-                }
-            } else if model.lock.chosenCount == 0, model.lock.live {
-                picking = true
-            }
+            complete()
         }
-        model.syncLock()
+    }
+
+    /// The page's own button, for what is missing: with neither switch on it is also how the lock begins. One that is on
+    /// already is left alone (it switched the reading's lock on for whoever had chosen the prayers' only).
+    private func begin() {
+        if model.locksUntilRead || model.locksAtPrayers { complete() } else { setOn(true) }
+    }
+
+    /// What a lock switched on still needs: Apple's permission, then the apps.
+    private func complete() {
+        Task {
+            if model.lock.access != .approved { await model.lock.requestAccess() }
+            model.syncLock()
+            if model.lock.access == .approved, model.lock.chosenCount == 0 { choose() }
+        }
     }
 }
 
@@ -269,8 +277,11 @@ private struct ChosenApp<Icon: View>: View {
 private struct LockOffer: View {
     let scene: CGFloat
     @Binding var under: CGFloat
+    /// Not under the page about Plus, where nobody sees it.
+    let plays: Bool
     let open: () -> Void
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var read = LockDay.startsOpen ? 1 : LockDay.begun
     @State private var clear = LockDay.startsOpen
 
@@ -279,15 +290,20 @@ private struct LockOffer: View {
             LockScene(progress: read, clear: clear, height: scene)
             words.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { under = $0 }
         }
-        .task { await LockDay.play(read: $read, clear: $clear) }
+        .task(id: plays) { if plays { await LockDay.play(read: $read, clear: $clear) } }
     }
 
     private var words: some View {
-        VStack(spacing: 0) {
-            Text(clear ? Copy.Lock.offerOpens : Copy.Lock.offerWaits)
+        let large = typeSize.isAccessibilitySize
+        return VStack(spacing: 0) {
+            // Always as tall as the longer of the two: at the largest text that is two lines, and the page moved with each day.
+            ZStack {
+                Text(Copy.Lock.offerWaits).hidden()
+                Text(clear ? Copy.Lock.offerOpens : Copy.Lock.offerWaits).takesTurns(clear)
+            }
                 .font(Typo.display(34)).foregroundStyle(Palette.ink)
-                .lineLimit(1).minimumScaleFactor(0.6)
-                .takesTurns(clear)
+                .lineLimit(large ? nil : 1).minimumScaleFactor(large ? 1 : 0.6)
+                .multilineTextAlignment(.center)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Copy.Lock.offerWaits)
                 .accessibilityAddTraits(.isHeader)

@@ -43,7 +43,6 @@ struct SharedProgress: Codable, Equatable {
     /// One of the two locks that come by themselves is on: until the reading is done, or at each prayer.
     var isOn: Bool { lockOn || !prayers.isEmpty }
 
-    var inEmergency: Bool { inEmergency(at: Date()) }
     var inPrayerPause: Bool { inPrayerPause(at: Date()) }
     var shouldShield: Bool { shouldShield(at: Date()) }
 
