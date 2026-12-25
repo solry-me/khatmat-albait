@@ -113,8 +113,8 @@ struct LockRing: View {
                 Circle().stroke(Palette.ink.opacity(0.14), lineWidth: line).padding(line * 1.5)
                 Circle().trim(from: 0, to: min(1, max(0.001, progress)))
                     // Palm is done: a short unlock clears the glass over a reading still under way.
-                    // The same marks as FaceRing. Plain saffron is only 2:1 on the cream disc.
-                    .stroke(progress >= 1 ? Palette.palmDeep : Palette.amber, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                    // Saffron, as the bars of the day's reading are; the pages left are said in words over the sky.
+                    .stroke(progress >= 1 ? Palette.palmDeep : Palette.saffron, style: StrokeStyle(lineWidth: line, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .padding(line * 1.5)
             }

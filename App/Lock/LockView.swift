@@ -20,7 +20,7 @@ struct LockView: View {
     @State private var read = LockDay.startsOpen ? 1 : LockDay.begun
     @State private var clear = LockDay.startsOpen
     /// How tall the words over the sky are: the wall begins under them, however many lines they take.
-    @State private var worded: CGFloat = 58
+    @State private var worded: CGFloat = 62
 
     private var plus: Bool { model.isPremium && !stays }
 
@@ -53,8 +53,9 @@ struct LockView: View {
                         }
                     }
                     .contentTransition(.identity)
-                    // On the sand, a little under the wall.
-                    .padding(.top, 22 - side * (1 - LockScene.foot))
+                    // On the sand, a little under the wall; on an SE up on the wall itself, just under its windows, or both
+                    // switches were behind the button.
+                    .padding(.top, geo.size.height < 620 ? 14 - side * 0.14 : 22 - side * (1 - LockScene.foot))
                     .padding(.horizontal, Metrics.gutter)
                     .padding(.bottom, 24)
                 }
@@ -95,10 +96,10 @@ struct LockView: View {
         .environment(\.colorScheme, model.skyPhase.isDark ? .dark : .light)
     }
 
-    /// Over the sky, as Home's date and the family's name are.
+    /// Over the sky, as the family's name is, and as large.
     private func header(_ state: Status, dark: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(state.title).font(Typo.display(24)).foregroundStyle(Palette.ink)
+            Text(state.title).font(Typo.screenTitle).foregroundStyle(Palette.ink)
             if !state.words.isEmpty { Text(state.words).font(Typo.ui(15, .medium)).foregroundStyle(Palette.ink.opacity(0.88)) }
         }
         .multilineTextAlignment(.leading)
