@@ -87,8 +87,9 @@ struct StepScaffold<Content: View>: View {
     @State private var room: CGFloat = 0
     /// A new step replaces the last under VoiceOver without a word: it starts at the question.
     @AccessibilityFocusState private var atTitle: Bool
-    /// An SE: steps are drawn tighter there, so all of them show.
-    private var short: Bool { room > 0 && room < 480 }
+    /// An SE: steps are drawn tighter there, so all of them show. (It has 467 points for a step with two buttons and 510
+    /// for one with one; the next phone up has 590.)
+    private var short: Bool { room > 0 && room < 540 }
 
     var body: some View {
         VStack(spacing: 0) {
