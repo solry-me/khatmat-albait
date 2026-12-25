@@ -351,6 +351,18 @@ do $$ begin
 exception when foreign_key_violation then null; end $$;
 update circle_members set day_ends=now()+interval '3 hours', today_target=0 where user_id='88888888-8888-8888-8888-888888888888' and circle_id=:'rh';
 select pg_temp.assert(pg_temp.sees(current_date,'h') = '0/0', 'a paused day hides its pages across dates too');
+-- A finished khatmah has its day, and whoever joins afterwards is told apart; older answers are as they were.
+set request.jwt.claim.sub='77777777-7777-7777-7777-777777777777';
+update circle_juz set done=(juz<>5), user_id='77777777-7777-7777-7777-777777777777' where circle_id=:'rh';
+select khatmahs_completed as round from circles where id=:'rh' \gset
+update circle_members set joined_at=now()-interval '1 day' where circle_id=:'rh';
+select pg_temp.assert(set_juz_done(:'rh',5,true,:round), 'the last part');
+select pg_temp.assert((select finished_at > now() - interval '1 minute' from circles where id=:'rh'), 'finished now');
+update circle_members set joined_at=now()+interval '1 minute' where circle_id=:'rh' and user_id='88888888-8888-8888-8888-888888888888';
+select pg_temp.assert((select extract(epoch from now())::bigint - (h->>'finished_at')::bigint between 0 and 60
+    and (select count(*) = 1 from jsonb_array_elements(h->'members') m where m->'joined_since' = 'true')
+    and (select bool_and(m ? 'today_pages') from jsonb_array_elements(h->'members') m)
+  from jsonb_array_elements(my_circles_since(current_date, null)::jsonb->'houses') h where h->>'id' = :'rh'), 'its day, and who came after');
 delete from circles where id = :'rh';
 delete from auth.users where id in ('77777777-7777-7777-7777-777777777777','88888888-8888-8888-8888-888888888888','99999999-9999-9999-9999-999999999999');
 -- A code is tried in a request of its own, so that every try is counted.

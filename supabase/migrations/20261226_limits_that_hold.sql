@@ -1,3 +1,5 @@
+-- On the live project since 25 Dec 2026.
+--
 -- Limits that hold, and requests that don't wait for each other. No row is changed or deleted, and every app already
 -- installed keeps working: the calls keep their names, arguments and kinds of answer.
 --  1. `join_circle`: a code is tried in a request of its own, so every try is counted; and an account is in thirty

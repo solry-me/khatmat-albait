@@ -128,6 +128,8 @@ create unique index if not exists circle_member_id on public.circle_members(memb
 -- When the reported day ends on the member's phone, to the whole hour (the phone rounds it down).
 -- Null from an app that doesn't send it.
 alter table public.circle_members add column if not exists day_ends timestamptz;
+-- When the house's last khatmah was finished. Whoever joined later has no part in it.
+alter table public.circles add column if not exists finished_at timestamptz;
 
 create or replace function public.is_member(c uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -279,7 +281,7 @@ begin
   update public.circle_juz set done = d where circle_id = c and juz = j and user_id = auth.uid();
   if not found then return false; end if;
   if (select count(*) = 30 and bool_and(done) from public.circle_juz where circle_id = c) then
-    update public.circles set khatmahs_completed = khatmahs_completed + 1 where id = c;
+    update public.circles set khatmahs_completed = khatmahs_completed + 1, finished_at = now() where id = c;
     update public.circle_juz set done = false where circle_id = c;
     -- A new round shares all thirty out again. The parts used to stay as the last round left them:
     -- a leaver's finished parts belonged to nobody, and someone who joined late never got any.
@@ -429,10 +431,11 @@ begin return (
   select coalesce(json_agg(json_build_object(
     'created_by', owner.member_id, 'my_member_id', me.member_id,
     'id', c.id, 'name', c.name, 'dedication', c.dedication, 'code', c.code,
-    'khatmahs_completed', c.khatmahs_completed,
-    'members', (select json_agg(json_build_object('id', m.member_id, 'name', m.name, 'avatar', m.avatar,
+    'khatmahs_completed', c.khatmahs_completed, 'finished_at', extract(epoch from c.finished_at)::bigint,
+    'members', (select json_agg(json_strip_nulls(json_build_object('id', m.member_id, 'name', m.name, 'avatar', m.avatar,
+                  'joined_since', case when m.joined_at > c.finished_at then true end,
                   'today_pages', case when r.shown and m.today_target > 0 then m.today_pages else 0 end,
-                  'today_target', case when r.shown then m.today_target else 0 end)
+                  'today_target', case when r.shown then m.today_target else 0 end))
                   order by m.joined_at, m.member_id)
                 from public.circle_members m left join visible_day v on v.day = m.day
                   cross join lateral (select v.day is not null

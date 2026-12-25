@@ -94,6 +94,16 @@ final class LiveSupabaseTests: XCTestCase {
         if migrated {
             let shares = Dictionary(grouping: house.khatmah) { $0.memberID ?? "nobody" }.mapValues(\.count)
             XCTAssertEqual(shares.values.sorted(), [15, 15], "thirty parts between the two who are left")
+            XCTAssertEqual(try XCTUnwrap(house.finishedAt).timeIntervalSinceNow, 0, accuracy: 120, "the day it was finished")
+            _ = try await b.join(code: code, memberName: "ب")
+            let later = try await a.myCircles(), withB = try XCTUnwrap(later.first)
+            XCTAssertEqual(withB.finishers.count, 2, "whoever comes afterwards wasn't in it")
+            let me = try await a.userID(), newcomer = try await b.userID(), theirs = try await b.myCircles()
+            XCTAssertTrue(withB.hasJustFinished(for: me))
+            XCTAssertEqual(theirs.first?.hasJustFinished(for: newcomer), false, "and finds the next one")
+            let wrong = try? await b.join(code: "ZZZZ2222", memberName: "ب")
+            XCTAssertNil(wrong, "a wrong code joins nothing")
+            try await b.leave(circleID: id)
         }
         for who in [c, a] { try await who.leave(circleID: id) }
         for who in people { _ = try await who.deleteAccount() }
