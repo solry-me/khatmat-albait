@@ -182,13 +182,13 @@ final class PageSheet: NSObject {
             case .foot:
                 if to <= end { self.passed = nil; return nil }
                 var limit = end + 420
-                // The next page's own place, and no further.
-                if let next, let foot = edgeOf(page), let own = topOf(next) { limit = max(end + Self.mark, view.contentOffset.y + foot - own) }
+                // The next page's own place, and no further; but past the mark, or it could never be turned.
+                if let next, let foot = edgeOf(page), let own = topOf(next) { limit = max(end + Self.mark + 8, view.contentOffset.y + foot - own) }
                 return min(limit, to)
             case .top:
                 if to >= top { self.passed = nil; return nil }
                 var limit = top - 420
-                if let before, let foot = edgeOf(before), let own = topOf(page) { limit = min(top - Self.mark, view.contentOffset.y - (foot - own)) }
+                if let before, let foot = edgeOf(before), let own = topOf(page) { limit = min(top - Self.mark - 8, view.contentOffset.y - (foot - own)) }
                 return max(limit, to)
             }
         }

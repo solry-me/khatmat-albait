@@ -13,10 +13,13 @@ public enum PullResistance {
         return limit * (1 - 1 / (finger * start / limit + 1))
     }
 
-    /// How far a finger would have gone to have the page there: for one that takes hold of it on its way back.
-    public static func finger(page: Double) -> Double {
-        guard page > 0 else { return page }
-        let page = min(page, limit * 0.98)
-        return (1 / (1 - page / limit) - 1) * limit / start
+    /// How far it is once the finger has moved by `moved`, having taken hold of it `caught` points past its end. Further
+    /// out it gives as little as it would have there; back, it comes with the finger. (Kept to the curve that way too, a
+    /// page caught far out in its bounce stood almost still under a finger pushing it back.)
+    public static func page(caught: Double, moved: Double) -> Double {
+        guard moved > 0 else { return caught + moved }
+        // Thrown past where a finger can bring it, it goes on from about there.
+        let near = min(max(caught, 0), limit * 0.9), finger = (1 / (1 - near / limit) - 1) * limit / start
+        return caught + page(finger: finger + moved) - near
     }
 }

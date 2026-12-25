@@ -14,9 +14,25 @@ final class PullResistanceTests: XCTestCase {
         XCTAssertGreaterThan(PullResistance.page(finger: 100), 35, "it gives at first")
     }
 
-    func testTakingHoldOfItGoesOnFromWhereItIs() {
-        for page in [1.0, 20, 60, 110] {
-            XCTAssertEqual(PullResistance.page(finger: PullResistance.finger(page: page)), page, accuracy: 0.001)
+    /// Caught in its bounce, wherever that is: no jump, on with the finger, and back with it.
+    func testCaughtOnItsWayBack() {
+        for caught in [0.5, 8, 40, 120, 149, 260] {
+            XCTAssertEqual(PullResistance.page(caught: caught, moved: 0), caught)
+            XCTAssertEqual(PullResistance.page(caught: caught, moved: 0.01), caught, accuracy: 0.02, "no jump at \(caught)")
+            XCTAssertEqual(PullResistance.page(caught: caught, moved: -caught), 0, accuracy: 0.001, "back with the finger from \(caught)")
+            var last = -Double.infinity
+            for moved in stride(from: -caught, through: 600, by: 3) {
+                let page = PullResistance.page(caught: caught, moved: moved)
+                XCTAssertGreaterThan(page, last, "always the finger's way, from \(caught) by \(moved)")
+                last = page
+            }
+        }
+    }
+
+    /// A pull that began at the top is the same one, whichever way it is worked out.
+    func testFromTheTopItIsTheSamePull() {
+        for moved in [10.0, 90, 400] {
+            XCTAssertEqual(PullResistance.page(caught: 0, moved: moved), PullResistance.page(finger: moved), accuracy: 0.001)
         }
     }
 }

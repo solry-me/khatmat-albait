@@ -31,23 +31,21 @@ private struct PullLimit: UIViewRepresentable {
 /// calls this again before it has returned.)
 @MainActor
 final class HeldPull {
-    /// The finger's own place when the page was at its very top.
-    private var from: CGFloat?
+    /// Where the finger and the page were when it took hold of it past its top.
+    private var caught: (finger: CGFloat, page: CGFloat)?
     private var holding = false
 
     func hold(_ scroll: UIScrollView) {
         guard !holding else { return }
         let top = -scroll.adjustedContentInset.top, past = top - scroll.contentOffset.y
-        guard scroll.isTracking else { from = nil; return }
-        let finger = scroll.panGestureRecognizer.translation(in: nil).y
-        if from == nil {
-            guard past > 0 else { return }
-            from = finger - PullResistance.finger(page: past)
-        }
-        guard let start = from else { return }
-        let pulled = finger - start
-        guard pulled > 0 else { from = nil; return }
-        let given = PullResistance.page(finger: pulled)
+        let pan = scroll.panGestureRecognizer
+        // Only once it has begun to pull: until then the pan still tells of the finger before.
+        guard scroll.isTracking, pan.state == .began || pan.state == .changed else { caught = nil; return }
+        let finger = pan.translation(in: nil).y
+        if caught == nil, past > 0 { caught = (finger, past) }
+        guard let caught else { return }
+        let given = PullResistance.page(caught: caught.page, moved: finger - caught.finger)
+        guard given > 0 else { self.caught = nil; return }
         guard abs(given - past) > 0.1 else { return }
         holding = true
         scroll.contentOffset.y = top - given
