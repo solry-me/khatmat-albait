@@ -67,6 +67,18 @@ final class GestureTests: XCTestCase {
         XCTAssertEqual(card.frame.midX, before.midX, accuracy: 1, "back in its place")
     }
 
+    /// The app too busy to follow the finger, each whole swipe reaches it in one go: they count all the same, the next as
+    /// well as the first, and the page still scrolls.
+    func testSwipesCountOnABusyPhone() {
+        open("reader-busy")
+        for (n, dx) in [("٧٣", CGFloat(120)), ("٧٤", CGFloat(-120)), ("٧٥", CGFloat(120))] {
+            let card = verse(n)
+            XCTAssertTrue(card.waitForExistence(timeout: 20))
+            drag(card, dx: dx, velocity: 600, hold: 0)
+            XCTAssertTrue(gone(card), "verse \(n) pulled \(dx)")
+        }
+    }
+
     func testAQuarterOfTheCardMarksIt() {
         open("reader")
         for (n, dx) in [("٧٣", CGFloat(110)), ("٧٤", CGFloat(-110)), ("٧٥", CGFloat(110)), ("٧٦", CGFloat(-110))] {

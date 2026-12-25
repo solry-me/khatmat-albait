@@ -150,30 +150,42 @@ private struct SidewaysPan: UIGestureRecognizerRepresentable {
         let pan = AcrossPan()
         pan.maximumNumberOfTouches = 1
         pan.delegate = context.coordinator
+        pan.unanswered = { [weak way = context.coordinator] pan in
+            let travel = pan.way.x
+            way?.ended(Self.distance(travel), travel / max(0.01, pan.lasted), travel)
+        }
         return pan
     }
 
-    func updateUIGestureRecognizer(_ pan: AcrossPan, context: Context) { pan.isEnabled = enabled }
+    func updateUIGestureRecognizer(_ pan: AcrossPan, context: Context) {
+        context.coordinator.ended = ended
+        pan.isEnabled = enabled
+    }
+
+    /// Less the ten points it takes to tell a swipe from a tap, so the card doesn't start with a jump. Never more: on a
+    /// busy phone the swipe is noticed late, and measured from there a full pull would count as a short one.
+    private static func distance(_ travel: CGFloat) -> CGFloat { travel > 0 ? max(0, travel - 10) : min(0, travel + 10) }
 
     func handleUIGestureRecognizerAction(_ pan: AcrossPan, context: Context) {
-        // Less the ten points it takes to tell a swipe from a tap, so the card doesn't start with a jump. Never more:
-        // on a busy phone the swipe is noticed late, and measured from there a full pull would count as a short one.
-        let travel = pan.way.x
-        let distance = travel > 0 ? max(0, travel - 10) : min(0, travel + 10)
+        guard !pan.isStartingOver else { return }
+        let travel = pan.way.x, distance = Self.distance(travel)
         if pan.state != .changed { SwipeLog.note("state \(pan.state.rawValue) way \(pan.way.x) speed \(pan.velocity(in: nil).x) in \(pan.lasted)") }
         switch pan.state {
         case .began, .changed: moved(distance)
-        case .ended: ended(distance, pan.velocity(in: nil).x, travel)
-        case .cancelled, .failed: ended(0, 0, 0)
+        case .ended: pan.isAnswered = true; ended(distance, pan.velocity(in: nil).x, travel)
+        case .cancelled, .failed: pan.isAnswered = true; ended(0, 0, 0)
         default: break
         }
     }
 
     final class Direction: NSObject, UIGestureRecognizerDelegate {
+        var ended: (_ distance: CGFloat, _ speed: CGFloat, _ travel: CGFloat) -> Void = { _, _, _ in }
+
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? AcrossPan else { return true }
             let across = abs(pan.way.x) > abs(pan.way.y) * 1.15
             SwipeLog.note("begin? \(across) way \(pan.way.x),\(pan.way.y)")
+            if across { pan.isAnswered = false }
             return across
         }
 
@@ -199,7 +211,17 @@ enum SwipeLog {
 /// A pan that keeps its own account of the finger's way across the screen, from where it came down. UIKit's
 /// `translation` can still say zero at the moment it asks whether to begin, when a busy phone hands over the whole
 /// swipe at once: three swipes in eleven were taken for "not sideways" and dropped.
+///
+/// And it answers for itself. A swipe that begins and ends in one go like that is sometimes never passed on: the card
+/// stayed, and since the recognizer was never made ready again, neither did the page scroll or any later swipe count
+/// (two swipes in sixty-one on slow build machines; "reader-busy" does it every time).
 private final class AcrossPan: UIPanGestureRecognizer {
+    /// A swipe ended and nobody was told.
+    var unanswered: (AcrossPan) -> Void = { _ in }
+    /// Whoever moves the card has heard how this swipe ended; true too while there is none.
+    var isAnswered = true
+    /// Being made ready for the next finger: what it says meanwhile is about nothing.
+    private(set) var isStartingOver = false
     private var from = CGPoint.zero, to = CGPoint.zero
     private var fresh = true
     private var began: TimeInterval = 0, latest: TimeInterval = 0
@@ -212,10 +234,13 @@ private final class AcrossPan: UIPanGestureRecognizer {
             from = touch.location(in: nil)
             to = from
             fresh = false
+            isAnswered = true
             began = touch.timestamp
             latest = began
         }
         SwipeLog.note("down")
+        // The rest of the swipe comes all at once.
+        if ScreenshotMode.screen?.contains("-busy") == true { Thread.sleep(forTimeInterval: 1.2) }
         super.touchesBegan(touches, with: event)
     }
 
@@ -227,7 +252,20 @@ private final class AcrossPan: UIPanGestureRecognizer {
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
         if let touch = touches.first { to = touch.location(in: nil); latest = touch.timestamp }
         SwipeLog.note("up way \(way.x) in \(lasted) state \(state.rawValue)")
+        let finger = began
         super.touchesEnded(touches, with: event)
+        // Told in the same breath, if at all.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            guard let self, finger == self.began, !self.isAnswered else { return }
+            SwipeLog.note("never answered, state \(self.state.rawValue)")
+            self.isAnswered = true
+            self.isStartingOver = true
+            let was = self.isEnabled
+            self.isEnabled = false      // which is how a recognizer starts over
+            self.isEnabled = was
+            self.isStartingOver = false
+            self.unanswered(self)
+        }
     }
 
     /// The way is kept until the next finger, for whoever still reads it as the swipe ends.
