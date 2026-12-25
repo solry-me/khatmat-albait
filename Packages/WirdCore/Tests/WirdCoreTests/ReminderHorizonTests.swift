@@ -191,6 +191,23 @@ final class ReminderHorizonTests: XCTestCase {
         }
     }
 
+    func testTheNoticeWaitsForTaraweehToo() throws {
+        // Half an hour after Isha's reminder is fifty minutes after its adhan: 20:44 in Riyadh, in the middle of the prayer.
+        let cairo = PrayerLocation(latitude: 30.04, longitude: 31.24, timeZoneID: "Africa/Cairo", countryCode: "EG", cityName: nil)
+        for location in [riyadh, cairo] {
+            let tz = location.timeZone, hijri = HijriCalendar(timeZone: tz)
+            for offset in 0..<15 {
+                let day = DayKey(year: 2027, month: 2, day: 1).adding(days: offset)
+                var o = options(location, prayers: true, reading: true, night: nil)
+                o.method = location.automaticMethod
+                let notice = try XCTUnwrap(plan(o, now: at(day, 20, 0, tz)).first { $0.kind == .reopen }).date, evening = DayKey(notice, timeZone: tz)
+                XCTAssertTrue(hijri.isRamadan(evening), "fixture: \(evening)")
+                let t = try XCTUnwrap(PrayerCalculator.times(on: evening, at: location, method: o.method, inRamadan: true))
+                XCTAssertEqual(notice.timeIntervalSince(t.isha), 2 * 3600, "\(location.timeZoneID) \(evening)")
+            }
+        }
+    }
+
     func testATinyBudgetStillEndsWithTheNotice() {
         let day = DayKey(year: 2027, month: 7, day: 1)
         let tz = riyadh.timeZone
