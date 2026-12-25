@@ -198,6 +198,7 @@ struct CircleDetail: View {
         // A house of one: inviting is what it needs, so that is its big button, and reading a part
         // the quieter one. It offered all thirty parts to one person, the invitation a small seat.
         let alone = circle.members.count == 1 && inviteText != nil
+        let finished = circle.hasJustFinished(for: myID)
         let family = Group {
             if alone {
                 AloneCard(next: next) { selected = $0 }
@@ -212,7 +213,7 @@ struct CircleDetail: View {
             let room = MajlisScene.height(width: geo.size.width, title: geo.safeAreaInsets.top + 6 + nameHeight)
             // The majlis extends behind the status bar. The action (including its bottom gap)
             // takes room only while there's a juz to read.
-            let available = geo.size.height + geo.safeAreaInsets.top - (next == nil && !alone && !circle.hasJustFinished ? 0 : actionHeight)
+            let available = geo.size.height + geo.safeAreaInsets.top - (next == nil && !alone && !finished ? 0 : actionHeight)
             let familyFirst = heightThroughCards - errorRoom > available
             // A next card that would show no more than its edge over the floating button waits below it (a white
             // sliver on an SE). Showing its title, it says there is more.
@@ -253,7 +254,7 @@ struct CircleDetail: View {
                                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("house")).maxY } action: { heightThroughFamily = $0 }
                                 .padding(.bottom, wait)
                         }
-                        KhatmahCard(circle: circle, myID: myID, begin: next.map { part in { selected = part } })
+                        KhatmahCard(circle: circle, myID: myID, begin: next.map { part in { selected = part } }, shares: alone)
                         // Your next juz is the floating button (below); with yours all read, the
                         // offer to help sits here as a card.
                         if next == nil, let help, circle.juzDoneCount < 30 {
@@ -286,10 +287,10 @@ struct CircleDetail: View {
                         ShareLink(item: inviteText) { Label(Copy.Circle.invite, systemImage: "person.badge.plus") }
                             .buttonStyle(PrimaryButtonStyle())
                             .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared) })
-                    } else if circle.hasJustFinished {
+                    } else if finished {
                         // Finished together: the news comes first, and the next khatmah is the card's small button. (The big
                         // one began all over again, and thirty parts read by five people ended in one line of small text.)
-                        KhatmahShareButton(title: circle.name, line: Copy.Circle.cardFamilyLine, people: circle.members)
+                        KhatmahShareButton(title: circle.name, line: Copy.Circle.cardFamilyLine, people: circle.finishers, at: circle.finishedAt)
                             .buttonStyle(PrimaryButtonStyle())
                     } else if let next {
                         Button { selected = next } label: {

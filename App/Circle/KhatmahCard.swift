@@ -1,11 +1,6 @@
 import SwiftUI
 import WirdCore
 
-extension ReadingCircle {
-    /// A khatmah was finished here and nothing of the next has been read.
-    var hasJustFinished: Bool { juzDoneCount == 0 && khatmahsCompleted > 0 }
-}
-
 /// The shared khatmah, a display: its name and dedication, one bar of how much is read, and under it how many parts are
 /// read and which are yours. (Thirty pills were too many marks to read; who holds which part is in the details.)
 struct KhatmahCard: View {
@@ -13,13 +8,15 @@ struct KhatmahCard: View {
     let myID: String
     /// Just finished: on to the next one, at your first part of it.
     var begin: (() -> Void)?
+    /// Just finished in a house of one, whose floating button is the invitation: sharing stands here.
+    var shares = false
 
     var body: some View {
         // A round starts over the moment the server accepts its last part (set_juz_done), so finishing showed an empty
         // bar and «قُرئ ٠ من ٣٠ جزءًا». Until the next round's first part is read, the card keeps the khatmah just
         // finished: a full bar and «تمّت الختمة». Thirty read here but not yet accepted is only a count: the server may
         // still refuse the last tick, and a finish is never announced before it agrees.
-        let finished = circle.hasJustFinished
+        let finished = circle.hasJustFinished(for: myID)
         VStack(alignment: .leading, spacing: 0) {
             Text(Copy.Circle.khatmahTitle).font(Typo.display(19)).foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
@@ -34,7 +31,10 @@ struct KhatmahCard: View {
             // Just finished, the line's other end goes on to the next khatmah instead of naming your parts in it: the
             // floating button sends the news.
             let next = Group {
-                if let begin {
+                if shares {
+                    KhatmahShareButton(title: Copy.Circle.cardTitle, line: Copy.Circle.cardLine, at: circle.finishedAt)
+                        .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
+                } else if let begin {
                     Button(Copy.Circle.newKhatmah, action: begin)
                         .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
                         .accessibilityLabel(Copy.Reader.newKhatmah)

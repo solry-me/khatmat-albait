@@ -105,6 +105,8 @@ struct KhatmahShareButton: View {
     let line: String
     /// The family that finished it together.
     var people: [CircleMember] = []
+    /// When it was finished, if that isn't now: someone may come to the family tab days later.
+    var at: Date? = nil
     @State private var card: Image?
 
     private var label: some View {
@@ -119,17 +121,19 @@ struct KhatmahShareButton: View {
                 }
                 .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared, ["kind": "khatmah"]) })
             } else {
-                // Its place is kept, so nothing under it moves when the picture is ready.
+                // Its place is kept and its look, for the moment the picture takes: disabled, it came on dimmed and lit up.
                 Button {} label: { label }
-                    .disabled(true)
+                    .allowsHitTesting(false)
             }
         }
         // Again when someone joins, or picks another name or face.
-        .task(id: people.flatMap { [$0.name, $0.avatar ?? ""] }) {
-            let h = model.hijriToday
+        .task(id: people.flatMap { [$0.name, $0.avatar ?? ""] } + ["\(at?.timeIntervalSince1970 ?? 0)"]) {
+            let day = at.map { DayKey($0, timeZone: model.timeZone) } ?? model.civilToday
+            let h = model.hijri.date(for: day)
+            let then = !model.settings.skyFollowsTime ? nil : at.flatMap { at in model.prayerTimes(on: day).map { SkyMoment.at(at, times: $0) } }
             card = KhatmahShareCard.render(title: title, line: line,
                                            date: "\(h.day.ar) \(ArabicDate.monthName(h.month, genitive: true)) \(h.year.ar)",
-                                           moment: model.skyMoment, people: people)
+                                           moment: then ?? model.skyMoment, people: people)
         }
     }
 }

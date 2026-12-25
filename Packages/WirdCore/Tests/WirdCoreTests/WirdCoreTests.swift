@@ -405,6 +405,23 @@ final class CircleTests: XCTestCase {
         XCTAssertEqual(try SupabaseCircles.decodeCircles(Data("[]".utf8)).count, 0)
     }
 
+    /// Whoever joins after a khatmah is finished finds the next one, and isn't in the last one's picture.
+    func testAFinishedKhatmahIsTheirsWhoWereThere() throws {
+        let json = #"""
+        [{"id":"c1","name":"عائلة","code":"K7Q2MXAF","khatmahs_completed":1,"finished_at":1803200400,"my_member_id":"m1",
+          "members":[{"id":"m1","name":"أ","today_pages":0,"today_target":0},
+                     {"id":"m2","name":"ب","today_pages":0,"today_target":0,"joined_since":true}],
+          "juz":[{"juz":1,"user_id":"m1","done":false},{"juz":2,"user_id":"m2","done":false}]}]
+        """#
+        var house = try XCTUnwrap(try SupabaseCircles.decodeCircles(Data(json.utf8), userID: "me").first)
+        XCTAssertEqual(house.finishedAt, Date(timeIntervalSince1970: 1_803_200_400))
+        XCTAssertEqual(house.finishers.map(\.id), ["me"])
+        XCTAssertTrue(house.hasJustFinished(for: "me"))
+        XCTAssertFalse(house.hasJustFinished(for: "m2"))
+        house.khatmah[1].done = true
+        XCTAssertFalse(house.hasJustFinished(for: "me"))
+    }
+
     func testArabicNumerals() {
         XCTAssertEqual(ArabicNumerals.string(2027), "٢٠٢٧")
         XCTAssertEqual(20.ar, "٢٠")

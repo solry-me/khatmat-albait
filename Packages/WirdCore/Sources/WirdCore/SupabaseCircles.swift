@@ -389,6 +389,8 @@ public actor SupabaseCircles {
         let created_by: String?
         let my_member_id: String?
         let khatmahs_completed: Int
+        /// In seconds since 1970.
+        let finished_at: Double?
         let members: [MemberDTO]?
         let juz: [JuzDTO]?
         /// The same in one line, from `my_circles_since` (`slots`).
@@ -399,6 +401,7 @@ public actor SupabaseCircles {
         let id: String; let name: String; let day: String? // Older responses only.
         let today_pages: Int; let today_target: Int
         let avatar: String?
+        let joined_since: Bool?
     }
     private struct JuzDTO: Decodable { let juz: Int; let user_id: String?; let done: Bool }
 
@@ -427,12 +430,14 @@ public actor SupabaseCircles {
             let members = (c.members ?? []).map { m in
                 let current = m.day == nil || today == nil || m.day == today
                 return CircleMember(id: localID(m.id), name: m.name, todayPages: current && m.today_target > 0 ? m.today_pages : 0,
-                                    todayTarget: current ? m.today_target : 0, streak: 0, avatar: m.avatar)
+                                    todayTarget: current ? m.today_target : 0, streak: 0, avatar: m.avatar,
+                                    joinedSince: m.joined_since)
             }
             var circle = ReadingCircle(id: c.id, name: c.name, code: c.code, members: members,
                                        khatmah: try c.parts.map { try slots($0, members) }
                                            ?? (c.juz ?? []).map { JuzSlot(juz: $0.juz, memberID: $0.user_id.map(localID), done: $0.done) },
                                        khatmahsCompleted: c.khatmahs_completed)
+            circle.finishedAt = c.finished_at.map(Date.init(timeIntervalSince1970:))
             circle.dedication = c.dedication
             circle.ownerID = c.created_by.map(localID)
             return circle

@@ -8,10 +8,12 @@ public struct CircleMember: Codable, Hashable, Sendable, Identifiable {
     public var streak: Int
     /// Illustrated avatar the member picked: baba, mama, son, daughter, jadd, jaddah.
     public var avatar: String?
+    /// Joined after the house's last khatmah was finished, so it isn't theirs.
+    public var joinedSince: Bool?
 
-    public init(id: String, name: String, todayPages: Int, todayTarget: Int, streak: Int, avatar: String? = nil) {
+    public init(id: String, name: String, todayPages: Int, todayTarget: Int, streak: Int, avatar: String? = nil, joinedSince: Bool? = nil) {
         self.id = id; self.name = name; self.todayPages = todayPages; self.todayTarget = todayTarget; self.streak = streak
-        self.avatar = avatar
+        self.avatar = avatar; self.joinedSince = joinedSince
     }
 
     public var isDoneToday: Bool { todayTarget > 0 && todayPages >= todayTarget }
@@ -35,6 +37,8 @@ public struct ReadingCircle: Codable, Hashable, Sendable, Identifiable {
     public var members: [CircleMember]
     public var khatmah: [JuzSlot]
     public var khatmahsCompleted: Int
+    /// When the last of them was finished; nil when none was, or on a server that doesn't say.
+    public var finishedAt: Date?
     /// Optional line such as «ختمة لروح الوالد» (a common reason families do a khatmah together).
     public var dedication: String?
 
@@ -46,6 +50,14 @@ public struct ReadingCircle: Codable, Hashable, Sendable, Identifiable {
 
     public var doneTodayCount: Int { members.filter(\.isDoneToday).count }
     public var juzDoneCount: Int { khatmah.filter(\.done).count }
+
+    /// Those whose khatmah the last one was.
+    public var finishers: [CircleMember] { members.filter { $0.joinedSince != true } }
+
+    /// A khatmah was finished here, with this member, and nothing of the next has been read.
+    public func hasJustFinished(for myID: String) -> Bool {
+        juzDoneCount == 0 && khatmahsCompleted > 0 && finishers.contains { $0.id == myID }
+    }
 
     /// Unfinished parts no one holds, in order.
     public var freeParts: [JuzSlot] {
