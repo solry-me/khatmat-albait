@@ -24,12 +24,16 @@ struct SwipeToRead: ViewModifier {
     @State private var armed = false
     @State private var leaving = false
     @State private var touched = false
+    /// On its way back in: nothing is being marked, so there is no tick. (One stood for a few frames over the words of the
+    /// verse making room for it; the slow film, 25 Dec 2026.)
+    @State private var returning: Bool
 
     /// `returns`: taken back, the card comes in from the side, as it went.
     init(commit: (() -> Void)?, teaches: Bool = false, returns: Bool = false) {
         self.commit = commit
         self.teaches = teaches
         _x = State(initialValue: returns ? -420 : 0)
+        _returning = State(initialValue: returns)
     }
 
     /// Far enough to count: about a fifth of the card.
@@ -50,7 +54,10 @@ struct SwipeToRead: ViewModifier {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .gesture(SidewaysPan(enabled: commit != nil && !leaving, moved: moved, ended: ended))
             .sensoryFeedback(.impact(weight: .light), trigger: armed) { _, now in now }
-            .onAppear { if x != 0, !touched { withAnimation(reduceMotion ? nil : Self.back) { x = 0 } } }
+            .onAppear {
+                guard x != 0, !touched else { return }
+                withAnimation(reduceMotion ? nil : Self.back) { x = 0 } completion: { returning = false }
+            }
             .task(id: teaches && !touched && commit != nil) { await teach() }
     }
 
@@ -64,6 +71,7 @@ struct SwipeToRead: ViewModifier {
             Spacer(minLength: 0)
             tick(in: -x)
         }
+        .opacity(returning ? 0 : 1)
         .accessibilityHidden(true)
     }
 
@@ -86,6 +94,7 @@ struct SwipeToRead: ViewModifier {
 
     private func moved(_ distance: CGFloat) {
         touched = true
+        returning = false
         // Interactive: it catches a card still springing back without a jump.
         withAnimation(.interactiveSpring(response: 0.08, dampingFraction: 0.95)) { x = distance }
         let past = abs(distance) >= reach

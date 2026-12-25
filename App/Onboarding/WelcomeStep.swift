@@ -25,6 +25,7 @@ struct WelcomeStep: View {
                         SkyPainting(moment: .still(scheme == .dark ? .isha : .asr), size: g.size)
                             .frame(width: g.size.width, height: g.size.height)
                             .clipped()
+                            .compositingGroup()     // one flat picture, or the sun shows as a square while the step fades
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: painting, alignment: .bottom)
