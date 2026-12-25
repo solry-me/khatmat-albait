@@ -49,7 +49,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        ReminderPlanner.showsOverOpenApp(notification.request.identifier) ? [.banner, .sound] : []
+        let id = notification.request.identifier
+        return ReminderPlanner.showsOverOpenApp(id) ? [.banner, .sound] : ReminderPlanner.waitsInTheList(id) ? [.list] : []
     }
 }
 

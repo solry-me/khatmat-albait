@@ -276,7 +276,11 @@ final class ReminderHorizonTests: XCTestCase {
                     // In place of that evening's own; the ones before it stay.
                     XCTAssertFalse(p.contains { $0.id == "wird-\(eve)" }, label)
                     if day.next.next == eve { XCTAssertTrue(p.contains { $0.id == "wird-\(day)" }, label) }
-                    for r in lines(p) { XCTAssertFalse(ReminderPlanner.showsOverOpenApp(r.id)) }
+                    // It comes once: over an open app it isn't shown, but waits in the phone's list. The nudge doesn't.
+                    for r in p where !ReminderPlanner.showsOverOpenApp(r.id) {
+                        XCTAssertEqual(ReminderPlanner.waitsInTheList(r.id), r.kind == .ramadanEve, r.id)
+                    }
+                    XCTAssertTrue(lines(p).allSatisfy { !ReminderPlanner.showsOverOpenApp($0.id) && ReminderPlanner.waitsInTheList($0.id) })
                     o.readingReminders = false
                     XCTAssertEqual(lines(plan(o, now: now)), [], label)
                 }

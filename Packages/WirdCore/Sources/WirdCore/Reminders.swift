@@ -190,6 +190,9 @@ public enum ReminderPlanner {
     /// Whether a reminder that comes while the app is open is shown over it. Not the evening's, nor the one before Ramadan
     /// that takes its place: it asks for the app to be opened, and came over the pages being read.
     public static func showsOverOpenApp(_ id: String) -> Bool { !id.hasPrefix("wird-") && !id.hasPrefix("ramadan-eve-") }
+    /// Of those, the one kept in the phone's list for later: the line before Ramadan comes once a year, and whoever was
+    /// reading at that minute never had it.
+    public static func waitsInTheList(_ id: String) -> Bool { id.hasPrefix("ramadan-eve-") }
 
     /// The evening nudge: `nudgeDelay` after Isha, or by `latestNudgeHour` where Isha is late, but after
     /// Maghrib while its day lasts (the sun can set close to midnight).
