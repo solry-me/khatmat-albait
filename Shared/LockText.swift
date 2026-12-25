@@ -1,3 +1,4 @@
+#if LOCK      // App/Lock/AppLock.swift
 import Foundation
 
 /// Arabic text the extensions show (they can't see the app's Copy). The owner proofreads this with
@@ -40,3 +41,4 @@ enum LockText {
     /// The notification the lock screen sends (extensions can't open the app themselves).
     static let openReaderNote = "المصحف بانتظارك حيث توقّفت."
 }
+#endif

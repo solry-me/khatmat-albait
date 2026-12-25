@@ -1,3 +1,4 @@
+#if LOCK      // App/Lock/AppLock.swift
 import FamilyControls
 import SwiftUI
 import WirdCore
@@ -74,3 +75,4 @@ struct LockStep: View {
         }
     }
 }
+#endif

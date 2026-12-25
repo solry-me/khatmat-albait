@@ -268,12 +268,14 @@ struct RootView: View {
                 .modifier(KeepsItsLight(tab: .today))
                 .tabItem { TabLabel(tab: .today, selected: tab == .today) }
                 .tag(AppTab.today)
+            #if LOCK
             if FeatureFlags.lock {
                 LockView(openReader: { model.openReaderAtBookmark(); tab = .mushaf })
                     .modifier(KeepsItsLight(tab: .lock))
                     .tabItem { TabLabel(tab: .lock, selected: tab == .lock) }
                     .tag(AppTab.lock)
             }
+            #endif
             CircleView(pendingJoinCode: $joinCode, openReaderAt: { page in model.openReader(at: page); tab = .mushaf })
                 .modifier(KeepsItsLight(tab: .circle))
                 .tabItem { TabLabel(tab: .circle, selected: tab == .circle) }

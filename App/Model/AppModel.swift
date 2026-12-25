@@ -14,8 +14,8 @@ final class AppModel {
     let store: StoreService
     let circles: CircleService
     let notifications = NotificationScheduler()
-    /// The Screen Time lock (live only when entitled and not in a screenshot demo).
-    let lock: LockController
+    /// The Screen Time lock (live only when entitled and not in a screenshot demo), or none at all (AppLock.swift).
+    let lock: AppLock
 
     // Backing values; the computed properties below save on every change.
     private var stateValue: WirdState
@@ -175,7 +175,7 @@ final class AppModel {
             self.frozenNow = nil
         }
         self.circles = circles
-        self.lock = LockController(live: FeatureFlags.lockEntitled && demo == nil)
+        self.lock = AppLock(demo: demo != nil)
         self.now = start
         self.today = DayKey(start)
         readerPage = stateValue.nextPage
@@ -223,7 +223,7 @@ final class AppModel {
         guard frozenNow == nil else { return }
         retrySaves()
         // A short unlock that ran out while the app was open: lock again.
-        if !syncClock(), let until = lock.progress.emergencyUntil, until <= now { syncLock() }
+        if !syncClock(), lock.shortUnlockIsOver(at: now) { syncLock() }
         // Timeout opens the apps; only "I've prayed" ticks the prayer.
         expirePauseIfNeeded()
         circles.retryWaiting()
@@ -291,7 +291,7 @@ final class AppModel {
     /// changed. Never from a demo, nor from the empty defaults of a run whose files are still locked.
     func syncWidgets() {
         guard frozenNow == nil, !storage.hasBlocked, settings.onboardingDone else { return }
-        if widgetSnapshot.save(to: SharedProgress.defaults) { WidgetCenter.shared.reloadAllTimelines() }
+        if widgetSnapshot.save(to: AppGroup.defaults) { WidgetCenter.shared.reloadAllTimelines() }
     }
 
     var widgetSnapshot: WidgetSnapshot {
@@ -950,7 +950,7 @@ final class AppModel {
         syncClock()
         guard settings.activePause == nil, settings.pendingPause == nil else { return }
         let locks = FeatureFlags.lock && lock.canPausePrayer
-        let length = locks ? max(LockShield.shortestPauseMinutes, minutes) : minutes
+        let length = locks ? lock.pauseLength(minutes) : minutes
         settings.pauseLength = minutes
         let pause = PrayerPause(slot: currentPrayer, start: now, minutes: length, locks: locks, day: prayerDay)
         settings.activePause = pause

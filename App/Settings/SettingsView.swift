@@ -76,8 +76,7 @@ struct SettingsView: View {
                     if model.targetToday > 0 || model.isPausedToday {
                         DashedDivider()
                         ListRow(symbol: "pause.fill", title: Copy.Settings.pauseToday,
-                                    subtitle: Copy.Settings.pauseHint(pause: pauseEffect,
-                                                                      lock: FeatureFlags.lock && model.settings.lockEnabled),
+                                    subtitle: Copy.Settings.pauseHint(pause: pauseEffect, lock: lockHint),
                                     controlSpeaks: true) {
                             Toggle(Copy.Settings.pauseToday, isOn: Binding(get: { model.isPausedToday },
                                                                            set: { _ in model.pauseToday() }))
@@ -290,6 +289,9 @@ struct SettingsView: View {
         guard let end = model.khatmahEnd, !model.state.isKhatmahGoalFinished else { return .rest }
         return end > model.today ? .spreads : .waits
     }
+
+    /// What today's rest does to the lock, when there is one and it is on.
+    private var lockHint: String? { FeatureFlags.lock && model.settings.lockEnabled ? Copy.Settings.lockOpens : nil }
 
     /// What Home and the plan say: before Ramadan the warm-up and then the khatmah; a khatmah
     /// with its real finish day, so a week's delay into Shawwal shows here too (r31).

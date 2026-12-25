@@ -1,3 +1,4 @@
+#if LOCK      // App/Lock/AppLock.swift
 import Foundation
 import WirdCore
 
@@ -33,3 +34,4 @@ extension AppModel {
         return (c.hour ?? 4, c.minute ?? 0)
     }
 }
+#endif

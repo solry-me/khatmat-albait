@@ -1,0 +1,54 @@
+import Foundation
+import WirdCore
+
+// The one place where an app with the Screen Time lock and one without it part (LOCK.md). Until Apple grants Family
+// Controls the App Store's build doesn't hold the lock at all: App Review allows nothing dormant (2.5.19). So the lock's
+// own files are compiled only with the condition LOCK, and everything else asks `AppLock`, which is the lock or `NoLock`.
+//
+// The project sets the conditions, for every target at once:
+// - project.yml: LOCK in Debug, a simulated lock for the design screens and the robot finger; nothing in Release.
+// - project.lock.yml: LOCK and LOCK_ENTITLED, the real one. Choosing that project is the only switch.
+// The copy for the owner's phone (scripts/ci-phone.sh) asks for LOCK itself, for its design screens.
+
+#if LOCK
+typealias AppLock = LockController
+
+extension FeatureFlags {
+    /// Apple has granted Family Controls (Distribution) for the app and its three extensions: said by the project that
+    /// carries them, never by hand.
+    #if LOCK_ENTITLED
+    static let lockEntitled = true
+    #else
+    static let lockEntitled = false
+    #endif
+    /// The lock's screens show once it's entitled, and in screenshot builds so the design can be
+    /// reviewed (there the lock is simulated; no Screen Time calls are made), except "+ship" ones.
+    static var lock: Bool { lockEntitled || (ScreenshotMode.screen != nil && !ScreenshotMode.shipping) }
+}
+#else
+typealias AppLock = NoLock
+
+extension FeatureFlags {
+    /// Known while compiling, so the lines and words that wait for the lock are left out as well.
+    static var lock: Bool { false }
+}
+
+/// What the other screens ask of the lock, where there is none.
+struct NoLock {
+    init(demo: Bool) {}
+    var shieldsUp: Bool { false }
+    var chosenCount: Int { 0 }
+    var canPausePrayer: Bool { false }
+    func refresh() {}
+    func shortUnlockIsOver(at now: Date) -> Bool { false }
+    func pauseLength(_ minutes: Int) -> Int { minutes }
+    func startPrayerPause(minutes: Int) {}
+    func endPrayerPause() {}
+    /// A pause saved by an app with the lock may say that it locks: here it is only a pause.
+    func holds(_ pause: PrayerPause) -> Bool { false }
+}
+
+extension AppModel {
+    func syncLock() {}
+}
+#endif

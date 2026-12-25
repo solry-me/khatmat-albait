@@ -121,7 +121,12 @@ struct OnboardingFlow: View {
         case .plan: PlanStep(choice: $choice, forFamily: intent != .me, next: { advance(from: .plan) }).transition(turn)
         case .tryIt: TryItStep(next: { advance(from: .tryIt) }).transition(turn)
         case .notify: NotifyStep(next: { advance(from: .notify) }).transition(turn)
-        case .lock: LockStep(next: { advance(from: .lock) }).transition(turn)
+        case .lock:
+            #if LOCK
+            LockStep(next: { advance(from: .lock) }).transition(turn)
+            #else
+            EmptyView()      // never on the way (`path`)
+            #endif
         case .plus: PaywallView(inSetup: true) { finish() }.transition(turn)
         }
     }
