@@ -52,7 +52,7 @@
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>نستخدم موقعك التقريبي مرة واحدة لحساب مواقيت الصلاة، وتحدّد خدمة Apple اسم المدينة.</string>
+	<string>نستخدم موقعك التقريبي لحساب مواقيت الصلاة، ومرة أخرى بعد السفر إلى منطقة زمنية أخرى، وتحدّد خدمة Apple اسم المدينة.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>AmiriQuran.ttf</string>

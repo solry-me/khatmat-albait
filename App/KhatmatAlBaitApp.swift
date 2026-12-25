@@ -131,6 +131,7 @@ struct RootView: View {
     @State private var paywall = false
     @State private var showSettings = false
     @State private var joinCode: String?
+    @State private var locator = LocationService()
 
     var body: some View {
         Group {
@@ -188,6 +189,7 @@ struct RootView: View {
                 model.reloadAfterUnlock()
                 tick()
                 model.noteOpened()
+                followPhone()
                 Task {
                     await model.updateNotificationPermission()
                     await model.rescheduleNotifications()
@@ -209,6 +211,7 @@ struct RootView: View {
         // Midnight, a time-zone or daylight-saving change, or a clock edit: catch up at once.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             tick()
+            if scenePhase == .active { followPhone() }
         }
         // A run started before the phone's first unlock reads its files once it's unlocked.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in
@@ -246,6 +249,15 @@ struct RootView: View {
     /// moving ones.
     private func tick() {
         if model.isAboutToTurn, tab != .mushaf || model.khatmahJustDone { Dissolve.over { model.tick() } } else { model.tick() }
+    }
+
+    /// Opened in another time zone, with a city the phone had found for itself: it is found again, without a question.
+    /// Not found (no permission, no connection), all stays as it was, Home's card and the city's name in the reminders,
+    /// and the next opening looks again.
+    private func followPhone() {
+        guard ScreenshotMode.screen == nil, model.settings.onboardingDone, !model.storageLocked,
+              let city = model.settings.cityLeftBehind(in: .current) else { return }
+        locator.locate(asking: false) { fix in model.settings.follow(fix, from: city) }
     }
 
     /// The page a reminder, a widget or Siri asked for, once there is an app to show it in: not over

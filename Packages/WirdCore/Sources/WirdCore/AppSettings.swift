@@ -125,6 +125,16 @@ public struct AppSettings: Codable, Equatable {
             : Dictionary(uniqueKeysWithValues: zip(slots.map(\.rawValue), split).filter { $1 > 0 })
     }
 
+    /// The city the phone found for itself and has since left: the one to look for again.
+    public func cityLeftBehind(in zone: TimeZone) -> PrayerLocation? {
+        location.flatMap { $0.needsRefresh(in: zone) ? $0 : nil }
+    }
+
+    /// The phone's new answer, if there is one and the city is still the one it was asked about.
+    public mutating func follow(_ fix: PrayerLocation?, from city: PrayerLocation) {
+        if let fix, location == city { location = fix }
+    }
+
     // Wird
     /// A Ramadan khatmah chosen before Ramadan: it replaces the warm-up goal on 1 Ramadan.
     public var scheduledGoal: WirdGoal?

@@ -663,6 +663,32 @@ final class PrayerLocationTests: XCTestCase {
         XCTAssertNil(PrayerLocation.makkah.nameWhenAway(in: zone("Europe/Istanbul")))
     }
 
+    /// Opened in Istanbul, the app looks for the city itself, once: what it finds ends the asking, and what it doesn't
+    /// find, or a city chosen by hand meanwhile, leaves everything as it was.
+    func testTheCityFollowsThePhoneOnceItHasTravelled() throws {
+        func zone(_ id: String) -> TimeZone { TimeZone(identifier: id)! }
+        func fix(_ lat: Double, _ lon: Double, _ id: String, _ country: String, _ name: String) throws -> PrayerLocation {
+            try XCTUnwrap(PrayerLocation.deviceFix(latitude: lat, longitude: lon, zone: zone(id), countryCode: country, cityName: name, deviceZone: zone(id)))
+        }
+        let jeddah = try fix(21.54, 39.17, "Asia/Riyadh", "SA", "جدة"), istanbul = try fix(41.01, 28.97, "Europe/Istanbul", "TR", "إسطنبول")
+        var settings = AppSettings()
+        settings.location = jeddah
+        XCTAssertNil(settings.cityLeftBehind(in: zone("Asia/Riyadh")), "at home")
+        let left = try XCTUnwrap(settings.cityLeftBehind(in: zone("Europe/Istanbul")))
+        settings.follow(nil, from: left)
+        XCTAssertEqual(settings.location, jeddah, "not found")
+        XCTAssertEqual(settings.location?.nameWhenAway(in: zone("Europe/Istanbul")), "جدة")
+        settings.follow(istanbul, from: left)
+        XCTAssertEqual(settings.location, istanbul)
+        XCTAssertNil(settings.cityLeftBehind(in: zone("Europe/Istanbul")), "once")
+        XCTAssertNil(settings.location?.nameWhenAway(in: zone("Europe/Istanbul")))
+        // Chosen from the list while the phone was looking, or before the journey: it stays.
+        settings.location = .makkah
+        settings.follow(istanbul, from: left)
+        XCTAssertEqual(settings.location, .makkah)
+        XCTAssertNil(settings.cityLeftBehind(in: zone("Europe/Istanbul")))
+    }
+
     func testOnlyVerifiedDeviceLocationsOfferTravelRefresh() throws {
         let london = try XCTUnwrap(TimeZone(identifier: "Europe/London"))
         let city = PrayerLocation.makkah
