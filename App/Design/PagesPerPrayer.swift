@@ -16,7 +16,7 @@ struct PagesPerPrayer: View {
     var body: some View {
         VStack(spacing: 0) {
             ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
-                if i > 0 { DashedDivider() }
+                if i > 0 { RowDivider() }
                 row(i, slot)
             }
         }
@@ -68,7 +68,7 @@ struct PagesPerPrayer: View {
                 .background(Palette.control, in: Circle())
                 .contentShape(Circle())
         }
-        .buttonStyle(StepButtonStyle())
+        .buttonStyle(TileButtonStyle())
         .buttonRepeatBehavior(.enabled)
         .disabled(next == split)
         .opacity(next == split ? 0.4 : 1)

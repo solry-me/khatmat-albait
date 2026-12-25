@@ -117,13 +117,13 @@ struct MembersCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(circle.members.enumerated()), id: \.element.id) { i, m in
-                if i > 0 { DashedDivider() }
+                if i > 0 { RowDivider() }
                 let parts = circle.khatmah.filter { $0.memberID == m.id }.sorted { $0.juz < $1.juz }
                 MemberRow(member: m, isMe: m.id == myID, parts: parts)
                 if m.id == myID && !parts.isEmpty {
                     DisclosureGroup {
                         ForEach(parts) { slot in
-                            DashedDivider()
+                            RowDivider()
                             Button { review(slot) } label: {
                                 ListRow(title: Copy.Reader.juz(slot.juz)) {
                                     EmptyView()
@@ -165,7 +165,7 @@ struct FreePartsCard: View {
                 .accessibilityAddTraits(.isHeader)
                 .padding(.vertical, 12)
             ForEach(parts) { slot in
-                DashedDivider()
+                RowDivider()
                 Button { review(slot) } label: {
                     ListRow(title: Copy.Reader.juz(slot.juz)) {
                         EmptyView()

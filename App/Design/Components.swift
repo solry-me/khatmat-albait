@@ -148,9 +148,8 @@ struct QuietButtonStyle: ButtonStyle {
     }
 }
 
-/// A tile you tap in the content (a prayer, a juz): it gives a little under the finger. (It used to
-/// stand on a hard step; the step is gone with the sticker look.)
-struct StepButtonStyle: ButtonStyle {
+/// Something small you tap in the content (a prayer, − and + beside its pages): it gives under the finger.
+struct TileButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.94 : 1)
@@ -434,7 +433,7 @@ struct MonthGrid: View {
 }
 
 /// A group of rows on a page (settings, a sheet): a frosted card with an optional title and a line under
-/// it. The rows go inside, with `DashedDivider` between them.
+/// it. The rows go inside, with `RowDivider` between them.
 struct GroupCard<Content: View>: View {
     var title: String? = nil
     var subtitle: String? = nil
@@ -576,8 +575,8 @@ func plusNamed(_ string: String, plus colour: Color = Palette.lilacInk) -> Text 
     return Text(line)
 }
 
-/// The line between rows: a hairline, as in Apple's lists. (It was dashed once; only the name still is.)
-struct DashedDivider: View {
+/// The line between rows: a hairline, as in Apple's lists.
+struct RowDivider: View {
     var body: some View {
         Rectangle()
             .fill(Palette.well)
@@ -905,27 +904,8 @@ extension Avatar {
     }
 }
 
-/// A control in a screen's top corner: clear Liquid Glass floating over the picture, its glyph or
-/// count in ink.
-struct HeaderTile<Content: View>: View {
-    var action: () -> Void
-    @ViewBuilder var label: () -> Content
-
-    var body: some View {
-        Button(action: action) {
-            label()
-                .foregroundStyle(Palette.ink)
-                .frame(minWidth: 46)
-                .frame(height: 46)
-                .contentShape(Capsule())
-                .glassSurface(in: Capsule())
-        }
-        .buttonStyle(GlassPressStyle())
-    }
-}
-
-/// The streak in the Home header: the Najdi star and the days, on glass. Opens the record.
-/// Always with its number: before the first day it's an unlit star and «٠».
+/// The streak in the Home header: the Najdi star and the days, on clear glass like the settings beside it. Opens the
+/// record. The star never stands alone: before the first day it is unlit, and beside it is what it opens.
 struct StreakTile: View {
     let days: Int
     /// Tonight would end it: the star sinks and comes back like a lamp running low.
@@ -933,7 +913,7 @@ struct StreakTile: View {
     var action: () -> Void
 
     var body: some View {
-        HeaderTile(action: action) {
+        Button(action: action) {
             HStack(spacing: 7) {
                 if days == 0 {
                     StarShape().stroke(Palette.ink3, lineWidth: 2).frame(width: 19, height: 19)
@@ -950,7 +930,13 @@ struct StreakTile: View {
                     .padding(.top, 3)       // Baloo sits high in its line box
             }
             .padding(.horizontal, 14)
+            .foregroundStyle(Palette.ink)
+            .frame(minWidth: 46)
+            .frame(height: 46)
+            .contentShape(Capsule())
+            .glassSurface(in: Capsule())
         }
+        .buttonStyle(GlassPressStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Copy.Home.streak(days))
         .accessibilityHint(Copy.Record.title)

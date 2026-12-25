@@ -49,7 +49,7 @@ struct CityPicker: View {
                     // Forty rows, all of them made: a lazy list only guessed how far down the chosen one is.
                     GroupCard {
                         ForEach(Array(list.enumerated()), id: \.element.id) { i, city in
-                            if i > 0 { DashedDivider() }
+                            if i > 0 { RowDivider() }
                             Button {
                                 locator.cancel()        // its answer could still come, over this one
                                 pick(city)

@@ -261,7 +261,7 @@ struct LockView: View {
                     }
                     .transition(.inTurn)
                 }
-                if short && on { DashedDivider().transition(.inTurn) }
+                if short && on { RowDivider().transition(.inTurn) }
                 if on {
                     ListRow(symbol: "lock.fill", title: Copy.Lock.enableTitle, subtitle: Copy.Lock.enableBody, controlSpeaks: true) {
                         Toggle(Copy.Lock.enableTitle, isOn: Binding(get: { model.settings.lockEnabled }, set: { setOn($0) }))

@@ -1,22 +1,11 @@
 import SwiftUI
 import WirdCore
 
-/// Home's way into the last ten nights' page, at the top of the day card on each of the ten
-/// nights. It opens a page, so it is a secondary action, a glass pill ending in ‹; the saffron moon says
-/// the night is special.
-struct LastTenButton: View {
-    let text: String
-    var action: () -> Void
-
-    var body: some View {
-        SeasonLineButton(text: text, symbol: "moon.stars.fill", hint: Copy.LastTen.title, action: action)
-    }
-}
-
-/// A season line that opens something (the day card's top): a small glass pill ending in the
-/// standard chevron. The Last Ten's way in, and Ramadan's leftover at Eid and in Shawwal.
+/// A season line that opens something (the day card's top): a secondary action, a small glass pill ending in the
+/// standard chevron. The way into the last ten nights, and Ramadan's leftover at Eid and in Shawwal.
 struct SeasonLineButton: View {
     let text: String
+    /// In saffron, for a night that is special.
     var symbol: String? = nil
     let hint: String
     var action: () -> Void

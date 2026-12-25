@@ -52,7 +52,7 @@ struct HouseSettingsSheet: View {
                     }
                     GroupCard {
                         reportRow(circle)
-                        DashedDivider()
+                        RowDivider()
                         ActionRow(symbol: "rectangle.portrait.and.arrow.right", title: Copy.Circle.leave,
                                   role: .destructive) { leaving = true }
                     }
@@ -132,11 +132,11 @@ struct HouseSettingsSheet: View {
                     .disabled(shown)
                     .accessibilityValue(shown ? Copy.Circle.shownHouse : "")
                     .accessibilityAddTraits(shown ? .isSelected : [])
-                    DashedDivider()
+                    RowDivider()
                 }
             }
             addRow(symbol: "house", title: Copy.Circle.newHouse, canAdd: canAdd, premium: premium) { choose(.create) }
-            DashedDivider()
+            RowDivider()
             // «عندي رمز» always opens code entry: a code for a house you're already in is no new
             // house. The join sheet applies the limit once it knows (r37 #12).
             addRow(symbol: "key", title: Copy.Circle.joinButton, canAdd: true, premium: premium) { choose(.join) }

@@ -44,24 +44,24 @@ struct SettingsView: View {
                                     subtitle: goalDescription) { Chevron() }
                     }
                     .buttonStyle(.plain)
-                    DashedDivider()
+                    RowDivider()
                     Button { record = true } label: {
                         ListRow(symbol: "calendar", title: Copy.Record.title,
                                 subtitle: Copy.Home.streak(model.streak)) { Chevron() }
                     }
                     .buttonStyle(.plain)
-                    DashedDivider()
+                    RowDivider()
                     ListRow(symbol: "book.fill", title: Copy.Settings.split, controlSpeaks: true) {
                         Toggle(Copy.Settings.split, isOn: $model.settings.splitAfterPrayers).labelsHidden()
                     }
                     if model.settings.splitAfterPrayers, model.dayTotalIsFixed || model.ramadanWindow != nil {
-                        DashedDivider()
+                        RowDivider()
                         Button { pagesSheet = true } label: {
                             ListRow(symbol: "list.number", title: Copy.Settings.pagesPerPrayer) { Chevron() }
                         }
                         .buttonStyle(.plain)
                     }
-                    DashedDivider()
+                    RowDivider()
                     ListRow(symbol: "clock.arrow.circlepath", title: Copy.Settings.resetTime, stacksAtLargeText: true, controlSpeaks: true) {
                         Picker(Copy.Settings.resetTime, selection: $model.settings.resetRule) {
                             Text(Copy.Settings.resetAfterFajr).tag(AppSettings.ResetRule.afterFajr)
@@ -74,7 +74,7 @@ struct SettingsView: View {
                     }
                     // Nothing due today (a finished plan): no pause to offer, unless one is on (r36).
                     if model.targetToday > 0 || model.isPausedToday {
-                        DashedDivider()
+                        RowDivider()
                         ListRow(symbol: "pause.fill", title: Copy.Settings.pauseToday,
                                     subtitle: Copy.Settings.pauseHint(pause: pauseEffect, lock: lockHint),
                                     controlSpeaks: true) {
@@ -89,15 +89,15 @@ struct SettingsView: View {
                     ListRow(symbol: "bell.fill", title: Copy.Settings.reminders, controlSpeaks: true) {
                         Toggle(Copy.Settings.reminders, isOn: model.reminderBinding(\.prayerReminders)).labelsHidden()
                     }
-                    DashedDivider()
+                    RowDivider()
                     ListRow(symbol: "book.fill", title: Copy.Settings.readingReminders,
                             subtitle: Copy.Settings.readingRemindersHint, controlSpeaks: true) {
                         Toggle(Copy.Settings.readingReminders, isOn: model.reminderBinding(\.readingEnabled)).labelsHidden()
                     }
-                    DashedDivider()
+                    RowDivider()
                     NightReminderControl()
                     if model.remindersDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
-                        DashedDivider()
+                        RowDivider()
                         Link(destination: url) {
                             ListRow(symbol: "gear", title: Copy.Settings.notificationSettings) { OutArrow() }
                         }
@@ -110,7 +110,7 @@ struct SettingsView: View {
                                     subtitle: model.settings.effectiveLocation.cityName) { Chevron() }
                     }
                     .buttonStyle(.plain)
-                    DashedDivider()
+                    RowDivider()
                     Button { timesSheet = true } label: {
                         ListRow(symbol: "clock.fill", title: Copy.Settings.calculation,
                                 subtitle: Copy.Prayer.method(model.settings.method ?? model.settings.effectiveLocation.automaticMethod)) { Chevron() }
@@ -126,14 +126,14 @@ struct SettingsView: View {
                         } trailing: { Chevron() }
                     }
                     .buttonStyle(.plain)
-                    DashedDivider()
+                    RowDivider()
                     ListRow(symbol: "sun.horizon.fill", title: Copy.Settings.followSky,
                                 subtitle: Copy.Settings.followSkyHint, controlSpeaks: true) {
                         Toggle(Copy.Settings.followSky, isOn: Binding(get: { followsSky ?? model.settings.skyFollowsTime },
                                                                       set: { followsSky = $0 }))
                             .labelsHidden()
                     }
-                    DashedDivider()
+                    RowDivider()
                     Button { widgets = true } label: {
                         ListRow(symbol: "square.grid.2x2.fill", title: Copy.Widget.title, subtitle: Copy.Widget.hint) { Chevron() }
                     }
@@ -145,7 +145,7 @@ struct SettingsView: View {
                         ListRow(symbol: "bell.fill", title: Copy.Settings.trialReminder, controlSpeaks: true) {
                             Toggle(Copy.Settings.trialReminder, isOn: model.reminderBinding(\.trialEnabled)).labelsHidden()
                         }
-                        DashedDivider()
+                        RowDivider()
                     }
                     ActionRow(symbol: "arrow.clockwise", title: Copy.Paywall.restore) {
                         restoring = true
@@ -158,12 +158,12 @@ struct SettingsView: View {
                     .alert(restoreMessage ?? "", isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {
                         Button(Copy.Common.ok) {}
                     }
-                    DashedDivider()
+                    RowDivider()
                     if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
                         Link(destination: url) {
                             ListRow(symbol: "creditcard.fill", title: Copy.Settings.manageSubscription) { OutArrow() }
                         }
-                        DashedDivider()
+                        RowDivider()
                     }
                     Link(destination: Config.termsURL) {
                         ListRow(symbol: "doc.text.fill", title: Copy.Paywall.terms) { OutArrow() }
@@ -176,7 +176,7 @@ struct SettingsView: View {
                     Link(destination: Config.privacyURL) {
                         ListRow(symbol: "hand.raised.fill", title: Copy.Paywall.privacy) { OutArrow() }
                     }
-                    DashedDivider()
+                    RowDivider()
                     ActionRow(symbol: "trash.fill", title: Copy.Settings.deleteData,
                               subtitle: Copy.Settings.deleteDataHint, role: .destructive) { confirmDelete = true }
                         // Asked of the service: closed and opened again, this page didn't know that one was under way.
@@ -204,7 +204,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                     .showsAddress(of: $unsent)
-                    DashedDivider()
+                    RowDivider()
                     // Credits are reading, not controls: plain text.
                     VStack(alignment: .leading, spacing: 8) {
                         Text(Copy.Settings.tanzilCredit)
@@ -215,11 +215,11 @@ struct SettingsView: View {
                     .foregroundStyle(Palette.ink2)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, 6)
-                    DashedDivider()
+                    RowDivider()
                     Link(destination: Config.tanzilURL) {
                         ListRow(symbol: "globe", title: "tanzil.net") { OutArrow() }
                     }
-                    DashedDivider()
+                    RowDivider()
                     ListRow(symbol: "info.circle.fill", title: Copy.Settings.version) {
                         Text(verbatim: Config.version)
                             .font(Typo.caption).foregroundStyle(Palette.ink2)
@@ -335,11 +335,11 @@ struct CalculationSheet: View {
                         }
                         .labelsHidden()
                     }
-                    DashedDivider()
+                    RowDivider()
                     ListRow(symbol: "sun.max.fill", title: Copy.Settings.asrHanafi, controlSpeaks: true) {
                         Toggle(Copy.Settings.asrHanafi, isOn: $model.settings.hanafiAsr).labelsHidden()
                     }
-                    DashedDivider()
+                    RowDivider()
                     ListRow(symbol: "moon.fill", title: Copy.Settings.hijriAdjust,
                                 subtitle: Copy.Settings.hijriShift(model.settings.hijriAdjustment)) {
                         Stepper(Copy.Settings.hijriAdjust, value: $model.settings.hijriAdjustment, in: -2...2).labelsHidden()
@@ -347,7 +347,7 @@ struct CalculationSheet: View {
                             .accessibilityValue(Copy.Settings.hijriShift(model.settings.hijriAdjustment))
                     }
                     if let year = model.ramadanLengthYear {
-                        DashedDivider()
+                        RowDivider()
                         ListRow(symbol: "moon.stars.fill", title: Copy.Settings.ramadanLength,
                                 subtitle: Copy.Settings.ramadanLengthHint, stacksAtLargeText: true, controlSpeaks: true) {
                             Picker(Copy.Settings.ramadanLength, selection: Binding(

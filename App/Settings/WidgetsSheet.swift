@@ -60,7 +60,7 @@ struct WidgetsSheet: View {
     private func steps(_ title: String, _ lines: [String]) -> some View {
         GroupCard(title: title) {
             ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
-                if i > 0 { DashedDivider() }
+                if i > 0 { RowDivider() }
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text((i + 1).ar).font(Typo.display(17)).foregroundStyle(Palette.amber)
                     Text(line).font(Typo.body).foregroundStyle(Palette.ink)

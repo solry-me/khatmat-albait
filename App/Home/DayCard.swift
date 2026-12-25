@@ -34,7 +34,7 @@ struct DayCard: View {
         VStack(alignment: .leading, spacing: 14) {
             seasonLine
             PrayerStrip()
-            DashedDivider()
+            RowDivider()
             Button(action: openReader) {
                 HStack(spacing: 12) {
                     // The mushaf in its well; once done the well fills palm, as a deed's tile does.
@@ -114,10 +114,10 @@ struct DayCard: View {
     @ViewBuilder private var seasonLine: some View {
         // Keep the trail accessible on night 30, alongside the quieter sighting action.
         if case let .ramadan(_, _, tonight?) = model.season, model.season.isLastTenNights {
-            LastTenButton(text: model.season.isOddLastTenNight
-                          ? "\(Copy.Season.night(tonight))، \(Copy.Season.maybeQadr)"
-                          : Copy.Season.lastTenNight(tonight),
-                          action: openLastTen)
+            SeasonLineButton(text: model.season.isOddLastTenNight
+                             ? "\(Copy.Season.night(tonight))، \(Copy.Season.maybeQadr)"
+                             : Copy.Season.lastTenNight(tonight),
+                             symbol: "moon.stars.fill", hint: Copy.LastTen.title, action: openLastTen)
             .zoomSource("lastten", in: zoom)
         }
 

@@ -127,7 +127,7 @@ struct PrayerStep: View {
                     .glassRim(radius: 16)
                     .animation(.easeInOut(duration: 0.5), value: prayed)
             }
-            .buttonStyle(StepButtonStyle())
+            .buttonStyle(TileButtonStyle())
             // Each sits in a fifth of the card: at large text sizes the names ran into each other
             // and «٤ صفحات» broke mid-word (r62), so they shrink to fit on one line instead.
             HStack(spacing: 3) {

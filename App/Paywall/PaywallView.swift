@@ -29,7 +29,7 @@ struct PaywallView: View {
     @State private var restoring = false
     @State private var finished = false
     /// How far a step too long for the page has been scrolled: the painting goes with it.
-    @State private var run = Run()
+    @State private var scrolled = Scrolled()
     @State private var showCantAfford = false
     @Environment(\.dynamicTypeSize) private var typeSize
     /// iOS's Differentiate Without Colour: a bare check by the chosen plan's name as well as its fill.
@@ -94,7 +94,7 @@ struct PaywallView: View {
             let along = ScreenshotMode.held ?? (priced ? 1 : 0)
             let gone = top - slide * along
             ZStack(alignment: .top) {
-                PlusScene(dark: dark, width: width).modifier(GoesWith(run: run)).offset(y: gone)
+                PlusScene(dark: dark, width: width).modifier(GoesWith(scrolled: scrolled)).offset(y: gone)
                     // Its ground goes on past the foot of a short phone, and the button went down with it: on an SE, and in
                     // the window an iPad gives an iPhone app, the links Apple asks for were cut off (25 Dec 2026).
                     .frame(height: tall, alignment: .top)
@@ -117,7 +117,7 @@ struct PaywallView: View {
                         }
                     }
                 }
-                PlusHouse(dark: dark, width: width).modifier(GoesWith(run: run)).offset(y: gone)
+                PlusHouse(dark: dark, width: width).modifier(GoesWith(scrolled: scrolled)).offset(y: gone)
                     .frame(height: tall, alignment: .top)
                 header.frame(maxWidth: .infinity).frame(height: bar)
                 if !large { foot(onward).frame(maxHeight: .infinity, alignment: .bottom) }
@@ -188,8 +188,8 @@ struct PaywallView: View {
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
-            run.steps[prices] = y
-            if prices == (onward && selectedAvailable) { run.y = y }
+            scrolled.steps[prices] = y
+            if prices == (onward && selectedAvailable) { scrolled.y = y }
         })
     }
 
@@ -203,7 +203,7 @@ struct PaywallView: View {
     /// The painting goes, with the slide, to where the step that comes has been scrolled: each keeps its place while the
     /// other is there. (Put back at the press, it jumped down behind the words, and stayed there on the way back.)
     private func paint(for prices: Bool) {
-        withAnimation(reduceMotion ? nil : Self.glide) { run.y = run.steps[prices] ?? 0 }
+        withAnimation(reduceMotion ? nil : Self.glide) { scrolled.y = scrolled.steps[prices] ?? 0 }
     }
 
     @ViewBuilder private var header: some View {
@@ -501,7 +501,7 @@ struct CantAffordSheet: View {
 
 @MainActor
 @Observable
-private final class Run {
+private final class Scrolled {
     var y: CGFloat = 0
     /// Each step's own, the prices' under true.
     @ObservationIgnored var steps: [Bool: CGFloat] = [:]
@@ -509,6 +509,6 @@ private final class Run {
 
 /// Read here and nowhere else, so that a scroll moves the painting and makes nothing again.
 private struct GoesWith: ViewModifier {
-    let run: Run
-    func body(content: Content) -> some View { content.offset(y: -run.y) }
+    let scrolled: Scrolled
+    func body(content: Content) -> some View { content.offset(y: -scrolled.y) }
 }

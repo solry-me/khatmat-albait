@@ -15,14 +15,14 @@ struct PrayerTimesSheet: View {
                     .padding(.top, 22)
                 GroupCard {
                     ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
-                        if i > 0 { DashedDivider() }
+                        if i > 0 { RowDivider() }
                         row(name: Copy.Prayer.name(slot), time: times?.time(slot),
                             // Tomorrow's Fajr is next once Isha is in: today's row isn't it.
                             next: next?.slot == slot && next?.time == times?.time(slot)) {
                             PrayerSky(slot: slot, side: 38).glassRim(radius: 11)
                         }
                         if slot == .fajr {
-                            DashedDivider()
+                            RowDivider()
                             // When Fajr's time ends. Not a prayer, so no picture and quieter words.
                             row(name: Copy.Prayer.sunrise, time: times?.sunrise, quiet: true) {
                                 Image(systemName: "sunrise").font(.system(size: 17, weight: .semibold))
