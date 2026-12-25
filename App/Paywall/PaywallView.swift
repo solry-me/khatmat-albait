@@ -92,8 +92,9 @@ struct PaywallView: View {
             // nearer. Nothing of the one ever lies over the other (they faded through each other where they stood; owner,
             // 25 Dec 2026: "you can see the bad parts clearly if you look at it frame by frame").
             let along = ScreenshotMode.held ?? (priced ? 1 : 0)
+            let gone = top - slide * along
             ZStack(alignment: .top) {
-                PlusScene(dark: dark, width: width).modifier(GoesWith(run: run)).offset(y: top - slide * along)
+                PlusScene(dark: dark, width: width).modifier(GoesWith(run: run)).offset(y: gone)
                     // Its ground goes on past the foot of a short phone, and the button went down with it: on an SE, and in
                     // the window an iPad gives an iPhone app, the links Apple asks for were cut off (25 Dec 2026).
                     .frame(height: tall, alignment: .top)
@@ -116,6 +117,8 @@ struct PaywallView: View {
                         }
                     }
                 }
+                PlusHouse(dark: dark, width: width).modifier(GoesWith(run: run)).offset(y: gone)
+                    .frame(height: tall, alignment: .top)
                 header.frame(maxWidth: .infinity).frame(height: bar)
                 if !large { foot(onward).frame(maxHeight: .infinity, alignment: .bottom) }
             }

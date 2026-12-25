@@ -19,18 +19,34 @@ struct PlusScene: View {
         let height = Self.height(width), moment = SkyMoment.still(dark ? .isha : .asr)
         ZStack(alignment: .top) {
             GroundFall(painting: .lane, moment: moment, from: height * Self.melts)
-            Image(dark ? Art.laneNight : Art.laneEvening).resizable()
-                .frame(width: width, height: height)
-                // The foot of the door's frame is at 87%: whole, then the ground is the page's own.
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: Self.melts),
-                                             .init(color: .clear, location: 0.98)],
-                                     startPoint: .top, endPoint: .bottom))
+            // The foot of the door's frame is at 87%: whole, then the ground is the page's own.
+            PlusHouse(dark: dark, width: width, whole: Self.melts, gone: 0.98)
                 // Its sky goes on above, behind the clock and past a page pulled down.
                 .overlay(alignment: .top) { SkyAbove(painting: .lane, moment: moment, melt: 24) }
         }
         .environment(\.layoutDirection, .leftToRight)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// The painting alone. Once more over the steps it can't be told from the one under them, and what slides past goes behind
+/// the house: the headline and the card went across its door (the slow film, 25 Dec 2026).
+struct PlusHouse: View {
+    let dark: Bool
+    let width: CGFloat
+    /// Down to where it is whole and where it has gone, of its height. Over the steps it ends before the headline begins.
+    var whole: CGFloat = 0.8, gone: CGFloat = PlusScene.melts
+
+    var body: some View {
+        Image(dark ? Art.laneNight : Art.laneEvening).resizable()
+            .frame(width: width, height: PlusScene.height(width))
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: whole),
+                                         .init(color: .clear, location: gone)],
+                                 startPoint: .top, endPoint: .bottom))
+            .environment(\.layoutDirection, .leftToRight)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
