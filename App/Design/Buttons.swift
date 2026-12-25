@@ -34,6 +34,7 @@ struct SecondaryButtonStyle: ButtonStyle {
     var height: CGFloat = 54
     /// False for a small pill that hugs its words (Home's way into the last ten nights).
     var fullWidth = true
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -49,6 +50,7 @@ struct SecondaryButtonStyle: ButtonStyle {
             .frame(minHeight: max(44, height))
             .contentShape(Capsule())
             .glassSurface(in: Capsule(), tint: Palette.control)
+            .opacity(isEnabled ? 1 : 0.45)
             .modifier(PressGive(pressed: configuration.isPressed))
     }
 }
@@ -67,12 +69,11 @@ struct PressGive: ViewModifier {
     }
 }
 
-/// A choice among a few (how long a pause is): sand glass capsules, the chosen one stained saffron. Put a row of them
-/// in a `GlassGroup` so the stain slides between them.
+/// A pause length on sand glass. Reverse the ink and paper for the chosen time so the main action
+/// below it is the only saffron control.
 struct ChoiceChipStyle: ButtonStyle {
     var on: Bool
-    /// iOS's Differentiate Without Color: the chosen chip also wears a bare check, since saffron and sand are only
-    /// 1.5:1 apart by day.
+    /// iOS's Differentiate Without Color: the chosen chip also wears a bare check.
     @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColour
 
     func makeBody(configuration: Configuration) -> some View {
@@ -83,7 +84,7 @@ struct ChoiceChipStyle: ButtonStyle {
             }
             configuration.label
         }
-            .foregroundStyle(on ? Palette.onAccent : Palette.ink)
+            .foregroundStyle(on ? Palette.card : Palette.ink)
             // Four or five share a row, so a long word at a large text size shrinks a little rather
             // than end in «…».
             .lineLimit(1)
@@ -92,7 +93,7 @@ struct ChoiceChipStyle: ButtonStyle {
             .frame(maxWidth: .infinity)
             .frame(minHeight: 44)       // Apple's minimum touch target
             .contentShape(Capsule())
-            .glassSurface(in: Capsule(), tint: on ? Palette.saffron : Palette.control)
+            .glassSurface(in: Capsule(), tint: on ? Palette.ink : Palette.control)
             .modifier(PressGive(pressed: configuration.isPressed))
             .accessibilityAddTraits(on ? .isSelected : [])
     }
