@@ -109,10 +109,9 @@ struct PaywallView: View {
                     VStack(spacing: 0) {
                         LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: bar)
                         Color.black
-                        if !large {
-                            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 14)
-                            foot(onward).hidden()
-                        }
+                        // At the largest text the button goes with the page, and this is the page's own end.
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: large ? softEnd : 14)
+                        if !large { foot(onward).hidden() }
                     }
                 }
                 PlusHouse(dark: dark, width: width).modifier(GoesWith(scrolled: scrolled)).offset(y: gone)
@@ -178,7 +177,7 @@ struct PaywallView: View {
                 if !prices, onward, !selectedAvailable { waiting.padding(.horizontal, Metrics.gutter).padding(.top, 14) }
                 Spacer(minLength: 14)
                 // At the largest text it is too tall to stand still: there it goes with the page.
-                if large { foot(prices || onward) } else { foot(prices || onward && !selectedAvailable).hidden() }
+                if large { foot(prices || onward).padding(.bottom, softEnd) } else { foot(prices || onward && !selectedAvailable).hidden() }
             }
             .frame(minHeight: tall)
             .pullsNoFurther()
@@ -192,6 +191,8 @@ struct PaywallView: View {
     }
 
     private static let glide = Animation.smooth(duration: 0.65)
+    /// Where the page fades out at the largest text, and the room its last line needs over that.
+    private let softEnd: CGFloat = 36
 
     /// To the prices, and back.
     private func turn(_ on: Bool) {
@@ -226,19 +227,16 @@ struct PaywallView: View {
             // On the sand by day the lilac of «بلس» held only 3.8:1; this holds seven.
             plusNamed(Copy.Paywall.title, plus: model.skyPhase.isDark ? Palette.lilacInk : Color(hex: 0x3A2768))
                 .font(Typo.ui(15, .bold)).foregroundStyle(Palette.ink)
-            ZStack {
-                // Smaller over the prices: App Review can refuse a page where the free week is louder than what
-                // will be charged after it.
-                Text(words).font(Typo.display(prices ? 28 : short ? 36 : 46))
-                    .foregroundStyle(Palette.ink)
-                    .lineLimit(large ? nil : 1).minimumScaleFactor(large ? 1 : 0.6)
-                    .multilineTextAlignment(.center)
-                    .accessibilityAddTraits(.isHeader)
-                    .modifier(ClosesSheet())
-                    .id(words)
-                    .transition(.inTurn)
-            }
-            .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: words)
+            // Smaller over the prices: App Review can refuse a page where the free week is louder than what
+            // will be charged after it. With the plan pressed it changes at once, as the rows, the terms and the
+            // button do: taking its turn, it spoke of the one plan for a moment while they spoke of the other.
+            Text(words).font(Typo.display(prices ? 28 : short ? 36 : 46))
+                .foregroundStyle(Palette.ink)
+                .lineLimit(large ? nil : 1).minimumScaleFactor(large ? 1 : 0.6)
+                .multilineTextAlignment(.center)
+                .contentTransition(.identity)
+                .accessibilityAddTraits(.isHeader)
+                .modifier(ClosesSheet())
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, Metrics.gutter)
@@ -337,9 +335,10 @@ struct PaywallView: View {
             Button {
                 if onward { Task { await buy() } } else { turn(true) }
             } label: {
-                // Words only: sparkles meant nothing the words don't say.
+                // Words only: sparkles meant nothing the words don't say. They take turns from step to step, and change
+                // at once with the plan.
                 ZStack {
-                    if purchasing { ProgressView().tint(Palette.onAccent) } else { Text(words).id(words).transition(.inTurn) }
+                    if purchasing { ProgressView().tint(Palette.onAccent) } else { Text(words).contentTransition(.identity).id(onward).transition(.inTurn) }
                 }
             }
             .buttonStyle(PrimaryButtonStyle(fill: Palette.lilacButton))

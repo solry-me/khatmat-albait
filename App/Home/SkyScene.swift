@@ -81,7 +81,6 @@ struct HouseScene: View {
 struct MajlisScene: View {
     let moment: SkyMoment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    static func height(width: CGFloat) -> CGFloat { width * 0.94 }
     /// The painting ends this far above the scene's own foot, on which the cards stand: the rug ends just over them, and
     /// the window stays clear of the family's name.
     private static let lift: CGFloat = 28
@@ -89,6 +88,12 @@ struct MajlisScene: View {
     private static let melt = 0.07
     /// Where that starts, in a scene this tall.
     static func foot(height: CGFloat) -> CGFloat { max(0, height - lift) * (1 - melt) }
+    /// How tall the scene stands on a screen this wide. Never so low that the window comes up behind the title, which ends
+    /// at `title` (at the largest text the family's name lay across its shutters); down to there it gives way to what is
+    /// under it, which has only `room` left (an SE hid the last line of the empty house behind its tab bar).
+    static func height(width: CGFloat, title: CGFloat, room: CGFloat = .infinity) -> CGFloat {
+        max(title + width * 0.573 + lift, min(width * 0.94, room))
+    }
 
     var body: some View {
         GeometryReader { g in

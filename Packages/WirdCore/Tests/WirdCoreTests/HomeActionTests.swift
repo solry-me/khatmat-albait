@@ -29,6 +29,18 @@ final class HomeActionTests: XCTestCase {
         XCTAssertEqual(action(state(), record(2, of: 5)), .read)
     }
 
+    func testWithoutTheLockReadingLeads() {
+        func action(_ state: WirdState, _ record: DayRecord, current: PrayerSlot? = nil, active: PrayerPause? = nil, pending: PrayerPause? = nil) -> HomeAction {
+            HomeAction.next(state: state, today: today, record: record, current: current, prayed: [], active: active, pending: pending, pauseLeads: false)
+        }
+        XCTAssertEqual(action(state(), record(2, of: 5), current: .isha), .read)
+        XCTAssertEqual(action(state(), record(5, of: 5), current: .isha), .pause(.isha))
+        XCTAssertEqual(action(state(paused: true), record(0, of: 5), current: .isha), .pause(.isha))
+        XCTAssertEqual(action(state(finishedPlan: true), record(0, of: 0)), .lightWird)
+        XCTAssertEqual(action(state(), record(2, of: 5), current: .isha, active: pause(.isha)), .pauseRunning)
+        XCTAssertEqual(action(state(), record(2, of: 5), pending: pause(.asr)), .confirm(.asr))
+    }
+
     func testReadingDoneOrADayOffOffersAPause() {
         XCTAssertEqual(action(state(), record(5, of: 5)), .pause(nil))
         XCTAssertEqual(action(state(paused: true), record(0, of: 5)), .pause(nil))

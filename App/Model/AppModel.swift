@@ -304,7 +304,8 @@ final class AppModel {
                               hanafiAsr: settings.hanafiAsr, resetsAtFajr: settings.resetRule == .afterFajr,
                               hijriAdjustment: settings.hijriAdjustment, ramadanLength: settings.ramadanLength ?? [:],
                               prayerDay: prayerDay, prayed: prayersPrayed,
-                              place: quran.headerSura(ofPage: state.nextPage).name, waiting: waiting)
+                              place: quran.headerSura(ofPage: state.nextPage).name, waiting: waiting,
+                              finished: state.isKhatmahGoalFinished)
     }
 
     /// The plan's target for each of the coming days, as if nothing more were read: the widgets and the lock's monitor
@@ -330,6 +331,9 @@ final class AppModel {
     var isPausedToday: Bool { state.pausedDays.contains(today) }
     var pagesLeftToday: Int { max(0, targetToday - pagesReadToday) }
     var isWirdDone: Bool { todayRecord.isComplete }
+    /// The house's door, wherever it is drawn: open with the day's last page, and after the khatmah's until another plan is
+    /// made. (A finished plan has no pages due, so the morning after it the door was shut again.)
+    var doorOpen: Bool { isWirdDone || state.isKhatmahGoalFinished }
     /// The windows lit in Home's painting, right to left as Arabic reads: the house's own, then its neighbours' down the lane.
     var litWindows: Int? { todayRecord.litWindows }
     var streak: Int { state.streak(asOf: today) }

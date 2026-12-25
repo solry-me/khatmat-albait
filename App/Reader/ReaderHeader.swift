@@ -34,7 +34,7 @@ struct ReaderHeader: View {
         VStack(spacing: 8) {
             VStack(spacing: 9) {
                 let index = tile("list.bullet", Copy.Reader.suraIndex, openIndex)
-                let settings = tile("gearshape", Copy.Reader.settings, openSettings)
+                let settings = tile("gearshape.fill", Copy.Reader.settings, openSettings)
                 ViewThatFits(in: .horizontal) {
                     if !typeSize.isAccessibilitySize {
                         HStack(spacing: 12) {

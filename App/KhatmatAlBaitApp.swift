@@ -152,10 +152,14 @@ struct RootView: View {
         }
         .animation(.easeInOut(duration: 0.35), value: model.khatmahJustDone)
         .overlay {
-            // "khatmah-card", "khatmah-card-night": the picture «مشاركة الختمة» sends, on its own.
+            // "khatmah-card", "khatmah-card-night": the picture «مشاركة الختمة» sends, on its own. "khatmah-card-family":
+            // the family's, "khatmah-card-big" with its second row; "-t1735" shows any of them at that hour.
             if let screen = ScreenshotMode.screen, screen.hasPrefix("khatmah-card") {
-                KhatmahShareCard(title: Copy.Circle.cardTitle, line: Copy.Circle.cardLine, date: "٢٧ رمضان ١٤٤٨",
-                                 moment: .still(screen.hasSuffix("-night") ? .isha : .dhuhr))
+                let house = screen.contains("-family") || screen.contains("-big") ? model.circles.current : nil
+                KhatmahShareCard(title: house?.name ?? Copy.Circle.cardTitle,
+                                 line: house == nil ? Copy.Circle.cardLine : Copy.Circle.cardFamilyLine, date: "٢٧ رمضان ١٤٤٨",
+                                 moment: screen.contains("-t") ? model.skyMoment : .still(screen.hasSuffix("-night") ? .isha : .dhuhr),
+                                 people: house?.members ?? [])
                     .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.gray)
             }
         }

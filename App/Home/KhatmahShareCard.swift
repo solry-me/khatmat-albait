@@ -3,17 +3,19 @@ import WirdCore
 
 /// A finished khatmah as a picture to send (WhatsApp, a status): the house at the hour it was
 /// finished, its door open and every window lit, the words in its sky and the app's name on its
-/// ground. No numbers and no invitation: it is someone's khatmah, not an advert.
+/// ground. A family's has everyone in it, on the sand before their door. No numbers and no invitation: it is someone's
+/// khatmah, not an advert. (Who read which part can't be said: the parts are dealt again the moment the last one is read.)
 struct KhatmahShareCard: View {
     let title: String
     let line: String
     let date: String
     let moment: SkyMoment
+    var people: [CircleMember] = []
 
     static let size = CGSize(width: 380, height: 475)       // 4:5
 
-    @MainActor static func render(title: String, line: String, date: String, moment: SkyMoment) -> Image? {
-        let card = KhatmahShareCard(title: title, line: line, date: date, moment: moment)
+    @MainActor static func render(title: String, line: String, date: String, moment: SkyMoment, people: [CircleMember]) -> Image? {
+        let card = KhatmahShareCard(title: title, line: line, date: date, moment: moment, people: people)
             .environment(\.layoutDirection, .rightToLeft)
             .environment(\.locale, Locale(identifier: "ar"))
         let renderer = ImageRenderer(content: card)
@@ -21,30 +23,75 @@ struct KhatmahShareCard: View {
         return renderer.uiImage.map { Image(uiImage: $0) }
     }
 
+    /// Five to a row with their names. Past ten the names would be too small to read, and the faces stand closer.
+    private var named: Bool { people.count <= 10 }
+    private var rows: [[CircleMember]] {
+        let seats = named ? 5 : 8
+        return stride(from: 0, to: people.count, by: seats).map { Array(people[$0..<min($0 + seats, people.count)]) }
+    }
+
     var body: some View {
-        let dark = moment.dominant.isDark
+        let dark = moment.dominant.isDark, alone = people.isEmpty
         // No sun: the words stand in that sky.
         let sky: SkyMoment = { var m = moment; m.sun = nil; return m }()
-        ZStack {
-            SkyPainting(moment: sky, size: Self.size, doorOpen: true, lights: DayRecord.windows, fixed: true)
+        ZStack(alignment: .top) {
+            if alone {
+                SkyPainting(moment: sky, size: Self.size, doorOpen: true, lights: DayRecord.windows, fixed: true)
+            } else {
+                house(sky)
+            }
             VStack(spacing: 0) {
                 Text(title).font(Typo.display(38))
-                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
-                Text(line).font(Typo.display(19, bold: false)).padding(.top, 2)
+                    .multilineTextAlignment(.center).lineLimit(alone ? 2 : 1).minimumScaleFactor(0.5)
+                Text(line).font(Typo.display(19, bold: false)).padding(.top, alone ? 2 : -4)
                     .multilineTextAlignment(.center)
-                Text(date).font(Typo.ui(15, .medium)).opacity(0.85).padding(.top, 10)
+                Text(date).font(Typo.ui(15, .medium)).opacity(0.85).padding(.top, alone ? 10 : 4)
                 Spacer(minLength: 0)
-                // On the sand, which stays light until Isha whatever the sky does.
+                family.padding(.bottom, 8)
                 Text(Copy.appName).font(Typo.display(18))
-                    .environment(\.colorScheme, moment.dominant == .isha ? .dark : .light)
             }
             .foregroundStyle(Palette.ink)
             .shadow(color: (dark ? Color.black : Color.white).opacity(0.25), radius: 8)
-            .padding(.top, 40).padding(.bottom, 14).padding(.horizontal, 28)
+            .padding(.top, alone ? 40 : 20).padding(.bottom, 14).padding(.horizontal, alone ? 28 : 16)
         }
         .frame(width: Self.size.width, height: Self.size.height)
+        .clipped()
         .environment(\.colorScheme, dark ? .dark : .light)
         .dynamicTypeSize(.large)        // a picture's own type, whatever the phone's
+    }
+
+    /// The house a little smaller and higher, higher still for a second row of faces, and its ground going on under it.
+    private func house(_ sky: SkyMoment) -> some View {
+        let tall: CGFloat = 410, up: CGFloat = rows.count > 1 ? 72 : 0
+        return ZStack(alignment: .top) {
+            LinearGradient(colors: GroundTone.ground(.house, at: moment).map { Color($0) }, startPoint: .leading, endPoint: .trailing)
+                .environment(\.layoutDirection, .leftToRight)
+            Image(Art.groundSand).resizable().aspectRatio(contentMode: .fit)
+                .blendMode(.softLight)
+                .padding(.top, tall * 0.86 - up)
+            SkyPainting(moment: sky, size: CGSize(width: Self.size.width, height: tall), doorOpen: true, lights: DayRecord.windows, fixed: true)
+                .meltsAway(from: 0.86)
+                .offset(y: -up)
+        }
+        .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
+    }
+
+    private var family: some View {
+        VStack(spacing: 8) {
+            ForEach(rows, id: \.first?.id) { row in
+                HStack(alignment: .top, spacing: named ? 10 : 7) {
+                    ForEach(row) { person in
+                        VStack(spacing: 3) {
+                            Avatar(person, size: named ? 52 : 36)
+                            if named {
+                                Text(person.name).font(Typo.ui(12, .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                                    .frame(width: 60)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -53,12 +100,12 @@ struct KhatmahShareButton: View {
     @Environment(AppModel.self) private var model
     let title: String
     let line: String
-    /// «مشاركة» alone, beside words that already say what was finished.
-    var short = false
+    /// The family that finished it together.
+    var people: [CircleMember] = []
     @State private var card: Image?
 
     private var label: some View {
-        Label(short ? Copy.Circle.share : Copy.Circle.shareKhatmah, systemImage: "square.and.arrow.up")
+        Label(Copy.Circle.shareKhatmah, systemImage: "square.and.arrow.up")
     }
 
     var body: some View {
@@ -67,7 +114,6 @@ struct KhatmahShareButton: View {
                 ShareLink(item: card, preview: SharePreview(title, image: card)) {
                     label
                 }
-                .accessibilityLabel(Copy.Circle.shareKhatmah)
                 .simultaneousGesture(TapGesture().onEnded { Analytics.track(.inviteShared, ["kind": "khatmah"]) })
             } else {
                 // Its place is kept, so nothing under it moves when the picture is ready.
@@ -75,11 +121,12 @@ struct KhatmahShareButton: View {
                     .disabled(true)
             }
         }
-        .task {
+        // Again when someone joins, or picks another name or face.
+        .task(id: people.flatMap { [$0.name, $0.avatar ?? ""] }) {
             let h = model.hijriToday
             card = KhatmahShareCard.render(title: title, line: line,
                                            date: "\(h.day.ar) \(ArabicDate.monthName(h.month, genitive: true)) \(h.year.ar)",
-                                           moment: model.skyMoment)
+                                           moment: model.skyMoment, people: people)
         }
     }
 }
