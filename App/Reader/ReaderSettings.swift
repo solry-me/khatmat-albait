@@ -92,7 +92,7 @@ struct ReadVersesSheet: View {
         let any = sections.contains { !$0.read.isEmpty }
         VStack(alignment: .leading, spacing: 0) {
             ScreenHeader(title: Copy.Reader.readTitle, subtitle: typeSize.isAccessibilitySize ? nil : Copy.Reader.readHint)
-                .onSheet(over: 12)      // the rest is the first row's own room
+                .onSheet(over: Self.rowRoom.top)
                 .padding(.horizontal, Metrics.gutter)
             List {
                 if typeSize.isAccessibilitySize {

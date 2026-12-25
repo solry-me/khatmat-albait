@@ -173,7 +173,7 @@ struct PaywallView: View {
                 // The rows take what room there is, before the gap under them.
                 Group {
                     if prices {
-                        VStack(spacing: tight ? 10 : 14) {
+                        VStack(spacing: tight ? 10 : Metrics.cardGap) {
                             PlusSteps(steps: steps, short: short, tight: tight)
                             plans
                         }
@@ -422,7 +422,7 @@ struct PaywallView: View {
             }
             .lineLimit(large ? nil : 1).minimumScaleFactor(large ? 1 : 0.65)
             .multilineTextAlignment(.leading)
-            .padding(.horizontal, 16).padding(.vertical, 12)
+            .padding(.horizontal, Metrics.cardInset).padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .plusCard(radius: Metrics.cardRadius, chosen: selected)
             .animation(.easeOut(duration: 0.15), value: selected)
