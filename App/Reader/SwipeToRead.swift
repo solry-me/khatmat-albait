@@ -183,7 +183,7 @@ private struct SidewaysPan: UIGestureRecognizerRepresentable {
 
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? AcrossPan else { return true }
-            let across = abs(pan.way.x) > abs(pan.way.y) * 1.15
+            let across = pan.isFollowing && abs(pan.way.x) > abs(pan.way.y) * 1.15
             SwipeLog.note("begin? \(across) way \(pan.way.x),\(pan.way.y)")
             if across { pan.isAnswered = false }
             return across
@@ -224,6 +224,10 @@ private final class AcrossPan: UIPanGestureRecognizer {
     private(set) var isStartingOver = false
     private var from = CGPoint.zero, to = CGPoint.zero
     private var fresh = true
+    /// The finger that came down first: the way is its own. Taken from whichever moved, the space between two thumbs
+    /// resting on a card was a swipe.
+    private var finger: UITouch?
+    var isFollowing: Bool { finger != nil }
     private var began: TimeInterval = 0, latest: TimeInterval = 0
     /// Seconds since the finger came down, by the touches' own time.
     var lasted: TimeInterval { latest - began }
@@ -231,6 +235,7 @@ private final class AcrossPan: UIPanGestureRecognizer {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         if fresh, let touch = touches.first {
+            finger = touch
             from = touch.location(in: nil)
             to = from
             fresh = false
@@ -243,18 +248,19 @@ private final class AcrossPan: UIPanGestureRecognizer {
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
-        if let touch = touches.first { to = touch.location(in: nil); latest = touch.timestamp }
+        follow(touches)
         super.touchesMoved(touches, with: event)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
-        if let touch = touches.first { to = touch.location(in: nil); latest = touch.timestamp }
+        follow(touches)
         SwipeLog.note("up way \(way.x) in \(lasted) state \(state.rawValue)")
-        let finger = began
+        let swipe = began
         super.touchesEnded(touches, with: event)
-        // Told in the same breath, if at all.
+        if let finger, touches.contains(finger) { self.finger = nil }
+        // Told in the same breath, if at all. Begun and not over, another finger is still down: iOS tells when it lifts.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-            guard let self, finger == self.began, !self.isAnswered else { return }
+            guard let self, swipe == self.began, !self.isAnswered, self.state != .began, self.state != .changed else { return }
             SwipeLog.note("never answered, state \(self.state.rawValue)")
             self.isAnswered = true
             self.isStartingOver = true
@@ -266,10 +272,17 @@ private final class AcrossPan: UIPanGestureRecognizer {
         }
     }
 
+    private func follow(_ touches: Set<UITouch>) {
+        guard let finger, touches.contains(finger) else { return }
+        to = finger.location(in: nil)
+        latest = finger.timestamp
+    }
+
     /// The way is kept until the next finger, for whoever still reads it as the swipe ends.
     override func reset() {
         super.reset()
         fresh = true
+        finger = nil
     }
 
     /// The card is a button too, and its press must not take the swipe away.
