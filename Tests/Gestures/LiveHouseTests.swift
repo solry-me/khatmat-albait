@@ -21,8 +21,9 @@ final class LiveHouseTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-live", "fresh"]
         app.launch()
-        _ = app.buttons["لنبدأ"].firstMatch.waitForExistence(timeout: 90)
-        sleep(4)
+        // Not by looking for a button: on a Mac that has only just woken, each look counted as a failure.
+        _ = app.wait(for: .runningForeground, timeout: 90)
+        sleep(15)
         app.terminate()
     }
 
@@ -334,10 +335,10 @@ final class LiveHouseTests: XCTestCase {
 
     // MARK: The code's field
 
-    /// Letter by letter, as it is read off another phone: the field puts a space in as they come.
+    /// In one go, as quick as fingers get: no letter may be lost while the field makes two groups of them.
     private func typeCode(_ code: String, in field: XCUIElement, _ name: String) {
         press(field, "the field for a code")
-        for letter in code { field.typeText(String(letter)) }
+        field.typeText(code)
         XCTAssertTrue(soon { (field.value as? String)?.filter { $0 != " " } == code }, "\(name) stands in the field as typed, not as «\(field.value ?? "")»")
         field.typeText("\n")
     }

@@ -275,11 +275,11 @@ struct JoinCircleSheet: View {
     }
 
     /// The bare code, its link or the whole WhatsApp invitation all give the same eight characters, and the field shows
-    /// those. Done once the field has changed: rewritten by its binding, it sometimes went on showing the message, the
-    /// end of its link in place of the code.
+    /// those (`InviteCode.isSettled`). Done once the field has changed: rewritten by its binding, it sometimes went on
+    /// showing the message, the end of its link in place of the code.
     private func take(_ input: String) {
         code = InviteCode.extract(from: input)
-        typed = Copy.Circle.formattedCode(code)
+        typed = InviteCode.isSettled(code) ? Copy.Circle.formattedCode(code) : input
         unreadablePaste = InviteCode.isUnreadablePaste(input)
         message = nil       // it was about the code before this one
     }
