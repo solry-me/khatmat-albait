@@ -34,7 +34,7 @@ final class LockController {
         stopped = demo
         syncedAt = demo ?? Date()
         if live {
-            access = Self.map(AuthorizationCenter.shared.authorizationStatus)
+            access = Self.knownAccess()
             selection = LockShield.loadSelection()
             progress = SharedProgress.load()
         } else {
@@ -64,7 +64,7 @@ final class LockController {
     /// Refresh changes made in Settings or by the shield extensions.
     func refresh() {
         guard live else { return }
-        access = Self.map(AuthorizationCenter.shared.authorizationStatus)
+        access = Self.knownAccess()
         selection = LockShield.loadSelection()
         progress = SharedProgress.load()
     }
@@ -102,14 +102,30 @@ final class LockController {
 
     func requestAccess() async {
         guard live else { return }
+        lastError = nil
         do {
             try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
-            lastError = nil
+            Self.wasAllowed = true
         } catch {
-            lastError = Copy.Lock.accessFailed
+            // Only an answer takes back what was allowed, not a request that never reached Apple.
+            switch error as? FamilyControlsError {
+            case .networkError, .unavailable: break
+            default: Self.wasAllowed = false
+            }
         }
-        access = Self.map(AuthorizationCenter.shared.authorizationStatus)
+        access = Self.knownAccess()
+        if access != .approved { lastError = Copy.Lock.accessFailed }
     }
+
+    /// Asks Apple anew in this run whether what was allowed still is. Nothing shows to whoever has it; whoever took it back
+    /// in Settings is asked once.
+    func confirmAccess() async {
+        guard live, !confirming, access == .approved, AuthorizationCenter.shared.authorizationStatus == .notDetermined else { return }
+        confirming = true
+        await requestAccess()
+        confirming = false
+    }
+    @ObservationIgnored private var confirming = false
 
     /// Saves a new choice of apps.
     func choose(_ new: FamilyActivitySelection) {
@@ -167,12 +183,19 @@ final class LockController {
         return ok
     }
 
-    private static func map(_ status: AuthorizationStatus) -> Access {
-        switch status {
-        case .approved: return .approved
-        case .denied: return .denied
-        default: return .notDetermined
+    /// Apple's status is `notDetermined` in every new run until access is asked for again, allowed or not. Until then what
+    /// was last known holds: taken at its word, each launch took the lock down, and one iOS makes out of sight left it so.
+    private static func knownAccess() -> Access {
+        switch AuthorizationCenter.shared.authorizationStatus {
+        case .approved: wasAllowed = true; return .approved
+        case .denied: wasAllowed = false; return .denied
+        default: return wasAllowed ? .approved : .notDetermined
         }
+    }
+
+    private static var wasAllowed: Bool {
+        get { AppGroup.defaults?.bool(forKey: "lockAllowed") ?? false }
+        set { if newValue != wasAllowed { AppGroup.defaults?.set(newValue, forKey: "lockAllowed") } }
     }
 }
 #endif

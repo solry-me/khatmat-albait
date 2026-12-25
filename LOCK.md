@@ -31,7 +31,7 @@ What people saved is read either way: the settings keep the lock's fields in eve
 
 **Onboarding step** (`LockStep` in `App/Onboarding/LockStep.swift`): after the page about Plus, for whoever has just got it. It explains the lock before asking, then requests access and opens the picker.
 
-**The app's side** (`App/Lock/LockController.swift`, `App/Model/AppModel+Lock.swift`): handles authorization and the chosen apps, and writes today's progress for the extensions. `AppModel.syncLock()` runs on every page read, at each day change, and on every setting change.
+**The app's side** (`App/Lock/LockController.swift`, `App/Model/AppModel+Lock.swift`): handles authorization and the chosen apps, and writes today's progress for the extensions. Apple's status is "[always `notDetermined`](https://developer.apple.com/documentation/familycontrols/authorizationcenter/authorizationstatus)" in a new run until access is asked for again, so what was last known holds until then, and the app asks each time it comes to the front in a new run; whoever has allowed it sees nothing. `AppModel.syncLock()` runs on every page read, at each day change, and on every setting change.
 
 **Shared by the app and the extensions** (`Shared/`):
 - `SharedProgress` holds today's pages, whether the lock is on, and the short unlocks.
@@ -86,16 +86,20 @@ Developers also report that schedules with a date in them are called unreliably,
 2. Go through the list below on a real iPhone.
 3. Archive and upload. `scripts/check_store_build.sh` fails on this build, rightly: it is for the app without the lock. The copy from `scripts/ci-phone.sh` carries the three extensions from then on, so whoever signs it has to sign them too; TestFlight is simpler.
 4. The store's page and screenshots may show the lock from then on: "+ship" screens do.
-5. Before that build is out, `docs/privacy.html` says again, in both languages, that the chosen apps stay on the phone (the paragraph «قفل التطبيقات» was taken out; it is in git).
+5. Before that build is out, `docs/privacy.html` drops «عند توفّره» ("when available") from its paragraph about the lock, in both languages.
 
 ## Test on a real iPhone before release
 - The page about Plus is built round the lock then (`AppsWaiting`): the owner, 26 Dec 2026: "there is quite litteraly no value the app provides without the lock".
 - Switch on → Apple asks twice → choose 3 apps → open one: the lock screen shows the pages left.
 - «فتح المصحف» sends a notification, and tapping it opens the reader at the bookmark.
-- Short unlock: the app opens, then relocks after 5 minutes. The third try in a day is refused, or the fourth with Plus.
+- Short unlock: the app opens, then relocks after 5 minutes. The fourth try in a day is refused. Take one before the app is opened that day, then open it: the five minutes go on.
 - Finish today's reading: the apps unlock immediately.
 - Next day after Fajr: the apps are locked again and the short unlocks are back.
 - «استراحة اليوم» unlocks for today. The phone app is never locked.
+- Force-quit the app and open it again: the apps stay locked, the lock's page doesn't ask for the permission, and Apple's question doesn't come up. The same after ticking a prayer from its reminder with the app force-quit.
+- Take the permission back in Settings and open the app: Apple asks once more; refused, the page asks for the permission and nothing is locked.
+- Delete the app while the apps are locked: do they open? Developers report shields that stayed. If they do, someone who leaves the app is left locked out, and only Settings («مدة استخدام الجهاز») or installing it again helps.
+- A new phone set up from a backup: does Apple ask again, and are the chosen apps still the right ones?
 
 At each prayer («قفل تلقائي عند كل صلاة»; tests on Linux can't answer these):
 - With the app closed and the phone in use at the adhan: how long until the apps lock, and until they open at the end? An app already open at that minute: is it covered?
@@ -114,6 +118,6 @@ At each prayer («قفل تلقائي عند كل صلاة»; tests on Linux can
 
 **Eid.** The reading lock is off on the days of Eid, but the daily schedule keeps running: with it switched off, a phone left closed stayed without its lock afterwards. `SharedProgress.quiet` carries those days from one reset to another (`AppModel.eidQuiet`): the chosen sighting's three, or all four that Eid could fall on until someone has chosen or the 29th's evening has passed with the app open. `shouldShield` drops only the reading shield inside them, so the monitor clears the shields on Eid and puts them back at the first reset after it.
 
-**A phone left closed** locks with each day's own target: the app writes the plan's next seven (`SharedProgress.upcoming`), and the monitor takes one at each reset. A reset that fires within two minutes of the app registering the schedule (`registeredAt`: a cold launch, Fajr's minute moving) is not a new day: it keeps today's pages, unlocks and shields.
+**A phone left closed** locks with each day's own target: the app writes the plan's next seven (`SharedProgress.upcoming`), and the monitor takes one at each reset. A call for a day that is written already (`writtenAt`: a late call, a second one, or the hours asked for anew at a launch or as Fajr's minute moves) is not a new day: it keeps today's pages, unlocks and shields.
 
 Try these two on a phone once Family Controls is granted.

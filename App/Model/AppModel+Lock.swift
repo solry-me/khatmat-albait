@@ -16,6 +16,13 @@ extension AppModel {
                   resetLocal: resetOnDeviceClock)
     }
 
+    /// Each time the app comes to the front (`LockController.confirmAccess`).
+    func confirmLock() async {
+        guard FeatureFlags.lock, isPremium else { return }
+        await lock.confirmAccess()
+        syncLock()
+    }
+
     // The whole lock is Plus's (owner, 26 Dec 2026). Without it the switches keep their places and nothing locks.
     var locksUntilRead: Bool { settings.lockEnabled && isPremium }
     var locksAtPrayers: Bool { settings.prayerLock == true && isPremium }
