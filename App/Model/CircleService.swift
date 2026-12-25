@@ -596,7 +596,9 @@ final class CircleService {
             // without the house and without a word.
             for house in removedFrom { notice.raise(Copy.Circle.membershipEnded(house), again: true) }
             save()
-            for house in circles where known[house.id].map({ $0 < house.khatmahsCompleted }) == true { finished?(house) }
+            // Not to someone removed and back before this phone knew of it, if the family finished in between.
+            for house in circles where known[house.id].map({ $0 < house.khatmahsCompleted }) == true
+                && house.finishers.contains(where: { $0.id == myID }) { finished?(house) }
 
             let untold = await tell(fetched, remote)
             if let untold { failure = untold }
