@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fails if a built app holds anything of the Screen Time lock (LOCK.md): an App Store build without Apple's permission may
+# Fails if a built app holds anything of the Screen Time lock (LOCK.md) or of the test tools: an App Store build without Apple's permission may
 # not carry it, even asleep (App Review 2.5.19). Looks through every program in the app, its extensions' too: the
 # frameworks it links, the lock's names, and the lock's words (a Release build keeps only the words something says);
 # then the extensions' kinds and the icons of the simulated lock. A word of seven letters or fewer it can't see: Swift
@@ -14,6 +14,9 @@ APP=${1:-}
 FRAMEWORKS='(FamilyControls|ManagedSettings|ManagedSettingsUI|DeviceActivity|ScreenTime)\.framework/'
 NAMES='FamilyControls|FamilyActivity|family-controls|ManagedSettings|DeviceActivity|com\.apple\.deviceactivity'
 NAMES="$NAMES|LockController|LockShield|LockView|LockStep|LockText|LockedApp|SharedProgress|lockSelection|wirdDay"
+# What only the simulator and the owner's copy have: the list that opens any screen (App/Debug/TestDesk.swift), and the
+# family server's test (LiveTest.swift). A hidden feature too, by the same rule.
+NAMES="$NAMES|TestDesk|LiveTest|Try every screen"
 # «شاشة القفل» is the phone's own lock screen, where the widgets go.
 WORDS='قفل|تطبيقات'; NOT_OURS='شاشة القفل'
 
@@ -54,5 +57,5 @@ found "App/KhatmatAlBait.entitlements" "asks for" < <(grep -o 'family-controls' 
 found "the app" "made-up prices" < <(find "$APP" -name '*.storekit')
 
 [ "$PROGRAMS" -gt 0 ] || { echo "no program in $APP" >&2; exit 2; }
-[ "$FOUND" = 0 ] || { echo "FAILED: this build holds the lock"; exit 1; }
-echo "nothing of the lock in it"
+[ "$FOUND" = 0 ] || { echo "FAILED: this build holds the lock, or what is only for testing"; exit 1; }
+echo "nothing of the lock in it, nor of what is only for testing"
