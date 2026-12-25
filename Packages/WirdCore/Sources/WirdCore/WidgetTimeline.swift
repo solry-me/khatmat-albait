@@ -110,13 +110,14 @@ public struct WidgetMoment: Equatable, Sendable {
     public let prayed: Set<PrayerSlot>
     public let current: PrayerSlot?
     public let next: Prayer?
+    /// The khatmah is read to its end, and no other plan has begun.
     let finished: Bool
 
     public var hasReading: Bool { target > 0 && !paused }
     public var pagesLeft: Int { hasReading ? max(0, target - pagesRead) : 0 }
     public var isDone: Bool { hasReading && pagesRead >= target }
-    /// The house's door, as on Home (`AppModel.doorOpen`).
-    public var doorOpen: Bool { isDone || finished && target == 0 }
+    /// The house's door, as on Home (`AppModel.doorOpen`): a day off shuts nothing that was read.
+    public var doorOpen: Bool { target > 0 && pagesRead >= target || finished }
     public var progress: Double { target > 0 ? min(1, Double(pagesRead) / Double(target)) : 0 }
     /// The windows lit in the painting, as on Home.
     public var litWindows: Int? { DayRecord.litWindows(read: pagesRead, of: target, done: pagesRead >= target) }
@@ -173,7 +174,9 @@ public enum WidgetTimeline {
             prayers: PrayerSlot.obligatory.compactMap { slot in shown?.time(slot).map { .init(slot: slot, time: $0) } },
             prayed: prayerDay == s.prayerDay ? s.prayed : [],
             current: shown?.current(at: date),
-            next: next.map { .init(slot: $0.slot, time: $0.time) }, finished: s.finished)
+            next: next.map { .init(slot: $0.slot, time: $0.time) },
+            // On its own day whatever was left of the day's pages: the last ones can be confirmed as read on paper.
+            finished: s.finished && (sameDay || target == 0))
     }
 
     private static func times(_ day: DayKey, _ s: WidgetSnapshot) -> PrayerTimesDay? {
