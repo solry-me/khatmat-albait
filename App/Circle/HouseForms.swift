@@ -79,9 +79,9 @@ struct CreateCircleSheet: View {
 
     /// Looked at when the button is pressed: a good name can begin with a bad word, and would be refused halfway.
     private var refusedField: Field? {
-        if NameFilter.refuses(name) { return .house }
-        if NameFilter.refuses(myName) { return .me }
-        return NameFilter.refuses(dedication) ? .dedication : nil
+        if NameFilter.refuses(name, cutTo: CircleService.houseNameLimit) { return .house }
+        if NameFilter.refuses(myName, cutTo: CircleService.memberNameLimit) { return .me }
+        return NameFilter.refuses(dedication, cutTo: CircleService.dedicationLimit) ? .dedication : nil
     }
 }
 
@@ -197,7 +197,7 @@ struct JoinCircleSheet: View {
                 // A sentence is ink (GLASS.md): red measured 2.1–2.8:1 on the sheet's wash.
                 if let message = slow ? Copy.Circle.slowLine : message { Text(message).font(Typo.captionBold).foregroundStyle(Palette.ink) }
                 Button {
-                    guard !NameFilter.refuses(myName) else {
+                    guard !NameFilter.refuses(myName, cutTo: CircleService.memberNameLimit) else {
                         refused = true
                         message = nil
                         VoiceOver.say(Copy.Circle.nameRefused)

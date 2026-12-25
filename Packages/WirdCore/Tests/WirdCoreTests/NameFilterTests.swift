@@ -42,6 +42,15 @@ final class NameFilterTests: XCTestCase {
         XCTAssertTrue(NameFilter.refuses("بيت x٧x٧x٧ وأهله"))
     }
 
+    /// A house keeps only so much of what is typed: it is the part it keeps that is looked at.
+    func testCutToWhatAHouseKeeps() {
+        let typed = "بيت x7x7x7abc"
+        XCTAssertFalse(NameFilter.refuses(typed))
+        XCTAssertFalse(NameFilter.refuses(typed, cutTo: 11))
+        XCTAssertTrue(NameFilter.refuses(typed, cutTo: 10), "cut there, the longer word is left the refused one")
+        XCTAssertFalse(NameFilter.refuses("بيت العائلة x7x7x7", cutTo: 11), "nobody reads what is cut off")
+    }
+
     // MARK: What must never be refused
 
     private func accepts(_ list: String, file: StaticString = #filePath, line: UInt = #line) {

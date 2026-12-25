@@ -7,7 +7,11 @@ public enum NameFilter {
     /// Insults of several words, each of them ordinary: how many words the longest has.
     private static let longest = 3
 
-    public static func refuses(_ text: String) -> Bool { refuses(text, hashes: RefusedWords.hashes) }
+    /// `limit`: how much of the text a house keeps (`clipped(toScalars:)`). Nobody reads what is cut off, and a good word cut
+    /// in the middle can be left a bad one.
+    public static func refuses(_ text: String, cutTo limit: Int = .max) -> Bool {
+        refuses(text.clipped(toScalars: limit), hashes: RefusedWords.hashes)
+    }
 
     static func refuses(_ text: String, hashes: Set<UInt64>) -> Bool {
         let words = words(in: text)

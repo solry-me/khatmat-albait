@@ -147,7 +147,7 @@ struct NameStep: View {
     }
 
     private func save() {
-        guard !NameFilter.refuses(trimmed) else {
+        guard !NameFilter.refuses(trimmed, cutTo: CircleService.memberNameLimit) else {
             refused = true
             focused = true      // the keyboard's own key had put it away
             VoiceOver.say(Copy.Circle.nameRefused)
