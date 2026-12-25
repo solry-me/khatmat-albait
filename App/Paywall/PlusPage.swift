@@ -55,7 +55,7 @@ private struct PlusSheet: ViewModifier {
 
     func body(content: Content) -> some View {
         let dark = model.skyPhase.isDark
-        content.paperSheet(dark ? Palette.night : Palette.plainPage).preferredColorScheme(dark ? .dark : .light)
+        content.paperSheet(dark ? Palette.night : Palette.plainPage).sheetLight(dark: dark)
     }
 }
 

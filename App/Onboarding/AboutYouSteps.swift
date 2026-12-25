@@ -9,6 +9,12 @@ struct YouStep: View {
     var next: () -> Void
     @State private var face: AvatarKind?
 
+    /// `face`: the one chosen before, there from the first, or the page came in with nobody chosen and turned.
+    init(face: AvatarKind?, next: @escaping () -> Void) {
+        _face = State(initialValue: face)
+        self.next = next
+    }
+
     var body: some View {
         StepScaffold(title: Copy.Onboarding.youTitle,
                      primary: Copy.Common.next, primaryDisabled: face == nil, secondary: Copy.Common.skip,
@@ -16,7 +22,6 @@ struct YouStep: View {
                      onSecondary: { model.chooseFace(nil); next() }) {
             FaceGrid(selection: $face)
         }
-        .onAppear { face = model.myFace }
     }
 }
 
@@ -97,12 +102,18 @@ struct WhoStep: View {
 struct NameStep: View {
     @Environment(AppModel.self) private var model
     var next: () -> Void
-    @State private var name = ""
+    @State private var name: String
     /// The name was refused (`NameFilter`), until it is typed again.
     @State private var refused = false
     @FocusState private var focused: Bool
 
     private var trimmed: String { name.asName }
+
+    /// `name`: the one written before, there from the first as the face is.
+    init(name: String, next: @escaping () -> Void) {
+        _name = State(initialValue: name)
+        self.next = next
+    }
 
     var body: some View {
         StepScaffold(title: Copy.Onboarding.nameTitle,
@@ -134,7 +145,6 @@ struct NameStep: View {
         }
         .onChange(of: name) { _, _ in refused = false }
         .onAppear {
-            name = model.settings.displayName
             // With VoiceOver the question is read first, and the keyboard comes when it is asked for.
             if !ScreenshotMode.still { focused = name.isEmpty && !UIAccessibility.isVoiceOverRunning }
         }

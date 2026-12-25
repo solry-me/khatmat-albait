@@ -144,7 +144,7 @@ struct HomeView: View {
             .speaks(model.saveFailed ? Copy.Home.notSaved : nil)
             // Always night, its handle and the bubble its clock opens included: by day those kept the day's light.
             .sheet(isPresented: $showLastTen) {
-                LastTenView().paperSheet(Palette.night).preferredColorScheme(.dark)
+                LastTenView().paperSheet(Palette.night).sheetLight(dark: true)
             }
             .sheet(isPresented: $showRecord) { RecordView(height: RecordView.fitting(model)).paperSheet() }
             .fullScreenCover(isPresented: $showPause) { PrayerPauseFlow().zooms(from: "pause", in: zoom) }

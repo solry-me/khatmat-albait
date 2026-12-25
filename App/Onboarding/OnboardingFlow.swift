@@ -111,7 +111,7 @@ struct OnboardingFlow: View {
         switch step {
         case .welcome:
             WelcomeStep(settled: welcomed, next: { intent = .me; go(.you) }, join: { joining = true }).transition(turn)
-        case .you: YouStep(next: { advance(from: .you) }).transition(turn)
+        case .you: YouStep(face: model.myFace, next: { advance(from: .you) }).transition(turn)
         case .who:
             WhoStep { family in
                 intent = family ? .family : .me
@@ -121,7 +121,7 @@ struct OnboardingFlow: View {
             // still sliding down after it.
             .ignoresSafeArea(.keyboard)
             .transition(turn)
-        case .name: NameStep(next: { advance(from: .name) }).transition(turn)
+        case .name: NameStep(name: model.settings.displayName, next: { advance(from: .name) }).transition(turn)
         case .location: LocationStep(next: { advance(from: .location) }).ignoresSafeArea(.keyboard).transition(turn)
         case .plan: PlanStep(choice: $choice, next: { advance(from: .plan) }).transition(turn)
         case .tryIt: TryItStep(next: { advance(from: .tryIt) }).transition(turn)
@@ -159,7 +159,7 @@ struct OnboardingFlow: View {
     private func go(_ next: Step) {
         forward = next.rawValue > step.rawValue
         headerEdge = next == .plus || step == .plus ? .leading : .trailing
-        if step == .welcome { welcomed = true }
+        welcomed = true
         let from = step
         // Once the page on screen knows which way it goes.
         Task {
