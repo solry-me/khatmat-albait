@@ -585,8 +585,8 @@ final class PrayerLocationTests: XCTestCase {
         XCTAssertTrue(older.needsRefresh(in: zone("Africa/Cairo")))
     }
 
-    /// Jeddah's sunset is a quarter of an hour before Istanbul's in February: «حان وقت صلاة المغرب» rang there before
-    /// the fast was over. Until the city is changed the reminders say whose time it is.
+    /// Jeddah's sunset is nearly half an hour before Istanbul's in February: «حان وقت صلاة المغرب» rang there while the
+    /// fast still had a quarter of an hour to go. Until the city is changed the reminders say whose time it is.
     func testRemindersNameTheCityOnceThePhoneHasLeftIt() throws {
         func zone(_ id: String) -> TimeZone { TimeZone(identifier: id)! }
         var jeddah = try XCTUnwrap(PrayerLocation.deviceFix(latitude: 21.54, longitude: 39.17, zone: zone("Asia/Riyadh"),
