@@ -108,7 +108,7 @@ struct PlusBenefits: View {
         VStack(alignment: .leading, spacing: 0) {
             #if LOCK
             if FeatureFlags.lock {
-                AppsWaiting(short: short, plays: plays).padding(.top, short ? 4 : 6)
+                AppsWaiting(plays: plays).padding(.top, short ? 4 : 6)
                 RowDivider().padding(.top, short ? 10 : 12).padding(.bottom, short ? 2 : 6)
                 PlusBenefit(symbol: "lock.fill", name: Copy.Paywall.apps, short: short, tight: tight)
                 PlusBenefit(symbol: "clock.fill", name: Copy.Lock.prayersTitle, short: short, tight: tight)
@@ -122,7 +122,7 @@ struct PlusBenefits: View {
     }
 }
 
-/// One thing Plus brings: its picture and its name. The lock's own page says the lock's as this list does.
+/// One thing Plus brings: its picture and its name.
 struct PlusBenefit: View {
     let symbol: String, name: String
     var short = false, tight = false
@@ -147,40 +147,31 @@ struct PlusBenefit: View {
 }
 
 #if LOCK
-/// What Plus is, seen before it is read: someone's apps wait behind frosted glass while the day's bar fills; it is full, and
-/// the glass clears. The lock's own page does the same, larger (`LockScene`).
+/// What Plus is, seen before it is read: a strip of the lock's wall, with someone's apps in its windows behind the glass and
+/// the lock between them. The day's reading fills its ring, and the glass clears (`LockScene`).
 private struct AppsWaiting: View {
-    let short: Bool, plays: Bool
+    let plays: Bool
     @Environment(\.colorScheme) private var scheme
     @State private var read = LockDay.begun
     @State private var clear = false
 
+    /// One row of windows, of the painting's width.
+    private static let strip: CGFloat = 0.18
+
     var body: some View {
-        let side: CGFloat = short ? 42 : 54, tall = side + 22
-        VStack(spacing: 8) {
-            BehindGlass(clear: clear, heart: tall / 2, tint: (scheme == .dark ? Palette.night : Palette.card).opacity(0.3)) { frosted in
-                HStack(spacing: 0) {
-                    ForEach([0, 4, 2, 3], id: \.self) { AppTile(kind: $0, side: side, frosted: frosted).frame(maxWidth: .infinity) }
-                }
-                .frame(height: tall)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        Color.clear.aspectRatio(1 / Self.strip, contentMode: .fit)
             .overlay {
-                Image(systemName: "lock.fill").font(.system(size: side * 0.4, weight: .bold)).foregroundStyle(Palette.ink)
-                    .frame(width: side * 0.86, height: side * 0.86)
-                    .background { Circle().fill(Palette.card).shadow(color: .black.opacity(0.2), radius: 6, y: 3) }
-                    // It goes as the glass clears from under it.
-                    .scaleEffect(clear ? 0.001 : 1)
-            }
-            Capsule().fill(Palette.ink.opacity(0.16))
-                .overlay(alignment: .leading) {
-                    GeometryReader { g in Capsule().fill(read >= 1 ? Palette.palm : Palette.saffron).frame(width: g.size.width * read) }
+                GeometryReader { g in
+                    let side = g.size.width, tall = g.size.height
+                    AppsInTheWall(moment: .still(scheme == .dark ? .isha : .asr), clear: clear, side: side)
+                        .offset(y: tall / 2 - side * AppsInTheWall.heart)
+                        .frame(width: side, height: tall, alignment: .top)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay { LockRing(progress: read, clear: clear, size: tall * 0.82) }
                 }
-                .frame(height: 6)
-                .padding(.horizontal, 6)
-        }
-        .accessibilityHidden(true)      // the first line under it says it
-        .task(id: plays) { if plays { await LockDay.play(read: $read, clear: $clear) } }
+            }
+            .accessibilityHidden(true)      // the first line under it says it
+            .task(id: plays) { if plays { await LockDay.play(read: $read, clear: $clear) } }
     }
 }
 #endif

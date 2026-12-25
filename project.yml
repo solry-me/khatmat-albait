@@ -22,8 +22,8 @@ settings:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG LOCK
     Release:
       # Never in a build for the App Store: other companies' icons, for the simulated lock's picture of the chosen apps, and
-      # the made-up prices Xcode tries purchases with.
-      EXCLUDED_SOURCE_FILE_NAMES: DemoApps.xcassets Products.storekit
+      # the made-up prices Xcode tries purchases with. Nor the lock's paintings while it has no lock (project.lock.yml).
+      EXCLUDED_SOURCE_FILE_NAMES: DemoApps.xcassets LockArt.xcassets Products.storekit
 packages:
   WirdCore:
     path: Packages/WirdCore

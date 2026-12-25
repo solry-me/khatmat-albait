@@ -4,40 +4,81 @@ import SwiftUI
 import WirdCore
 
 /// «القفل», which is Plus's: the apps you chose stay locked each day until today's reading is done, and at each prayer's
-/// time. Top to bottom: the apps behind their glass, or clear of it (`LockScene`); what the lock is doing, and the one thing
-/// there is to do about it; then a card with the apps, the two locks and the short unlock. Without Plus, `LockOffer`.
+/// time. Built as Home is: what the lock is doing, over the sky; the house's wall with the apps in its windows
+/// (`LockScene`); a card with the apps, the two locks and the short unlock; and the one thing there is to do, over the tabs.
+/// Without Plus the same page plays a day of it, over what the lock does and the way to Plus.
 struct LockView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var openReader: () -> Void
     @State private var picking = false
     @State private var draft = FamilyActivitySelection()
     @State private var paywall = false
     /// As in `PlusRow`: the page stays what it was until the page about Plus has gone.
     @State private var stays = false
-    /// How tall what stands under the picture is on the page without Plus. The picture takes what is left, so that the
-    /// button is never behind the tabs: on an SE it was.
-    @State private var offer: CGFloat = 320
+    /// The day played without Plus.
+    @State private var read = LockDay.startsOpen ? 1 : LockDay.begun
+    @State private var clear = LockDay.startsOpen
+    /// How tall the words over the sky are: the wall begins under them, however many lines they take.
+    @State private var worded: CGFloat = 58
+
+    private var plus: Bool { model.isPremium && !stays }
 
     var body: some View {
-        let lock = model.lock
+        let lock = model.lock, moment = model.skyMoment, state = state
+        let moves = Animation.spring(response: 0.4, dampingFraction: 0.85)
         GeometryReader { geo in
-            let tall = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom, seen = geo.size.height + geo.safeAreaInsets.top
+            let side = geo.size.width, lag = Depth.lag(reduceMotion), rest = geo.safeAreaInsets.top + 6
+            let top = rest + worded + 14 - side * LockScene.sky
             ScrollView {
-                if model.isPremium && !stays {
-                    page(scene: tall < 700 ? 200 : min(340, tall * 0.38), clock: geo.safeAreaInsets.top).transition(.inTurn)
-                } else {
-                    LockOffer(scene: max(180, min(440, seen - offer - 16)), clock: geo.safeAreaInsets.top, under: $offer, plays: !paywall) { stays = true; paywall = true }
-                        .transition(.inTurn)
+                VStack(spacing: 0) {
+                    ZStack(alignment: .top) {
+                        LockScene(moment: moment, progress: state.ring, clear: plus ? !lock.shieldsUp : clear)
+                            .frame(height: top + side)
+                        header(state, dark: moment.dominant.isDark)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { worded = $0 }
+                            .nearest(rest: rest, lag: lag)
+                            .padding(.top, rest)
+                            .padding(.horizontal, Metrics.gutter)
+                    }
+                    VStack(spacing: Metrics.cardGap) {
+                        if let error = lock.lastError {
+                            NoteLine(text: error, size: 14, align: .leading, color: Palette.ink.opacity(0.8))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        if !plus { offer.transition(.inTurn) } else if lock.access == .approved { controls.transition(.inTurn) }
+                        // Said while the apps are being chosen, not every day after.
+                        if plus, lock.access != .approved || lock.chosenCount == 0 {
+                            NoteLine(text: Copy.Lock.privacy, size: 14, color: Palette.ink.opacity(0.8))
+                        }
+                    }
+                    .contentTransition(.identity)
+                    // On the sand, a little under the wall.
+                    .padding(.top, 22 - side * (1 - LockScene.foot))
+                    .padding(.horizontal, Metrics.gutter)
+                    .padding(.bottom, 24)
                 }
+                .pullsNoFurther()
             }
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-            .statusBarScrim(after: tall * 0.26)
+            .statusBarScrim(ScreenTop(painting: .house, moment: moment, foot: top + side * LockScene.foot, lag: lag))
             .tabBarScrim()
+            .floatingAction {
+                if let action = state.action {
+                    button(action).id(action).transition(.inTurn)
+                        .padding(.horizontal, Metrics.gutter).padding(.bottom, 14)
+                }
+            }
+            .settlesFirst(state.action)
+            // What is under it closes up, or makes way, once the words and the button have gone.
+            .animation(moves.onceGone, value: plus)
+            .animation(moves.onceGone, value: plus ? state.title : "")
+            .animation(moves.onceGone, value: state.action)
+            .animation(moves.onceGone, value: shortUnlockShows)
         }
-        .plainPage()
+        .paintedPage(.house, at: moment)
+        .task(id: !plus && !paywall) { if !plus, !paywall { await LockDay.play(read: $read, clear: $clear) } }
         .familyActivityPicker(isPresented: $picking, selection: $draft)
         .onChange(of: picking) { _, open in
             if open { draft = lock.selection; return }
@@ -54,52 +95,37 @@ struct LockView: View {
         .environment(\.colorScheme, model.skyPhase.isDark ? .dark : .light)
     }
 
-    private func page(scene: CGFloat, clock: CGFloat) -> some View {
-        let lock = model.lock, state = state
-        let moves = Animation.spring(response: 0.4, dampingFraction: 0.85)
-        return VStack(spacing: 0) {
-            LockScene(progress: state.ring, clear: !lock.shieldsUp, height: scene, clock: clock)
-            VStack(spacing: 4) {
-                Text(state.title).font(Typo.display(32)).foregroundStyle(Palette.ink)
-                    .accessibilityAddTraits(.isHeader)
-                if !state.words.isEmpty {
-                    Text(state.words).font(Typo.body).foregroundStyle(Palette.inkSoft)
-                }
-            }
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .combine)
-            .takesTurns(state.title)
-            .padding(.top, 10)
-            if let error = lock.lastError {
-                Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft).multilineTextAlignment(.center).padding(.top, 6)
-            }
-            if let action = state.action {
-                button(action).padding(.top, 18).transition(.inTurn)
-            }
-            if lock.access == .approved {
-                controls.padding(.top, 18)
-            }
-            // Said while the apps are being chosen, not every day after.
-            if lock.access != .approved || lock.chosenCount == 0 {
-                Text(Copy.Lock.privacy)
-                    .font(Typo.small).foregroundStyle(Palette.inkSoft)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 16)
-            }
+    /// Over the sky, as Home's date and the family's name are.
+    private func header(_ state: Status, dark: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(state.title).font(Typo.display(24)).foregroundStyle(Palette.ink)
+            if !state.words.isEmpty { Text(state.words).font(Typo.ui(15, .medium)).foregroundStyle(Palette.ink.opacity(0.88)) }
         }
-        .padding(.bottom, 24)
-        .contentTransition(.identity)
-        .settlesFirst(state.action)
-        // What is under it closes up, or makes way, once the words and the button have gone.
-        .animation(moves.onceGone, value: state.title)
-        .animation(moves.onceGone, value: state.action)
-        .animation(moves.onceGone, value: shortUnlockShows)
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .shadow(color: (dark ? Color.black : Color.white).opacity(0.35), radius: 6)
+        .takesTurns(state.title, at: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        // The day played without Plus changes by itself: its first words say it all.
+        .accessibilityLabel(plus ? "\(state.title)، \(state.words)" : Copy.Lock.offerWaits)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    /// What the lock does, for whoever hasn't Plus.
+    private var offer: some View {
+        GroupCard {
+            ListRow(symbol: "book.closed.fill", title: Copy.Paywall.apps) {}
+            RowDivider()
+            ListRow(symbol: "clock.fill", title: Copy.Lock.prayersTitle) {}
+            RowDivider()
+            ListRow(symbol: "phone.fill", title: Copy.Lock.calls) {}
+        }
     }
 
     // MARK: What the lock is doing
 
-    private enum Action { case allow, choose, resume, logPrayer, read }
+    private enum Action { case allow, choose, resume, logPrayer, read, plus }
 
     private struct Status {
         var title: String, words: String
@@ -110,6 +136,10 @@ struct LockView: View {
 
     private var state: Status {
         let lock = model.lock, on = model.settings.lockEnabled, atPrayers = model.locksAtPrayers
+        if !plus {
+            return Status(title: clear ? Copy.Lock.offerOpens : Copy.Lock.offerWaits,
+                          words: clear ? Copy.Lock.openBody : Copy.Lock.lockedBody(9), ring: read, action: .plus)
+        }
         if lock.shieldsUp, lock.inPrayerPause {
             return Status(title: Copy.Lock.prayerTitle, words: Copy.Lock.prayerBody,
                           ring: model.settings.activePause.map { gone(from: $0.start, to: $0.end) })
@@ -149,9 +179,11 @@ struct LockView: View {
                     if let slot = model.logHeldPrayer() { VoiceOver.say(Copy.Pause.logged(slot)) }
                 }
                 .buttonStyle(PrimaryButtonStyle())
+            case .plus:
+                Button(model.store.offersTrial ? Copy.Paywall.freeFor(model.store.trialLength) : Copy.Paywall.seeOptions) { stays = true; paywall = true }
+                    .buttonStyle(PrimaryButtonStyle(fill: Palette.lilacButton))
             }
         }
-        .padding(.horizontal, Metrics.gutter)
     }
 
     // MARK: The card
@@ -198,7 +230,6 @@ struct LockView: View {
                 .transition(.inTurn)
             }
         }
-        .padding(.horizontal, Metrics.gutter)
     }
 
     private func toggle(_ symbol: String, _ title: String, _ on: Binding<Bool>) -> some View {
@@ -270,56 +301,6 @@ private struct ChosenApp<Icon: View>: View {
         let face = RoundedRectangle(cornerRadius: 9, style: .continuous)
         icon.frame(width: 32, height: 32).clipShape(face)
             .background { face.inset(by: -2).fill(Palette.card) }
-    }
-}
-
-/// The «القفل» tab for whoever hasn't Plus: what the lock does, seen before it is read, and the way to it.
-private struct LockOffer: View {
-    let scene: CGFloat, clock: CGFloat
-    @Binding var under: CGFloat
-    /// Not under the page about Plus, where nobody sees it.
-    let plays: Bool
-    let open: () -> Void
-    @Environment(AppModel.self) private var model
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var read = LockDay.startsOpen ? 1 : LockDay.begun
-    @State private var clear = LockDay.startsOpen
-
-    var body: some View {
-        VStack(spacing: 0) {
-            LockScene(progress: read, clear: clear, height: scene, clock: clock)
-            words.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { under = $0 }
-        }
-        .task(id: plays) { if plays { await LockDay.play(read: $read, clear: $clear) } }
-    }
-
-    private var words: some View {
-        let large = typeSize.isAccessibilitySize
-        return VStack(spacing: 0) {
-            // Always as tall as the longer of the two: at the largest text that is two lines, and the page moved with each day.
-            ZStack {
-                Text(Copy.Lock.offerWaits).hidden()
-                Text(clear ? Copy.Lock.offerOpens : Copy.Lock.offerWaits).takesTurns(clear)
-            }
-                .font(Typo.display(34)).foregroundStyle(Palette.ink)
-                .lineLimit(large ? nil : 1).minimumScaleFactor(large ? 1 : 0.6)
-                .multilineTextAlignment(.center)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Copy.Lock.offerWaits)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.top, 10)
-            GroupCard {
-                PlusBenefit(symbol: "book.closed.fill", name: Copy.Paywall.apps)
-                PlusBenefit(symbol: "clock.fill", name: Copy.Lock.prayersTitle)
-                PlusBenefit(symbol: "phone.fill", name: Copy.Lock.calls)
-            }
-            .padding(.top, 18)
-            Button(model.store.offersTrial ? Copy.Paywall.freeFor(model.store.trialLength) : Copy.Paywall.seeOptions, action: open)
-                .buttonStyle(PrimaryButtonStyle(fill: Palette.lilacButton))
-                .padding(.top, 14)
-        }
-        .padding(.horizontal, Metrics.gutter)
-        .padding(.bottom, 20)
     }
 }
 #endif

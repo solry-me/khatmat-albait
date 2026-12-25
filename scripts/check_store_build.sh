@@ -46,7 +46,7 @@ while IFS= read -r -d '' f; do
     *)
       case "$name" in
         *Info.plist) found "$name" "names" < <(strings -a "$f" | grep -oE "$NAMES") ;;
-        *Assets.car) found "$name" "pictures" < <(strings -a "$f" | grep -oE 'demo-app-[a-z]+') ;;
+        *Assets.car) found "$name" "pictures" < <(strings -a "$f" | grep -oE '(demo-app|scene-apps)-[a-z]+') ;;
       esac ;;
   esac
 done < <(find "$APP" -type f -print0)

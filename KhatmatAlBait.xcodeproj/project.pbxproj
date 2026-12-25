@@ -129,6 +129,7 @@
 		E290B9EEFB024D25771834C9 /* SkyPainting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B782D210A67B92093E33309 /* SkyPainting.swift */; };
 		E3052DF2D1B4C4FF8F8C95F2 /* StoreService.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAB057B5D1D1BE87C700B352 /* StoreService.swift */; };
 		E51C72C2F670B02C3A7B8DD9 /* PrayerTimesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 763494845149EA0E336BEB33 /* PrayerTimesSheet.swift */; };
+		E6782792BB10DAC319D41A77 /* LockArt.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1CC86F74DFBBE27E72033A3F /* LockArt.xcassets */; };
 		E83D9DB4C5DF55BCED3F9B96 /* StarShape.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70819B1F07630388C6CB9BA9 /* StarShape.swift */; };
 		ED5D50D3851CB5D48DCADF29 /* OnboardingFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 960FADCA87A7916889520CA4 /* OnboardingFlow.swift */; };
 		EE33002AC175BCD11C3BCCB9 /* LockShield.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B322E1CABD93ABF81ABD9E /* LockShield.swift */; };
@@ -188,6 +189,7 @@
 		19B322E1CABD93ABF81ABD9E /* LockShield.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockShield.swift; sourceTree = "<group>"; };
 		1B30C6E3071A115CB4D414BB /* InviteCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InviteCard.swift; sourceTree = "<group>"; };
 		1B400254173A8E1F7C3A3C21 /* Amiri-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Amiri-Regular.ttf"; sourceTree = "<group>"; };
+		1CC86F74DFBBE27E72033A3F /* LockArt.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = LockArt.xcassets; sourceTree = "<group>"; };
 		1E9B184FB0DBC524D40BA463 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		1F7B29D1EAC9426276FD94EB /* TabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabBar.swift; sourceTree = "<group>"; };
 		247FB9623ECDE002E654008C /* IBMPlexSansArabic-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-Regular.ttf"; sourceTree = "<group>"; };
@@ -362,6 +364,7 @@
 			children = (
 				BAF981A31AEF35B3CD65665D /* AppLock.swift */,
 				0F839A09BC6B210837734FD3 /* DemoApps.xcassets */,
+				1CC86F74DFBBE27E72033A3F /* LockArt.xcassets */,
 				E2E9411CC7116396B318EE96 /* LockController.swift */,
 				A747017B2B53CCA28B104C36 /* LockScene.swift */,
 				A469669F85D1BA0209BCA2F3 /* LockView.swift */,
@@ -761,6 +764,7 @@
 				7A852605F0255F266DA45928 /* IBMPlexSansArabic-Medium.ttf in Resources */,
 				54B8502706F251DCD55C3DF9 /* IBMPlexSansArabic-Regular.ttf in Resources */,
 				5A70CD5FF61715DDDC914AAC /* InfoPlist.strings in Resources */,
+				E6782792BB10DAC319D41A77 /* LockArt.xcassets in Resources */,
 				DB1FE7D3CBEB43E230916B0E /* PrivacyInfo.xcprivacy in Resources */,
 				8083568F99921EA0D3756828 /* Products.storekit in Resources */,
 			);
@@ -1105,7 +1109,7 @@
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				EXCLUDED_SOURCE_FILE_NAMES = "DemoApps.xcassets Products.storekit";
+				EXCLUDED_SOURCE_FILE_NAMES = "DemoApps.xcassets LockArt.xcassets Products.storekit";
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;

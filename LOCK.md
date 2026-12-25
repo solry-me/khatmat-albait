@@ -22,10 +22,11 @@ What people saved is read either way: the settings keep the lock's fields in eve
 ## What's built
 
 **The «القفل» tab** (`App/Lock/LockView.swift`)
-- The apps behind frosted glass, with the lock in a ring that fills with the day's reading (`LockScene`); open, the glass clears from the lock outwards.
-- What the lock is doing, in a few words, and the one thing to do about it: «متابعة القراءة», «تسجيل الصلاة» at a prayer, or the permission Apple asks for twice.
+- Built as Home is: a painted scene at the hour, tinted glass cards over its ground, the main button over the tabs.
+- The scene is the front wall of Home's house with apps in its little windows, behind frosted glass, and the lock between them in a ring that fills with the day's reading (`LockScene`). Open, the glass clears from the lock outwards, and at night the windows have their lamps lit. Its fourteen pictures are in `App/Lock/LockArt.xcassets`, made by `scripts/build_wall.py` from one painting and Home's own light.
+- Over the sky, what the lock is doing, in a few words. The button is the one thing to do about it: «متابعة القراءة», «تسجيل الصلاة» at a prayer, or the permission Apple asks for twice.
 - One card: the chosen apps (as many as wanted, with Apple's picker), two switches, each on its own («قفل حتى تكتمل قراءة اليوم», «قفل تلقائي عند كل صلاة»), and a short unlock while they are locked: 5 minutes, three times a day.
-- Without Plus, the same scene plays a day in a few seconds, over what the lock does and the way to the page about Plus, at its prices (`LockOffer`).
+- Without Plus, the same scene plays a day in a few seconds, over what the lock does and the way to the page about Plus, at its prices.
 
 **In Settings**: when the lock starts each day (after Fajr or at midnight), and «استراحة اليوم».
 
@@ -48,7 +49,7 @@ What people saved is read either way: the settings keep the lock's fields in eve
   - If nothing holds the apps any more and iOS hasn't called the monitor, any button opens them.
 - `LockMonitor` relocks at the daily reset, at each prayer, and when a short unlock ends. Apple requires schedules of at least 15 minutes, so it uses a 15-minute interval whose warning fires at minute 5.
 
-**The simulated lock** makes no Screen Time calls. Its three chosen apps have icons in `App/Lock/DemoApps.xcassets`, which Release builds leave out.
+**The simulated lock** makes no Screen Time calls. Its three chosen apps have icons in `App/Lock/DemoApps.xcassets`, which Release builds leave out, and so does the App Store's build the wall while it has no lock (project.yml).
 
 ## At each prayer
 

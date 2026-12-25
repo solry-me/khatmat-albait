@@ -61,19 +61,28 @@ struct LockStep: View {
     }
 }
 
-/// The lock's own picture in a frame, playing its day; as the reminders' step has the phone's lock screen.
+/// The lock's wall in a frame, playing its day; as the reminders' step has the phone's lock screen.
 private struct LockPicture: View {
     @State private var read = LockDay.begun
     @State private var clear = false
     @Environment(\.shortStep) private var short
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        GeometryReader { g in LockScene(progress: read, clear: clear, height: g.size.height, framed: true) }
-            .frame(maxWidth: .infinity, minHeight: short ? 200 : 280, maxHeight: 460)
-            .background(Palette.card)
-            .clipShape(RoundedRectangle(cornerRadius: 40, style: .continuous))
-            .modifier(CardShadow())
-            .task { await LockDay.play(read: $read, clear: $clear) }
+        GeometryReader { g in
+            // What there is no height for goes from its sky.
+            let side = max(g.size.width, g.size.height), disc = side * 0.32
+            AppsInTheWall(moment: .still(scheme == .dark ? .isha : .asr), clear: clear, side: side)
+                .overlay(alignment: .top) {
+                    LockRing(progress: read, clear: clear, size: disc).padding(.top, side * AppsInTheWall.heart - disc / 2)
+                }
+                .frame(width: g.size.width, height: g.size.height, alignment: .bottom)
+        }
+        .frame(maxWidth: .infinity, minHeight: short ? 200 : 280, maxHeight: 370)
+        .clipShape(RoundedRectangle(cornerRadius: 40, style: .continuous))
+        .modifier(CardShadow())
+        .accessibilityHidden(true)
+        .task { await LockDay.play(read: $read, clear: $clear) }
     }
 }
 #endif

@@ -10,6 +10,7 @@ settings:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG LOCK LOCK_ENTITLED
     Release:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: LOCK LOCK_ENTITLED
+      EXCLUDED_SOURCE_FILE_NAMES: DemoApps.xcassets Products.storekit
 targets:
   KhatmatAlBait:
     dependencies:
