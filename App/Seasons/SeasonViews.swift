@@ -52,11 +52,17 @@ struct NightReminderControl: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ListRow(symbol: "moon.stars.fill", title: Copy.LastTen.reminder, controlSpeaks: true) {
-                Toggle(Copy.LastTen.reminder, isOn: model.reminderBinding(\.nightEnabled)).labelsHidden()
+                Toggle(Copy.LastTen.reminder, isOn: model.reminderBinding(\.nightEnabled)).toggleStyle(SwitchStyle())
             }
             if model.remindersAllowed && model.settings.nightEnabled {
                 DatePicker(Copy.LastTen.reminderTime, selection: selection, displayedComponents: .hourAndMinute)
                     .environment(\.timeZone, zone)
+            }
+            if model.remindersDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                RowDivider()
+                Link(destination: url) {
+                    ListRow(symbol: "gear", title: Copy.Settings.notificationSettings) { OutArrow() }
+                }
             }
         }
     }
@@ -87,13 +93,6 @@ struct LastTenView: View {
                         dua.padding(.top, Metrics.cardGap)
                         // In a card like every other list row.
                         GroupCard { NightReminderControl() }.padding(.top, Metrics.cardGap)
-                        if model.remindersDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
-                            Link(destination: url) {
-                                Text(Copy.Settings.notificationSettings).font(Typo.caption)
-                                    // 44 pt to press in the room of its one line.
-                                    .contentShape(Rectangle().inset(by: -13))
-                            }
-                        }
                     }
                     .sheetMargins()
                     .padding(.top, -12)
@@ -227,10 +226,10 @@ struct LastTenView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Palette.ink)
                 .lineSpacing(6)
-            Text(Copy.LastTen.duaSource).font(Typo.small).foregroundStyle(Palette.ink3)
+            Text(Copy.LastTen.duaSource).font(Typo.small).foregroundStyle(Palette.ink2)
         }
         .frame(maxWidth: .infinity)
-        .panel(padding: 18)
+        .panel()
     }
 }
 
