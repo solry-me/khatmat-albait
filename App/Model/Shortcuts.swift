@@ -7,7 +7,7 @@ struct ContinueReadingIntent: AppIntent {
     static let openAppWhenRun = true
 
     @MainActor func perform() async throws -> some IntentResult {
-        AppDelegate.open?(.reader)
+        AppDelegate.open?(.reader, nil)
         return .result()
     }
 }

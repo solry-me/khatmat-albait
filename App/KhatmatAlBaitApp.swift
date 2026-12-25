@@ -5,19 +5,20 @@ import WirdCore
 
 /// Renews the reminders in the background every couple of days, so they keep coming for someone who only reads the
 /// notifications: they're planned about 12 days ahead. iOS runs it when it sees fit; the last reminder still asks to
-/// open the app in case it doesn't.
+/// open the app in case it doesn't. It also asks after the family, and more often while their khatmah nears its end
+/// (`soon`), so that everyone hears of it.
 enum ReminderRefresh {
     static let identifier = "app.khatmatalbait.ios.reminders"
 
-    static func schedule() {
+    static func schedule(soon: Bool) {
         guard ScreenshotMode.screen == nil else { return }
         let request = BGAppRefreshTaskRequest(identifier: identifier)
-        request.earliestBeginDate = Date().addingTimeInterval(2 * 86_400)
+        request.earliestBeginDate = Date().addingTimeInterval(soon ? 6 * 3600 : 2 * 86_400)
         try? BGTaskScheduler.shared.submit(request)
     }
 }
 
-/// Tapping a prayer/wird reminder opens the mushaf at the bookmark.
+/// Tapping a prayer/wird reminder opens the mushaf at the bookmark; the news of a finished khatmah, that house.
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
@@ -30,7 +31,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     @MainActor static var logPrayer: ((PrayerSlot, DayKey) async -> Void)?
     /// Asks the app for a page, from a reminder, a widget or Siri. Kept in the model until the
     /// window is there to answer: a tap that launched the app was posted before anything listened.
-    @MainActor static var open: ((AppModel.Place) -> Void)?
+    @MainActor static var open: ((AppModel.Place, _ house: String?) -> Void)?
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let info = response.notification.request.content.userInfo
@@ -40,7 +41,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             await Self.logPrayer?(slot, day)
             return
         }
-        if info["open"] as? String == "reader" { await Self.open?(.reader) }
+        switch info["open"] as? String {
+        case "reader": await Self.open?(.reader, nil)
+        case "family": await Self.open?(.family, info["house"] as? String)
+        default: break
+        }
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
@@ -62,9 +67,13 @@ struct KhatmatAlBaitApp: App {
             let model = AppModel()
             _model = State(initialValue: model)
             AppDelegate.logPrayer = { slot, day in await model.logPrayer(slot, day: day) }
-            AppDelegate.open = { model.requestedPlace = $0 }
+            AppDelegate.open = { place, house in
+                if let house { model.circles.select(house) }
+                model.requestedPlace = place
+            }
             // Before the first sync, which runs once this is done.
             model.circles.dayEnds = { [weak model] day in model?.clock.sharedEnd(of: day) }
+            model.circles.finished = { [weak model] house in model?.tellFinished(house) }
         }
     }
 
@@ -79,10 +88,12 @@ struct KhatmatAlBaitApp: App {
                 .tint(Palette.ink)
         }
         .backgroundTask(.appRefresh(ReminderRefresh.identifier)) {
-            ReminderRefresh.schedule()
+            await ReminderRefresh.schedule(soon: model.circles.finishIsNear)
             await model.reloadAfterUnlock()
             await model.tick()
             await model.rescheduleNotifications()
+            await model.circles.refresh()
+            await ReminderRefresh.schedule(soon: model.circles.finishIsNear)     // as the family is now
         }
     }
 }
@@ -171,7 +182,7 @@ struct RootView: View {
             if done, model.settings.pendingIntent != nil || joinCode != nil { tab = .circle }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { ReminderRefresh.schedule() }
+            if phase == .background { ReminderRefresh.schedule(soon: model.circles.finishIsNear) }
             if phase != .active { model.retrySaves() }
             if phase == .active {
                 model.reloadAfterUnlock()
@@ -244,7 +255,7 @@ struct RootView: View {
         guard model.settings.onboardingDone else { return }
         closeWhatIsOpen()
         if place == .reader { model.openReaderAtBookmark() }
-        tab = place == .reader ? .mushaf : .today
+        tab = switch place { case .reader: .mushaf; case .today: .today; case .family: .circle }
     }
 
     /// Whatever is open would stay over the page asked for: the record, the pause, the mushaf's index, any sheet on

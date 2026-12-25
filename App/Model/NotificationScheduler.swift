@@ -86,6 +86,18 @@ final class NotificationScheduler {
         for r in requests.prefix(ReminderPlanner.requestCap) { try? await center.add(r) }
     }
 
+    /// The family's khatmah is finished, and this phone learned it with the app out of sight: only whoever read the last
+    /// part knew. Without a sound, since iOS lets the app ask at whatever hour it likes.
+    func tellFinished(_ house: ReadingCircle) async {
+        let status = await center.notificationSettings().authorizationStatus
+        guard status == .authorized || status == .provisional else { return }
+        let content = UNMutableNotificationContent()
+        content.title = house.name
+        content.body = Copy.Reader.familyFinished
+        content.userInfo = ["open": "family", "house": house.id]
+        try? await center.add(UNNotificationRequest(identifier: "finished-\(house.id)-\(house.khatmahsCompleted)", content: content, trigger: nil))
+    }
+
     func cancelTodayNudge(_ today: DayKey) {
         center.removePendingNotificationRequests(withIdentifiers: ["wird-\(today)"])
     }

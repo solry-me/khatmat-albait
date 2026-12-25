@@ -613,7 +613,7 @@ final class AppModel {
 
     /// A page asked for from outside the app (RootView goes there). The raw values are the widgets'
     /// links: khatmatalbait://read, khatmatalbait://today.
-    enum Place: String { case reader = "read", today }
+    enum Place: String { case reader = "read", today, family }
     var requestedPlace: Place?
 
     /// The page the reader shows. Set before switching to the Mushaf tab, and at launch to the bookmark, for whoever
@@ -859,6 +859,13 @@ final class AppModel {
         frozenNow != nil || notificationStatus == .authorized || notificationStatus == .provisional
     }
     var remindersDenied: Bool { notificationStatus == .denied }
+
+    /// Only with the app out of sight (open, the family tab says it), and only to someone who wants any reminder at all.
+    func tellFinished(_ house: ReadingCircle) {
+        guard frozenNow == nil, UIApplication.shared.applicationState == .background,
+              settings.prayerReminders || settings.readingEnabled || settings.nightEnabled else { return }
+        Task { await notifications.tellFinished(house) }
+    }
 
     func updateNotificationPermission(request: Bool = false) async {
         guard frozenNow == nil else { return }

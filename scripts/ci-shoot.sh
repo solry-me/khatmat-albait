@@ -3,7 +3,7 @@
 # name starting with $PREFIX (the phone or text size, when it isn't the usual one).
 APP=build/Build/Products/Debug-iphonesimulator/KhatmatAlBait.app
 xcrun simctl bootstatus "$UDID" -b
-xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState discharging --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
 xcrun simctl install "$UDID" "$APP"
 # The app writes tmp/screenshot-ready once its screen (and any sheet) is up
 # (ScreenshotMode.markReady); each shot waits for it instead of guessing a delay.

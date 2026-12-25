@@ -66,6 +66,8 @@ final class CircleService {
     /// When a reading day ends on this phone, for relatives whose date is already another. The app
     /// answers it (its clock knows Fajr and the city); without it reports go by date alone.
     @ObservationIgnored var dayEnds: (@MainActor (DayKey) -> Date?)?
+    /// A house's khatmah has been read to its end since this phone last asked. Told once: what is known is saved with it.
+    @ObservationIgnored var finished: (@MainActor (ReadingCircle) -> Void)?
     private var pending: [Action] = []
     /// The change being sent right now.
     @ObservationIgnored private var sendingID: String?
@@ -302,6 +304,9 @@ final class CircleService {
     /// A change made while a sync runs (a juz finished, a page read) gets another pass, since
     /// the running one may already be past its outbox and report steps. At most three passes.
     func refresh() async { await sync(looking: true) }
+
+    /// A family that has read twenty of its thirty parts may finish any evening now.
+    var finishIsNear: Bool { circles.contains { countsReading(in: $0) && $0.members.count > 1 && $0.juzDoneCount >= 20 } }
 
     /// Home shows the family again: asks, unless it has just been asked.
     func refreshIfOld() async {
@@ -580,6 +585,7 @@ final class CircleService {
             // One of them may be on the server already, only the answer lost: beside its own draft it showed twice. It
             // stays the draft until its creation, asked again, says which house it is.
             let making = pending.filter { $0.kind == "create" }.compactMap(\.name)
+            let known = Dictionary(shown.map { ($0.id, $0.khatmahsCompleted) }, uniquingKeysWith: max)
             circles = fetched.filter { house in
                 house.ownerID != myID || sharing[house.id] != nil || shown.contains { $0.id == house.id } || !making.contains(house.name)
             } + provisional
@@ -590,6 +596,7 @@ final class CircleService {
             // without the house and without a word.
             for house in removedFrom { notice.raise(Copy.Circle.membershipEnded(house), again: true) }
             save()
+            for house in circles where known[house.id].map({ $0 < house.khatmahsCompleted }) == true { finished?(house) }
 
             let untold = await tell(fetched, remote)
             if let untold { failure = untold }
