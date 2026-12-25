@@ -28,7 +28,7 @@ struct LockView: View {
         let lock = model.lock, moment = model.skyMoment, state = state
         let moves = Animation.spring(response: 0.4, dampingFraction: 0.85)
         GeometryReader { geo in
-            let side = geo.size.width, lag = Depth.lag(reduceMotion), rest = geo.safeAreaInsets.top + 6
+            let side = geo.size.width, lag = Depth.lag(reduceMotion), rest = geo.safeAreaInsets.top + Metrics.tabTop
             let top = rest + worded + 14 - side * LockScene.sky
             ScrollView {
                 VStack(spacing: 0) {

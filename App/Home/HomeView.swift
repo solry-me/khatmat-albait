@@ -42,8 +42,8 @@ struct HomeView: View {
                                     .frame(height: geo.safeAreaInsets.top + band)
                                 header(dark: moment.dominant.isDark)
                                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
-                                    .nearest(rest: geo.safeAreaInsets.top + 6, lag: Depth.lag(reduceMotion))
-                                    .padding(.top, geo.safeAreaInsets.top + 6)
+                                    .nearest(rest: geo.safeAreaInsets.top + Metrics.tabTop, lag: Depth.lag(reduceMotion))
+                                    .padding(.top, geo.safeAreaInsets.top + Metrics.tabTop)
                                     .padding(.horizontal, Metrics.gutter)
                             }
                             VStack(spacing: Metrics.cardGap) {
@@ -273,7 +273,7 @@ struct HomeView: View {
         // At the largest text the date takes two lines, and over the short band it lay on the towers.
         // Their tops are 52% of the painting above its foot: the sky grows until the date clears them
         // (the page scrolls at these sizes anyway).
-        let clear = typeSize.isAccessibilitySize ? headerHeight + 6 + 12 + geo.size.width * 0.52 : 0
+        let clear = typeSize.isAccessibilitySize ? headerHeight + Metrics.tabTop + 12 + geo.size.width * 0.52 : 0
         return max(floor, clear, min(fill, cap))
     }
 

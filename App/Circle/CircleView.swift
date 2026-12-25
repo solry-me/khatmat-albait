@@ -92,13 +92,13 @@ struct CircleView: View {
     /// wall; then what a family house is and the two ways in.
     private func emptyState(moment: SkyMoment) -> some View {
         GeometryReader { geo in
-            let room = MajlisScene.height(width: geo.size.width, title: geo.safeAreaInsets.top + 10 + titleHeight,
+            let room = MajlisScene.height(width: geo.size.width, title: geo.safeAreaInsets.top + Metrics.tabTop + titleHeight,
                                           room: geo.size.height + geo.safeAreaInsets.top - waysHeight)
             let short = geo.size.height < 620
             ScrollView {
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
-                        MajlisScene(moment: moment)
+                        MajlisScene(moment: moment, topInset: geo.safeAreaInsets.top)
                             .frame(height: room)
                         Text(Copy.Circle.emptyTitle)
                             .font(Typo.screenTitle).foregroundStyle(Palette.ink)
@@ -106,7 +106,8 @@ struct CircleView: View {
                             .shadow(color: (moment.dominant.isDark ? Color.black : Color.white).opacity(0.35), radius: 6)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
-                            .padding(.top, geo.safeAreaInsets.top + 10)
+                            .nearest(rest: geo.safeAreaInsets.top + Metrics.tabTop, lag: Depth.lag(reduceMotion))
+                            .padding(.top, geo.safeAreaInsets.top + Metrics.tabTop)
                             .padding(.horizontal, Metrics.gutter)
                             .environment(\.colorScheme, moment.dominant.isDark ? .dark : .light)
                     }
@@ -212,7 +213,7 @@ struct CircleDetail: View {
             }
         }
         GeometryReader { geo in
-            let room = MajlisScene.height(width: geo.size.width, title: geo.safeAreaInsets.top + 6 + nameHeight)
+            let room = MajlisScene.height(width: geo.size.width, title: geo.safeAreaInsets.top + Metrics.tabTop + nameHeight)
             // The majlis extends behind the status bar. The action (including its bottom gap)
             // takes room only while there's a juz to read.
             let available = geo.size.height + geo.safeAreaInsets.top - (next == nil && !alone && !finished ? 0 : actionHeight)
@@ -226,24 +227,11 @@ struct CircleDetail: View {
             ScrollView {
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
-                        MajlisScene(moment: moment)
+                        MajlisScene(moment: moment, topInset: geo.safeAreaInsets.top)
                             .frame(height: room)
-                        if !moment.dominant.isDark {
-                            // By day a soft light falls from the top behind the title, whose dark ink crosses a dark
-                            // ceiling beam (2.2:1 without it). Gone before the window.
-                            LinearGradient(colors: [Color(hex: 0xFFFCF5).opacity(0.42), Color(hex: 0xFFFCF5).opacity(0)],
-                                           startPoint: .top, endPoint: .bottom)
-                                .frame(height: geo.safeAreaInsets.top + 96)
-                                // On up with the ceiling, so no edge shows when the page is pulled down.
-                                .overlay(alignment: .top) {
-                                    Color(hex: 0xFFFCF5).opacity(0.42).frame(height: SkyAbove.height).offset(y: -SkyAbove.height)
-                                }
-                                .allowsHitTesting(false)
-                                .accessibilityHidden(true)
-                        }
                         header(dark: moment.dominant.isDark)
-                            .nearest(rest: geo.safeAreaInsets.top + 6, lag: Depth.lag(reduceMotion))
-                            .padding(.top, geo.safeAreaInsets.top + 6)
+                            .nearest(rest: geo.safeAreaInsets.top + Metrics.tabTop, lag: Depth.lag(reduceMotion))
+                            .padding(.top, geo.safeAreaInsets.top + Metrics.tabTop)
                             .padding(.horizontal, Metrics.gutter)
                     }
                     VStack(spacing: Metrics.cardGap) {

@@ -181,6 +181,8 @@ enum Typo {
 
 enum Metrics {
     static let gutter: CGFloat = 20
+    /// A painted tab's heading below the safe area.
+    static let tabTop: CGFloat = 6
     /// Every card as wide as the page.
     static let heroRadius: CGFloat = 28
     /// What is in it, from its sides.
