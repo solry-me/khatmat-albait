@@ -58,9 +58,9 @@ enum Copy {
         static let welcomeTitle = "القرآن أولًا،\nثم جوالك"
         /// Until the lock ships, the welcome promises only what the app does.
         static let welcomeTitleNoLock = "قرآنك كل يوم،\nبعد كل صلاة"
-        static let welcomeBody = "ختمة كاملة في رمضان وبعده، وحدك أو مع أهل البيت."
+        static let welcomeBody = "ختمة كاملة في رمضان وبعده، وحدك أو مع أهلك."
         static let welcomeBodyWithLock = "تطبيقاتك المُلهية تنتظر حتى تكتمل قراءة اليوم. بعدها يعود جوالك كما كان."
-        static let welcomeFree = "المصحف والتذكير وبيت العائلة مجانًا. وبلس اشتراك اختياري لأدوات إضافية."
+        static let welcomeFree = "المصحف والتذكير وبيت العائلة مجانًا. وبلس اشتراك اختياري لمزايا إضافية."
 
         /// Under the day's total: what those pages come to.
         static func khatmahsInRamadan(_ n: Int) -> String {
@@ -117,7 +117,7 @@ enum Copy {
             "وزّعنا ما فات على الأيام الباقية: \(Common.pages(perDay)) يوميًا حتى \(until)."
         }
         static func finishMoved(until: String) -> String { "موعد الختمة الآن \(until)." }
-        static func catchUpLighter(_ perDay: Int, until: String) -> String { "تأجيل الختمة إلى \(until): \(Common.pages(perDay)) يوميًا" }
+        static func catchUpLighter(_ perDay: Int, until: String) -> String { "تمديد الختمة حتى \(until): \(Common.pages(perDay)) يوميًا" }
         static func pagesLeft(_ n: Int) -> String { "المتبقّي: \(Common.pages(n))" }
         /// The phone is full and what was read isn't on it yet. It's saved by itself once there is room.
         static let notSaved = "تعذّر حفظ القراءة. يُرجى إخلاء بعض المساحة على الجوال لتُحفظ تلقائيًا."
@@ -150,7 +150,7 @@ enum Copy {
         static let noWirdToday = "لا قراءة محدّدة اليوم"
         /// After a finished khatmah (in Ramadan once it's read early, or any time after): a light
         /// daily wird keeps the habit, with one button for it.
-        static let khatmahDoneLight = "تمّت الختمة. قراءة خفيفة تحفظ العادة"
+        static let khatmahDoneLight = "تمّت الختمة، وتستمرّ المواظبة بقراءة خفيفة"
         /// The daily choice once the plan is finished: secondary, under the reading row (r36 #8).
         static let lightWird = "بدء قراءة يومية من \(Common.pages(5))"
         /// Eid and Shawwal with the Ramadan khatmah unfinished: what's left of it, the way into
@@ -159,8 +159,8 @@ enum Copy {
             let plan = rounds == 1 ? "ختمة رمضان" : (rounds == 2 ? "ختمتَي رمضان" : "ختمات رمضان")
             return "بقيت \(Common.pages(pages)) من \(plan)"
         }
-        static let restToday = "استراحة من القراءة اليوم"
-        static let pausedToday = "اليوم استراحة من القراءة، ومواظبتك محفوظة"
+        static let restToday = "استراحة اليوم"
+        static let pausedToday = "اليوم يوم استراحة، ومواظبتك محفوظة"
         static let khatmahTitle = "ختمتك"
         /// Before Ramadan, on the warm-up: the khatmah card says what is coming, not warm-up
         /// progress that 1 Ramadan would take back to zero (r33).
@@ -176,7 +176,7 @@ enum Copy {
         static func khatmahRemaining(_ pages: Int) -> String { "بقيت \(Common.pages(pages)) لإتمام الختمة" }
         static let continueRemaining = "متابعة الصفحات المتبقّية"
         static let readOnPaper = "قرأتُها من المصحف الورقي"
-        static let confirmPaperTitle = "هل قُرئت كل الصفحات المتبقّية من المصحف الورقي؟"
+        static let confirmPaperTitle = "هل قُرئت الصفحات المتبقّية كلها في مصحف ورقي؟"
         static let confirmPaperBody = "تُحسب هذه الصفحات للختمة فقط، ولا تُضاف إلى قراءة اليوم."
         static let confirmPaper = "تأكيد إتمام الختمة"
         static let goBack = "العودة إليه"
@@ -258,8 +258,8 @@ enum Copy {
         static let eidMoon = "ليلة العيد إن ثبتت رؤية الهلال في بلدك"
         static let possibleEid = "قد يكون العيد غدًا إن ثبتت رؤية الهلال في بلدك"
         /// What the button does, not the news: «لم تثبت الرؤية» on it read as an announcement.
-        static let moonNotSeen = "ضبط رمضان على ٣٠ يومًا"
-        static let moonSeen = "ضبط رمضان على ٢٩ يومًا"
+        static let moonNotSeen = "حساب رمضان ٣٠ يومًا"
+        static let moonSeen = "حساب رمضان ٢٩ يومًا"
         static let eidTomorrow = "غدًا عيد الفطر"
         static let ramadanTomorrow = "غدًا ٣٠ رمضان"
         static let eidToday = "اليوم عيد الفطر"
@@ -312,9 +312,9 @@ enum Copy {
         static func markPage(_ n: Int) -> String { "قرأتُ \(page(n))" }
         /// On the next page's edge, under this one: how it comes up, and once pulled far enough, what letting go does.
         static func pullUpAfter(_ page: Int) -> String { "السحب للأعلى يسجّل قراءة \(self.page(page))" }
-        static let pullUp = "السحب للأعلى يفتحها"
-        static func letGoAfter(_ page: Int) -> String { "الإفلات يفتحها، وتُحسب \(self.page(page))" }
-        static let letGo = "الإفلات يفتحها"
+        static let pullUp = "تُفتح بالسحب للأعلى"
+        static func letGoAfter(_ page: Int) -> String { "تُفتح برفع الإصبع، وتُحسب \(self.page(page))" }
+        static let letGo = "تُفتح برفع الإصبع"
         /// VoiceOver: what pressing there does, without the pulling.
         static func turnsTo(_ next: Int) -> String { "الانتقال إلى \(page(next))" }
         /// VoiceOver, on the page's number once the page counts.
@@ -342,7 +342,7 @@ enum Copy {
         static let basmala = "البسملة"
         static let unmarkBasmala = "العودة إلى البسملة"
         /// VoiceOver: the same arrow stands beside every verse read.
-        static func unmarkAya(_ n: Int) -> String { "تراجُع عن الآية \(n.ar)" }
+        static func unmarkAya(_ n: Int) -> String { "إلغاء تسجيل الآية \(n.ar)" }
         /// VoiceOver, on the slot that leads back to a verse passed over.
         static func backToAya(_ n: Int) -> String { "العودة إلى الآية \(n.ar)" }
         static let nextSura = "السورة التالية"
@@ -386,7 +386,7 @@ enum Copy {
         /// The Family tab before there is a house: not "بيت جديد" too, which the create sheet opens with
         /// right over it.
         static let emptyTitle = "بيت العائلة"
-        static let createBody = "بيت يجمع الأهل أو الأصحاب. نوزّع الأجزاء الثلاثين بينكم، ويرى كلٌّ منكم تقدّم الآخرين."
+        static let createBody = "بيت يجمع الأهل أو الأصحاب. نوزّع الأجزاء الثلاثين بينكم، ويرى الجميع ما قُرئ وما بقي."
         static let createButton = "إنشاء البيت"
         static let joinButton = "عندي رمز"
         static let joinAction = "الانضمام"
@@ -401,7 +401,7 @@ enum Copy {
         static let dedicationPlaceholder = "مثلًا: لروح الوالد رحمه الله"
         static let shareCard = "مشاركة بطاقة البيت"
         static let cardFooter = "تنزيل «ختمة البيت» من App Store، ثم إدخال الرمز"
-        static let codeLabel = "رمز البيت"
+        static let codeLabel = "رمز الدعوة"
         static let you = "أنت"
         static let joinSoon = "يتطلّب الانضمام بالرمز اتصالًا بالخادم، وسيُتاح قريبًا."
         static let joinFailed = "لم نجد بيتًا بهذا الرمز، أو اكتمل عدد أفراده. يُرجى التحقّق من الرمز والمحاولة مرة أخرى."
@@ -412,7 +412,7 @@ enum Copy {
         static let storageFailed = "تعذّر الوصول إلى بيانات البيت. يُرجى فتح التطبيق من جديد."
         /// The phone is full. Never «open the app again» here: what isn't saved yet would go with it.
         static let notSaved = "تعذّر حفظ بيانات البيت. يُرجى إخلاء بعض المساحة على الجوال لتُحفظ تلقائيًا."
-        static let connectionLost = "انقطع ارتباط هذا الجوال بالبيت. يمكن الانضمام من جديد برمز البيت."
+        static let connectionLost = "انقطع ارتباط هذا الجوال بالبيت. يمكن الانضمام من جديد برمز الدعوة."
         static let nameTooLong = "الاسم طويل جدًا. يُرجى اختصاره."
         static let offline = "تعذّر الاتصال الآن. تغييراتك محفوظة على جوالك، وسنعيد المحاولة تلقائيًا."
         /// The server answers «not now» (too busy, or down): the phone's own connection is fine, and nothing is lost.
@@ -457,7 +457,7 @@ enum Copy {
         static let allMineDone = "أتممت أجزاءك، ما شاء الله"
         static let helpBody = "بقيت للأهل أجزاء، والمساعدة بجزء تُقرّبنا من الختمة."
         static let helpButton = "أساعد"
-        static let privacy = "يرى أهل البيت اسمك وصورتك وأجزاءك وقراءتك اليوم. صلاتك تبقى لك."  // the same pages and target go to each of your houses (zero on a paused day)
+        static let privacy = "يرى أهل البيت اسمك وصورتك وأجزاءك وقراءتك اليوم، ولا يرى أحد سجلّ صلاتك."  // the same pages and target go to each of your houses (zero on a paused day)
         static let houses = "بيوتي"
         static let newHouse = "إنشاء بيت جديد"
         /// Under «بيوتي» on the free plan, once its one house exists.
@@ -473,10 +473,10 @@ enum Copy {
         static let leaveRejected = "توقّفت المشاركة وتعذّرت المغادرة."
         static let retryLeave = "إعادة محاولة المغادرة"
 
-        static let defaultName = "ختمة العائلة"
+        static let defaultName = "بيت العائلة"
         static let avatarTitle = "صورتك في البيت"
-        static let codePlaceholder = "رمز الدعوة أو رسالتها كاملة"
-        static let codeUnreadable = "لم نجد رمز البيت في هذا النص."
+        static let codePlaceholder = "الرمز أو رسالة الدعوة كاملة"
+        static let codeUnreadable = "لم نجد رمز الدعوة في هذا النص."
         static func formattedCode(_ code: String) -> String {
             code.filter { !$0.isWhitespace && $0 != "-" }.enumerated()
                 .map { $0.offset == 4 ? " " + String($0.element) : String($0.element) }.joined()
@@ -489,8 +489,8 @@ enum Copy {
         /// VoiceOver: the same button stands beside every name.
         static func removeNamed(_ name: String) -> String { "إزالة \(name) من البيت" }
         static func removeConfirm(_ name: String) -> String { "إزالة \(name) من البيت؟" }
-        static let removeBody = "يتغيّر رمز البيت وتُلغى الدعوات السابقة."
-        static let rotateCode = "تغيير رمز البيت"
+        static let removeBody = "يتغيّر رمز الدعوة وتُلغى الدعوات السابقة."
+        static let rotateCode = "تغيير رمز الدعوة"
         static let rotateBody = "يتوقّف الرمز السابق عن العمل."
         static let slowLine = "الاتصال بطيء، والمحاولة مستمرة."
         static let connectionFailed = "تعذّر الاتصال. يُرجى المحاولة لاحقًا."
@@ -581,7 +581,7 @@ enum Copy {
         /// A house whose owner is still its only member.
         /// A house made a moment ago, or without a connection: its code comes from the server. (New: proofread.)
         static let waitingTitle = "نجهّز البيت"
-        static let waitingBody = "يظهر رمز الدعوة هنا بعد الاتصال بالخادم، والبيت محفوظ على جوالك."
+        static let waitingBody = "يظهر رمز الدعوة هنا عند توفّر الاتصال، والبيت محفوظ على جوالك."
         static let aloneTitle = "البيت جاهز، وينتظر أهله"
         static let aloneBody = "تتوزّع الأجزاء الثلاثون من جديد مع كل من ينضمّ."
         static let details = "التفاصيل"
@@ -788,8 +788,8 @@ enum Copy {
         static let allFromToday = "بلس كاملًا من اليوم"
         static let today = "اليوم"
         static func after(_ days: Int) -> String { "بعد \(Common.ofDays(days))" }
-        static let opens = "يُفتح بلس كاملًا"
-        static func opensAndCharges(_ price: String) -> String { "يُفتح بلس كاملًا، ويُخصم \(Common.unbroken(price))" }
+        static let opens = "يُفعَّل بلس كاملًا"
+        static func opensAndCharges(_ price: String) -> String { "يُفعَّل بلس كاملًا، ويُخصم \(Common.unbroken(price))" }
         static let reminds = "نذكّرك بقرب نهاية التجربة"
         static let lastToCancel = "آخر موعد للإلغاء دون خصم"
         static let begins = "يبدأ الاشتراك، إلا إذا أُلغي قبل ذلك"
@@ -837,7 +837,7 @@ enum Copy {
         static let nothingToRestore = "لم نجد اشتراكًا سابقًا على حساب Apple هذا."
         static let restored = "عاد بلس إلى هذا الجوال."
         /// A parent's approval, or the bank's.
-        static let waitingApproval = "الطلب بانتظار الموافقة. يُفتح بلس فور وصولها."
+        static let waitingApproval = "الطلب بانتظار الموافقة. يُفعَّل بلس فور وصولها."
         static let purchaseFailed = "لم يكتمل الطلب. يمكن المحاولة مرة أخرى."
         static let notAllowed = "المشتريات غير مسموح بها على هذا الجوال."
         static let unverified = "لم نتمكّن من التحقّق من الشراء. «استعادة المشتريات» تعيد التحقّق منه."

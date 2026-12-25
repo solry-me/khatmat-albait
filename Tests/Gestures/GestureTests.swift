@@ -243,7 +243,7 @@ final class GestureTests: XCTestCase {
         drag(card, dx: 120, velocity: 300, hold: 0.2)
         XCTAssertTrue(gone(card))
         let place = verse("٧٤").frame.minY
-        app.buttons["تراجُع عن الآية ٧٣"].firstMatch.tap()
+        app.buttons["إلغاء تسجيل الآية ٧٣"].firstMatch.tap()
         XCTAssertTrue(card.waitForExistence(timeout: 4))
         sleep(1)
         XCTAssertEqual(card.value as? String, "الآية الحالية", "it is the verse being read again")
