@@ -29,6 +29,9 @@ on:
         description: "Only the robot-finger tests whose name matches this (a regular expression), swipes or buttons; the four `gestures` machines share them"
         type: string
         default: ""
+      machines:
+        description: "Which of the four `gestures` machines work, as a list: `[0]` for one test on one machine. `only` is shared out among them"
+        default: "[0, 1, 2, 3]"
       phone:
         description: "Also build an unsigned copy for a real iPhone (scripts/ci-phone.sh), to be signed and installed from a Mac"
         type: boolean
@@ -235,7 +238,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        half: [0, 1, 2, 3]
+        half: ${{ fromJSON(inputs.machines || '[0, 1, 2, 3]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -268,8 +271,8 @@ jobs:
         env:
           UDID: ${{ steps.sim.outputs.udid }}
           TESTS: GestureTests.swift
-          PART: ${{ matrix.half }}
-          PARTS: 4
+          PART: ${{ strategy.job-index }}
+          PARTS: ${{ strategy.job-total }}
           TIMES: ${{ inputs.repeat || '1' }}
           PICK: ${{ inputs.only }}
           SLOW: ${{ inputs.slow }}
