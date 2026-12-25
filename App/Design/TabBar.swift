@@ -7,7 +7,10 @@ import SwiftUI
 // use brightness").
 
 enum AppTab: Hashable, CaseIterable, Identifiable {
-    case today, mushaf, circle, lock
+    case today, mushaf, circle
+    #if LOCK      // App/Lock/AppLock.swift
+    case lock
+    #endif
     var id: Self { self }
 
     var title: String {
@@ -15,7 +18,9 @@ enum AppTab: Hashable, CaseIterable, Identifiable {
         case .today: return Copy.Home.tab
         case .mushaf: return Copy.Reader.tab
         case .circle: return Copy.Circle.tab
+        #if LOCK
         case .lock: return Copy.Lock.tab
+        #endif
         }
     }
 
@@ -24,7 +29,9 @@ enum AppTab: Hashable, CaseIterable, Identifiable {
         case .today: return "house.fill"
         case .mushaf: return "book.closed.fill"
         case .circle: return "person.2.fill"
+        #if LOCK
         case .lock: return "lock.fill"
+        #endif
         }
     }
 }

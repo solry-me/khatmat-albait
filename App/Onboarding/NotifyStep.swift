@@ -45,13 +45,13 @@ private struct LockScreenPreview: View {
         // With no pages due at Isha the preview is the plain prayer line, never «بعدها ٠ صفحة».
         let pages = model.prayerSplit.last ?? 0
         // Down from no further than the gap under the clock: on a small phone a reminder came half transparent over it.
-        let gap: CGFloat = short ? 8 : 22, arrives = AnyTransition.offset(y: -gap).combined(with: .opacity)
+        let gap: CGFloat = short ? 6 : 22, arrives = AnyTransition.offset(y: -gap).combined(with: .opacity)
         VStack(spacing: 0) {
             VStack(spacing: -6) {
                 Text(ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.civilToday.startDate(in: model.timeZone), tz: model.timeZone))
                     .font(Typo.ui(16, .medium))
                 Text(verbatim: evening.map { Self.dial($0, model.timeZone) } ?? "٩:٣٠")
-                    .font(Typo.display(short ? 54 : 76)).monospacedDigit()
+                    .font(Typo.display(short ? 44 : 76)).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.5)
                     .padding(.vertical, -8)
             }
@@ -72,11 +72,11 @@ private struct LockScreenPreview: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.top, short ? 16 : 30)
+        .padding(.top, short ? 10 : 30)
         .padding(.bottom, 12)
         // The largest text needs more than a screen's height for its two reminders, and was cut at 500: it grows, and
         // the step scrolls.
-        .frame(maxWidth: .infinity, minHeight: short ? 270 : 320, maxHeight: typeSize.isAccessibilitySize ? nil : 500)
+        .frame(maxWidth: .infinity, minHeight: short ? 250 : 320, maxHeight: typeSize.isAccessibilitySize ? nil : 500)
         .background {
             GeometryReader { g in
                 SkyPainting(moment: .still(.isha), size: g.size)

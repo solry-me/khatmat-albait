@@ -1,9 +1,15 @@
-# The project with the Screen Time lock (LOCK.md): the three extensions embedded and the Family
-# Controls entitlement on the app. Generate it once Apple grants Family Controls for distribution
-# and FeatureFlags.lockEntitled is switched on: `xcodegen --spec project.lock.yml` on a Mac, or
-# `scripts/gen-project.sh lock` on Linux. The committed KhatmatAlBait.xcodeproj comes from project.yml.
+# The project with the Screen Time lock (LOCK.md): the lock compiled in and switched on, the three
+# extensions embedded and the Family Controls entitlement on the app. Generating it is the one switch,
+# once Apple grants Family Controls for distribution: `xcodegen --spec project.lock.yml` on a Mac, or
+# `scripts/gen-project.sh lock` on Linux. Until then the committed KhatmatAlBait.xcodeproj comes from project.yml.
 include:
   - project.yml
+settings:
+  configs:
+    Debug:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG LOCK LOCK_ENTITLED
+    Release:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: LOCK LOCK_ENTITLED
 targets:
   KhatmatAlBait:
     dependencies:

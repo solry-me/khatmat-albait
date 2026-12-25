@@ -735,22 +735,24 @@ final class CircleService {
         }
     }
 
+    /// The database's limits (circles.name, members.name, circles.dedication), in Unicode scalars (r43 #4): longer input
+    /// would be refused for good, so it is cut.
+    static let houseNameLimit = 60, memberNameLimit = 40, dedicationLimit = 80
+
     func create(name: String, myName: String, avatar: String? = nil, dedication: String? = nil, premium: Bool = false) {
         guard !unavailable, !deleting else { return }
         // A name the server would refuse once clipped: the refusal deleted the draft (r44 #8).
-        guard !myName.clipped(toScalars: 40).isEmpty else { lastError = Copy.Circle.nameTooLong; return }
+        guard !myName.clipped(toScalars: Self.memberNameLimit).isEmpty else { lastError = Copy.Circle.nameTooLong; return }
         guard canAddHouse(premium: premium) else { lastError = Copy.Circle.houseLimit; return }
         if isRemote && myID.isEmpty && draftID == nil {
             do { draftID = try CircleSessionKeychain.beginDraft(project: project) }
             catch { lastError = Copy.Circle.storageFailed; return }
         }
-        // The database's limits (circles.name 60, members.name 40, dedication 80): longer input
-        // would be refused for good.
-        // The server's limits count Unicode scalars (r43 #4); an empty name takes the default.
-        let clippedName = name.clipped(toScalars: 60)
+        // An empty name takes the default.
+        let clippedName = name.clipped(toScalars: Self.houseNameLimit)
         let name = clippedName.isEmpty ? Copy.Circle.defaultName : clippedName
-        let myName = myName.clipped(toScalars: 40)
-        let dedication = dedication.map { $0.clipped(toScalars: 80) }
+        let myName = myName.clipped(toScalars: Self.memberNameLimit)
+        let dedication = dedication.map { $0.clipped(toScalars: Self.dedicationLimit) }
             .flatMap { $0.isEmpty ? nil : $0 }
         let id = UUID().uuidString
         let me = CircleMember(id: myID, name: myName, todayPages: 0, todayTarget: 0, streak: 0, avatar: avatar)
@@ -767,7 +769,7 @@ final class CircleService {
     func join(code: String, myName: String, avatar: String?, premium: Bool) async -> Bool {
         guard !unavailable else { lastError = Copy.Circle.storageFailed; return false }
         // A name the server would refuse once clipped (r44 #8).
-        guard !myName.clipped(toScalars: 40).isEmpty else { lastError = Copy.Circle.nameTooLong; return false }
+        guard !myName.clipped(toScalars: Self.memberNameLimit).isEmpty else { lastError = Copy.Circle.nameTooLong; return false }
         // Joining a house again (its code) is allowed at the limit; a new one is not.
         guard house(withCode: code) != nil || canAddHouse(premium: premium) else { lastError = Copy.Circle.houseLimit; return false }
         guard let remote else { lastError = Copy.Circle.joinSoon; return false }
@@ -781,7 +783,7 @@ final class CircleService {
             }
             let id = try await patiently {
                 try await remote.join(code: code.trimmingCharacters(in: .whitespacesAndNewlines),
-                                      memberName: myName.clipped(toScalars: 40))
+                                      memberName: myName.clipped(toScalars: Self.memberNameLimit))
             }
             guard !deleting else { lastError = Copy.Circle.connectionFailed; return false }
             guard !isLeaving(id) else { lastError = Copy.Circle.leaving; return false }

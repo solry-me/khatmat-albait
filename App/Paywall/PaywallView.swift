@@ -81,6 +81,7 @@ struct PaywallView: View {
         let priced = onward && selectedAvailable, dark = model.skyPhase.isDark
         GeometryReader { geo in
             let width = geo.size.width, tall = geo.size.height, short = tall < 700, large = typeSize.isAccessibilitySize
+            let tight = tall < 630 && !large
             // On a short phone the painting gives up some of its sky, never its door.
             let sky = PlusScene.height(width) * (short ? 0.12 : 0), top = (inSetup ? 24 : 0) - sky
             let bar: CGFloat = inSetup ? 61 : 64
@@ -91,13 +92,17 @@ struct PaywallView: View {
             // nearer. Nothing of the one ever lies over the other (they faded through each other where they stood; owner,
             // 25 Dec 2026: "you can see the bad parts clearly if you look at it frame by frame").
             let along = ScreenshotMode.held ?? (priced ? 1 : 0)
+            let gone = top - slide * along
             ZStack(alignment: .top) {
-                PlusScene(dark: dark, width: width).modifier(GoesWith(run: run)).offset(y: top - slide * along)
+                PlusScene(dark: dark, width: width).modifier(GoesWith(run: run)).offset(y: gone)
+                    // Its ground goes on past the foot of a short phone, and the button went down with it: on an SE, and in
+                    // the window an iPad gives an iPhone app, the links Apple asks for were cut off (25 Dec 2026).
+                    .frame(height: tall, alignment: .top)
                 ZStack(alignment: .top) {
-                    step(prices: false, above: bar + room, tall: tall, short: short)
+                    step(prices: false, above: bar + room, tall: tall, short: short, tight: tight)
                         .offset(y: -tall * along)
                         .allowsHitTesting(!priced).accessibilityHidden(priced)
-                    step(prices: true, above: bar, tall: tall, short: short)
+                    step(prices: true, above: bar, tall: tall, short: short, tight: tight)
                         .offset(y: tall * (1 - along))
                         .allowsHitTesting(priced).accessibilityHidden(!priced)
                 }
@@ -112,6 +117,8 @@ struct PaywallView: View {
                         }
                     }
                 }
+                PlusHouse(dark: dark, width: width).modifier(GoesWith(run: run)).offset(y: gone)
+                    .frame(height: tall, alignment: .top)
                 header.frame(maxWidth: .infinity).frame(height: bar)
                 if !large { foot(onward).frame(maxHeight: .infinity, alignment: .bottom) }
             }
@@ -150,22 +157,22 @@ struct PaywallView: View {
     }
 
     /// One step: its words and its card, and the room the button takes under them. What doesn't fit scrolls.
-    private func step(prices: Bool, above: CGFloat, tall: CGFloat, short: Bool) -> AnyView {
+    private func step(prices: Bool, above: CGFloat, tall: CGFloat, short: Bool, tight: Bool) -> AnyView {
         let large = typeSize.isAccessibilitySize
         return AnyView(ScrollView {
             VStack(spacing: 0) {
                 Color.clear.frame(height: above)
                 title(prices: prices, short: short)
-                Spacer(minLength: 10).frame(maxHeight: 26)
+                Spacer(minLength: tight ? 6 : 10).frame(maxHeight: 26)
                 // The rows take what room there is, before the gap under them.
                 Group {
                     if prices {
-                        VStack(spacing: 14) {
-                            PlusSteps(steps: steps, short: short)
+                        VStack(spacing: tight ? 10 : 14) {
+                            PlusSteps(steps: steps, short: short, tight: tight)
                             plans
                         }
                     } else {
-                        PlusBenefits(short: short)
+                        PlusBenefits(short: short, tight: tight)
                     }
                 }
                 .padding(.horizontal, Metrics.gutter)

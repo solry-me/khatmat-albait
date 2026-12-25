@@ -197,7 +197,7 @@ struct PrayerPauseFlow: View {
     private func running(_ pause: PrayerPause, left: TimeInterval, done: Bool) -> some View {
         VStack(spacing: 18) {
             timer(pause, left: left, done: done)
-            if pause.locks { status(done: done) }
+            if model.lock.holds(pause) { status(done: done) }
         }
     }
 

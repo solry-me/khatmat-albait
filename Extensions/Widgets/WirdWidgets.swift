@@ -22,7 +22,7 @@ struct WirdEntry: TimelineEntry {
 }
 
 struct WirdProvider: TimelineProvider {
-    private var snapshot: WidgetSnapshot? { WidgetSnapshot.load(from: UserDefaults(suiteName: SharedProgress.groupID)) }
+    private var snapshot: WidgetSnapshot? { WidgetSnapshot.load(from: AppGroup.defaults) }
 
     func placeholder(in context: Context) -> WirdEntry { entry(.sample, at: .now) }
 

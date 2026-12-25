@@ -268,12 +268,14 @@ struct RootView: View {
                 .modifier(KeepsItsLight(tab: .today))
                 .tabItem { TabLabel(tab: .today, selected: tab == .today) }
                 .tag(AppTab.today)
+            #if LOCK
             if FeatureFlags.lock {
                 LockView(openReader: { model.openReaderAtBookmark(); tab = .mushaf })
                     .modifier(KeepsItsLight(tab: .lock))
                     .tabItem { TabLabel(tab: .lock, selected: tab == .lock) }
                     .tag(AppTab.lock)
             }
+            #endif
             CircleView(pendingJoinCode: $joinCode, openReaderAt: { page in model.openReader(at: page); tab = .mushaf })
                 .modifier(KeepsItsLight(tab: .circle))
                 .tabItem { TabLabel(tab: .circle, selected: tab == .circle) }
@@ -349,7 +351,9 @@ struct RootView: View {
         case "home-moved": model.moveFinishAWeekLater()
         case "ramadan-last-evening", "ramadan-moon-chosen", "ramadan-day-30", "eid-after-30": tab = .today
         case let s where s.hasPrefix("circle") || s.hasPrefix("juz"): tab = .circle
+        #if LOCK
         case let s where s.hasPrefix("lock"): tab = .lock
+        #endif
         case let s where s.hasPrefix("settings"): presentLater { showSettings = true }
         case let s where s.hasPrefix("paywall"): presentLater { paywall = true }
         case let s where s.hasPrefix("completion-khatmah"): model.khatmahJustDone = true

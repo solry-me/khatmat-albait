@@ -15,8 +15,10 @@ Steps 1 to 4 are done.
 3. **Turn Pages on:** the repo's Settings, Pages, "Deploy from a branch", `main`, `/docs`. Or: `gh api -X POST repos/solry-me/khatmat-albait/pages -f 'source[branch]=main' -f 'source[path]=/docs'`
 4. **Open these three** and see that they load: `https://solry-me.github.io/khatmat-albait/join.html#K7Q2MXAF`, `…/join-night.jpg`, `…/privacy.html`.
 5. **Try it on a real iPhone** (the list below).
-6. **Once the app is in the App Store,** put its number at the end of the link with the class `store` in `docs/join.html` (`https://apps.apple.com/app/id` becomes `https://apps.apple.com/app/id1234567890`). The download part of the page appears by itself. No app update is needed.
-7. **Set `FeatureFlags.invitePage = true`** (`App/Model/AppSettings.swift`) and release that build.
+6. **The day the app's record is made in App Store Connect,** before any review (Apple gives the number then, so version 1.0 can already carry the link), put its number at the end of the link with the class `store` in `docs/join.html` (`https://apps.apple.com/app/id` becomes `https://apps.apple.com/app/id1234567890`). The download part of the page appears by itself. No app update is needed.
+7. **Set `FeatureFlags.invitePage = true`** (`App/Model/AppSettings.swift`) and make version 1.0 with it.
+
+`scripts/set_store_id.sh THE_NUMBER` does steps 6 and 7 together, and `scripts/check_refs.py` fails if the app sends people to a page without the number.
 
 Sending people to the page before step 6 is only useful to those who already have the app.
 

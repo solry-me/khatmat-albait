@@ -153,9 +153,10 @@ final class GestureTests: XCTestCase {
                 // Partway down a verse taller than the screen, with the bars called back.
                 scroll(-300)
                 bars(false, "\(screen): reading on, they go")
-                // No glide: it took the page all the way back to its top. And well past the 56 pt that call them back
-                // (`ReadingMotion`, whose own tests hold it to that): a Mac that noticed the finger half a second late moved
-                // the page by 52 of a drag of 100, and five rounds failed over the four that were missing (25 Dec 2026).
+                scroll(-300)
+                // Well past the 56 pt that call them back (`ReadingMotion`, whose own tests hold it to that), and from far
+                // enough down that they can't end at the top: a slow Mac moved the page by 52 of a drag of 100, and another
+                // stood still for nine seconds and handed over the whole of it as one flick, which glides (25 Dec 2026).
                 scroll(170, slowly: true)
                 bars(true, "\(screen): scrolling back, they return")
                 XCTAssertLessThan(verse("٢٨٢").frame.minY, 60, "still well down the verse")
@@ -242,7 +243,7 @@ final class GestureTests: XCTestCase {
         drag(card, dx: 120, velocity: 300, hold: 0.2)
         XCTAssertTrue(gone(card))
         let place = verse("٧٤").frame.minY
-        app.buttons["تراجُع عن الآية ٧٣"].firstMatch.tap()
+        app.buttons["إلغاء تسجيل الآية ٧٣"].firstMatch.tap()
         XCTAssertTrue(card.waitForExistence(timeout: 4))
         sleep(1)
         XCTAssertEqual(card.value as? String, "الآية الحالية", "it is the verse being read again")

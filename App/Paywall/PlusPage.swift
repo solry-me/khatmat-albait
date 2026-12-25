@@ -19,18 +19,35 @@ struct PlusScene: View {
         let height = Self.height(width), moment = SkyMoment.still(dark ? .isha : .asr)
         ZStack(alignment: .top) {
             GroundFall(painting: .lane, moment: moment, from: height * Self.melts)
-            Image(dark ? Art.laneNight : Art.laneEvening).resizable()
-                .frame(width: width, height: height)
-                // The foot of the door's frame is at 87%: whole, then the ground is the page's own.
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: Self.melts),
-                                             .init(color: .clear, location: 0.98)],
-                                     startPoint: .top, endPoint: .bottom))
-                // Its sky goes on above, behind the clock and past a page pulled down.
-                .overlay(alignment: .top) { SkyAbove(painting: .lane, moment: moment, melt: 24) }
+            // The foot of the door's frame is at 87%: whole, then the ground is the page's own.
+            PlusHouse(dark: dark, width: width, whole: Self.melts, gone: 0.98)
         }
         .environment(\.layoutDirection, .leftToRight)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// The painting and its sky, without its ground. Once more over the steps it can't be told from the one under them, and
+/// what slides past goes behind the house: the headline and the card went across its door (the slow film, 25 Dec 2026).
+struct PlusHouse: View {
+    let dark: Bool
+    let width: CGFloat
+    /// Down to where it is whole and where it has gone, of its height. Over the steps it ends before the headline begins.
+    var whole: CGFloat = 0.8, gone: CGFloat = PlusScene.melts
+
+    var body: some View {
+        Image(dark ? Art.laneNight : Art.laneEvening).resizable()
+            .frame(width: width, height: PlusScene.height(width))
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: whole),
+                                         .init(color: .clear, location: gone)],
+                                 startPoint: .top, endPoint: .bottom))
+            // Its sky goes on above, behind the clock and past a page pulled down. Here, so that both copies have it: the
+            // one over the steps covered the soft join, and in setup a line stood across the sky under the clock.
+            .overlay(alignment: .top) { SkyAbove(painting: .lane, moment: .still(dark ? .isha : .asr), melt: 24) }
+            .environment(\.layoutDirection, .leftToRight)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
@@ -57,6 +74,8 @@ extension View {
 private struct PlusLine: View {
     let symbol: String, name: String, about: String
     let short: Bool
+    /// The window an iPad gives an iPhone app, shorter than any phone's: the words close up, or the prices went under the button.
+    let tight: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
 
     static func tile(_ short: Bool) -> CGFloat { short ? 34 : 48 }
@@ -64,7 +83,7 @@ private struct PlusLine: View {
     var body: some View {
         HStack(spacing: short ? 12 : 16) {
             IconTile(symbol: symbol, size: Self.tile(short))
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: tight ? -4 : 0) {
                 Text(name).font(Typo.display(short ? 16 : 19)).foregroundStyle(Palette.ink)
                 Text(about).font(Typo.ui(short ? 12.5 : 14)).foregroundStyle(Palette.inkSoft)
             }
@@ -74,24 +93,24 @@ private struct PlusLine: View {
         }
         // At the largest sizes the words are taller than the row, and one line ran into the next.
         .padding(.vertical, typeSize.isAccessibilitySize ? 9 : 0)
-        .frame(minHeight: short ? 46 : 54, maxHeight: typeSize > .xLarge ? .infinity : 84)
+        .frame(minHeight: tight ? 42 : short ? 46 : 54, maxHeight: typeSize > .xLarge ? .infinity : 84)
         .accessibilityElement(children: .combine)
     }
 }
 
 /// What Plus brings. An icon to each, so it is understood before it is read.
 struct PlusBenefits: View {
-    let short: Bool
+    let short: Bool, tight: Bool
 
     var body: some View {
         VStack(spacing: 0) {
-            if FeatureFlags.lock { PlusLine(symbol: "lock.fill", name: Copy.Paywall.apps, about: Copy.Paywall.appsAbout, short: short) }
-            PlusLine(symbol: "calendar.badge.checkmark", name: Copy.Paywall.forecast, about: Copy.Paywall.forecastAbout, short: short)
-            PlusLine(symbol: "chart.bar.fill", name: Copy.Paywall.rhythm, about: Copy.Paywall.rhythmAbout, short: short)
-            PlusLine(symbol: "moon.fill", name: Copy.Paywall.year, about: Copy.Paywall.yearAbout, short: short)
-            PlusLine(symbol: "person.2.fill", name: Copy.Paywall.houses, about: Copy.Paywall.housesAbout, short: short)
+            if FeatureFlags.lock { PlusLine(symbol: "lock.fill", name: Copy.Paywall.apps, about: Copy.Paywall.appsAbout, short: short, tight: tight) }
+            PlusLine(symbol: "calendar.badge.checkmark", name: Copy.Paywall.forecast, about: Copy.Paywall.forecastAbout, short: short, tight: tight)
+            PlusLine(symbol: "chart.bar.fill", name: Copy.Paywall.rhythm, about: Copy.Paywall.rhythmAbout, short: short, tight: tight)
+            PlusLine(symbol: "moon.fill", name: Copy.Paywall.year, about: Copy.Paywall.yearAbout, short: short, tight: tight)
+            PlusLine(symbol: "person.2.fill", name: Copy.Paywall.houses, about: Copy.Paywall.housesAbout, short: short, tight: tight)
         }
-        .padding(.horizontal, 18).padding(.vertical, 10)
+        .padding(.horizontal, 18).padding(.vertical, tight ? 6 : 10)
         .plusCard()
     }
 }
@@ -105,13 +124,13 @@ struct PlusSteps: View {
         var id: String { symbol }
     }
     let steps: [Step]
-    let short: Bool
+    let short: Bool, tight: Bool
 
     var body: some View {
         let tile = PlusLine.tile(short)
         VStack(spacing: 0) {
             ForEach(Array(steps.enumerated()), id: \.element.id) { i, step in
-                PlusLine(symbol: step.symbol, name: step.when, about: step.what, short: short)
+                PlusLine(symbol: step.symbol, name: step.when, about: step.what, short: short, tight: tight)
                     // One thread through the days, from icon to icon.
                     .background(alignment: .topLeading) {
                         if i < steps.count - 1 {
@@ -124,7 +143,7 @@ struct PlusSteps: View {
                     }
             }
         }
-        .padding(.horizontal, 18).padding(.vertical, 10)
+        .padding(.horizontal, 18).padding(.vertical, tight ? 6 : 10)
         .plusCard()
     }
 }

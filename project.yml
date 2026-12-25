@@ -15,6 +15,14 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     DEAD_CODE_STRIPPING: YES
+  # With or without the Screen Time lock (App/Lock/AppLock.swift, LOCK.md): set here for every target at once, and by
+  # project.lock.yml for the real one. The simulator's Debug build plays the lock; the App Store's Release has none of it.
+  configs:
+    Debug:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG LOCK
+    Release:
+      # Other companies' icons, for the simulated lock's picture of the chosen apps: never in a build for the App Store.
+      EXCLUDED_SOURCE_FILE_NAMES: DemoApps.xcassets
 packages:
   WirdCore:
     path: Packages/WirdCore
@@ -33,8 +41,8 @@ targets:
       - target: WirdWidgets
       # The Screen Time lock's three extensions and the Family Controls entitlement live in
       # project.lock.yml (see LOCK.md). Without Apple's Family Controls distribution approval an
-      # App Store build that carries them can't be signed, so this default project leaves them out;
-      # the lock's screens stay hidden (FeatureFlags.lockEntitled = false).
+      # App Store build that carries them can't be signed, so this default project leaves them out,
+      # and its Release build is compiled without the lock.
     entitlements:
       path: App/KhatmatAlBait.entitlements
       properties:
@@ -66,6 +74,8 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: app.khatmatalbait.invite
             CFBundleURLSchemes: [khatmatalbait]
+        # To ask whether the phone has a mail app before offering to open it (EmailToUs).
+        LSApplicationQueriesSchemes: [mailto]
         # Background refresh renews the reminders when the app isn't opened (launch audit r43 #5).
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers: [app.khatmatalbait.ios.reminders]
@@ -90,7 +100,7 @@ targets:
     sources:
       - path: Extensions/Widgets
       - path: Widgets
-      - path: Shared/SharedProgress.swift
+      - path: Shared/AppGroup.swift
       - path: App/Copy/Copy.swift
       - path: App/Design/Theme.swift
       - path: App/Design/SkyPainting.swift

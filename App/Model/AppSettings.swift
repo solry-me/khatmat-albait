@@ -31,13 +31,8 @@ extension AppSettings {
     var effectiveLocation: PrayerLocation { location ?? .makkah }
 }
 
+/// `lock` and `lockEntitled` are with the lock itself (App/Lock/AppLock.swift).
 enum FeatureFlags {
-    /// Flip to true the day Apple grants Family Controls (Distribution) for the app and its three
-    /// extensions (see LOCK.md). This is the only switch: everything else is built.
-    static let lockEntitled = false
-    /// The lock's screens show once it's entitled, and in screenshot builds so the design can be
-    /// reviewed (there the lock is simulated; no Screen Time calls are made), except "+ship" ones.
-    static var lock: Bool { lockEntitled || (ScreenshotMode.screen != nil && !ScreenshotMode.shipping) }
     /// Circles talk to Supabase once `Config.supabaseURL` is filled in; until then they run on-device.
     static var remoteCircles: Bool { !Config.supabaseURL.isEmpty }
     /// Flip to true once `Config.invitePageURL` opens in a browser (INVITES.md): invitations then carry its
@@ -46,6 +41,7 @@ enum FeatureFlags {
 }
 
 enum Config {
+    static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }
     static let supabaseURL = "https://tkgtyrobvittcgdgfrce.supabase.co"
     static let supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRrZ3R5cm9idml0dGNnZGdmcmNlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NjYyMjcsImV4cCI6MjExMjE0MjIyN30.gWhfpjrMoy9a645WKmkN14FvZHLdllxquZYY3T8_y9I"   // public anon key (safe to ship; RLS protects data)
     static let privacyURL = URL(string: "https://solry-me.github.io/khatmat-albait/privacy.html")!

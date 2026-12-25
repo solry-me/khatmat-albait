@@ -62,6 +62,8 @@ def invitation_page():
     bad = []
     if f'property="og:url" content="{address}"' not in page:
         bad.append(f"docs/join.html: its og:url isn't Config.invitePageURL ({address})")
+    if "static let invitePage = true" in config and not re.search(r'apps\.apple\.com/app/id\d+"', page):
+        bad.append("docs/join.html: invitations carry its link, and it has no App Store number yet (scripts/set_store_id.sh)")
     if "JOIN.HTML#" not in reader or not address.endswith("/join.html"):
         bad.append("InviteCode.swift: doesn't look for the end of Config.invitePageURL")
     if not shape or shape.group(2) != length or \

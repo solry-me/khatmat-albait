@@ -104,15 +104,18 @@ struct NameStep: View {
     @Environment(AppModel.self) private var model
     var next: () -> Void
     @State private var name = ""
+    /// The name was refused (`NameFilter`), until it is typed again.
+    @State private var refused = false
     @FocusState private var focused: Bool
 
-    private var trimmed: String { name.trimmingCharacters(in: .whitespaces) }
+    private var trimmed: String { name.asName }
 
     var body: some View {
         StepScaffold(title: Copy.Onboarding.nameTitle, subtitle: Copy.Onboarding.nameSubtitle,
-                     primary: Copy.Common.next, primaryDisabled: trimmed.isEmpty,
+                     primary: Copy.Common.next, primaryDisabled: trimmed.isEmpty || refused,
                      secondary: Copy.Common.skip,
-                     onPrimary: save, onSecondary: { focused = false; next() }) {
+                     onPrimary: save, onSecondary: { focused = false; next() },
+                     waiting: refused ? Copy.Circle.nameRefused : nil) {
             VStack(spacing: 18) {
                 Avatar(name: trimmed, kind: model.myFace, size: 112, ring: Palette.card)
                     .modifier(CardShadow())
@@ -135,6 +138,7 @@ struct NameStep: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .onChange(of: name) { _, _ in refused = false }
         .onAppear {
             name = model.settings.displayName
             // With VoiceOver the question is read first, and the keyboard comes when it is asked for.
@@ -143,6 +147,12 @@ struct NameStep: View {
     }
 
     private func save() {
+        guard !NameFilter.refuses(trimmed, cutTo: CircleService.memberNameLimit) else {
+            refused = true
+            focused = true      // the keyboard's own key had put it away
+            VoiceOver.say(Copy.Circle.nameRefused)
+            return
+        }
         model.settings.displayName = trimmed
         focused = false     // the keyboard goes with the step, not after it
         next()

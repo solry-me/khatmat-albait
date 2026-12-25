@@ -90,6 +90,8 @@ struct KhatmahDoneView: View {
             .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.86),
                                          .init(color: .clear, location: 1)],
                                  startPoint: .top, endPoint: .bottom))
+            // One flat picture (as `PrayerSky`): while the page fades, the sun stood in a dark square of its own.
+            .compositingGroup()
             .overlay(alignment: .top) { SkyAbove(moment: moment) }
             .background(alignment: .top) {
                 GroundFall(painting: .house, moment: moment, from: (geo.safeAreaInsets.top + house) * 0.86, reach: 360)

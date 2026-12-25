@@ -16,6 +16,8 @@ struct HouseSettingsSheet: View {
     @State private var leaving = false
     @State private var rotating = false
     @State private var removing: CircleMember?
+    @State private var reporting = false
+    @State private var unsent: EmailToUs?
     @State private var busy = false
 
     var body: some View {
@@ -49,6 +51,8 @@ struct HouseSettingsSheet: View {
                         }
                     }
                     GroupCard {
+                        reportRow(circle)
+                        DashedDivider()
                         ActionRow(symbol: "rectangle.portrait.and.arrow.right", title: Copy.Circle.leave,
                                   role: .destructive) { leaving = true }
                     }
@@ -82,6 +86,27 @@ struct HouseSettingsSheet: View {
     private func perform(_ work: @escaping @MainActor () async -> Void) {
         busy = true
         Task { await work(); busy = false }
+    }
+
+    /// What people here read of each other and shouldn't have to: whoever doesn't run the house can't remove a name, and
+    /// tells us. Which name it is is asked first, so that it can be found.
+    private func reportRow(_ circle: ReadingCircle) -> some View {
+        var about = [Copy.Circle.reportHouse(circle.name)]
+        if let dedication = circle.dedication, !dedication.isEmpty { about.append(Copy.Circle.reportDedication(dedication)) }
+        about += circle.members.filter { $0.id != model.circles.myID }.map { Copy.Circle.reportName($0.name) }
+        return Button { reporting = true } label: {
+            ListRow(symbol: "exclamationmark.bubble.fill", title: Copy.Circle.report, subtitle: Copy.Circle.reportHint) { OutArrow() }
+        }
+        .buttonStyle(.plain)
+        .confirmationDialog(Copy.Circle.reportAbout, isPresented: $reporting, titleVisibility: .visible) {
+            // By their place: two of the family can have one name.
+            ForEach(Array(about.enumerated()), id: \.offset) { _, line in
+                Button(line) {
+                    EmailToUs(subject: Copy.Circle.reportSubject, about: [Copy.Circle.houseID(circle.id), line]).open(orShow: $unsent)
+                }
+            }
+        }
+        .showsAddress(of: $unsent)
     }
 
     /// «بيوتي»: every house this phone is in (the one on screen checked), then making another or

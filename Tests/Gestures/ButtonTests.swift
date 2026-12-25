@@ -208,7 +208,7 @@ final class ButtonTests: XCTestCase {
     /// An invitation pressed in WhatsApp while something was left open here: the form comes, with the code in it.
     func testPressingAnInvitationWithTheRecordOpen() {
         open("home")
-        let year = button(starting: "سنتك شهرًا بشهر"), code = app.textFields["رمز البيت"].firstMatch
+        let year = button(starting: "سنتك شهرًا بشهر"), code = app.textFields["رمز الدعوة"].firstMatch
         press(button(saying: "متتال"), "the streak on Home")
         appears(year, "the streak opens the record")
         app.open(URL(string: "khatmatalbait://join/K7Q2MXAF")!)
@@ -333,7 +333,7 @@ final class ButtonTests: XCTestCase {
 
     func testPressingTheLaterFinish() {
         open("home-behind")
-        let later = button(starting: "تأجيل الختمة إلى"), undo = button("تراجُع")
+        let later = button(starting: "تمديد الختمة حتى"), undo = button("تراجُع")
         let main = button("متابعة القراءة")
         appears(main, "Home's big button is not on the screen")
         bring(later, above: main.frame.minY, "the offer of a later finish")
@@ -505,6 +505,25 @@ final class ButtonTests: XCTestCase {
         pullDown("حساب المواقيت", hijri, "how the times are worked out")
     }
 
+    /// A simulator has no mail app, like a phone without one set up: the address itself comes, to be copied.
+    private func leavesTheAddress(file: StaticString = #filePath, line: UInt = #line) {
+        let address = text("hi@solry.me")
+        appears(address, "the address is shown", file: file, line: line)
+        press(button("نسخ العنوان"), "«نسخ العنوان» under the address", file: file, line: line)
+        goes(address, "copying the address closes it", file: file, line: line)
+    }
+
+    func testPressingToWriteToUs() {
+        openSettings()
+        let row = button(starting: "تواصل معنا")
+        bring(row, "the way to write to us")
+        press(row, "«تواصل معنا» in settings")
+        leavesTheAddress()
+        press(row, "«تواصل معنا», a second time")
+        press(button("إلغاء"), "«إلغاء» under the address")
+        goes(text("hi@solry.me"), "the address can be left")
+    }
+
     func testPressingTheFaceTheSkyAndTheWidgets() {
         openSettings()
         let face = button(starting: "صورتك"), girl = button("بنت")
@@ -610,7 +629,7 @@ final class ButtonTests: XCTestCase {
 
     func testPressingTheVersesRead() {
         open("reader")
-        let first = button("تراجُع عن الآية ١"), second = button("تراجُع عن الآية ٢")
+        let first = button("إلغاء تسجيل الآية ١"), second = button("إلغاء تسجيل الآية ٢")
         press(button("إعدادات القراءة"), "the mushaf's settings")
         press(button("الآيات المقروءة"), "the verses read, in the mushaf's settings")
         press(first, "the arrow beside the first verse read")
@@ -629,7 +648,7 @@ final class ButtonTests: XCTestCase {
         card.press(forDuration: 1.3)
         press(mark, "«تمّت قراءتها» in the verse's menu")
         goes(card, "«تمّت قراءتها» marks the verse read")
-        press(button("تراجُع عن الآية ٧٣"), "the slot the verse left")
+        press(button("إلغاء تسجيل الآية ٧٣"), "the slot the verse left")
         appears(card, "the slot brings the verse back")
     }
 
@@ -641,7 +660,7 @@ final class ButtonTests: XCTestCase {
         later.press(forDuration: 1.3)
         press(button("القراءة من هنا"), "«القراءة من هنا» in a waiting verse's menu")
         becomes(later, "الآية الحالية", "it moves the reading there")
-        XCTAssertFalse(button("تراجُع عن الآية ٧٣").exists, "and marks nothing")
+        XCTAssertFalse(button("إلغاء تسجيل الآية ٧٣").exists, "and marks nothing")
         press(button("العودة إلى الآية ٧٣"), "the slot of the verse passed over")
         becomes(verse("٧٣"), "الآية الحالية", "it leads back to it")
     }
@@ -761,6 +780,52 @@ final class ButtonTests: XCTestCase {
         appears(join, "the page for a code opens")
         goes(leave, "in place of the house's settings")
         pullDown("عندي رمز", join, "the page for a code")
+    }
+
+    func testPressingToReportAName() {
+        open("circle")       // a house someone else runs
+        let report = button(starting: "الإبلاغ عن اسم أو إهداء مسيء"), name = button("اسم في البيت: نورة")
+        press(button("إعدادات البيت"), "the gear on the family tab")
+        bring(report, "the way to report a name")
+        press(report, "the way to report a name, in the house's settings")
+        appears(name, "a report asks whose name it is about")
+        XCTAssertTrue(button("اسم البيت: عائلة أبي خالد").exists, "or whether it is the house's")
+        XCTAssertTrue(button("الإهداء: ختمة لروح جدّتي رحمها الله").exists, "or its dedication")
+        press(name, "a name to report")
+        leavesTheAddress()
+    }
+
+    /// Made up, and on the list of refused words so that none of those has to stand here (`NameFilter`).
+    private let refusedWord = "x7x7x7"
+    private var refusal: XCUIElement { text("يُرجى اختيار اسم آخر.") }
+
+    func testPressingToMakeAHouseWithARefusedName() {
+        open("circle-empty")
+        press(button("إنشاء البيت"), "«إنشاء البيت» on the empty family tab")
+        let house = app.textFields["اسم البيت"].firstMatch
+        press(house, "the house's name in the form")
+        house.typeText(refusedWord + "\n")
+        guard let create = inFront(app.buttons, "إنشاء البيت") else { return XCTFail("«إنشاء البيت» in the form is out of sight") }
+        press(create, "«إنشاء البيت» in the form, with a refused name")
+        appears(refusal, "the form asks for another name")
+        XCTAssertTrue(house.exists, "and stays")
+        press(house, "the house's name, a second time")
+        house.typeText("8\n")
+        goes(refusal, "another name takes the refusal away")
+        guard let again = inFront(app.buttons, "إنشاء البيت") else { return XCTFail("«إنشاء البيت» is out of sight, with another name") }
+        press(again, "«إنشاء البيت» in the form, with another name")
+        appears(text("البيت جاهز، وينتظر أهله"), "the new house opens")
+    }
+
+    func testPressingToJoinWithARefusedName() {
+        open("home")
+        app.open(URL(string: "khatmatalbait://join/K7Q2MXAF")!)
+        let name = app.textFields["اسمك كما يراه أهلك"].firstMatch
+        press(name, "your name in the form for a code")
+        name.typeText(" \(refusedWord) \n")
+        press(button("الانضمام"), "«الانضمام» with a refused name")
+        appears(refusal, "the form asks for another name")
+        XCTAssertTrue(name.exists, "and stays")
     }
 
     func testPressingAnotherHouse() {
@@ -922,6 +987,19 @@ final class ButtonTests: XCTestCase {
         appears(button("إعدادات البيت"), "setup with the family ends on the family tab")
     }
 
+    func testPressingOnFromARefusedName() {
+        open("onboarding-name")
+        reaches(Step.name)
+        let field = app.textFields.firstMatch
+        press(field, "the name in setup")
+        field.typeText(" \(refusedWord) ")
+        press(button("التالي"), "«التالي» under a refused name")
+        appears(refusal, "setup asks for another name")
+        XCTAssertTrue(text(Step.name).exists, "and stays on its step")
+        field.typeText("8")
+        goes(refusal, "typing again takes the refusal away")
+    }
+
     /// From the last step to the first.
     func testPressingSetupsBackButtons() {
         open("onboarding-plus")
@@ -1001,8 +1079,8 @@ final class ButtonTests: XCTestCase {
 
     func testPressingTheEidMoon() {
         open("ramadan-last-evening")
-        let unseen = button("ضبط رمضان على ٣٠ يومًا")
-        press(unseen, "«ضبط رمضان على ٣٠ يومًا» on Home")
+        let unseen = button("حساب رمضان ٣٠ يومًا")
+        press(unseen, "«حساب رمضان ٣٠ يومًا» on Home")
         hurry(button("تراجُع"), "«تراجُع» after the moon's answer")
         appears(unseen, "«تراجُع» asks about the moon again")
     }

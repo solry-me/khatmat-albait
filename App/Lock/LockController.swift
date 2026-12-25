@@ -1,3 +1,4 @@
+#if LOCK      // App/Lock/AppLock.swift
 import FamilyControls
 import Foundation
 import Observation
@@ -26,7 +27,8 @@ final class LockController {
     /// Free locks up to this many picks (an app, a category or a site each count one); Plus is unlimited.
     static let freeLimit = 3
 
-    init(live: Bool) {
+    init(demo: Bool) {
+        let live = FeatureFlags.lockEntitled && !demo
         self.live = live
         if live {
             access = Self.map(AuthorizationCenter.shared.authorizationStatus)
@@ -55,8 +57,17 @@ final class LockController {
         progress = SharedProgress.load()
     }
 
+    /// A short unlock whose five minutes have passed while the app was open.
+    func shortUnlockIsOver(at now: Date) -> Bool { progress.emergencyUntil.map { $0 <= now } ?? false }
+
     /// Whether a prayer pause can lock anything: Screen Time access and at least one chosen app.
     var canPausePrayer: Bool { access == .approved && chosenCount > 0 }
+
+    /// The length asked for, never shorter than iOS can lock for.
+    func pauseLength(_ minutes: Int) -> Int { max(LockShield.shortestPauseMinutes, minutes) }
+
+    /// Whether a pause locked the apps when it began, so its page says how they are.
+    func holds(_ pause: PrayerPause) -> Bool { pause.locks }
 
     func startPrayerPause(minutes: Int) {
         if live {
@@ -156,3 +167,4 @@ final class LockController {
         }
     }
 }
+#endif

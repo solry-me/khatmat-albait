@@ -8,7 +8,10 @@ extension AppModel {
     /// coming back to it at night showed the midday house for a second (owner's recording, 25 Dec 2026).
     func isDark(_ tab: AppTab) -> Bool {
         switch tab {
-        case .today, .circle, .lock: return skyPhase.isDark
+        case .today, .circle: return skyPhase.isDark
+        #if LOCK
+        case .lock: return skyPhase.isDark
+        #endif
         case .mushaf: return isMushafNight
         }
     }
