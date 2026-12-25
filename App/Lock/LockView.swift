@@ -27,7 +27,7 @@ struct LockView: View {
                 if model.isPremium && !stays {
                     page(scene: tall < 700 ? 200 : min(340, tall * 0.38), clock: geo.safeAreaInsets.top).transition(.inTurn)
                 } else {
-                    LockOffer(scene: max(180, min(440, seen - offer)), clock: geo.safeAreaInsets.top, under: $offer, plays: !paywall) { stays = true; paywall = true }
+                    LockOffer(scene: max(180, min(440, seen - offer - 16)), clock: geo.safeAreaInsets.top, under: $offer, plays: !paywall) { stays = true; paywall = true }
                         .transition(.inTurn)
                 }
             }

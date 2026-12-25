@@ -171,7 +171,9 @@ jobs:
               device = name if name in ("small", "max", "ipad") else "pro"
               text = {"": "default", "small": "default", "max": "default", "ipad": "default", "large": "accessibility-large"}.get(name, name)
               n = max(1, min(4, -(-len(screens) // 9)))
-              out += [{"name": f"{name or 'pro'}-{i}", "prefix": f"{name}-" if name else "", "device": device,
+              # Two groups can be of one kind: under one name, the pictures of the one hid the other's.
+              had = sum(o["name"].rsplit("-", 1)[0] == (name or "pro") for o in out)
+              out += [{"name": f"{name or 'pro'}-{had + i}", "prefix": f"{name}-" if name else "", "device": device,
                        "text": text, "screens": " ".join(screens[i::n])} for i in range(n) if screens[i::n]]
           print("shards=" + json.dumps(out))
           PY

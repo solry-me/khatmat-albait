@@ -156,8 +156,8 @@ private struct AppsWaiting: View {
     @State private var clear = false
 
     var body: some View {
-        let side: CGFloat = short ? 42 : 54, tall = side + 24
-        VStack(spacing: short ? 8 : 10) {
+        let side: CGFloat = short ? 42 : 54, tall = side + 22
+        VStack(spacing: 8) {
             BehindGlass(clear: clear, heart: tall / 2, tint: (scheme == .dark ? Palette.night : Palette.card).opacity(0.3)) { frosted in
                 HStack(spacing: 0) {
                     ForEach([0, 4, 2, 3], id: \.self) { AppTile(kind: $0, side: side, frosted: frosted).frame(maxWidth: .infinity) }
@@ -178,10 +178,6 @@ private struct AppsWaiting: View {
                 }
                 .frame(height: 6)
                 .padding(.horizontal, 6)
-            if !short {
-                Text(clear ? Copy.Paywall.appsOpen : Copy.Paywall.appsWait).font(Typo.captionBold).foregroundStyle(Palette.ink)
-                    .takesTurns(clear)
-            }
         }
         .accessibilityHidden(true)      // the first line under it says it
         .task(id: plays) { if plays { await LockDay.play(read: $read, clear: $clear) } }
