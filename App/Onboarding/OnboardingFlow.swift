@@ -62,7 +62,7 @@ struct OnboardingFlow: View {
         }
         // The page itself never goes: between two steps the window's own white showed.
         .background { PlainPage(dark: plusIsDark) }
-        .settlesFirst(step)
+        .settlesFirst(step, for: turnedLight ? 900 : 500)      // until it can be seen
         .goesBack { back?() }
         .environment(\.onboardingNav, OnboardingNav(index: index, total: path.count - 1, back: back))
         .sheet(isPresented: $joining) {

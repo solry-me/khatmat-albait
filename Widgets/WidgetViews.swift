@@ -167,17 +167,15 @@ private struct WirdWords: View {
     let size: CGFloat
 
     var body: some View {
+        // The same two lines whatever the day: where iOS moves from one hour's widget to the next, their words change
+        // at once (`WirdWidgets`), and nothing fades through anything.
+        let due = moment.isDone || moment.hasReading
         VStack(alignment: .leading, spacing: 1) {
-            if moment.isDone {
-                Text(Copy.Home.wirdLabel).font(Typo.ui(12, .bold)).opacity(0.85)
-                Text(Copy.Widget.done).font(Typo.display(size))
-            } else if moment.hasReading {
-                Text(Copy.Widget.left).font(Typo.ui(12, .bold)).opacity(0.85)
-                Text(Copy.Common.pages(moment.pagesLeft)).font(Typo.display(size))
-            } else {
-                Text(Copy.Home.wirdLabel).font(Typo.ui(12, .bold)).opacity(0.85)
-                Text(moment.paused ? Copy.Widget.rest : Copy.Widget.nothing).font(Typo.display(size * 0.8))
-            }
+            Text(!moment.isDone && moment.hasReading ? Copy.Widget.left : Copy.Home.wirdLabel)
+                .font(Typo.ui(12, .bold)).opacity(0.85)
+            Text(moment.isDone ? Copy.Widget.done : moment.hasReading ? Copy.Common.pages(moment.pagesLeft)
+                 : moment.paused ? Copy.Widget.rest : Copy.Widget.nothing)
+                .font(Typo.display(due ? size : size * 0.8))
         }
         .foregroundStyle(Palette.ink)
         .lineLimit(1).minimumScaleFactor(0.6)
