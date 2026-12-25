@@ -57,7 +57,7 @@ struct SwipeToRead: ViewModifier {
             .task(id: teaches && !touched && commit != nil) { await teach() }
     }
 
-    /// What the card leaves bare as it moves: a bare palm tick, in the middle of that gap and no wider than it,
+    /// What the card leaves bare as it moves: a palm disc with a tick, in the middle of that gap and no wider than it,
     /// growing as the card goes. Nothing lies behind the card itself: a green slab as large as the card shows for an
     /// instant round its corners.
     private var under: some View {
@@ -74,9 +74,12 @@ struct SwipeToRead: ViewModifier {
     private func tick(in bare: CGFloat) -> some View {
         let gap: CGFloat = leaving && bare > 0 ? max(reach, 64) : max(0, bare)
         let side: CGFloat = max(0, min(42, gap - 14))
-        return ListCheck(kind: .done, size: 19)
-            .fixedSize()
-            .scaleEffect(side / 42)
+        return Circle().fill(Palette.palm)
+            .overlay {
+                Image(systemName: "checkmark").font(.system(size: 19, weight: .heavy))
+                    .foregroundStyle(Palette.onAccent)
+                    .scaleEffect(side / 42)
+            }
             .frame(width: side, height: side)
             .scaleEffect(armed ? 1.12 : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.55), value: armed)

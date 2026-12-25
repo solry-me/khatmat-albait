@@ -202,7 +202,7 @@ struct HomeView: View {
     /// Words only: the old hands glyph read as clapping. The hourglass stays while a pause runs.
     @ViewBuilder private func words(for action: HomeAction) -> some View {
         switch action {
-        case .confirm(let slot): Text(Copy.Pause.confirm(slot))
+        case .confirm(let slot): Label(Copy.Pause.confirm(slot), systemImage: "checkmark")
         case .pauseRunning: Label(Copy.Pause.running, systemImage: "hourglass")
         case .pause(let slot): Text(Copy.Pause.button(slot))
         case .lightWird: Text(Copy.Home.lightWird)

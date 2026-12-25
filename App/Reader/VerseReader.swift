@@ -584,7 +584,7 @@ private struct VerseMenu: View {
 
     var body: some View {
         if let markRead {
-            Button(Copy.Reader.markVerse, action: markRead)
+            Button(action: markRead) { Label(Copy.Reader.markVerse, systemImage: "checkmark") }
         }
         let quote = Copy.Reader.quote(text, sura: sura, aya: ref.aya)
         Button { UIPasteboard.general.string = quote } label: {
