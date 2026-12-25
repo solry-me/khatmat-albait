@@ -42,12 +42,13 @@ extension FeatureFlags {
 
 /// What the other screens ask of the lock, where there is none.
 struct NoLock {
-    init(demo: Bool) {}
+    init(demo: Date?) {}
     var shieldsUp: Bool { false }
     var chosenCount: Int { 0 }
     var canPausePrayer: Bool { false }
+    var heldPrayer: PrayerSlot? { nil }
     func refresh() {}
-    func shortUnlockIsOver(at now: Date) -> Bool { false }
+    func hasTurned(at now: Date) -> Bool { false }
     func pauseLength(_ minutes: Int) -> Int { minutes }
     func startPrayerPause(minutes: Int) {}
     func endPrayerPause() {}
@@ -56,6 +57,7 @@ struct NoLock {
 }
 
 extension AppModel {
+    var locksAtPrayers: Bool { false }
     func syncLock() {}
 }
 #endif

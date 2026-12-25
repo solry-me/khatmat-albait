@@ -22,6 +22,8 @@ let package = Package(
                 .copy("Resources/quran-meta.json"),
             ]
         ),
-        .testTarget(name: "WirdCoreTests", dependencies: ["WirdCore"]),
+        // Among the tests are links to the files of `Shared` that decide when the lock holds: the lock's extensions compile
+        // them without this package, and nothing else can try them here.
+        .testTarget(name: "WirdCoreTests", dependencies: ["WirdCore"], swiftSettings: [.define("LOCK")]),
     ]
 )

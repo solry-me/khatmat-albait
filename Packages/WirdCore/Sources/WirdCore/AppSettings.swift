@@ -13,6 +13,7 @@ public struct AppSettings: Codable, Equatable {
         case cantAffordGranted, trialEndsAt, onboardingAnswers, pendingIntent
         case prayerShares
         case openedOn
+        case prayerLock
     }
 
     /// Every field on its own: a value this version can't read (an unknown case, a changed type)
@@ -54,6 +55,7 @@ public struct AppSettings: Codable, Equatable {
         pendingIntent = c.optional(.pendingIntent)
         prayerShares = c.optional(.prayerShares)
         openedOn = c.optional(.openedOn)
+        prayerLock = c.optional(.prayerLock)
     }
 
     public enum ResetRule: String, Codable, CaseIterable { case afterFajr, midnight }
@@ -185,6 +187,8 @@ public struct AppSettings: Codable, Equatable {
 
     // Lock (Phase B; hidden behind FeatureFlags.lock)
     public var lockEnabled = false
+    /// Lock at each prayer as well (Plus). Optional: later than 1.0.
+    public var prayerLock: Bool?
     /// No longer read: short unlocks are counted in the lock's shared progress. Older saves still hold the key.
     public var emergencyUnlocksUsed: [DayKey: Int] = [:]
 

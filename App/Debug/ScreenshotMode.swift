@@ -125,6 +125,7 @@ struct DemoScenario {
         case "home-golden": hour = 16; minute = 40; readToday = 9
         case "home-sunset": hour = 17; minute = 52; readToday = 14
         case "home-night": hour = 21; minute = 30; readToday = 16
+        case "lock-prayer-plus": hour = 15; minute = 30; readToday = 12       // the apps locked for Asr, six minutes in
         case "home-prayers": hour = 13; minute = 30; readToday = 6
         case "home-prayers-night": hour = 21; minute = 30; readToday = 16
         case "preramadan", "preramadan-gap":                      // -gap: the warm-up reached page 604 past a skipped stretch
@@ -260,8 +261,8 @@ struct DemoScenario {
             // Only prayers whose time has come are logged (Riyadh, 19 Feb 2027: 5:06, 12:07, 3:24 pm, 5:50 pm).
             let mins = hour * 60 + minute
             for (slot, at) in [(PrayerSlot.fajr, 5 * 60 + 6), (.dhuhr, 12 * 60 + 7), (.asr, 15 * 60 + 24), (.maghrib, 17 * 60 + 50)]
-            // The one "pause-done" asks about isn't, or there is nothing to ask.
-            where mins >= at && !(screen == "pause-done" && slot == .asr) { state.togglePrayer(slot, day: day) }
+            // The one "pause-done" asks about isn't, or there is nothing to ask; nor the one the apps are locked for.
+            where mins >= at && !(["pause-done", "lock-prayer-plus"].contains(screen) && slot == .asr) { state.togglePrayer(slot, day: day) }
         }
         // "year": the year, free, after two months of reading; "year-plus": the same with Plus, on 27 Ramadan. Rajab was read whole, Sha'ban with too many gaps.
         if screen.hasPrefix("year") {
@@ -305,6 +306,7 @@ struct DemoScenario {
         if let face = faces[screen] { settings.avatar = face }
         if screen.hasSuffix("-none") || screen.hasPrefix("circle-") || screen == "onboarding-join" { settings.avatar = nil }
         settings.lockEnabled = screen != "lock-off"
+        settings.prayerLock = screen == "lock-prayer-plus"
         if screen.hasPrefix("reader-pages") || screen.hasPrefix("reader-dark-pages") { settings.readerLayoutChoice = .pages }
         if screen.hasPrefix("reader-dark") { settings.readerTheme = .night }      // the mushaf's own night page
         settings.cantAffordGranted = screen.contains("-plus")      // "record-plus": the Plus record

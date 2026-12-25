@@ -265,7 +265,8 @@ struct PrayerPauseFlow: View {
         let open = !model.lock.shieldsUp
         // After the pause the day's lock may still hold them: say why.
         let text = open ? Copy.Pause.appsOpen
-            : (done ? Copy.Pause.lockedUntilReading : Copy.Pause.locked(model.lock.chosenCount))
+            : !done ? Copy.Pause.locked(model.lock.chosenCount)
+            : model.lock.heldPrayer.map(Copy.Lock.heldTitle) ?? Copy.Pause.lockedUntilReading
         return HStack(spacing: 6) {
             Image(systemName: open ? "lock.open.fill" : "lock.fill")
                 .font(.system(size: 12, weight: .semibold))

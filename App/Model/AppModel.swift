@@ -174,7 +174,7 @@ final class AppModel {
             self.frozenNow = nil
         }
         self.circles = circles
-        self.lock = AppLock(demo: demo != nil)
+        self.lock = AppLock(demo: demo?.now)
         self.now = start
         self.today = DayKey(start)
         readerPage = stateValue.nextPage
@@ -194,6 +194,7 @@ final class AppModel {
             guard let self, self.frozenNow == nil else { return }
             if self.settings.trialReminders == nil { self.settings.trialReminders = self.settings.trialEnabled }
             self.settings.trialEndsAt = ends
+            self.syncLock()         // Plus may have begun or ended
             await self.rescheduleNotifications()
             if self.isPremium { self.circles.upgradeOwnedCircles() }
         }
@@ -221,8 +222,8 @@ final class AppModel {
         lock.refresh()
         guard frozenNow == nil else { return }
         retrySaves()
-        // A short unlock that ran out while the app was open: lock again.
-        if !syncClock(), lock.shortUnlockIsOver(at: now) { syncLock() }
+        // A short unlock that ran out while the app was open, or a prayer's time that came or went.
+        if !syncClock(), lock.hasTurned(at: now) { syncLock() }
         // Timeout opens the apps; only "I've prayed" ticks the prayer.
         expirePauseIfNeeded()
         circles.retryWaiting()
@@ -1055,6 +1056,7 @@ final class AppModel {
         if let pending = settings.pendingPause, pending.day == prayerDay, pending.slot == slot {
             dismissConfirmation(of: pending)
         }
+        syncLock()
         syncWidgets()
         // Logging removes the prayer's reminder; undoing brings it back if its time is still
         // ahead. The rebuild runs through the scheduler's serial queue, so taps can't race.
@@ -1088,6 +1090,7 @@ final class AppModel {
         if let pending = settings.pendingPause, pending.day == day, pending.slot == slot {
             dismissConfirmation(of: pending)
         }
+        syncLock()
         syncWidgets()
         return true
     }

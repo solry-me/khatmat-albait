@@ -939,7 +939,7 @@ enum Copy {
         static let noAppsTitle = "لم تُختَر تطبيقات"
         static let noAppsBody = "التطبيقات مفتوحة. يبدأ القفل باختيار التطبيقات من البطاقة أدناه."
         static let eidTitle = "مفتوحة في أيام العيد"
-        static let eidBody = "عيدكم مبارك. يعود القفل بعد العيد، والقراءة تُحسب كالمعتاد."
+        static let eidBody = "عيدكم مبارك. يعود قفل القراءة بعد العيد، والقراءة تُحسب كالمعتاد."
         static let pausedTitle = "القفل متوقّف اليوم"
         static let pausedBody = "التطبيقات مفتوحة اليوم، ويعود القفل مع يوم القراءة الجديد."
         /// Resuming brings back today's pages as well as the lock, so it says both.
@@ -955,7 +955,13 @@ enum Copy {
         static let shortButton = "فتح لمدة ٥ دقائق"
         /// The same button beside «فتح مؤقت», which already says what it does.
         static let shortMinutes = "٥ دقائق"
-        static let enableTitle = "قفل التطبيقات"
+        static let enableTitle = "قفل حتى تكتمل قراءة اليوم"
+        // The lock at each prayer (new: proofread, as the lines about it in Shared/LockText.swift).
+        static let prayersTitle = "قفل تلقائي عند كل صلاة"
+        static func heldTitle(_ slot: PrayerSlot) -> String { "مقفلة لصلاة \(Prayer.name(slot))" }
+        static func heldBody(_ time: String) -> String { "ينتهي قفل الصلاة بتسجيلها، أو عند \(time)." }
+        /// Open, with the reading's lock off: when they lock next.
+        static func untilPrayer(_ slot: PrayerSlot) -> String { "تُقفل عند صلاة \(Prayer.name(slot))." }
         static let turnOn = "تفعيل القفل"
         static let privacy = "قائمة التطبيقات تبقى على جوالك ولا تصلنا."
         // Onboarding step.

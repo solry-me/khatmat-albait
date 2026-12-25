@@ -13,7 +13,7 @@ APP=${1:-}
 
 FRAMEWORKS='(FamilyControls|ManagedSettings|ManagedSettingsUI|DeviceActivity|ScreenTime)\.framework/'
 NAMES='FamilyControls|FamilyActivity|family-controls|ManagedSettings|DeviceActivity|com\.apple\.deviceactivity'
-NAMES="$NAMES|LockController|LockShield|LockView|LockStep|LockText|LockedApp|SharedProgress|lockSelection|wirdDay"
+NAMES="$NAMES|LockController|LockShield|LockView|LockStep|LockText|LockedApp|LockedPrayer|SharedProgress|lockSelection|wirdDay"
 # What only the simulator and the owner's copy have: the list that opens any screen (App/Debug/TestDesk.swift), and the
 # family server's test (LiveTest.swift). A hidden feature too, by the same rule.
 NAMES="$NAMES|TestDesk|LiveTest|Try every screen"

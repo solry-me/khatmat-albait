@@ -102,6 +102,7 @@
 		AAFE57F54632ED6AACC48177 /* QuranPageContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46BCFB8836A37FC7AFCFC0B9 /* QuranPageContent.swift */; };
 		AEBA5348C8CB67BE323C939B /* TabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F7B29D1EAC9426276FD94EB /* TabBar.swift */; };
 		AFF8D20FBF763C9E88BB138E /* ReadingProgressBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D810A5E2AAA019EE2BEE6A69 /* ReadingProgressBar.swift */; };
+		B30D612E8C9A9BCE2C10FB22 /* LockedPrayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45A14047CBD9D2C948FD9E5C /* LockedPrayer.swift */; };
 		B61DF44068D9586502672101 /* VerseReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDBFD8956E1DF46292856B4D /* VerseReader.swift */; };
 		BA50A5F2AFD89560793B3D76 /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72EB8D5EADEF5567A2882658 /* WidgetData.swift */; };
 		BAC71F1213C3C7650D8E4C5E /* LockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A469669F85D1BA0209BCA2F3 /* LockView.swift */; };
@@ -207,6 +208,7 @@
 		436059C79D67658AA3E9367D /* Amiri-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Amiri-Bold.ttf"; sourceTree = "<group>"; };
 		451401A0EF58B42A98A116E0 /* Analytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analytics.swift; sourceTree = "<group>"; };
 		4575C49918F1653761F5DA72 /* AmiriQuran.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = AmiriQuran.ttf; sourceTree = "<group>"; };
+		45A14047CBD9D2C948FD9E5C /* LockedPrayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockedPrayer.swift; sourceTree = "<group>"; };
 		46BCFB8836A37FC7AFCFC0B9 /* QuranPageContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuranPageContent.swift; sourceTree = "<group>"; };
 		47AC105333B55036C56D8E24 /* ArabicDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArabicDate.swift; sourceTree = "<group>"; };
 		4988E3FE3F03A046259D771F /* ReaderIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderIndex.swift; sourceTree = "<group>"; };
@@ -480,6 +482,7 @@
 			isa = PBXGroup;
 			children = (
 				A7E99769A3475189D569DC73 /* AppGroup.swift */,
+				45A14047CBD9D2C948FD9E5C /* LockedPrayer.swift */,
 				19B322E1CABD93ABF81ABD9E /* LockShield.swift */,
 				7C0CF51660455E68EB7A4891 /* LockText.swift */,
 				967205B6B36A65B93686186E /* SharedProgress.swift */,
@@ -835,6 +838,7 @@
 				F9B553B15592358366A87EFD /* LockStep.swift in Sources */,
 				579BF8892C483700F8CDB6FD /* LockText.swift in Sources */,
 				BAC71F1213C3C7650D8E4C5E /* LockView.swift in Sources */,
+				B30D612E8C9A9BCE2C10FB22 /* LockedPrayer.swift in Sources */,
 				1A53EC5ED06D72CC8413BCCD /* MonthGrid.swift in Sources */,
 				9EA7CE8DE4D59FE43879E2F0 /* NotificationScheduler.swift in Sources */,
 				1E36C9F57D339DD3B9A8DAF2 /* NotifyStep.swift in Sources */,

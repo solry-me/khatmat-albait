@@ -30,12 +30,29 @@ enum LockText {
     /// The lock screen during a prayer pause.
     static let pauseTitle = "وقت الصلاة"
     static func pauseBody(_ until: Date) -> String {
+        "تنتهي وقفة الصلاة عند \(clock(until))، ويبقى قفل القراءة إن لم تكتمل قراءة اليوم."
+    }
+    private static func clock(_ date: Date) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ar")
         f.timeStyle = .short
         f.dateStyle = .none
-        return "تنتهي وقفة الصلاة عند \(f.string(from: until))، ويبقى قفل القراءة إن لم تكتمل قراءة اليوم."
+        return f.string(from: date)
     }
+
+    /// The lock screen at a prayer's time: which one, and what opens the apps.
+    static func prayerTitle(_ slot: String) -> String {
+        // As Copy.Prayer.name has them.
+        let names = ["fajr": "الفجر", "dhuhr": "الظهر", "asr": "العصر", "maghrib": "المغرب", "isha": "العشاء"]
+        return names[slot].map { "وقت صلاة \($0)" } ?? pauseTitle
+    }
+    static func prayerBody(_ until: Date) -> String {
+        "ينتهي قفل الصلاة بتسجيلها في «\(appName)»، أو عند \(clock(until))."
+    }
+
+    /// Nothing holds the app any more and iOS hasn't lifted the screen yet: its button does.
+    static let overTitle = "انتهى وقت القفل"
+    static let overButton = "فتح"
     static let pauseClose = "إغلاق"
 
     /// The notification the lock screen sends (extensions can't open the app themselves).
