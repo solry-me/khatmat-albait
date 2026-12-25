@@ -763,9 +763,12 @@ enum Copy {
     }
 
     enum Notify {
-        static func prayer(_ slot: PrayerSlot) -> String { "حان وقت صلاة \(Prayer.name(slot))" }
-        static func prayerWithPages(_ slot: PrayerSlot, pages: Int) -> String {
-            "حان وقت صلاة \(Prayer.name(slot))، وبعدها \(Common.pages(pages)) للقراءة"
+        /// `city`: the place whose time it is, for someone who has travelled and not changed it yet.
+        static func prayer(_ slot: PrayerSlot, in city: String? = nil) -> String {
+            "حان وقت صلاة \(Prayer.name(slot))" + (city.map { " في \($0)" } ?? "")
+        }
+        static func prayerWithPages(_ slot: PrayerSlot, in city: String? = nil, pages: Int) -> String {
+            "\(prayer(slot, in: city))، وبعدها \(Common.pages(pages)) للقراءة"
         }
         /// The button on a prayer's reminder.
         static let logPrayer = "تسجيل الصلاة"

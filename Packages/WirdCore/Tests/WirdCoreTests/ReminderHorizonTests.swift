@@ -155,6 +155,59 @@ final class ReminderHorizonTests: XCTestCase {
         XCTAssertFalse(nights.contains { $0.kind == .reopen })
     }
 
+    func testNightsAloneArePlannedFromTheDayTheyAreTurnedOn() {
+        // Only the night reminder, turned on up to six weeks before Ramadan, and the app never opened again:
+        // nothing was planned past thirty days, and with no other reminder nothing said so.
+        let tz = riyadh.timeZone
+        for reading in [true, false] {
+            for day in [DayKey(year: 2026, month: 12, day: 25), DayKey(year: 2027, month: 1, day: 25)] {
+                let p = plan(options(riyadh, prayers: false, reading: reading, night: 150), now: at(day, 20, 0, tz))
+                let nights = p.compactMap { r -> Int? in if case let .night(n) = r.kind { return n } else { return nil } }
+                XCTAssertEqual(nights, Array(21...29), "\(day) reading=\(reading)")
+            }
+        }
+        // Not next year's, eleven months after the app was last opened.
+        XCTAssertEqual(plan(options(riyadh, prayers: false, reading: false, night: 150), now: at(DayKey(year: 2027, month: 3, day: 20), 20, 0, tz)), [])
+    }
+
+    func testTheNoticeNeverComesInTheMiddleOfTheNight() throws {
+        // Half an hour after the last Isha's reminder is 00:03 in Dunedin at the end of January, and 00:50 in December.
+        let dunedin = PrayerLocation(latitude: -45.88, longitude: 170.5, timeZoneID: "Pacific/Auckland", countryCode: "NZ", cityName: nil)
+        for location in [dunedin, invercargill, riyadh] {
+            let tz = location.timeZone
+            var cal = Calendar(identifier: .gregorian); cal.timeZone = tz
+            for offset in stride(from: 0, to: 365, by: 5) {
+                let first = DayKey(year: 2026, month: 12, day: 24).adding(days: offset)
+                for prayers in [true, false] {
+                    let p = plan(options(location, prayers: prayers, reading: true, night: nil), now: at(first, 12, 0, tz))
+                    let notice = try XCTUnwrap(p.first { $0.kind == .reopen }).date, hour = cal.component(.hour, from: notice)
+                    let last = try XCTUnwrap(p.filter { $0.kind != .reopen }.map(\.date).max())
+                    let label = "\(location.latitude) \(first) prayers=\(prayers): \(hour)"
+                    XCTAssertTrue((ReminderPlanner.reopenMorningHour..<ReminderPlanner.latestNudgeHour).contains(hour), label)
+                    XCTAssertGreaterThan(notice, last, label)
+                    XCTAssertLessThan(notice.timeIntervalSince(last), 12 * 3600, label)
+                }
+            }
+        }
+    }
+
+    func testTheNoticeWaitsForTaraweehToo() throws {
+        // Half an hour after Isha's reminder is fifty minutes after its adhan: 20:44 in Riyadh, in the middle of the prayer.
+        let cairo = PrayerLocation(latitude: 30.04, longitude: 31.24, timeZoneID: "Africa/Cairo", countryCode: "EG", cityName: nil)
+        for location in [riyadh, cairo] {
+            let tz = location.timeZone, hijri = HijriCalendar(timeZone: tz)
+            for offset in 0..<15 {
+                let day = DayKey(year: 2027, month: 2, day: 1).adding(days: offset)
+                var o = options(location, prayers: true, reading: true, night: nil)
+                o.method = location.automaticMethod
+                let notice = try XCTUnwrap(plan(o, now: at(day, 20, 0, tz)).first { $0.kind == .reopen }).date, evening = DayKey(notice, timeZone: tz)
+                XCTAssertTrue(hijri.isRamadan(evening), "fixture: \(evening)")
+                let t = try XCTUnwrap(PrayerCalculator.times(on: evening, at: location, method: o.method, inRamadan: true))
+                XCTAssertEqual(notice.timeIntervalSince(t.isha), 2 * 3600, "\(location.timeZoneID) \(evening)")
+            }
+        }
+    }
+
     func testATinyBudgetStillEndsWithTheNotice() {
         let day = DayKey(year: 2027, month: 7, day: 1)
         let tz = riyadh.timeZone

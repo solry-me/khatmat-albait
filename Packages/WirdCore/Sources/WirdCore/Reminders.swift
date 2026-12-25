@@ -78,11 +78,17 @@ public struct ReminderOptions: Equatable, Sendable {
 public enum ReminderPlanner {
     /// The most requests the app hands iOS: its limit of 64 less a small margin.
     public static let requestCap = 60
-    /// How long after the last planned daily reminder the "open the app" notice comes.
+    /// How long after the last planned daily reminder the "open the app" notice comes, at the least.
     public static let reopenDelay: TimeInterval = 30 * 60
-    /// Prayers and nights are never planned further ahead than this (and a place with no prayer
+    /// Where that is in the night, it comes at this hour the next morning.
+    public static let reopenMorningHour = 10
+    /// Prayers, and the nights beside them, are never planned further ahead than this (and a place with no prayer
     /// times cannot keep the search going).
     public static let maxPrayerDays = 30
+    /// The nights when the prayers' reminders are off: there is room for them all, and the app may not be opened again
+    /// before they come. Enough for whoever turns them on when Ramadan is first offered (`ramadanLeadDays`), and short
+    /// of ringing at 02:30 a year later.
+    public static let maxNightDays = 90
     /// The latest the evening nudge comes, on the prayer city's clock: an hour before a day that turns
     /// at midnight. An hour after Isha is past midnight in a high summer (Isha at 23:56 in Dunedin in
     /// December): dropped for weeks with the midnight reset, and ringing at 00:56 with the Fajr one.
@@ -155,7 +161,18 @@ public enum ReminderPlanner {
         return parts
     }
 
-    /// The evening nudge: an hour after Isha, or by `latestNudgeHour` where Isha is late, but after
+    /// How long after Isha's adhan the evening nudge comes: an hour, and two on the evenings that may have Taraweeh, from
+    /// the one before 1 Ramadan to the last day's (whose night is the 30th if the moon isn't seen). An hour after the
+    /// adhan it came in the middle of that prayer.
+    public static func nudgeDelay(on day: DayKey, hijri: HijriCalendar) -> TimeInterval {
+        (hijri.isRamadan(day) || hijri.isRamadan(day.next) ? 2 : 1) * 60 * 60
+    }
+
+    /// Whether a reminder that comes while the app is open is shown over it. Not the evening's: it asks for the app to be
+    /// opened, and came over the pages being read.
+    public static func showsOverOpenApp(_ id: String) -> Bool { !id.hasPrefix("wird-") }
+
+    /// The evening nudge: `nudgeDelay` after Isha, or by `latestNudgeHour` where Isha is late, but after
     /// Maghrib while its day lasts (the sun can set close to midnight).
     ///
     /// `besidePrayers`: the prayers' reminders are on, and the nudge keeps `nudgeGap` from them (London's Isha is
@@ -165,7 +182,7 @@ public enum ReminderPlanner {
                           nextFajr: Date? = nil) -> Date {
         func at(_ hour: Int) -> Date { WirdClock(timeZone: rule.location.timeZone, resetMinute: hour * 60).start(of: day) }
         guard let times else { return at(nudgeHourWithoutTimes) }
-        let evening = min(times.isha.addingTimeInterval(60 * 60), at(latestNudgeHour))
+        let evening = min(times.isha.addingTimeInterval(nudgeDelay(on: day, hijri: rule.hijri)), at(latestNudgeHour))
         let afterMaghrib = times.maghrib.addingTimeInterval(prayerDelay[.maghrib] ?? 0)
         var nudge = evening < afterMaghrib && rule.day(at: afterMaghrib) == day ? afterMaghrib : evening
         guard besidePrayers else { return nudge }
@@ -198,6 +215,16 @@ public enum ReminderPlanner {
                                            matchingPolicy: .strict, repeatedTimePolicy: .first),
               fire >= isha, fire < fajr else { return nil }
         return PlannedReminder(id: "night-\(date.year)-\(date.day)", kind: .night(number: date.day), date: fire)
+    }
+
+    /// The notice's time, or the next morning where that is in the night: in Dunedin Isha's reminder is at 23:33 in early
+    /// February and after midnight in December, and the notice came at 00:03 or 00:50.
+    private static func noticeTime(_ fire: Date, in zone: TimeZone) -> Date {
+        let day = DayKey(fire, timeZone: zone)
+        let morning = WirdClock(timeZone: zone, resetMinute: reopenMorningHour * 60)
+        if fire < morning.start(of: day) { return morning.start(of: day) }
+        let night = WirdClock(timeZone: zone, resetMinute: latestNudgeHour * 60).start(of: day)
+        return fire < night ? fire : morning.start(of: day.next)
     }
 
     /// `days` covers the nudges (they follow each day's progress). With a `budget` (the requests iOS
@@ -240,7 +267,7 @@ public enum ReminderPlanner {
         // nudge after it) can still be ahead, in high-latitude summers especially. Everything is
         // then filtered by its own fire time, so nothing already past is scheduled.
         if let minute = o.nightReminderMinute {
-            for offset in -1..<(budget == nil ? days : max(days, maxPrayerDays)) {
+            for offset in -1..<(budget == nil ? days : max(days, o.prayerReminders ? maxPrayerDays : maxNightDays)) {
                 let evening = civilToday.adding(days: offset)
                 guard isLastTen(evening, hijri), let t = times(evening), let fajr = times(evening.next)?.fajr,
                       let reminder = nightReminder(minute: minute, evening: evening, isha: t.isha, fajr: fajr, hijri: hijri),
@@ -290,8 +317,10 @@ public enum ReminderPlanner {
         // the prayers stop there. With none planned, it follows the last nudge.
         let prayers = out.filter { if case .prayer = $0.kind { return true } else { return false } }
         let daily = prayers.isEmpty ? out.filter { $0.kind == .wird } : prayers
-        if budget > 0, let last = daily.map(\.date).max() {
-            let fire = last.addingTimeInterval(reopenDelay)
+        if budget > 0, let last = daily.max(by: { $0.date < $1.date }) {
+            // No sooner after Isha than the evening's nudge: in Ramadan it came during Taraweeh.
+            let evening = last.day.flatMap { day in times(day)?.isha.addingTimeInterval(nudgeDelay(on: day, hijri: hijri)) }
+            let fire = noticeTime(max(last.date.addingTimeInterval(reopenDelay), evening ?? .distantPast), in: o.location.timeZone)
             out.append(PlannedReminder(id: "reopen-\(DayKey(fire, timeZone: o.location.timeZone))", kind: .reopen, date: fire))
         }
         return out
