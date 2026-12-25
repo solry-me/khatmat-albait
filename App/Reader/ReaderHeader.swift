@@ -168,3 +168,31 @@ struct ReaderHeader: View {
         .accessibilityLabel(label)
     }
 }
+
+/// The family part open in the reader is no longer this reader's: one calm line saying why, and
+/// one way back to the family. It takes the place of the progress line, so nothing else moves.
+struct FamilyPartNotice: View {
+    let change: AppModel.FamilyPartChange
+    let ink: Color
+    var openFamily: () -> Void
+
+    var body: some View {
+        let line = Text(change == .finished ? Copy.Reader.familyFinished : Copy.Reader.partMoved)
+            .font(Typo.smallBold).foregroundStyle(ink)
+        let back = Button(Copy.Reader.backToFamily, action: openFamily)
+            .buttonStyle(SecondaryButtonStyle(height: 36, fullWidth: false))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                line.fixedSize()
+                Spacer(minLength: 8)
+                back.fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                line.fixedSize(horizontal: false, vertical: true)
+                back
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(minHeight: 44)
+    }
+}
