@@ -138,6 +138,8 @@ struct PaywallView: View {
         // Said where it is shown: under the button.
         .speaks(onward && !demo ? model.store.lastError : nil)
         .task {
+            // In setup it takes the last step's place, without a word.
+            if inSetup { VoiceOver.screenChanged() }
             if ScreenshotMode.screen == "paywall-cantafford" { showCantAfford = true }
             Analytics.track(.paywallShown); await model.store.load()
         }
