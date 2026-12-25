@@ -286,7 +286,7 @@ final class ButtonTests: XCTestCase {
     }
 
     func testPressingAPrayer() {
-        open("home-t2130")       // Isha has come and isn't ticked
+        open("home-t2000")       // Isha came ten minutes ago and isn't ticked
         let isha = button(starting: "العشاء "), reading = button("متابعة القراءة"), pause = button(starting: "وقفة")
         appears(pause, "Home's big button offers the pause before Isha is ticked")
         press(isha, "Isha's picture on Home")
@@ -296,6 +296,9 @@ final class ButtonTests: XCTestCase {
         isha.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92)).tap()
         becomes(isha, "وقتها الآن", "a press on Isha's name unticks it")
         appears(pause, "with Isha unticked, Home's big button offers the pause again")
+        // Without the lock a pause is only a timer: an hour and a half later the reading comes first.
+        open("home-t2130")
+        appears(reading, "long after the call, Home's big button goes on to the reading")
     }
 
     func testPressingAPrayerBeforeItsTime() {
@@ -893,7 +896,7 @@ final class ButtonTests: XCTestCase {
     // MARK: The prayer pause (its back button: GestureTests)
 
     func testPressingThroughThePause() {
-        open("home-t2130")
+        open("home-t2000")
         press(button(starting: "وقفة"), "Home's big button")
         for (length, prayer) in [("١٥", "١٠"), ("٢٠", "١٥"), ("٣٠", "٢٥"), ("٤٥", "٤٠")] {
             press(button(starting: length), "a pause of \(length) minutes")
@@ -909,7 +912,7 @@ final class ButtonTests: XCTestCase {
 
     /// «أنهيتُ صلاتي» comes up near where «بدء الوقفة» was, and «العودة» in its place.
     func testPressingTwiceInThePause() {
-        open("home-t2130")
+        open("home-t2000")
         let finish = button("أنهيتُ صلاتي"), back = button("العودة")
         press(button(starting: "وقفة"), "Home's big button")
         pressTwice(button("بدء الوقفة"), "«بدء الوقفة»")
