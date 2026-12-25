@@ -234,7 +234,7 @@ struct LockView: View {
 
     private func toggle(_ symbol: String, _ title: String, _ on: Binding<Bool>) -> some View {
         ListRow(symbol: symbol, title: title, controlSpeaks: true) {
-            Toggle(title, isOn: on).labelsHidden().toggleStyle(SwitchStyle())
+            Toggle(title, isOn: on).toggleStyle(SwitchStyle())
         }
     }
 

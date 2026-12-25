@@ -651,10 +651,9 @@ struct NextSuraRow: View {
                     Text(Copy.Reader.sura(name)).font(Typo.display(20)).foregroundStyle(ink)
                 }
                 Spacer()
-                Image(systemName: "chevron.forward").font(.system(size: 16, weight: .bold)).foregroundStyle(ink)
-                    .accessibilityHidden(true)
+                Chevron()
             }
-            .padding(16)
+            .padding(Metrics.cardInset)
             // As the verses' own cards: soft saffron is a thing chosen.
             .frosted(radius: 22, tint: Palette.pageCard(night: night))
         }
