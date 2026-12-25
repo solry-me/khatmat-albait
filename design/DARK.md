@@ -12,7 +12,7 @@ The night theme is not optional polish. Home turns to it by itself after Maghrib
 | Cards on a plain page | `plainCardNight` | `#1E1B1A` |
 | A second action, a chip | `control` | `#37322E` |
 | A card on a painted screen | `frost` over `smoke` | white at 7.5% over `#14110F` at 58% |
-| Lines / empty controls | `line` / `controlEdge` | `#2E2A27` / `#9A9087` |
+| Empty controls | `controlEdge` | `#9A9087` |
 | Text | `ink` / `ink2` / `ink3` | `#F6EFE4` / `#D6CFC5` / `#B3AAA0` (15.0 / 11.1 / 7.5:1 on a plain card) |
 | Done | `palm` / `palmSoft` | `#86C79A` / `#1E3227` |
 | Light, the main action | `saffron` | `#E6AE52` |

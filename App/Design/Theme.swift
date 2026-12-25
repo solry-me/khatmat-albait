@@ -2,11 +2,8 @@ import SwiftUI
 import UIKit
 import WirdCore
 
-// Design language «نجد»: the warmth of an old Najdi home. Mud-plaster sand, painted-door colours
-// (Sadu red, Najdi blue, saffron, palm), illustrated family and places, and tactile UI: raised
-// "step" buttons, sticker cards with a hard edge, dashed cards for what's still to do.
-// Illustrations are generated with gpt-image (design/illustrations/gpt) and built into the asset
-// catalog by scripts/build_illustrations.py.
+// The app's colours, type, measures and pictures: the warmth of an old Najdi home, plaster sand and painted-door colours.
+// How they are used is in design/GLASS.md (by day and over the paintings) and design/DARK.md (the night).
 
 extension UIColor {
     convenience init(hex: UInt32, alpha: CGFloat = 1) {
@@ -38,41 +35,12 @@ extension Color {
             $0.userInterfaceStyle == .dark ? UIColor(hex: dark, alpha: darkAlpha) : UIColor(hex: light, alpha: lightAlpha)
         })
     }
-
-    /// The outline of a control filled with this colour: ink by day; at night a slightly deeper shade
-    /// of the colour itself (a grey line around a saffron button looks pasted on).
-    var edgeShade: Color { shade(0.78) }
-
-    /// The hard step under a raised control filled with this colour: ink by day; at night a much
-    /// deeper shade of it, so the face and the step read as two parts (one moulded block otherwise).
-    var stepShade: Color { shade(0.5) }
-
-    private func shade(_ k: CGFloat) -> Color {
-        let base = UIColor(self)
-        return Color(UIColor { traits in
-            guard traits.userInterfaceStyle == .dark else { return UIColor(hex: 0x141414) }
-            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-            guard base.resolvedColor(with: traits).getRed(&r, green: &g, blue: &b, alpha: &a) else { return UIColor(hex: 0x05080E) }
-            return UIColor(red: r * k, green: g * k, blue: b * k, alpha: 1)
-        })
-    }
 }
 
 enum Palette {
-    // «ختمة البيت» v3: clean cream pages, near-black ink and 2pt outlines with hard shadows,
-    // muted earthy Najdi-door accents (mustard, brick, slate, sage).
-    //
-    // Night (v6, 23 Dec 2026, design/DARK.md): black and warm charcoal. The owner disliked v5's navy
-    // too ("rethink it") and praised the sunset Home, where the painting falls to a black page. So
-    // the page is black, the cards are charcoal with a little warmth and no hue of their own, and the
-    // paintings bring all the colour. Text is warm ivory; the warm accents are lamplight, kept for
-    // actions and the lit path. Depth comes from lighter faces, not lines.
-    static let paper = Color(light: 0xFBF4E6, dark: 0x0B0A0A)
-    /// A sheet over the app (the record, settings, the family forms): Apple's elevated background,
-    /// a step lighter than the page at night.
-    static let sheet = Color(light: 0xFBF4E6, dark: 0x151312)
+    // At night (design/DARK.md) the page is black and the cards charcoal with a little warmth and no hue of their own: the
+    // paintings bring all the colour, and depth comes from lighter faces, not lines.
     static let card = Color(light: 0xFFFCF5, dark: 0x1E1B1A)
-    static let raised = Color(light: 0xFFFFFF, dark: 0x2B2725)
     static let ink = Color(light: 0x141414, dark: 0xF6EFE4)
     static let ink2 = Color(light: 0x4E4944, dark: 0xD6CFC5)
     /// Faint (days still to come, chevrons, an empty star): for marks and large text only, never small
@@ -85,19 +53,10 @@ enum Palette {
     /// An example in an empty text box: still lighter than typed text, but it is text, so it reads
     /// at 4.5:1 on a field's frosted face (8A847B measured 2.8:1 there; 67635B is the same grey-brown).
     static let placeholder = Color(light: 0x67635B, dark: 0xA39A8F)
-    static let line = Color(light: 0xE6DCC9, dark: 0x2E2A27)
-    /// Outlines of cards, tiles and neutral buttons: ink by day, a quiet plaster line at night.
-    static let edge = Color(light: 0x141414, dark: 0x423C37)
     /// The outline of something you set or fill in, which must be seen even when empty: an empty
     /// tick ring, a switch that's off, a radio, a dashed day still to do. Ink by day; at night a
     /// light slate with at least 3:1 against the cards.
     static let controlEdge = Color(light: 0x141414, dark: 0x9A9087)
-    /// What a chosen option stands on: soft saffron by day; at night a plain raised face, since a
-    /// broad dark amber reads brown. The saffron outline and tick say "chosen" in both.
-    static let chosen = Color(light: 0xF6E0B0, dark: 0x2B2725)
-    /// The hard step under raised things: ink by day, a shadow darker than the page at night.
-    static let lift = Color(light: 0x141414, dark: 0x050404)
-
     static let saffron = Color(light: 0xEDAA33, dark: 0xE6AE52)
     /// Soft fills carry `ink` (dark by day, cream at night), never `onAccent`.
     /// At night chosen is brighter, not coloured: a dark amber is brown (as the tab you're on, 23 Dec 2026).
@@ -111,7 +70,6 @@ enum Palette {
     /// member). Day `red` measured 2.6:1 on a settings card; this holds 4.7:1 there, and the night
     /// shade 5.4:1 on the navy card (`red`'s night shade was at the edge, 4.5:1).
     static let redInk = Color(light: 0x9C3522, dark: 0xE8A08C)
-    static let blue = Color(light: 0x4F8396, dark: 0x93B4C3)
     static let palm = Color(light: 0x5B9A72, dark: 0x86C79A)
     /// The part of a card that is read (`ReadFill`), under ink.
     static let palmFill = Color(light: 0xCFE3CF, dark: 0x24402F)
@@ -125,7 +83,6 @@ enum Palette {
     static let lilacInk = Color(light: 0x5E4A8E, dark: 0xB3A3D0)
     /// Plus's own button: its lilac, light enough for dark words (6:1).
     static let lilacButton = Color(light: 0xA893D6, dark: 0xBBA9E0)
-    static let sky = Color(light: 0x9CC3D2, dark: 0x93B5C3)
     /// The milk in a card on a painted screen (`FrostedCard`): all there is between the words and the hour's
     /// colours, so as little as keeps the small grey text readable. By day that is 4.5:1 or more over the ground;
     /// at night it lies on `smoke`, for a sunset's orange is brighter than cream words can stand on.
@@ -158,10 +115,6 @@ enum Palette {
     /// The deep green of a mushaf's cover: the reader's card and the suras' names, the record's and the lock's.
     static let teal = Color(light: 0x205E51, dark: 0x1C463C)
 
-    // Legacy names used across views.
-    static var dawn: Color { saffron }
-    static var gold: Color { Color(light: 0xB7791F, dark: 0xDAB170) }
-
     /// Sheets that are always at night (Last Ten, the paywall): the night page.
     static let nightHex: UInt32 = 0x0B0A0A
     static let night = Color(hex: nightHex)
@@ -183,11 +136,6 @@ enum Palette {
     /// tab tint, 6.7:1 on the page where the gold is 3.4:1.
     static let markerPaperText = UIColor(hex: 0xA05E00)
     static let markerNight = UIColor(hex: 0xD9AE62)
-
-    /// Member colours in circles (the painted-door palette).
-    static let members: [Color] = ([0xEDAA33, 0x4F8396, 0xCC6047, 0x5B9A72, 0x8E7BB8, 0xD98C86, 0x5E9FA6, 0x8A5A3B] as [UInt32])
-        .map { Color(hex: $0) }
-    static func member(_ index: Int) -> Color { members[abs(index) % members.count] }
 }
 
 enum Typo {

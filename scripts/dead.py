@@ -27,11 +27,13 @@ for f,t in src.items():
         if times[m]==1: print(' ',m,os.path.basename(f))
 print('== static members (Palette, Art, Metrics, Typo) used nowhere')
 theme=strip(src[R+'App/Design/Theme.swift'])
-for m in sorted(set(re.findall(r'static (?:let|func|var) (\w+)',theme))):
-    if times[m]==1: print(' ',m)
+# By their full name: a colour called `line` or `sheet` hides behind every other use of the word.
+for enum,body in re.findall(r'^enum (Palette|Art|Metrics|Typo) \{(.*?)^\}',theme,re.S|re.M):
+    for m in sorted(set(re.findall(r'static (?:let|func|var) (\w+)',body))):
+        if not re.search(rf'\b{enum}\.{m}\b',code) and len(re.findall(rf'\b{m}\b',body))==1: print(' ',enum+'.'+m)
 print('== assets never named')
 for d in sorted(glob.glob(R+'App/Resources/Assets.xcassets/Illustrations/*.imageset')):
     n=os.path.basename(d)[:-9]
-    dyn=[r'sky-',r'scene-house-',r'scene-majlis-',r'backdrop-',r'avatar-',r'window-dark-']
+    dyn=['scene-house-','scene-majlis-','avatar-','window-dark-']      # their names are put together
     if any(n.startswith(x) for x in dyn): continue
     if f'"{n}"' not in allsrc: print(' ',n, sum(os.path.getsize(os.path.join(d,x)) for x in os.listdir(d))//1024,'KB')
