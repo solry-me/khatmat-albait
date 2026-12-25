@@ -143,7 +143,7 @@ struct MembersCard: View {
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                     }
-                    .tint(Palette.ink)
+                    .tint(Palette.ink3)        // its chevron, as faint as every other
                 }
             }
         }

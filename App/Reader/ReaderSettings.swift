@@ -82,6 +82,8 @@ struct ReadVersesSheet: View {
     /// The verse VoiceOver goes on to when a row leaves.
     @AccessibilityFocusState private var heard: VerseRef?
     let suras: [Int]
+    /// Its rows begin under the title: the list's own margin is narrower than the page's, and the verses stood outside it.
+    private static let rowRoom = EdgeInsets(top: 15, leading: Metrics.gutter, bottom: 15, trailing: Metrics.gutter)
 
     var body: some View {
         let quran = model.quran
@@ -102,17 +104,20 @@ struct ReadVersesSheet: View {
                             Text(Copy.Reader.readHint).font(Typo.caption).foregroundStyle(Palette.inkSoft)
                         }
                     }
+                    .listRowInsets(Self.rowRoom)
                     .listRowBackground(Color.clear)
                 }
                 ForEach(sections, id: \.sura) { section in
                     // One sura needs no name over it: it is the one being read.
                     if sections.count > 1, !section.read.isEmpty {
                         Text(Copy.Reader.sura(quran.sura(section.sura).name)).font(Typo.captionBold).foregroundStyle(Palette.ink2)
+                            .listRowInsets(Self.rowRoom)
                             .listRowBackground(Color.clear)
                             .accessibilityAddTraits(.isHeader)
                     }
                     ForEach(section.read, id: \.self) { ref in
                         row(ref)
+                            .listRowInsets(Self.rowRoom)
                             .listRowBackground(Color.clear)
                             .swipeActions(edge: .leading, allowsFullSwipe: true) { undo(ref) }
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) { undo(ref) }
