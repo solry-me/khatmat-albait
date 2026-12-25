@@ -71,7 +71,7 @@ struct WelcomeStep: View {
                                 .buttonStyle(PrimaryButtonStyle())
                             Button(Copy.Onboarding.haveCode, action: join)
                                 .buttonStyle(SecondaryButtonStyle())
-                                .padding(.top, 12)
+                                .padding(.top, Metrics.buttonGap)
                         }
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionsHeight = $0 }
                     }

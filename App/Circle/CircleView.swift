@@ -126,7 +126,7 @@ struct CircleView: View {
                             .padding(.top, short ? 14 : 20)
                         Button(Copy.Circle.joinButton) { joining = true }
                             .buttonStyle(SecondaryButtonStyle())
-                            .padding(.top, short ? 8 : 12)
+                            .padding(.top, short ? 8 : Metrics.buttonGap)
                         Text(Copy.Circle.privacy)
                             .font(Typo.small).foregroundStyle(Palette.inkSoft)
                             .multilineTextAlignment(.center)

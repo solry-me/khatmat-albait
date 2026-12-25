@@ -191,6 +191,8 @@ enum Metrics {
     static let cardRadius: CGFloat = 24
     /// Between two cards, one under the other.
     static let cardGap: CGFloat = 16
+    /// Between two full-width actions.
+    static let buttonGap: CGFloat = 12
     /// A sheet's title, from its top edge.
     static let sheetTop: CGFloat = 22
     /// What follows a sheet's title, from it.

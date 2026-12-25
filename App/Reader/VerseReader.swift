@@ -224,7 +224,7 @@ struct VerseReader: View {
     /// to the next sura; and once more through this one.
     @ViewBuilder private func afterSura(_ s: Int, next: Int?) -> some View {
         let left = model.leftPlace
-        VStack(spacing: 12) {
+        VStack(spacing: Metrics.buttonGap) {
             if let left {
                 Button(Copy.Reader.backTo(model.quran.headerSura(ofPage: left).name)) { model.returnToLeftPlace() }
                     .buttonStyle(PrimaryButtonStyle())

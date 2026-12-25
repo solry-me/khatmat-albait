@@ -101,7 +101,7 @@ struct KhatmahDoneView: View {
             // Worth telling the family about.
             KhatmahShareButton(title: Copy.Circle.cardTitle, line: Copy.Circle.cardLine)
                 .buttonStyle(SecondaryButtonStyle())
-                .padding(.top, 12)
+                .padding(.top, Metrics.buttonGap)
             Button(Copy.Reader.newKhatmah) { leave(to: beginAgain) }
                 .buttonStyle(QuietButtonStyle())
                 .padding(.top, 4)
