@@ -20,6 +20,28 @@ enum ScreenshotMode {
     /// granted (FeatureFlags.lockEntitled).
     static var shipping: Bool { raw?.hasSuffix(shipSuffix) ?? false }
 
+    /// While the main thread answers nothing for two seconds a file says so, and `scripts/ci-finger.sh` looks at once at
+    /// what holds it. (An app that stood still for 13 and for 46 seconds under a finger was put down to a slow Mac, until
+    /// it was seen that only slow drags on a verse did it; 25 Dec 2026.)
+    static func watchForStalls() {
+        guard still else { return }
+        let flag = FileManager.default.temporaryDirectory.appendingPathComponent("stalled")
+        try? FileManager.default.removeItem(at: flag)
+        Thread.detachNewThread {
+            while true {
+                let answered = DispatchSemaphore(value: 0), asked = Date()
+                DispatchQueue.main.async { answered.signal() }
+                if answered.wait(timeout: .now() + 2) == .timedOut {
+                    try? Data().write(to: flag)
+                    answered.wait()
+                    try? FileManager.default.removeItem(at: flag)
+                    SwipeLog.note("STALL of \(Date().timeIntervalSince(asked)) s")
+                }
+                Thread.sleep(forTimeInterval: 0.5)
+            }
+        }
+    }
+
     /// CI waits for this file before taking the shot (.github/workflows/ios.yml): launches on
     /// the Intel runner vary by several seconds, so fixed sleeps caught sheets not yet open (r70).
     @MainActor static func markReady() {

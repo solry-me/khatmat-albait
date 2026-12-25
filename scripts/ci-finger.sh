@@ -30,9 +30,22 @@ AGAIN=""; [ "${TIMES:-1}" -gt 1 ] && AGAIN="-test-iterations $TIMES"
 # A frame a second: filmed without a pause, the camera slowed the finger it was filming.
 ( while :; do xcrun simctl io "$UDID" screenshot --type=jpeg "gestures/frames/$(date +%s)-$RANDOM.jpg" > /dev/null 2>&1; sleep 1; done ) &
 FILM=$!
+# What holds the app whenever it stands still (`ScreenshotMode.watchForStalls`): twenty looks at most, a second each.
+( n=0
+  while [ $n -lt 20 ]; do
+    HOME_DIR=$(xcrun simctl get_app_container "$UDID" app.khatmatalbait.ios data 2> /dev/null)
+    if [ -n "$HOME_DIR" ] && [ -e "$HOME_DIR/tmp/stalled" ]; then
+      PID=$(pgrep -f 'KhatmatAlBait.app/KhatmatAlBait' | head -1); n=$((n + 1))
+      [ -n "$PID" ] && sudo sample "$PID" 1 5 -mayDie -file "gestures/stall-$(date +%s).txt" > /dev/null 2>&1
+      sleep 3
+    fi
+    sleep 1
+  done ) &
+TRAP=$!
 xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$UDID" $ONLY $AGAIN > gestures/test.log 2>&1
 CODE=$?
-kill $FILM
+kill $FILM $TRAP
+sudo chmod a+r gestures/stall-*.txt 2> /dev/null
 xcrun simctl spawn "$UDID" log show --last 2h --style compact --predicate 'category == "swipe"' > gestures/app.log 2>&1 || true
 RAN=$(grep -cE "Test Case .*started" gestures/test.log); WANT=$(echo "$ONLY" | wc -l)
 [ "$RAN" -ge "$WANT" ] || { echo "::error::only $RAN of $WANT tests ran"; CODE=1; }
