@@ -152,7 +152,7 @@ private struct SidewaysPan: UIGestureRecognizerRepresentable {
         pan.delegate = context.coordinator
         pan.unanswered = { [weak way = context.coordinator] pan in
             let travel = pan.way.x
-            way?.ended(Self.distance(travel), travel / max(0.01, pan.lasted), travel)
+            way?.ended(Self.distance(travel), pan.pace, travel)
         }
         return pan
     }
@@ -183,7 +183,7 @@ private struct SidewaysPan: UIGestureRecognizerRepresentable {
 
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? AcrossPan else { return true }
-            let across = abs(pan.way.x) > abs(pan.way.y) * 1.15
+            let across = pan.isFollowing && abs(pan.way.x) > abs(pan.way.y) * 1.15
             SwipeLog.note("begin? \(across) way \(pan.way.x),\(pan.way.y)")
             if across { pan.isAnswered = false }
             return across
@@ -224,52 +224,85 @@ private final class AcrossPan: UIPanGestureRecognizer {
     private(set) var isStartingOver = false
     private var from = CGPoint.zero, to = CGPoint.zero
     private var fresh = true
+    /// The finger that came down first: the way is its own. Taken from whichever moved, the space between two thumbs
+    /// resting on a card was a swipe.
+    private var finger: UITouch?
+    private var fingersDown = 0
+    /// The first finger is still down, or all are up: on a busy phone iOS may ask about a swipe that is already over. Not
+    /// while only a later finger is left.
+    var isFollowing: Bool { finger != nil || fingersDown == 0 }
     private var began: TimeInterval = 0, latest: TimeInterval = 0
+    /// Where the finger was across, and when, in its last tenth of a second.
+    private var lately: [(x: CGFloat, at: TimeInterval)] = []
+    /// How fast it was going at the last, points a second. iOS's own `velocity` is gone by the time nobody has answered;
+    /// the whole way over the whole time took a card pulled out and thrown back for a swipe.
+    var pace: CGFloat {
+        guard let first = lately.first, let last = lately.last else { return 0 }
+        return (last.x - first.x) / max(0.01, last.at - first.at)
+    }
     /// Seconds since the finger came down, by the touches' own time.
     var lasted: TimeInterval { latest - began }
     var way: CGPoint { CGPoint(x: to.x - from.x, y: to.y - from.y) }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         if fresh, let touch = touches.first {
+            finger = touch
             from = touch.location(in: nil)
             to = from
             fresh = false
             isAnswered = true
             began = touch.timestamp
             latest = began
+            lately = [(from.x, began)]
+            fingersDown = 0
         }
+        fingersDown += touches.count
         SwipeLog.note("down")
         super.touchesBegan(touches, with: event)
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
-        if let touch = touches.first { to = touch.location(in: nil); latest = touch.timestamp }
+        follow(touches, in: event)
         super.touchesMoved(touches, with: event)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
-        if let touch = touches.first { to = touch.location(in: nil); latest = touch.timestamp }
+        follow(touches, in: event)
         SwipeLog.note("up way \(way.x) in \(lasted) state \(state.rawValue)")
-        let finger = began
+        let swipe = began
         super.touchesEnded(touches, with: event)
-        // Told in the same breath, if at all.
+        if let finger, touches.contains(finger) { self.finger = nil }
+        fingersDown = max(0, fingersDown - touches.count)
+        // Told in the same breath, if at all. Begun and not over, another finger is still down: iOS tells when it lifts.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-            guard let self, finger == self.began, !self.isAnswered else { return }
+            guard let self, swipe == self.began, !self.isAnswered, self.state != .began, self.state != .changed else { return }
             SwipeLog.note("never answered, state \(self.state.rawValue)")
             self.isAnswered = true
             self.isStartingOver = true
             let was = self.isEnabled
             self.isEnabled = false      // which is how a recognizer starts over
             self.isEnabled = was
+            self.fresh = true           // `reset` is only promised after a gesture iOS knows of
             self.isStartingOver = false
             self.unanswered(self)
         }
+    }
+
+    private func follow(_ touches: Set<UITouch>, in event: UIEvent) {
+        guard let finger, touches.contains(finger) else { return }
+        to = finger.location(in: nil)
+        latest = finger.timestamp
+        // To a busy phone many moves come as one, with those in between beside it.
+        for step in (event.coalescedTouches(for: finger) ?? []) + [finger] { lately.append((step.location(in: nil).x, step.timestamp)) }
+        while lately.count > 2, latest - lately[1].at >= 0.1 { lately.removeFirst() }
     }
 
     /// The way is kept until the next finger, for whoever still reads it as the swipe ends.
     override func reset() {
         super.reset()
         fresh = true
+        finger = nil
+        fingersDown = 0
     }
 
     /// The card is a button too, and its press must not take the swipe away.

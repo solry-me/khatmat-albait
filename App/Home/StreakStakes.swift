@@ -56,7 +56,7 @@ struct Fading: ViewModifier {
     func body(content: Content) -> some View {
         let moves = on && !reduceMotion && !ScreenshotMode.still
         // By the clock, as the ground breathes (`breathes`).
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: !moves || scenePhase != .active)) { time in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !moves || scenePhase == .background)) { time in
             content.opacity(!on ? 1 : moves ? 0.6 + 0.35 * cos(time.date.timeIntervalSinceReferenceDate / 3.2 * 2 * .pi) : 0.45)
         }
     }
