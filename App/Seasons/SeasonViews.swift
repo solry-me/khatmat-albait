@@ -131,22 +131,6 @@ struct LastTenView: View {
                         NightMarker(number: n, state: n == tonight ? .tonight : (isLit(n, tonight: tonight) ? .lit : .ahead),
                                     size: size)
                             .position(x: stop.x * side, y: stop.y * side)
-                        // Say which one is tonight, beside it on the side its neighbours leave open: up the path the
-                        // next marker would sit inside the label. At accessibility sizes the label is too big for the
-                        // path; the cream ring and the title already say tonight.
-                        if n == tonight && !typeSize.isAccessibilitySize {
-                            let near = [i - 1, i + 1].filter { TrailStops.all.indices.contains($0) }.map { TrailStops.all[$0].x }
-                            let leftTaken = near.contains { $0 < stop.x - 0.02 }
-                            let rightTaken = near.contains { $0 > stop.x + 0.02 }
-                            let toRight = leftTaken && !rightTaken
-                            Text(Copy.LastTen.tonight)
-                                .font(Typo.ui(12, .bold)).foregroundStyle(Color(hex: 0xF3EADB))
-                                .padding(.horizontal, 8).padding(.vertical, 2)
-                                .background(Palette.night.opacity(0.72), in: Capsule())
-                                .fixedSize()
-                                .accessibilityHidden(true)      // the night itself says it
-                                .position(x: stop.x * side + (toRight ? 1 : -1) * (size / 2 + 35), y: stop.y * side)
-                        }
                     }
                 }
                 ScreenHeader(title: tonight.map(Copy.Season.night) ?? Copy.LastTen.title,
@@ -197,10 +181,7 @@ struct LastTenView: View {
         // By day the night hasn't begun: the tiles wait for Maghrib, said in one plain line.
         let open = model.isNightNow
         return VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                SectionHeader(title: Copy.LastTen.deedsTitle)
-                if !open { Text(Copy.LastTen.deedsAfterMaghrib).font(Typo.small).foregroundStyle(Palette.inkSoft) }
-            }
+            if !open { Text(Copy.LastTen.deedsAfterMaghrib).font(Typo.small).foregroundStyle(Palette.inkSoft) }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0, alignment: .top),
                                      count: typeSize.isAccessibilitySize ? 2 : 4), spacing: 16) {
                 ForEach(NightDeed.allCases, id: \.self) { deed in

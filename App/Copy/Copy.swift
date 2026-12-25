@@ -433,7 +433,6 @@ enum Copy {
         static let transferConfirm = "نقل الجزء إليّ"
         /// Details, only while some unfinished part has no one: so it isn't missed.
         static let freeParts = "أجزاء متاحة"
-        static let autoNote = "يُحسب الجزء تلقائيًا عند قراءة آياته، هنا أو ضمن قراءتك اليومية."
         static let yours = "جزؤك"
         static func with(_ name: String) -> String { "مع \(name)" }
         static func pageRange(_ from: Int, _ to: Int) -> String { "من صفحة \(from.ar) إلى \(to.ar)" }
@@ -655,7 +654,6 @@ enum Copy {
         // Owner-supplied wording: Jamiʿ al-Tirmidhi 3513, https://sunnah.com/tirmidhi:3513.
         static let dua = "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي"
         static let duaSource = "رواه الترمذي — ٣٥١٣"
-        static let deedsTitle = "أعمال الليلة"
         static let deedsAfterMaghrib = "تُسجَّل أعمال الليلة بعد المغرب"
         static let oddNight = "ليلة وترية، لعلّها ليلة القدر"
         static let tonight = "الليلة"

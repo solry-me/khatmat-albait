@@ -2,7 +2,7 @@ import SwiftUI
 import WirdCore
 
 /// «سجلّك»: how far you've come. The streak large on the teal card the app keeps for progress (the mushaf's and the
-/// lock's), over a bar of the month: the days read, and how many are left. Under it the month itself (`MonthGrid`),
+/// lock's), over a bar of the month. Under it the month itself (`MonthGrid`),
 /// where days read in a row join into one band and today's ring fills with today's pages. Then the way to the year
 /// (`YearRow`). Through Shawwal, Ramadan's month comes first and Shawwal's under it: on Eid the month just lived must
 /// not give way to thirty unlit days.
@@ -80,19 +80,8 @@ private struct RecordPage: View {
             .lineLimit(1).minimumScaleFactor(0.5)
             SlimProgress(value: Double(read) / Double(max(1, month.length)))
                 .padding(.top, 14)
-            // One under the other where they don't fit: at the largest text a long month's name and the days
-            // left both ended in «…».
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    Text(verbatim: month.name)
-                    Spacer(minLength: 0)
-                    Text(tail)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: month.name)
-                    if !tail.isEmpty { Text(tail) }
-                }
-            }
+            // The month's name alone: the days left are the unlit ones in the month under it.
+            Text(verbatim: month.name)
             .font(Typo.captionBold)
             .lineLimit(1).minimumScaleFactor(0.6)
             .padding(.top, 10)

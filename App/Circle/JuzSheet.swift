@@ -70,10 +70,6 @@ struct JuzSheet: View {
                         Button(Copy.Circle.release) { model.circles.releaseJuz(juz, in: live.id, round: shownRound) }
                             .buttonStyle(QuietButtonStyle())
                             .frame(maxWidth: .infinity)
-                        Text(Copy.Circle.autoNote).font(Typo.small).foregroundStyle(Palette.inkSoft)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity)
                     }
                 } else if !slot.done {
                     // A part someone holds names them and asks first; a free one is simply taken.
@@ -93,7 +89,7 @@ struct JuzSheet: View {
                         Text(Copy.Circle.transferHolder(from.name))
                     }
                     // inkSoft, not ink2: the sheet's face is the sky wash, where grey ink2 measured
-                    // about 3:1 on the afternoon's peach (autoNote above already uses it).
+                    // about 3:1 on the afternoon's peach.
                     // Only a part someone holds needs a word: a free one said «الجزء من نصيبك» before it was.
                     if let holder {
                         Text(Copy.Circle.transferNote(holder.name))

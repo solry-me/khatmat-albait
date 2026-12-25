@@ -1080,7 +1080,7 @@ final class ButtonTests: XCTestCase {
 
     func testPressingTheNightsDeeds() {
         open("home-lastten")
-        let title = text("أعمال الليلة")
+        let title = button("قيام الليل")
         press(button(starting: "ليلة ٢٣"), "tonight's line on Home")
         appears(title, "the last ten nights open")
         for deed in ["قيام الليل", "قراءة القرآن", "الدعاء", "الصدقة"] {

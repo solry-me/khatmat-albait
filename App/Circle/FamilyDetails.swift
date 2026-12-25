@@ -21,13 +21,6 @@ struct FamilyDetailsSheet: View {
                 if !live.freeParts.isEmpty { FreePartsCard(parts: live.freeParts, review: review) }
                 MembersCard(circle: live, myID: model.circles.myID, review: review)
                 if !live.code.isEmpty { invite(live) }
-                // What the family sees of you: said here and where a house is made or joined, not
-                // under the majlis every day.
-                Text(Copy.Circle.privacy)
-                    .font(Typo.small).foregroundStyle(Palette.inkSoft)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 4)
             }
             .sheetMargins()
         }
@@ -106,8 +99,8 @@ struct FamilyDetailsSheet: View {
     }
 }
 
-/// The family as a list (the details sheet): each one's picture, name, parts (with a small bar of
-/// how many are read) and today's reading. Only your own parts open for review.
+/// The family as a list (the details sheet): each one's picture, name and parts, with a small bar of how many are read.
+/// (Today's reading is the rings', on the page under this one.) Only your own parts open for review.
 struct MembersCard: View {
     let circle: ReadingCircle
     let myID: String
@@ -186,7 +179,7 @@ struct MemberRow: View {
         let read = parts.filter(\.done).map(\.juz)
         HStack(spacing: 12) {
             Avatar(member, size: 42)
-            let assignment = VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     Text(member.name).font(Typo.bodyBold).foregroundStyle(Palette.ink)
                     if isMe { Text(verbatim: "(\(Copy.Circle.you))").font(Typo.caption).foregroundStyle(Palette.ink2) }
@@ -204,22 +197,7 @@ struct MemberRow: View {
                     .padding(.top, 2)
                 }
             }
-            let status = HStack(spacing: 6) {
-                Text(Copy.Circle.todayStatus(member)).font(Typo.captionBold).foregroundStyle(Palette.ink2)
-                if member.isDoneToday { ListCheck(kind: .done, size: 14) }
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    assignment.fixedSize()
-                    Spacer(minLength: 0)
-                    status.fixedSize()
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    assignment
-                    status
-                }
-                .fixedSize(horizontal: false, vertical: true)
-            }
+            Spacer(minLength: 0)
         }
         .padding(.vertical, 12)
         .accessibilityElement(children: .combine)
