@@ -32,6 +32,8 @@ public struct PlannedReminder: Equatable, Sendable {
         /// The evening nudge for a reading day that still has pages waiting.
         case wird
         case night(number: Int)
+        /// The evening before Ramadan, in place of its nudge, for a khatmah waiting to begin with it.
+        case ramadanEve
         /// After the last planned prayer reminder (or reading nudge, with no prayers on): open the app
         /// so the reminders carry on.
         case reopen
@@ -170,9 +172,9 @@ public enum ReminderPlanner {
         (hijri.isRamadan(day) || hijri.isRamadan(day.next) ? 2 : 1) * 60 * 60
     }
 
-    /// Whether a reminder that comes while the app is open is shown over it. Not the evening's: it asks for the app to be
-    /// opened, and came over the pages being read.
-    public static func showsOverOpenApp(_ id: String) -> Bool { !id.hasPrefix("wird-") }
+    /// Whether a reminder that comes while the app is open is shown over it. Not the evening's, nor the one before Ramadan
+    /// that takes its place: it asks for the app to be opened, and came over the pages being read.
+    public static func showsOverOpenApp(_ id: String) -> Bool { !id.hasPrefix("wird-") && !id.hasPrefix("ramadan-eve-") }
 
     /// The evening nudge: `nudgeDelay` after Isha, or by `latestNudgeHour` where Isha is late, but after
     /// Maghrib while its day lasts (the sun can set close to midnight).
@@ -281,6 +283,17 @@ public enum ReminderPlanner {
                 out.append(reminder)
             }
         }
+        // Before the prayers as well, and however far ahead: set up in January and not opened again, the app has fallen
+        // silent weeks before the khatmah it was set up for.
+        var ramadanEve: DayKey?
+        if o.readingReminders, case let .khatmah(_, start, _, _)? = o.scheduledGoal, hijri.isRamadan(start) {
+            let eve = start.previous
+            let fire = nudgeTime(on: eve, times: times(eve), rule: rule, besidePrayers: o.prayerReminders, nextFajr: times(start)?.fajr)
+            if fire > now {
+                ramadanEve = eve
+                out.append(PlannedReminder(id: "ramadan-eve-\(start)", kind: .ramadanEve, date: fire))
+            }
+        }
         let lastOffset = budget != nil && o.prayerReminders ? max(days, maxPrayerDays) : days
         for offset in -1..<lastOffset {
             // Past `days` only the prayers are planned.
@@ -314,7 +327,7 @@ public enum ReminderPlanner {
             // The evening nudge is only meaningful while its reading day is still open and waiting
             // for pages; one that would land after the day turned is dropped.
             let nudge = nudgeTime(on: day, times: t, rule: rule, besidePrayers: o.prayerReminders, nextFajr: times(day.next)?.fajr)
-            if !extra, nudge > now, rule.day(at: nudge) == day, left > 0 {
+            if !extra, nudge > now, rule.day(at: nudge) == day, left > 0, day != ramadanEve {
                 out.append(PlannedReminder(id: "wird-\(day)", kind: .wird, date: nudge, day: day))
             }
         }

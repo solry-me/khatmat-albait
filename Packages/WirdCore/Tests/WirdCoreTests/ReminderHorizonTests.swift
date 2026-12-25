@@ -208,6 +208,42 @@ final class ReminderHorizonTests: XCTestCase {
         }
     }
 
+    func testTheEveningBeforeRamadanIsAnnouncedToWhoeverHasAKhatmahWaiting() throws {
+        // Set up in January and not opened again, the app fell silent on 4 February and Ramadan began without a word.
+        let tz = riyadh.timeZone, start = DayKey(year: 2027, month: 2, day: 8), eve = start.previous
+        let isha = try XCTUnwrap(PrayerCalculator.times(on: eve, at: riyadh, method: .ummAlQura)).isha
+        func lines(_ p: [PlannedReminder]) -> [PlannedReminder] { p.filter { $0.kind == .ramadanEve } }
+        let waiting = WirdGoal.khatmah(count: 1, start: start, end: DayKey(year: 2027, month: 3, day: 8), deadline: .ramadan(year: 1448, extraDays: 0))
+        for day in [DayKey(year: 2026, month: 12, day: 25), DayKey(year: 2027, month: 1, day: 25), DayKey(year: 2027, month: 2, day: 5), eve] {
+            for prayers in [true, false] {
+                for night in [nil, 150] as [Int?] {
+                    let label = "\(day) prayers=\(prayers) night=\(String(describing: night))", now = at(day, 12, 0, tz)
+                    var o = options(riyadh, prayers: prayers, reading: true, night: night)
+                    XCTAssertEqual(lines(plan(o, now: now)), [], label)
+                    o.scheduledGoal = waiting
+                    let p = plan(o, now: now, budget: ReminderPlanner.requestCap - 1)
+                    XCTAssertEqual(lines(p).map(\.date), [isha.addingTimeInterval(2 * 3600)], label)
+                    XCTAssertLessThanOrEqual(p.count, ReminderPlanner.requestCap - 1, label)
+                    XCTAssertEqual(Set(p.map(\.id)).count, p.count, label)
+                    // In place of that evening's own; the ones before it stay.
+                    XCTAssertFalse(p.contains { $0.id == "wird-\(eve)" }, label)
+                    if day.next.next == eve { XCTAssertTrue(p.contains { $0.id == "wird-\(day)" }, label) }
+                    for r in lines(p) { XCTAssertFalse(ReminderPlanner.showsOverOpenApp(r.id)) }
+                    o.readingReminders = false
+                    XCTAssertEqual(lines(plan(o, now: now)), [], label)
+                }
+            }
+        }
+        // The day's pages read, it still comes; once it has, or Ramadan has begun, it doesn't again.
+        var o = options(riyadh, prayers: true, reading: true, night: nil)
+        o.scheduledGoal = waiting
+        var read = WirdState(goal: .daily(pages: 1))
+        read.markRead(page: 1, day: eve)
+        XCTAssertEqual(lines(plan(o, now: at(eve, 20, 0, tz), state: read)).count, 1)
+        XCTAssertEqual(lines(plan(o, now: at(eve, 22, 0, tz))), [])
+        XCTAssertEqual(lines(plan(o, now: at(start, 12, 0, tz))), [])
+    }
+
     func testATinyBudgetStillEndsWithTheNotice() {
         let day = DayKey(year: 2027, month: 7, day: 1)
         let tz = riyadh.timeZone

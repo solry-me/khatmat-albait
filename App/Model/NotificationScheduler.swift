@@ -72,6 +72,11 @@ final class NotificationScheduler {
                 let run = planned.day.map { state.streak(asOf: $0) } ?? 0
                 content.title = run >= 2 ? Copy.Notify.runEnds(run) : Copy.Notify.wirdTitle
                 content.body = run >= 2 ? Copy.Notify.runEndsBody : Copy.Notify.wirdBody
+            case .ramadanEve:
+                content.title = Copy.Notify.ramadanEveTitle
+                content.body = Copy.Notify.ramadanEveBody
+                // It opens on Home, which counts the days: the mushaf is still at the warm-up's page.
+                content.userInfo = [:]
             case let .night(number):
                 content.title = Copy.LastTen.reminder
                 content.body = Copy.Season.lastTenNight(number)

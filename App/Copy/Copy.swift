@@ -776,6 +776,9 @@ enum Copy {
         static let wirdBody = "قراءة هادئة قبل النوم، ليكون ختام يومك بالقرآن."
         static func runEnds(_ days: Int) -> String { "مواظبة \(Common.ofDays(days)) تنتهي الليلة" }
         static let runEndsBody = "صفحات اليوم تُبقيها مضيئة."
+        /// The evening before Ramadan, for a khatmah that begins with it. No date: the moon may be seen a day either way.
+        static let ramadanEveTitle = "رمضان على الأبواب"
+        static let ramadanEveBody = "وختمتك جاهزة لتبدأ معه."
         /// After the last planned prayer reminder (iOS holds only so many): one tap carries them on.
         static let reopenBody = "يكفي فتح التطبيق ليستمرّ التذكير بالصلوات."
         /// The same after a week of reading reminders, with the prayers' off.
