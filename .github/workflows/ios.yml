@@ -22,6 +22,10 @@ on:
         description: "How many times the robot finger does each swipe: a fault that comes and goes needs more than one"
         type: string
         default: "1"
+      slow:
+        description: "Film the robot finger's tests with every movement ten times as slow, to step through (`film.mp4` in the `gestures` artifacts); their results then mean nothing"
+        type: boolean
+        default: false
       only:
         description: "Only the robot-finger tests whose name matches this (a regular expression), swipes or buttons; the four `gestures` machines share them"
         type: string
@@ -260,6 +264,7 @@ jobs:
           PARTS: 4
           TIMES: ${{ inputs.repeat || '1' }}
           PICK: ${{ inputs.only }}
+          SLOW: ${{ inputs.slow }}
         run: bash scripts/ci-finger.sh
 
       - uses: actions/upload-artifact@v4

@@ -27,8 +27,19 @@ fi
 echo "$ONLY"
 # xcodebuild refuses "once" as a number of repetitions.
 AGAIN=""; [ "${TIMES:-1}" -gt 1 ] && AGAIN="-test-iterations $TIMES"
-# A frame a second: filmed without a pause, the camera slowed the finger it was filming.
-( while :; do xcrun simctl io "$UDID" screenshot --type=jpeg "gestures/frames/$(date +%s)-$RANDOM.jpg" > /dev/null 2>&1; sleep 1; done ) &
+if [ "$SLOW" = true ]; then
+  # Every movement ten times as slow (the Simulator's own Slow Animations) and filmed whole, to be stepped through: what
+  # the middle of a change looks like, which a frame a second never caught (owner, 25 Dec 2026: "you can see the bad parts
+  # clearly if you look at it frame by frame"). Not for telling whether a test passes: its waits are for the real speed.
+  NAME=com.apple.UIKit.SimulatorSlowMotionAnimationState
+  xcrun simctl spawn "$UDID" notifyutil -w $NAME > /dev/null 2>&1 &      # the state lasts while someone listens for it
+  xcrun simctl spawn "$UDID" notifyutil -s $NAME 1 -p $NAME
+  date +%s > gestures/film-start
+  xcrun simctl io "$UDID" recordVideo --codec h264 --force gestures/film.mp4 > gestures/film.log 2>&1 &
+else
+  # A frame a second: filmed without a pause, the camera slowed the finger it was filming.
+  ( while :; do xcrun simctl io "$UDID" screenshot --type=jpeg "gestures/frames/$(date +%s)-$RANDOM.jpg" > /dev/null 2>&1; sleep 1; done ) &
+fi
 FILM=$!
 # What holds the app whenever it stands still (`ScreenshotMode.watchForStalls`): twenty looks at most, a second each.
 ( n=0
@@ -44,7 +55,8 @@ FILM=$!
 TRAP=$!
 xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$UDID" $ONLY $AGAIN > gestures/test.log 2>&1
 CODE=$?
-kill $FILM $TRAP
+kill $TRAP
+if [ "$SLOW" = true ]; then kill -INT $FILM; wait $FILM; else kill $FILM; fi      # stopped any harder, a film has no end and won't open
 sudo chmod a+r gestures/stall-*.txt 2> /dev/null
 xcrun simctl spawn "$UDID" log show --last 2h --style compact --predicate 'category == "swipe"' > gestures/app.log 2>&1 || true
 RAN=$(grep -cE "Test Case .*started" gestures/test.log); WANT=$(echo "$ONLY" | wc -l)
