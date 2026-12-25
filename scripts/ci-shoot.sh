@@ -36,11 +36,19 @@ for s in $SCREENS; do
     mkdir -p "shots/$name"
     xcrun simctl terminate "$UDID" app.khatmatalbait.ios > /dev/null 2>&1 || true
     now() { python3 -c 'import time; print(int(time.time()*1000))'; }
+    # Ten seconds from the moment the screen is up, and a dozen pictures of it: a slow Mac once spent the ten seconds
+    # opening the app, and the film was of the phone's home screen.
+    rm -f "$READY"; up=; seen=0
     t0=$(now); xcrun simctl launch "$UDID" app.khatmatalbait.ios -screenshot "${name#launch-}" > /dev/null
-    while t=$(( $(now) - t0 )); [ $t -lt 10000 ]; do
-      xcrun simctl io "$UDID" screenshot --type=jpeg "shots/$name/$(printf %06d $t).jpg" > /dev/null 2>&1 || true
+    while t=$(( $(now) - t0 )); [ $t -lt 120000 ]; do
+      if [ -z "$up" ] && [ -f "$READY" ]; then
+        up=$t; grep -q behind "$READY" && xcrun simctl launch "$UDID" app.khatmatalbait.ios > /dev/null
+      fi
+      [ -n "$up" ] && [ $((t - up)) -gt 10000 ] && [ $seen -ge 12 ] && break
+      xcrun simctl io "$UDID" screenshot --type=jpeg "shots/$name/$(printf %06d $t).jpg" > /dev/null 2>&1 && [ -n "$up" ] && seen=$((seen + 1))
     done
-    ls "shots/$name" | wc -l
+    echo "$name: up after ${up:-never} ms, $seen pictures since"
+    [ -n "$up" ] && [ $seen -ge 12 ] || echo "::warning::$name: only $seen pictures of the screen itself"
     xcrun simctl terminate "$UDID" app.khatmatalbait.ios || true
     continue
   fi

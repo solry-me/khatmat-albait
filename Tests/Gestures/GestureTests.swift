@@ -288,6 +288,43 @@ final class GestureTests: XCTestCase {
         XCTAssertEqual(last.frame.minY, foot, accuracy: 1.5, "let go at the foot, it is back in its place")
     }
 
+    /// With everything alive, as on a person's phone, the ground breathes and stays under its painting. (It slid to and fro
+    /// beside it, with a hard edge down the page, and every still picture was right.) Looked at on the bare floor between
+    /// the majlis and the words, where nothing else is.
+    func testTheGroundStaysUnderItsPainting() {
+        open("circle-empty-t2130-alive")
+        XCTAssertTrue(app.buttons["إنشاء البيت"].firstMatch.waitForExistence(timeout: 60))
+        for look in 1...8 {
+            let edge = hardestEdge(from: 352, to: 376)
+            print("EDGE \(edge.step) at \(edge.x)")
+            XCTAssertLessThan(edge.step, 15, "look \(look): an edge down the floor, \(edge.x) points from the left")
+            usleep(1_300_000)
+        }
+    }
+
+    /// The largest change of colour from one place to three points beside it, across the screen between two heights (red,
+    /// green and blue together, 0 to 765).
+    private func hardestEdge(from top: CGFloat, to bottom: CGFloat) -> (step: Double, x: Int) {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return (765, 0) }
+        let w = image.width, h = image.height, k = CGFloat(w) / app.frame.width
+        var pixels = [UInt8](repeating: 0, count: w * h * 4)
+        CGContext(data: &pixels, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let rows = Int(top * k)..<Int(bottom * k)
+        let columns = (0..<w).map { x in
+            rows.reduce(0.0) { sum, y in
+                let i = (y * w + x) * 4
+                return sum + Double(pixels[i]) + Double(pixels[i + 1]) + Double(pixels[i + 2])
+            } / Double(rows.count)
+        }
+        // Two points wide each, so that a brush stroke is no edge.
+        let wide = Int(2 * k), step = Int(3 * k)
+        let soft = (0..<(w - wide)).map { x in columns[x..<(x + wide)].reduce(0, +) / Double(wide) }
+        let changes = (0..<(soft.count - step)).map { abs(soft[$0 + step] - soft[$0]) }
+        let most = changes.indices.max { changes[$0] < changes[$1] } ?? 0
+        return (changes[most], Int(CGFloat(most) / k))
+    }
+
     /// The mushaf opens where the reading is, however far down the sura (it stayed at the top).
     func testOpeningFarDownALongSura() {
         // Al-Baqara 282, taller than the screen: read up to there, as whoever reads in order comes to it; and with all
