@@ -16,6 +16,7 @@ struct FamilyDetailsSheet: View {
             VStack(alignment: .leading, spacing: 16) {
                 ScreenHeader(title: Copy.Circle.familyTitle,
                              subtitle: live.khatmahsCompleted > 0 ? Copy.Circle.completedBefore(live.khatmahsCompleted) : nil)
+                    .onSheet(over: 16)
                 // A part no one holds, above the names, so it isn't missed.
                 if !live.freeParts.isEmpty { FreePartsCard(parts: live.freeParts, review: review) }
                 MembersCard(circle: live, myID: model.circles.myID, review: review)
@@ -28,9 +29,7 @@ struct FamilyDetailsSheet: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, 4)
             }
-            .padding(.horizontal, Metrics.gutter)
-            .padding(.top, 20)
-            .padding(.bottom, 24)
+            .sheetMargins()
         }
         .scrollIndicators(.hidden)
         .environment(\.layoutDirection, .rightToLeft)

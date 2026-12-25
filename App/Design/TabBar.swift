@@ -106,6 +106,19 @@ extension View {
     }
 }
 
+extension ScreenHeader {
+    /// The title at the top of a sheet: as far from its edge, and from what comes under it, on every one. `gap`: the
+    /// room the sheet leaves between its own pieces, which stands under the title already.
+    func onSheet(over gap: CGFloat) -> some View {
+        padding(.top, Metrics.sheetTop).padding(.bottom, Metrics.underTitle - gap)
+    }
+}
+
+extension View {
+    /// All that a sheet holds: the page's margins, and the same room under the last of it.
+    func sheetMargins() -> some View { padding(.horizontal, Metrics.gutter).padding(.bottom, Metrics.sheetFoot) }
+}
+
 /// A sheet as tall as what it says, no taller: an empty half reads as unfinished. What doesn't fit the screen scrolls.
 ///
 /// It takes the whole sheet, the home indicator's strip as well: since iOS 27 a sheet asked for a height is that tall

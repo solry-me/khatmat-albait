@@ -90,7 +90,7 @@ struct DayCard: View {
             finish = nil
             withAnimation(.spring(response: 0.4).onceGone, chosen)      // the line that opened it goes
         }) {
-            FinishRamadanSheet { finish = $0 }.presentationDetents([.medium, .large]).paperSheet()
+            FinishRamadanSheet { finish = $0 }.paperSheet()
         }
         .task {
             // "eid-finish", "eid-finish-two", "shawwal-finish": the sheet open over Home.

@@ -17,7 +17,7 @@ struct CreateCircleSheet: View {
         ScrollViewReader { page in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    ScreenHeader(title: Copy.Circle.createTitle).padding(.bottom, 4)
+                    ScreenHeader(title: Copy.Circle.createTitle).onSheet(over: 14)
                     FormField(label: Copy.Circle.nameLabel) { FieldBox(placeholder: Copy.Circle.namePlaceholder, text: $name, label: Copy.Circle.nameLabel) }
                         .id(FormPlace.house)
                     if refused == .house { RefusedName() }
@@ -51,7 +51,7 @@ struct CreateCircleSheet: View {
                     .disabled(me.trimmed.isEmpty || refused != nil)
                     .padding(.top, 8)
                 }
-                .padding(24)
+                .sheetMargins()
             }
         }
         .plainPage()
@@ -183,7 +183,7 @@ struct JoinCircleSheet: View {
         ScrollViewReader { page in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    ScreenHeader(title: Copy.Circle.joinButton).padding(.bottom, 4)
+                    ScreenHeader(title: Copy.Circle.joinButton).onSheet(over: 14)
                     FormField(label: Copy.Circle.codeLabel) {
                         TextField(text: Binding(
                             get: { Copy.Circle.formattedCode(code) },
@@ -249,7 +249,7 @@ struct JoinCircleSheet: View {
                     .disabled(!InviteCode.isValid(code) || me.trimmed.isEmpty || refused)
                     .padding(.top, 6)
                 }
-                .padding(24)
+                .sheetMargins()
                 .disabled(joining)
             }
         }

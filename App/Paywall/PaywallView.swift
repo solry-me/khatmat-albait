@@ -465,7 +465,7 @@ struct CantAffordSheet: View {
         FittedSheet(about: 310) {
             VStack(alignment: .leading, spacing: 16) {
                 // The same header as every other sheet: the title (the handle closes it).
-                ScreenHeader(title: granted ? Copy.Paywall.cantAffordThanks : Copy.Paywall.cantAffordTitle)
+                ScreenHeader(title: granted ? Copy.Paywall.cantAffordThanks : Copy.Paywall.cantAffordTitle).onSheet(over: 16)
                 // The words before keep their room, so the sheet keeps its height once Plus is on.
                 ZStack(alignment: .topLeading) {
                     Text(Copy.Paywall.cantAffordBody).opacity(granted ? 0 : 1).accessibilityHidden(granted)
@@ -488,7 +488,7 @@ struct CantAffordSheet: View {
                 .accessibilityLabel(words)
                 .padding(.top, 8)
             }
-            .padding(24)
+            .sheetMargins()
             .settlesFirst(granted)
         }
         .speaks(granted ? Copy.Paywall.cantAffordThanks : nil)

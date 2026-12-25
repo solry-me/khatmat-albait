@@ -188,6 +188,8 @@ enum Metrics {
     static let gutter: CGFloat = 20
     static let cardRadius: CGFloat = 24
     static let heroRadius: CGFloat = 28
+    /// A sheet's title, under its top edge; what follows, under the title; and the room under the last of it.
+    static let sheetTop: CGFloat = 22, underTitle: CGFloat = 20, sheetFoot: CGFloat = 24
 }
 
 /// Generated illustrations in the asset catalog.

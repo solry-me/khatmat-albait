@@ -91,9 +91,8 @@ struct LastTenView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, Metrics.gutter)
+                    .sheetMargins()
                     .padding(.top, -12)
-                    .padding(.bottom, 40)
                 }
                 .frame(minHeight: outer.size.height, alignment: .top)
                 .background(alignment: .top) { DuneWash(side: outer.size.width) }
@@ -154,7 +153,7 @@ struct LastTenView: View {
                 ScreenHeader(title: tonight.map(Copy.Season.night) ?? Copy.LastTen.title,
                              subtitle: model.season.isOddLastTenNight ? Copy.LastTen.oddNight : nil)
                     .padding(.horizontal, Metrics.gutter)
-                    .padding(.top, 24)      // clear of the sheet's handle
+                    .padding(.top, Metrics.sheetTop)
                     .frame(width: side, alignment: .top)
                     .environment(\.layoutDirection, .rightToLeft)   // the header reads right to left
                     // Drawn over the nights, but read before them.
@@ -539,42 +538,37 @@ struct FinishRamadanSheet: View {
     let choose: (@escaping () -> Void) -> Void
 
     var body: some View {
-        // Scrolls, so large text grows the buttons onto two lines instead of ending them in «…» inside the half-height
-        // sheet.
-        ScrollView {
-        VStack(alignment: .leading, spacing: 20) {
-            ScreenHeader(title: Copy.Shawwal.finishRamadanTitle,
-                         subtitle: model.ramadanLeftover.map { Copy.Home.ramadanLeftover($0, rounds: model.khatmahRounds) })
-            if let keep = model.keepPaceFinish {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(Copy.Shawwal.keepPacePerDay(keep.perDay))
-                        .font(Typo.ui(14, .medium)).foregroundStyle(Palette.inkSoft)
-                    Button { choose { model.finishAtSamePace() }; dismiss() } label: {
-                        Text(Copy.Shawwal.keepPace(until: model.hijriDayMonth(keep.end)))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
-                }
-                // The same shape as keeping pace: its pages over a real glass button. As quiet text under the saffron
-                // one it reads as a caption, not a choice.
-                if let light = model.lighterFinish {
+        FittedSheet(about: 330) {
+            VStack(alignment: .leading, spacing: 20) {
+                ScreenHeader(title: Copy.Shawwal.finishRamadanTitle,
+                             subtitle: model.ramadanLeftover.map { Copy.Home.ramadanLeftover($0, rounds: model.khatmahRounds) })
+                    .onSheet(over: 20)
+                if let keep = model.keepPaceFinish {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(Copy.Shawwal.keepPacePerDay(light.perDay))
+                        Text(Copy.Shawwal.keepPacePerDay(keep.perDay))
                             .font(Typo.ui(14, .medium)).foregroundStyle(Palette.inkSoft)
-                        Button { choose { model.finishLighter() }; dismiss() } label: {
-                            Text(Copy.Shawwal.lighter(until: model.hijriDayMonth(light.end)))
+                        Button { choose { model.finishAtSamePace() }; dismiss() } label: {
+                            Text(Copy.Shawwal.keepPace(until: model.hijriDayMonth(keep.end)))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        .buttonStyle(SecondaryButtonStyle())
+                        .buttonStyle(PrimaryButtonStyle())
+                    }
+                    // The same shape as keeping pace: its pages over a real glass button. As quiet text under the saffron
+                    // one it reads as a caption, not a choice.
+                    if let light = model.lighterFinish {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(Copy.Shawwal.keepPacePerDay(light.perDay))
+                                .font(Typo.ui(14, .medium)).foregroundStyle(Palette.inkSoft)
+                            Button { choose { model.finishLighter() }; dismiss() } label: {
+                                Text(Copy.Shawwal.lighter(until: model.hijriDayMonth(light.end)))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .buttonStyle(SecondaryButtonStyle())
+                        }
                     }
                 }
             }
+            .sheetMargins()
         }
-        .padding(.horizontal, Metrics.gutter)
-        .padding(.top, 28)
-        .padding(.bottom, 24)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .environment(\.layoutDirection, .rightToLeft)
     }
 }

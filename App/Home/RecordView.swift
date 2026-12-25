@@ -38,17 +38,15 @@ private struct RecordPage: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             // A sheet, so no ✕: it closes with its handle.
-            ScreenHeader(title: Copy.Record.title)
-                .padding(.top, 22)
+            ScreenHeader(title: Copy.Record.title).onSheet(over: 16)
             progress
             months
             // The year this month belongs to.
             YearRow()
         }
-        .padding(.horizontal, Metrics.gutter)
-        .padding(.bottom, 24)
+        .sheetMargins()
     }
 
     /// The month this card measures: this one, or through Shawwal the Ramadan just lived.

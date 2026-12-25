@@ -130,12 +130,11 @@ struct PagesSheet: View {
         let split = model.prayerSplit
         FittedSheet(about: 560) {
             VStack(alignment: .leading, spacing: 18) {
-                ScreenHeader(title: Copy.Settings.pagesPerPrayer).padding(.top, 22)
+                ScreenHeader(title: Copy.Settings.pagesPerPrayer).onSheet(over: 18)
                 DayTotal(pages: split.reduce(0, +), line: model.dayTotalIsFixed ? nil : Copy.Onboarding.khatmahEvery(split.reduce(0, +)))
                 PagesPerPrayer(split: split, keepsTotal: model.dayTotalIsFixed) { model.setPrayerPages($0) }
             }
-            .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 24)
+            .sheetMargins()
         }
     }
 }

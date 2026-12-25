@@ -11,8 +11,7 @@ struct PrayerTimesSheet: View {
         let next = model.nextPrayer
         FittedSheet(about: 520) {
             VStack(alignment: .leading, spacing: 20) {
-                ScreenHeader(title: Copy.Prayer.timesTitle, subtitle: place)
-                    .padding(.top, 22)
+                ScreenHeader(title: Copy.Prayer.timesTitle, subtitle: place).onSheet(over: 20)
                 GroupCard {
                     ForEach(Array(PrayerSlot.obligatory.enumerated()), id: \.element) { i, slot in
                         if i > 0 { RowDivider() }
@@ -34,8 +33,7 @@ struct PrayerTimesSheet: View {
                     }
                 }
             }
-            .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 24)
+            .sheetMargins()
         }
     }
 

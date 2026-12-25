@@ -11,8 +11,8 @@ struct ReaderSettingsSheet: View {
     var body: some View {
         @Bindable var model = model
         FittedSheet(about: 530) {
-            VStack(alignment: .leading, spacing: 22) {
-                ScreenHeader(title: Copy.Reader.settings)
+            VStack(alignment: .leading, spacing: 20) {
+                ScreenHeader(title: Copy.Reader.settings).onSheet(over: 20)
                 VStack(alignment: .leading, spacing: 10) {
                     Text(Copy.Reader.fontSize).font(Typo.bodyBold).accessibilityHidden(true)      // the slider says it
                     // «ع» small and large, like the reader's own size button (a bare alef read as «١»).
@@ -47,7 +47,7 @@ struct ReaderSettingsSheet: View {
                 Text(Copy.Reader.source).font(Typo.small).foregroundStyle(Palette.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(24)
+            .sheetMargins()
         }
         .task(id: chosen) {
             // Once the switch has slid across, everything turns together.
@@ -89,7 +89,8 @@ struct ReadVersesSheet: View {
         let any = sections.contains { !$0.read.isEmpty }
         VStack(alignment: .leading, spacing: 0) {
             ScreenHeader(title: Copy.Reader.readTitle, subtitle: typeSize.isAccessibilitySize ? nil : Copy.Reader.readHint)
-                .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 8)
+                .onSheet(over: 12)      // the rest is the first row's own room
+                .padding(.horizontal, Metrics.gutter)
             List {
                 if typeSize.isAccessibilitySize {
                     // Scroll the summary with the verses so it can't crowd out the undo actions.

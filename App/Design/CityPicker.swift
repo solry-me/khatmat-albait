@@ -19,7 +19,7 @@ struct CityPicker: View {
         let list = Cities.all.filter { wanted.isEmpty || QuranSearch.plain($0.name).contains(wanted) }
         VStack(alignment: .leading, spacing: 12) {
             ScreenHeader(title: Copy.Onboarding.pickCity, subtitle: insteadOfHere ? Copy.Onboarding.locationUnknown : nil)
-                .padding(.horizontal, Metrics.gutter).padding(.top, 22)
+                .onSheet(over: 12).padding(.horizontal, Metrics.gutter)
             // The app's placeholder ink (the system's grey prompt was unmeasured on the white field).
             TextField(text: $query, prompt: Text(Copy.Common.search).foregroundStyle(Palette.placeholder)) { Text(Copy.Common.search) }
                 .accessibilityLabel(Copy.Common.search)
@@ -63,8 +63,7 @@ struct CityPicker: View {
                             .id(city.id)
                         }
                     }
-                    .padding(.horizontal, Metrics.gutter)
-                    .padding(.bottom, 24)
+                    .sheetMargins()
                     .opacity(list.isEmpty ? 0 : 1)       // never an empty card
                 }
                 .scrollIndicators(.hidden)

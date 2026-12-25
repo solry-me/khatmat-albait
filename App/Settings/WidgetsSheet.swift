@@ -11,8 +11,7 @@ struct WidgetsSheet: View {
         let moment = WidgetTimeline.moment(snapshot, at: model.now)
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                ScreenHeader(title: Copy.Widget.title, subtitle: Copy.Widget.hint)
-                    .padding(.top, 22)
+                ScreenHeader(title: Copy.Widget.title, subtitle: Copy.Widget.hint).onSheet(over: 20)
                 VStack(spacing: 14) {
                     HStack(spacing: 14) {
                         square(WirdSmallFace(moment: moment), moment)
@@ -27,8 +26,7 @@ struct WidgetsSheet: View {
                 steps(Copy.Widget.homeTitle, Copy.Widget.homeSteps)
                 steps(Copy.Widget.lockTitle, Copy.Widget.lockSteps)
             }
-            .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 32)
+            .sheetMargins()
         }
         .scrollIndicators(.hidden)
         .plainPage()

@@ -26,18 +26,18 @@ struct ReaderIndexSheet: View {
             : (tab == .suras ? model.readerSuras.map(QuranSearch.Hit.sura) : (1...Quran.juzCount).map(QuranSearch.Hit.juz))
         let read = partsRead
         VStack(alignment: .leading, spacing: 0) {
-            ScreenHeader(title: Copy.Reader.suraIndex)
-                .padding(.horizontal, 22).padding(.top, 22)
-            search.padding(.horizontal, 22).padding(.top, 14)
+            ScreenHeader(title: Copy.Reader.suraIndex).onSheet(over: 0)
+                .padding(.horizontal, Metrics.gutter)
+            search.padding(.horizontal, Metrics.gutter)
             // One juz is open when reading for the family: nothing to choose between.
             if !searching && model.readerPart == nil {
                 Segments(options: [(Tab.suras, Copy.Reader.indexSuras), (.parts, Copy.Reader.indexParts)], selection: $tab)
-                    .padding(.horizontal, 22).padding(.top, 12)
+                    .padding(.horizontal, Metrics.gutter).padding(.top, 12)
             }
             if hits.isEmpty {
                 NoteLine(text: Copy.Reader.indexNothing, color: Palette.inkSoft)
                     .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 22).padding(.top, 32)
+                    .padding(.horizontal, Metrics.gutter).padding(.top, 32)
                 Spacer(minLength: 0)
             } else if !searching, tab == .parts, !typeSize.isAccessibilitySize {
                 parts(read)
@@ -47,7 +47,7 @@ struct ReaderIndexSheet: View {
                         Button { choose(hit) } label: { row(hit, read) }
                             .buttonStyle(FlatPressStyle())
                             .accessibilityAddTraits(isCurrent(hit) ? .isSelected : [])
-                            .listRowInsets(EdgeInsets(top: 5, leading: 22, bottom: 5, trailing: 22))
+                            .listRowInsets(EdgeInsets(top: 5, leading: Metrics.gutter, bottom: 5, trailing: Metrics.gutter))
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                     }
@@ -88,7 +88,7 @@ struct ReaderIndexSheet: View {
     private func parts(_ read: [Int: Int]) -> some View {
         GeometryReader { geo in
             let gap: CGFloat = 9
-            let tall = min(104, max(66, (geo.size.height - 16 - 24 - gap * 5) / 6))
+            let tall = min(104, max(65, (geo.size.height - 16 - Metrics.sheetFoot - gap * 5) / 6))
             ScrollView {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap), count: 5), spacing: gap) {
                     ForEach(1...Quran.juzCount, id: \.self) { juz in
@@ -102,8 +102,8 @@ struct ReaderIndexSheet: View {
                         .accessibilityAddTraits(here ? .isSelected : [])
                     }
                 }
-                .padding(.horizontal, 22)
-                .padding(.top, 16).padding(.bottom, 24)
+                .padding(.top, 16)
+                .sheetMargins()
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)

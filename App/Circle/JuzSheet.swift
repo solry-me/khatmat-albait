@@ -29,6 +29,7 @@ struct JuzSheet: View {
         FittedSheet(about: 450) {
             VStack(alignment: .leading, spacing: 14) {
                 ScreenHeader(title: Copy.Reader.juz(juz), subtitle: Copy.Circle.pageRange(pages.lowerBound, pages.upperBound))
+                    .onSheet(over: 14)
                 HStack(spacing: 8) {
                     if let owner { Avatar(live.members[owner], size: 26) }
                     Text(whose).font(Typo.bodyBold).foregroundStyle(Palette.ink)
@@ -100,7 +101,7 @@ struct JuzSheet: View {
                     }
                 }
             }
-            .padding(22)
+            .sheetMargins()
         }
         .onAppear { if openedRound == nil { openedRound = circle.khatmahsCompleted } }
         .task {

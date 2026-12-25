@@ -25,7 +25,7 @@ struct HouseSettingsSheet: View {
         let owner = circle?.ownerID == model.circles.myID
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ScreenHeader(title: Copy.Circle.settings, subtitle: circle?.name)
+                ScreenHeader(title: Copy.Circle.settings, subtitle: circle?.name).onSheet(over: 16)
                 if circle != nil { houses }
                 if let circle {
                     // Rows in cards, like Settings (deleting your data is a row there too), not
@@ -59,7 +59,7 @@ struct HouseSettingsSheet: View {
                 }
                 if let error = model.circles.lastError { Text(error).font(Typo.small).foregroundStyle(Palette.inkSoft) }
             }
-            .padding(24)
+            .sheetMargins()
             .disabled(busy)
         }
         // The house from outside: at half height the family tab's majlis shows above the sheet, and

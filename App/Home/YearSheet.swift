@@ -44,7 +44,7 @@ struct YearSheet: View {
         FittedSheet(about: model.isPremium ? 760 : 420) {
             VStack(alignment: .leading, spacing: 16) {
                 ScreenHeader(title: Copy.Year.title, subtitle: Copy.Year.summary(shown.reduce(0) { $0 + $1.lit }))
-                    .padding(.top, 22).padding(.bottom, 6)
+                    .onSheet(over: 16)
                 if !months.isEmpty {
                     VStack(spacing: 18) {
                         ForEach(Array(months.reversed().enumerated()), id: \.offset) { i, month in
@@ -63,8 +63,7 @@ struct YearSheet: View {
                         .padding(.top, 6)
                 }
             }
-            .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 24)
+            .sheetMargins()
         }
         .sheet(isPresented: $paywall) { PaywallView().plusSheet() }
     }

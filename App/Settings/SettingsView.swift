@@ -227,8 +227,7 @@ struct SettingsView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 32)
+            .sheetMargins()
         }
         .scrollIndicators(.hidden)
         // "-screenshot settings-data" opens at the end, on «بياناتك».
@@ -279,8 +278,7 @@ struct SettingsView: View {
     }
 
     private var header: some View {
-        ScreenHeader(title: Copy.Settings.title)
-            .padding(.top, 22)
+        ScreenHeader(title: Copy.Settings.title).onSheet(over: 20)
     }
 
     /// What «استراحة اليوم» does to today's pages: spread over a khatmah's days ahead, wait for later
@@ -318,7 +316,7 @@ struct CalculationSheet: View {
         @Bindable var model = model
         FittedSheet(about: 520) {
             VStack(alignment: .leading, spacing: 20) {
-                ScreenHeader(title: Copy.Settings.calculation).padding(.top, 22)
+                ScreenHeader(title: Copy.Settings.calculation).onSheet(over: 20)
                 GroupCard {
                     // Automatic shows «تلقائية» in the menu and names the method under the row: «تلقائية (أم القرى)»
                     // broke over two lines, splitting the bracket.
@@ -361,8 +359,7 @@ struct CalculationSheet: View {
                     }
                 }
             }
-            .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 24)
+            .sheetMargins()
         }
         .tint(Palette.ink)
         .toggleStyle(SwitchStyle())
@@ -380,9 +377,7 @@ struct GoalEditor: View {
     var body: some View {
         FittedSheet(about: 480) {
             VStack(alignment: .leading, spacing: 12) {
-                ScreenHeader(title: Copy.Settings.goal)
-                    .padding(.top, 22)
-                    .padding(.bottom, 8)
+                ScreenHeader(title: Copy.Settings.goal).onSheet(over: 12)
                 if let w = model.ramadanWindow {
                     SectionHeader(title: Copy.Settings.goalRamadan)
                     if model.today < w.start, let end = model.khatmahEnd, end >= w.start, !model.state.isKhatmahGoalFinished {
@@ -412,8 +407,7 @@ struct GoalEditor: View {
                 }
                 .padding(.top, 8)
             }
-            .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 24)
+            .sheetMargins()
         }
         .sheet(isPresented: $pages) { PagesSheet().paperSheet() }
     }
