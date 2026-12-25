@@ -35,8 +35,8 @@ struct PaywallView: View {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColour
 
     private var demo: Bool { StoreService.showsDemoPrices }
-    private var yearlyPrice: String { model.store.yearly?.displayPrice ?? (demo ? "٩٩ ر.س" : "") }
-    private var monthlyPrice: String { model.store.monthly?.displayPrice ?? (demo ? "٢٩ ر.س" : "") }
+    private var yearlyPrice: String { model.store.yearly?.displayPrice ?? (demo ? StoreService.demoPrices.yearly : "") }
+    private var monthlyPrice: String { model.store.monthly?.displayPrice ?? (demo ? StoreService.demoPrices.monthly : "") }
     private var selectedAvailable: Bool { demo || (plan == .yearly ? model.store.yearly != nil : model.store.monthly != nil) }
     private var trialOffered: Bool { model.store.offersTrial }
     private var trial: Bool { plan == .yearly && trialOffered }
@@ -61,7 +61,7 @@ struct PaywallView: View {
     /// The yearly price spread over twelve months, as App Store formats it.
     private var yearlyPerMonth: String? {
         if let y = model.store.yearly { return (y.price / 12).formatted(y.priceFormatStyle) }
-        return demo ? "٨٫٢٥ ر.س" : nil
+        return demo ? StoreService.demoPrices.perMonth : nil
     }
 
     /// How much the yearly plan saves against twelve months, rounded down (only when it's worth saying).

@@ -49,6 +49,14 @@ final class StoreService {
         #endif
     }()
     static var showsDemoPrices: Bool { ScreenshotMode.screen != nil || isTestCopy }
+    /// "paywall-price-egypt", "paywall-price-dollars": the page with prices as long as they come elsewhere (Kuwait,
+    /// Jordan and Morocco are billed in dollars).
+    static var demoPrices: (yearly: String, monthly: String, perMonth: String) {
+        let screen = ScreenshotMode.screen ?? ""
+        if screen.contains("-egypt") { return ("٣٤٩٫٩٩ ج.م.", "٩٩٫٩٩ ج.م.", "٢٩٫١٧ ج.م.") }
+        if screen.contains("-dollars") { return ("US$24.99", "US$6.99", "US$2.08") }
+        return ("٩٩ ر.س", "٢٩ ر.س", "٨٫٢٥ ر.س")
+    }
 
     var yearly: Product? { products.first { $0.id == Self.yearlyID } }
     var monthly: Product? { products.first { $0.id == Self.monthlyID } }
