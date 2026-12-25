@@ -357,6 +357,10 @@ struct RootView: View {
 
     private func applyScreenshotRoute() {
         guard let screen = ScreenshotMode.screen else { return }
+        #if DEBUG || TEST_COPY
+        // Back from a page tried by hand, the list is what opens, not again the screen the app was launched on.
+        if TestDesk.shared.turn > 0, TestDesk.screen == nil { return }
+        #endif
         switch screen {
         case "reader-family", "reader-family-moved", "reader-family-finished":
             if let house = model.circles.circles.first {
