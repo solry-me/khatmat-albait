@@ -38,8 +38,8 @@ struct PagesPerPrayer: View {
 
     private func column(_ i: Int, _ slot: PrayerSlot) -> some View {
         let pages = split[i], on = i == chosen, name = Copy.Prayer.name(slot)
-        // Eight pages reach the top; whoever reads more has all five drawn smaller, never cut.
-        let tall = house + sky * CGFloat(pages) / CGFloat(max(8, split.max() ?? 0))
+        // Six pages reach the top; whoever reads more has all five drawn smaller, never cut.
+        let tall = house + sky * CGFloat(pages) / CGFloat(max(6, split.max() ?? 0))
         return Button { chosen = i } label: {
             VStack(spacing: 0) {
                 Text(pages > 0 ? pages.ar : "–").font(Typo.display(on ? 30 : 22)).foregroundStyle(on ? Palette.ink : Palette.ink2)

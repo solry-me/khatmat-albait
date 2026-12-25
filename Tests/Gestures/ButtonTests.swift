@@ -963,7 +963,7 @@ final class ButtonTests: XCTestCase {
         reaches(Step.face)
         press(button("تجاوُز"), "«تجاوُز» under the pictures")
         reaches(Step.who)
-        press(button(saying: "قراءة يومية تناسب وقتك"), "«لي»")
+        press(button("لي"), "«لي»")
         reaches(Step.city)
         chooseJeddah()
         reaches(Step.plan)
