@@ -1,6 +1,6 @@
 # The app lock: everything is built, only Apple's permission is left
 
-Your chosen apps stay locked each day until today's reading is done, and lock by themselves at each prayer's time. **The whole lock is Plus's** (owner, 26 Dec 2026): 7 days free, and free for whoever can't pay. Without Plus nothing locks, a pause begun by hand included. The code is complete, but it isn't in the App Store's build yet: Apple has to grant the **Family Controls** permission first, and until then a build that carries the lock can't be signed, and one that holds it asleep can be refused (App Review 2.5.19 allows no hidden or dormant features).
+Your chosen apps stay locked each day until today's reading is done, and lock by themselves at each prayer's time. **The whole lock is Plus's** (owner, 26 Dec 2026): 7 days free, and free for whoever can't pay. Without Plus nothing locks, a pause begun by hand included. Someone who cancels is free of it the moment Plus stops, though they never open the app again (`SharedProgress.plusEnds`). The code is complete, but it isn't in the App Store's build yet: Apple has to grant the **Family Controls** permission first, and until then a build that carries the lock can't be signed, and one that holds it asleep can be refused (App Review 2.5.19 allows no hidden or dormant features).
 
 ## Which build has it
 

@@ -38,4 +38,14 @@ final class PlusStandingTests: XCTestCase {
         XCTAssertTrue(late.active)
         XCTAssertNil(standing(.init(expires: after(-2), freeTrial: true, renews: true)).trialEnds, "a trial that is over has no reminder")
     }
+
+    func testPlusIsKnownToStopOnlyOnceItWontRenew() {
+        XCTAssertEqual(standing(.init(expires: after(4), renews: false)).stops, after(4))
+        XCTAssertEqual(standing(.init(expires: after(4), freeTrial: true, renews: false)).stops, after(4), "a trial called off, too")
+        XCTAssertNil(standing(.init(expires: after(4), renews: true)).stops)
+        XCTAssertNil(standing(.init(expires: after(4))).stops, "nobody can say: it goes on")
+        XCTAssertNil(standing(.init(expires: after(4), renews: false), .init(expires: after(30), renews: true)).stops, "another goes on")
+        XCTAssertEqual(standing(.init(expires: after(9), revoked: true), .init(expires: after(4), renews: false)).stops, after(4), "a refunded one counts for nothing")
+        XCTAssertNil(standing().stops)
+    }
 }

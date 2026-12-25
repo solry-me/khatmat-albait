@@ -13,6 +13,7 @@ extension AppModel {
         lock.sync(day: today, pagesRead: pagesCounted,
                   target: targetToday, on: locksUntilRead, prayers: prayersToLock, paused: isPausedToday,
                   quiet: eidQuiet, upcoming: plannedTargets(days: 7),
+                  plusEnds: settings.cantAffordGranted ? nil : store.stops,
                   resetLocal: resetOnDeviceClock)
     }
 

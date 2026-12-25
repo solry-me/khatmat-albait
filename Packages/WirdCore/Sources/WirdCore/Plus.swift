@@ -23,10 +23,15 @@ public struct PlusStanding: Equatable, Sendable {
     /// When a free trial turns into a charge, which is what its reminder is for. Nil once it has been cancelled:
     /// whoever cancelled on the first day was told five days later how to cancel.
     public let trialEnds: Date?
+    /// When Plus stops, once every purchase is known not to renew. Nil while one goes on by itself, or nobody can say:
+    /// whoever pays is never cut off for a question the App Store left open.
+    public let stops: Date?
 
     public init(_ purchases: [PlusPurchase], now: Date) {
         let held = purchases.filter { !$0.revoked }
         active = !held.isEmpty
         trialEnds = held.filter { $0.freeTrial && $0.renews != false }.compactMap(\.expires).filter { $0 > now }.max()
+        let ends = held.compactMap { $0.renews == false ? $0.expires : nil }
+        stops = !held.isEmpty && ends.count == held.count ? ends.max() : nil
     }
 }

@@ -16,6 +16,10 @@ final class StoreService {
     /// The App Store's last answer, kept between launches: a subscriber's first screens are drawn before the next.
     private(set) var hasPlus: Bool
     private static let hadPlus = "plus"
+    /// When Plus stops, once it has been cancelled (`PlusStanding.stops`); kept the same way. The lock has to know it with
+    /// the app closed: someone who had cancelled stayed locked until they opened an app they had left.
+    private(set) var stops: Date?
+    private static let plusStops = "plusStops"
     private(set) var trialEligible = false
     private(set) var trialDuration: String?
     private(set) var trialHasReminderWindow = false
@@ -29,6 +33,7 @@ final class StoreService {
 
     init() {
         hasPlus = ScreenshotMode.screen == nil && UserDefaults.standard.bool(forKey: Self.hadPlus)
+        stops = ScreenshotMode.screen == nil ? UserDefaults.standard.object(forKey: Self.plusStops) as? Date : nil
         updates = Task { [weak self] in
             for await result in Transaction.updates {
                 if case .verified(let t) = result { await t.finish() }
@@ -106,21 +111,24 @@ final class StoreService {
     }
 
     private func readEntitlements() async {
-        var held: [PlusPurchase] = [], trialGroup: String?
+        var held: [PlusPurchase] = [], group: String?
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result, Self.productIDs.contains(t.productID) else { continue }
             let trial = t.offerType == .introductory
-            if trial { trialGroup = t.subscriptionGroupID }
+            group = t.subscriptionGroupID ?? group
             held.append(PlusPurchase(expires: t.expirationDate, revoked: t.revocationDate != nil, freeTrial: trial))
         }
-        // At once: whether a trial goes on can take the App Store a while to say.
+        // At once: whether it goes on can take the App Store a while to say.
         let active = PlusStanding(held, now: .now).active
         if hasPlus != active { hasPlus = active }
         if ScreenshotMode.screen == nil { UserDefaults.standard.set(active, forKey: Self.hadPlus) }
-        if let trialGroup, let renews = await renews(trialGroup) {
+        if let group, let renews = await renews(group) {
             for i in held.indices { held[i].renews = renews }
         }
-        await onTrialChanged?(PlusStanding(held, now: .now).trialEnds)
+        let standing = PlusStanding(held, now: .now)
+        stops = standing.stops
+        if ScreenshotMode.screen == nil { UserDefaults.standard.set(stops, forKey: Self.plusStops) }
+        await onTrialChanged?(standing.trialEnds)
     }
 
     /// Whether the subscription running now goes on by itself. Nil when the App Store can't say.

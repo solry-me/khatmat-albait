@@ -25,6 +25,8 @@ struct SharedProgress: Codable, Equatable {
     /// The plan's reading target for the coming days, by day key ("2027-03-12"), so a phone left closed for days locks
     /// with that day's own target (none once a khatmah is finished), not the last one the app wrote.
     var upcoming: [String: Int]?
+    /// When a Plus that was cancelled stops: nothing locks from then on, though the app isn't opened again.
+    var plusEnds: Date?
     /// When today was last written, by the app or by the monitor as it began the day: iOS's call for a new day can come
     /// late, twice, or the moment its hours are asked for, and none of those may begin a day that has begun.
     var writtenAt: Date?
@@ -65,7 +67,8 @@ struct SharedProgress: Codable, Equatable {
     /// that come by themselves (without it the only quick way out at a prayer would be to tick one not prayed), but never
     /// a pause begun by hand.
     func shouldShield(at now: Date) -> Bool {
-        inPrayerPause(at: now) || !inEmergency(at: now) && (prayer(at: now) != nil || readingHolds(at: now))
+        now < plusEnds ?? .distantFuture
+            && (inPrayerPause(at: now) || !inEmergency(at: now) && (prayer(at: now) != nil || readingHolds(at: now)))
     }
 
     /// Spends one of the day's short unlocks, if something it can lift holds the apps and one is left.
@@ -113,7 +116,7 @@ extension SharedProgress {
     /// Not `prayers` (see there).
     enum CodingKeys: String, CodingKey {
         case day, pagesRead, target, pausedDay, lockOn, emergencyUsed, emergencyUntil
-        case prayerPauseUntil, quiet, upcoming, writtenAt
+        case prayerPauseUntil, quiet, upcoming, writtenAt, plusEnds
     }
 
     init(from decoder: Decoder) throws {
@@ -133,6 +136,7 @@ extension SharedProgress {
         quiet = optional(.quiet)
         upcoming = optional(.upcoming)
         writtenAt = optional(.writtenAt)
+        plusEnds = optional(.plusEnds)
     }
 }
 #endif

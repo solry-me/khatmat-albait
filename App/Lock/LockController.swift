@@ -141,9 +141,10 @@ final class LockController {
     /// Writes today's reading for the extensions and puts the shields up or down.
     /// - Parameters:
     ///   - prayers: the week's windows to lock in; none with that switch off.
+    ///   - plusEnds: when a Plus that was cancelled stops, after which nothing locks, the app opened or not.
     ///   - resetLocal: the daily reset as hour and minute on the device's clock.
     func sync(day: DayKey, pagesRead: Int, target: Int, on: Bool, prayers: [PrayerWindow], paused: Bool, quiet: [DateInterval],
-              upcoming: [DayKey: Int], resetLocal: (hour: Int, minute: Int)) {
+              upcoming: [DayKey: Int], plusEnds: Date?, resetLocal: (hour: Int, minute: Int)) {
         refresh()
         syncedAt = now
         var p = live ? SharedProgress.load() : progress
@@ -161,6 +162,7 @@ final class LockController {
         p.target = target
         p.quiet = quiet.isEmpty ? nil : quiet
         p.upcoming = upcoming.isEmpty ? nil : Dictionary(uniqueKeysWithValues: upcoming.map { ($0.key.description, $0.value) })
+        p.plusEnds = plusEnds
         p.lockOn = on && access == .approved
         let before = p.prayers
         p.prayers = access == .approved ? prayers.map { LockedPrayer(slot: $0.slot.rawValue, start: $0.start, end: $0.end) } : []
