@@ -555,7 +555,7 @@ final class GestureTests: XCTestCase {
         XCTAssertTrue(today("١٣").exists, "the page counts")
     }
 
-    /// The day's last page: the card comes back and says so, and reading on sends it away again.
+    /// The day's last page: it is said over the page and nothing comes back; the card says it too, once it is called.
     func testTheDayDoneIsSaidOnTheCard() {
         open("reader-pages-last")
         XCTAssertTrue(onPage("٢٥٢", within: 10))
@@ -563,10 +563,11 @@ final class GestureTests: XCTestCase {
         if index.exists { tapThePage() }
         bars(false, "the words alone on the day's last page")
         pullPastTheFoot()
-        bars(true, "the day done, the card comes back")
+        sleep(4)
+        bars(false, "the day done, nothing comes over the words")
+        tapThePage()
+        bars(true, "called back, the card is there")
         XCTAssertTrue(anything(saying: "اكتملت قراءة اليوم").waitForExistence(timeout: 5), "and says so")
-        scroll(-290)
-        bars(false, "reading on, it goes")
     }
 
     /// A sideways drag, however far, turns nothing.

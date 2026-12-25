@@ -34,8 +34,8 @@ struct ReaderView: View {
         .onChange(of: model.readerPartChange) { _, change in if change != nil { focus.show() } }
         .onChange(of: model.look.layout) { _, _ in focus.show() }
         .onChange(of: voiceOver) { _, on in if on { focus.show() } }
-        // Today's reading done is felt, said and shown on the card, and nothing stands in the way of reading on.
-        .sensoryFeedback(.success, trigger: dayDone) { _, now in now }
+        // Today's reading done is felt, said and shown at the screen's edge, and nothing stands in the way of reading on.
+        .overlay { DayDoneMark(focus: focus) }
         .onChange(of: dayDone) { _, now in
             guard now else { return }
             focus.dayDone()
@@ -57,6 +57,10 @@ struct ReaderView: View {
             guard ScreenshotMode.screen?.contains("-focus") == true else { return }
             try? await Task.sleep(for: .milliseconds(2600))
             focus.toggle()
+            // "reader-pages-last-focus-done": and then the day's last page is read.
+            guard ScreenshotMode.screen?.contains("-focus-done") == true else { return }
+            try? await Task.sleep(for: .milliseconds(1200))
+            model.markRead(page: model.readerPage)
         }
         .task { if let screen = ScreenshotMode.screen, screen.hasPrefix("reader"), screen.contains("-settings") || screen == "reader-verses" { showSettings = true } }
     }
