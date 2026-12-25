@@ -199,7 +199,14 @@ jobs:
           TEXT_SIZE: ${{ matrix.shard.text }}
         run: bash scripts/ci-pick-sim.sh
 
+      # Twice if need be: GitHub's own store timed out, and a Mac that had waited its turn did nothing (25 Dec 2026).
       - uses: actions/download-artifact@v4
+        id: fetched
+        continue-on-error: true
+        with:
+          name: app
+      - uses: actions/download-artifact@v4
+        if: ${{ steps.fetched.outcome == 'failure' }}
         with:
           name: app
 
@@ -252,7 +259,14 @@ jobs:
           TEXT_SIZE: default
         run: bash scripts/ci-pick-sim.sh
 
+      # Twice if need be: GitHub's own store timed out, and a Mac that had waited its turn did nothing (25 Dec 2026).
       - uses: actions/download-artifact@v4
+        id: fetched
+        continue-on-error: true
+        with:
+          name: app
+      - uses: actions/download-artifact@v4
+        if: ${{ steps.fetched.outcome == 'failure' }}
         with:
           name: app
 
@@ -305,7 +319,14 @@ jobs:
           TEXT_SIZE: default
         run: bash scripts/ci-pick-sim.sh
 
+      # Twice if need be: GitHub's own store timed out, and a Mac that had waited its turn did nothing (25 Dec 2026).
       - uses: actions/download-artifact@v4
+        id: fetched
+        continue-on-error: true
+        with:
+          name: app
+      - uses: actions/download-artifact@v4
+        if: ${{ steps.fetched.outcome == 'failure' }}
         with:
           name: app
 
