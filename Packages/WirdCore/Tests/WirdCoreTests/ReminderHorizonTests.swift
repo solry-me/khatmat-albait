@@ -170,6 +170,27 @@ final class ReminderHorizonTests: XCTestCase {
         XCTAssertEqual(plan(options(riyadh, prayers: false, reading: false, night: 150), now: at(DayKey(year: 2027, month: 3, day: 20), 20, 0, tz)), [])
     }
 
+    func testTheNoticeNeverComesInTheMiddleOfTheNight() throws {
+        // Half an hour after the last Isha's reminder is 00:03 in Dunedin at the end of January, and 00:50 in December.
+        let dunedin = PrayerLocation(latitude: -45.88, longitude: 170.5, timeZoneID: "Pacific/Auckland", countryCode: "NZ", cityName: nil)
+        for location in [dunedin, invercargill, riyadh] {
+            let tz = location.timeZone
+            var cal = Calendar(identifier: .gregorian); cal.timeZone = tz
+            for offset in stride(from: 0, to: 365, by: 5) {
+                let first = DayKey(year: 2026, month: 12, day: 24).adding(days: offset)
+                for prayers in [true, false] {
+                    let p = plan(options(location, prayers: prayers, reading: true, night: nil), now: at(first, 12, 0, tz))
+                    let notice = try XCTUnwrap(p.first { $0.kind == .reopen }).date, hour = cal.component(.hour, from: notice)
+                    let last = try XCTUnwrap(p.filter { $0.kind != .reopen }.map(\.date).max())
+                    let label = "\(location.latitude) \(first) prayers=\(prayers): \(hour)"
+                    XCTAssertTrue((ReminderPlanner.reopenMorningHour..<ReminderPlanner.latestNudgeHour).contains(hour), label)
+                    XCTAssertGreaterThan(notice, last, label)
+                    XCTAssertLessThan(notice.timeIntervalSince(last), 12 * 3600, label)
+                }
+            }
+        }
+    }
+
     func testATinyBudgetStillEndsWithTheNotice() {
         let day = DayKey(year: 2027, month: 7, day: 1)
         let tz = riyadh.timeZone
