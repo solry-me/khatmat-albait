@@ -249,7 +249,7 @@ final class Smoothness: NSObject {
         for _ in 0..<40 where found == nil && screen.hasPrefix("reader") { try? await Task.sleep(for: .milliseconds(250)); found = longest(over: room) }
         guard let view = found ?? longest(over: -2000) else { return }
         let end = view.contentSize.height + view.adjustedContentInset.bottom - view.bounds.height
-        let y = screen.contains("-foot") ? end : screen.hasSuffix("-pulled") ? -view.adjustedContentInset.top - 300      // as far as it goes
+        let y = screen.contains("-foot") ? end : screen.hasSuffix("-pulled") ? -view.adjustedContentInset.top - PullResistance.page(finger: 600)      // as far as a finger gets it
             : min(end, view.contentOffset.y + 210)
         view.setContentOffset(CGPoint(x: view.contentOffset.x, y: y), animated: false)
     }
