@@ -109,6 +109,7 @@ struct PlusBenefits: View {
                 AppsWaiting(short: short).padding(.top, short ? 4 : 6)
                 RowDivider().padding(.top, short ? 10 : 12).padding(.bottom, short ? 2 : 6)
                 line("lock.fill", Copy.Paywall.apps)
+                line("clock.fill", Copy.Lock.prayersTitle)
             }
             #endif
             line("person.2.fill", Copy.Paywall.houses)
