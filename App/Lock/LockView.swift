@@ -3,8 +3,8 @@ import FamilyControls
 import SwiftUI
 import WirdCore
 
-/// «القفل»: the apps you chose stay locked each day until today's reading is done and, with Plus, at each prayer's time.
-/// Top to bottom: what the lock is doing right now (with the one thing that opens it: today's pages, or the prayer), the
+/// «القفل», which is Plus's: the apps you chose stay locked each day until today's reading is done, and at each prayer's
+/// time. Without Plus the page says so, and leads to it (`LockOffer`). With it, top to bottom: what the lock is doing right now (with the one thing that opens it: today's pages, or the prayer), the
 /// chosen apps, then the short unlock and the two switches. Before Screen Time access is granted, a card explains it first
 /// (Apple asks twice).
 struct LockView: View {
@@ -14,8 +14,8 @@ struct LockView: View {
     @State private var picking = false
     @State private var draft = FamilyActivitySelection()
     @State private var paywall = false
-    /// Plus's page was opened by the row for the prayers. Once it has gone, with Plus, the row is a switch, and on.
-    @State private var wantsPrayers = false
+    /// As in `PlusRow`: the page stays what it was until the page about Plus has gone.
+    @State private var stays = false
 
     /// Holding the apps now.
     private var locked: Bool { model.lock.shieldsUp }
@@ -28,13 +28,17 @@ struct LockView: View {
                 ScreenHeader(title: Copy.Lock.title)
                     .padding(.top, 8)
 
-                if lock.access != .approved { accessCard }
-                statusCard
-                appsCard
-                controlsCard
+                if model.isPremium && !stays {
+                    if lock.access != .approved { accessCard }
+                    statusCard
+                    appsCard
+                    controlsCard
+                } else {
+                    LockOffer { stays = true; paywall = true }
+                }
 
                 // Said while the apps are being chosen, not every day after.
-                if lock.access != .approved || lock.chosenCount == 0 {
+                if model.isPremium && !stays, lock.access != .approved || lock.chosenCount == 0 {
                     Text(Copy.Lock.privacy)
                         .font(Typo.small).foregroundStyle(Palette.inkSoft)
                         .frame(maxWidth: .infinity)
@@ -59,13 +63,13 @@ struct LockView: View {
         .familyActivityPicker(isPresented: $picking, selection: $draft)
         .onChange(of: picking) { _, open in
             if open { draft = lock.selection; return }
-            if !lock.choose(draft, premium: model.isPremium) { paywall = true }
+            lock.choose(draft)
             model.syncLock()
         }
-        .sheet(isPresented: $paywall, onDismiss: {
-            if wantsPrayers, model.isPremium { setPrayers(true) }
-            wantsPrayers = false
-        }) { PaywallView().plusSheet() }
+        .sheet(isPresented: $paywall, onDismiss: { withAnimation(.easeOut(duration: 0.25).onceGone) { stays = false } }) {
+            // The page has shown what it brings already.
+            PaywallView(atPrices: true).plusSheet()
+        }
         .speaks(model.lock.lastError)
         // Like Home and the family's house, the page follows the hour: after Maghrib it turns to
         // the night theme (it stayed on the noon sky and cream cards at Isha).
@@ -240,7 +244,7 @@ struct LockView: View {
         .panel()
     }
 
-    /// The quiet things, one row each: five minutes when they're needed (twice a day, three times with Plus), the lock at
+    /// The quiet things, one row each: five minutes when they're needed (three times a day), the lock at
     /// each prayer, and the reading's lock, last, so it's never the first thing in reach.
     @ViewBuilder private var controlsCard: some View {
         let lock = model.lock
@@ -269,21 +273,10 @@ struct LockView: View {
                 }
                 if short && (on || prayers) { RowDivider().transition(.inTurn) }
                 if prayers {
-                    if model.isPremium && !wantsPrayers {
-                        ListRow(symbol: "clock.fill", title: Copy.Lock.prayersTitle, controlSpeaks: true) {
-                            Toggle(Copy.Lock.prayersTitle, isOn: Binding(get: { model.locksAtPrayers }, set: { setPrayers($0) }))
-                                .labelsHidden()
-                                .toggleStyle(SwitchStyle())
-                        }
-                    } else {
-                        // Plus's, and it says so: a switch that opened a page about Plus and went back was a trick.
-                        Button { wantsPrayers = true; paywall = true } label: {
-                            ListRow(symbol: "clock.fill", title: Copy.Lock.prayersTitle) {
-                                Text(Copy.Paywall.plusShort).font(Typo.bodyBold).foregroundStyle(Palette.lilacInk)
-                                Chevron()
-                            }
-                        }
-                        .buttonStyle(FlatPressStyle())
+                    ListRow(symbol: "clock.fill", title: Copy.Lock.prayersTitle, controlSpeaks: true) {
+                        Toggle(Copy.Lock.prayersTitle, isOn: Binding(get: { model.locksAtPrayers }, set: { setPrayers($0) }))
+                            .labelsHidden()
+                            .toggleStyle(SwitchStyle())
                     }
                 }
                 if prayers && on { RowDivider().transition(.inTurn) }
@@ -352,6 +345,26 @@ private struct LockedApp<Icon: View, Name: View>: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// The «القفل» tab for whoever hasn't Plus: what the lock does, seen before it is read, and the way to it.
+private struct LockOffer: View {
+    @Environment(AppModel.self) private var model
+    let open: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            AppsWaiting(short: false).padding(.top, 4)
+            RowDivider().padding(.top, 16).padding(.bottom, 8)
+            PlusBenefit(symbol: "book.closed.fill", name: Copy.Paywall.apps)
+            PlusBenefit(symbol: "clock.fill", name: Copy.Lock.prayersTitle)
+            PlusBenefit(symbol: "phone.fill", name: Copy.Lock.stepPoints[0])
+            Button(model.store.offersTrial ? Copy.Paywall.freeFor(model.store.trialLength) : Copy.Paywall.seeOptions, action: open)
+                .buttonStyle(PrimaryButtonStyle(fill: Palette.lilacButton))
+                .padding(.top, 16)
+        }
+        .panel()
     }
 }
 #endif

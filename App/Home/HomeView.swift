@@ -313,7 +313,7 @@ extension AppModel {
     var homeAction: HomeAction {
         HomeAction.next(state: state, today: today, record: todayRecord, current: currentPrayer, prayed: prayersPrayed,
                         active: settings.activePause, pending: settings.pendingPause,
-                        pauseLeads: FeatureFlags.lock && lock.canPausePrayer || prayerHasJustCome)
+                        pauseLeads: locksInPause || prayerHasJustCome)
     }
 
     /// From the call to prayer until most have prayed it: some twenty minutes to the iqama, and the prayer.

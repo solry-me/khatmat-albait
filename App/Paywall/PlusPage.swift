@@ -108,18 +108,24 @@ struct PlusBenefits: View {
             if FeatureFlags.lock {
                 AppsWaiting(short: short).padding(.top, short ? 4 : 6)
                 RowDivider().padding(.top, short ? 10 : 12).padding(.bottom, short ? 2 : 6)
-                line("lock.fill", Copy.Paywall.apps)
-                line("clock.fill", Copy.Lock.prayersTitle)
+                PlusBenefit(symbol: "lock.fill", name: Copy.Paywall.apps, short: short, tight: tight)
+                PlusBenefit(symbol: "clock.fill", name: Copy.Lock.prayersTitle, short: short, tight: tight)
             }
             #endif
-            line("person.2.fill", Copy.Paywall.houses)
-            line("calendar", Copy.Paywall.year)
+            PlusBenefit(symbol: "person.2.fill", name: Copy.Paywall.houses, short: short, tight: tight)
+            PlusBenefit(symbol: "calendar", name: Copy.Paywall.year, short: short, tight: tight)
         }
         .padding(.horizontal, 18).padding(.vertical, tight ? 6 : 12)
         .plusCard()
     }
+}
 
-    private func line(_ symbol: String, _ name: String) -> some View {
+/// One thing Plus brings: its picture and its name. The lock's own page says the lock's as this list does.
+struct PlusBenefit: View {
+    let symbol: String, name: String
+    var short = false, tight = false
+
+    var body: some View {
         HStack(spacing: short ? 12 : 16) {
             Image(systemName: symbol).font(.system(size: short ? 18 : 22, weight: .semibold))
                 .frame(width: short ? 28 : 34)
@@ -138,7 +144,7 @@ struct PlusBenefits: View {
 #if LOCK
 /// What Plus is, seen before it is read: someone's apps wait, grey, while the day's bar fills; it is full, and they light up
 /// one after the other. Then the next day. Drawn as kinds of app and not as anyone's own icon.
-private struct AppsWaiting: View {
+struct AppsWaiting: View {
     let short: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var read = AppsWaiting.begun

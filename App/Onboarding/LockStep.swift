@@ -40,11 +40,7 @@ struct LockStep: View {
         .speaks(selectionIssue ?? model.lock.lastError)
         .onChange(of: picking) { _, open in
             guard !open else { return }
-            guard model.lock.choose(draft, premium: model.isPremium) else {
-                model.settings.lockEnabled = false
-                selectionIssue = Copy.Lock.selectionTooLarge
-                return
-            }
+            model.lock.choose(draft)
             guard model.lock.chosenCount > 0 else {
                 model.settings.lockEnabled = false
                 selectionIssue = Copy.Lock.selectionEmpty

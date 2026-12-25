@@ -14,7 +14,6 @@ struct SharedProgress: Codable, Equatable {
     /// The reading lock is enabled and Screen Time access was granted.
     var lockOn = false
     /// Short unlocks allowed per day (2, or 3 with Plus).
-    var emergencyPerDay = 2
     var emergencyUsed = 0
     var emergencyUntil: Date?
     /// A prayer pause («وقفة للصلاة») shields the chosen apps until this time, whatever the reading.
@@ -33,11 +32,11 @@ struct SharedProgress: Codable, Equatable {
     /// which only the app writes: an extension saving its part just as a prayer is ticked would put it back.
     var prayers: [LockedPrayer] = []
 
-    static let emergencyMinutes = 5
+    static let emergencyMinutes = 5, emergencyPerDay = 3
 
     var pagesLeft: Int { max(0, target - pagesRead) }
     var isDone: Bool { target > 0 && pagesRead >= target }
-    var emergencyLeft: Int { max(0, emergencyPerDay - emergencyUsed) }
+    var emergencyLeft: Int { max(0, Self.emergencyPerDay - emergencyUsed) }
     var isPausedToday: Bool { pausedDay != nil && pausedDay == day }
     /// One of the two locks that come by themselves is on: until the reading is done, or at each prayer.
     var isOn: Bool { lockOn || !prayers.isEmpty }
@@ -98,7 +97,7 @@ struct SharedProgress: Codable, Equatable {
 extension SharedProgress {
     /// Not `prayers` (see there).
     enum CodingKeys: String, CodingKey {
-        case day, pagesRead, target, pausedDay, lockOn, emergencyPerDay, emergencyUsed, emergencyUntil
+        case day, pagesRead, target, pausedDay, lockOn, emergencyUsed, emergencyUntil
         case prayerPauseUntil, quiet, upcoming, registeredAt
     }
 
@@ -113,7 +112,6 @@ extension SharedProgress {
         target = value(.target, d.target)
         pausedDay = optional(.pausedDay)
         lockOn = value(.lockOn, d.lockOn)
-        emergencyPerDay = value(.emergencyPerDay, d.emergencyPerDay)
         emergencyUsed = value(.emergencyUsed, d.emergencyUsed)
         emergencyUntil = optional(.emergencyUntil)
         prayerPauseUntil = optional(.prayerPauseUntil)

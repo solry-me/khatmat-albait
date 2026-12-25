@@ -28,9 +28,6 @@ final class LockController {
     private var now: Date { stopped ?? Date() }
     private var syncedAt: Date
 
-    /// Free locks up to this many picks (an app, a category or a site each count one); Plus is unlimited.
-    static let freeLimit = 3
-
     /// - Parameter demo: the hour a screenshot demo shows.
     init(demo: Date?) {
         let live = FeatureFlags.lockEntitled && demo == nil
@@ -44,11 +41,11 @@ final class LockController {
         } else {
             access = .approved
             selection = FamilyActivitySelection()
-            progress = SharedProgress(day: "", pagesRead: 0, target: 0, lockOn: true, emergencyPerDay: 2, emergencyUsed: 0)
+            progress = SharedProgress(day: "", pagesRead: 0, target: 0, lockOn: true, emergencyUsed: 0)
         }
     }
 
-    /// How many picks are in the selection (the demo shows a typical free set of three).
+    /// How many picks are in the selection (the demo shows a typical set of three).
     var chosenCount: Int {
         live ? selection.applicationTokens.count + selection.categoryTokens.count + selection.webDomainTokens.count : 3
     }
@@ -115,18 +112,13 @@ final class LockController {
         access = Self.map(AuthorizationCenter.shared.authorizationStatus)
     }
 
-    /// Saves a new choice of apps. Over the free limit without Plus, the choice is kept back and
-    /// the caller shows the paywall.
-    @discardableResult
-    func choose(_ new: FamilyActivitySelection, premium: Bool) -> Bool {
-        let count = new.applicationTokens.count + new.categoryTokens.count + new.webDomainTokens.count
-        guard premium || count <= Self.freeLimit else { return false }
+    /// Saves a new choice of apps.
+    func choose(_ new: FamilyActivitySelection) {
         selection = new
         if live {
             LockShield.saveSelection(new)
             LockShield.sync()
         }
-        return true
     }
 
     /// Writes today's reading for the extensions and puts the shields up or down.
@@ -134,7 +126,7 @@ final class LockController {
     ///   - prayers: the week's windows to lock in; none with that switch off.
     ///   - resetLocal: the daily reset as hour and minute on the device's clock.
     func sync(day: DayKey, pagesRead: Int, target: Int, on: Bool, prayers: [PrayerWindow], paused: Bool, quiet: [DateInterval],
-              upcoming: [DayKey: Int], emergencyPerDay: Int, resetLocal: (hour: Int, minute: Int)) {
+              upcoming: [DayKey: Int], resetLocal: (hour: Int, minute: Int)) {
         refresh()
         syncedAt = now
         var p = live ? SharedProgress.load() : progress
@@ -152,7 +144,6 @@ final class LockController {
         let before = p.prayers
         p.prayers = access == .approved ? prayers.map { LockedPrayer(slot: $0.slot.rawValue, start: $0.start, end: $0.end) } : []
         if !p.isOn || !p.inEmergency(at: now) { p.emergencyUntil = nil }
-        p.emergencyPerDay = emergencyPerDay
         progress = p
         guard live else { return }
         p.save()

@@ -45,7 +45,6 @@ struct NoLock {
     init(demo: Date?) {}
     var shieldsUp: Bool { false }
     var chosenCount: Int { 0 }
-    var canPausePrayer: Bool { false }
     var heldPrayer: PrayerSlot? { nil }
     func refresh() {}
     func hasTurned(at now: Date) -> Bool { false }
@@ -57,7 +56,9 @@ struct NoLock {
 }
 
 extension AppModel {
+    var locksUntilRead: Bool { false }
     var locksAtPrayers: Bool { false }
+    var locksInPause: Bool { false }
     func syncLock() {}
 }
 #endif

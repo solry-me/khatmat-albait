@@ -48,14 +48,14 @@ struct WelcomeStep: View {
                     }
                     VStack(spacing: 0) {
                         VStack(spacing: 0) {
-                            Text(FeatureFlags.lock ? Copy.Onboarding.welcomeTitle : Copy.Onboarding.welcomeTitleNoLock)
+                            Text(Copy.Onboarding.welcomeTitle)
                                 .font(Typo.display(34))
                                 .foregroundStyle(Palette.ink)
                                 .multilineTextAlignment(.center)
                                 .lineSpacing(2)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityAddTraits(.isHeader)
-                            Text(FeatureFlags.lock ? Copy.Onboarding.welcomeBodyWithLock : Copy.Onboarding.welcomeBody)
+                            Text(Copy.Onboarding.welcomeBody)
                                 .font(Typo.body)
                                 .foregroundStyle(Palette.inkSoft)
                                 .multilineTextAlignment(.center)

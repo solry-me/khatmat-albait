@@ -154,8 +154,7 @@ struct PrayerPauseFlow: View {
 
     /// The length, where the time will run, and what the lock will do.
     private var setup: some View {
-        let lock = model.lock
-        let locks = lock.canPausePrayer
+        let locks = model.locksInPause
         return VStack(spacing: 24) {
             VStack(spacing: 14) {
                 Text(Copy.Pause.howLong).font(Typo.display(22)).foregroundStyle(Palette.ink)
@@ -176,15 +175,15 @@ struct PrayerPauseFlow: View {
                 }
             }
             // A fact, said in words, as the running pause says it. The lock is softened ink, not palm, because palm
-            // means done and a lock is not a deed done. Only once there is a lock: a build without one may not speak of
-            // it (App Review 2.1).
-            if FeatureFlags.lock {
+            // means done and a lock is not a deed done. Only for whoever has a lock: a build without one may not speak
+            // of it (App Review 2.1), and this is no place to sell one.
+            if FeatureFlags.lock, model.isPremium {
                 HStack(spacing: 6) {
                     Image(systemName: locks ? "lock.fill" : "lock.open")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Palette.inkSoft)
                         .accessibilityHidden(true)
-                    Text(locks ? Copy.Pause.locksNote(lock.chosenCount) : Copy.Pause.noLockNote)
+                    Text(locks ? Copy.Pause.locksNote(model.lock.chosenCount) : Copy.Pause.noLockNote)
                         .font(Typo.caption).foregroundStyle(Palette.ink)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)

@@ -114,7 +114,7 @@ private struct Shown: View {
         Group {
             if desk.changing { PlainPage(dark: false) } else { RootView().environment(desk.model ?? own).id(desk.turn) }
         }
-        .sheet(isPresented: Bindable(desk).listed) { TestDeskList() }
+        .sheet(isPresented: Bindable(desk).listed) { TestDeskList().environment(own) }
         #else
         RootView().environment(own)
         #endif

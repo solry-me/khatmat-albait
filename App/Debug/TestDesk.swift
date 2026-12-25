@@ -30,7 +30,7 @@ final class TestDesk {
         ("Start", [Stop(name: "Setup, from the first page", screen: "onboarding-welcome")]),
         ("The lock (acted: Apple hasn't allowed the real one yet)", [
             Stop(name: "The lock, on", screen: "lock"), Stop(name: "The lock, off", screen: "lock-off"),
-            Stop(name: "The lock at a prayer, with Plus", screen: "lock-prayer-plus"),
+            Stop(name: "The lock at a prayer", screen: "lock-prayer"), Stop(name: "The lock, without Plus", screen: "lock-free"),
         ]),
         ("Reading", [
             Stop(name: "The day's last page, page by page", screen: "reader-pages-last"),
@@ -147,8 +147,12 @@ struct TestDeskRow: View {
 }
 
 struct TestDeskList: View {
+    @Environment(AppModel.self) private var model
+
     var body: some View {
         List {
+            // Bought here it costs nothing and stays: this takes it away again, to see the app both ways.
+            Toggle("Plus in my own app", isOn: Bindable(model).settings.cantAffordGranted)
             ForEach(TestDesk.stops, id: \.title) { group in
                 Section(group.title) {
                     ForEach(group.stops) { stop in

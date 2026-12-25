@@ -2,11 +2,11 @@ import SwiftUI
 import WirdCore
 
 /// Setup: only what the app needs to start (who it's for, a goal, the city, the prayers to read after), a first taste
-/// of reading, the reminders, then free vs Plus. Each step changes something in the app. Invited relatives go straight
+/// of reading, the reminders, free vs Plus, and with Plus its lock. Each step changes something in the app. Invited relatives go straight
 /// to joining the house, then their own goal.
 struct OnboardingFlow: View {
     enum Step: Int, CaseIterable {
-        case welcome, you, who, name, location, plan, tryIt, notify, lock, plus
+        case welcome, you, who, name, location, plan, tryIt, notify, plus, lock
 
         init?(screen: String) {
             if screen.hasPrefix("onboarding-who") { self = .who; return }      // "-girl", "-grandpa", "-none"
@@ -45,13 +45,14 @@ struct OnboardingFlow: View {
     private var path: [Step] {
         let steps: [Step]
         switch intent {
-        case .me: steps = [.welcome, .you, .who, .location, .plan, .tryIt, .notify, .lock, .plus]
-        case .family: steps = [.welcome, .you, .who, .name, .location, .plan, .tryIt, .notify, .lock, .plus]
-        case .join: steps = [.welcome, .location, .plan, .notify, .lock, .plus]
+        case .me: steps = [.welcome, .you, .who, .location, .plan, .tryIt, .notify, .plus, .lock]
+        case .family: steps = [.welcome, .you, .who, .name, .location, .plan, .tryIt, .notify, .plus, .lock]
+        case .join: steps = [.welcome, .location, .plan, .notify, .plus, .lock]
         }
-        // The lock step appears once the lock exists (FeatureFlags.lock). Whoever has Plus already, bought on the
-        // phone before this one, isn't asked to buy it; the page they are on stays until it is answered.
-        return steps.filter { ($0 != .lock || FeatureFlags.lock) && ($0 != .plus || step == .plus || !model.isPremium) }
+        // The lock is Plus's: its step comes for whoever has just got it, once there is a lock (FeatureFlags.lock).
+        // Whoever has Plus already, bought on the phone before this one, isn't asked to buy it; the page they are on
+        // stays until it is answered.
+        return steps.filter { ($0 != .lock || FeatureFlags.lock && model.isPremium) && ($0 != .plus || step == .plus || !model.isPremium) }
     }
 
     var body: some View {
@@ -132,7 +133,7 @@ struct OnboardingFlow: View {
             #else
             EmptyView()      // never on the way (`path`)
             #endif
-        case .plus: PaywallView(inSetup: true) { finish() }.transition(turn)
+        case .plus: PaywallView(inSetup: true) { advance(from: .plus) }.transition(turn)
         }
     }
 
@@ -158,7 +159,7 @@ struct OnboardingFlow: View {
 
     private func go(_ next: Step) {
         forward = next.rawValue > step.rawValue
-        headerEdge = next == .plus || step == .plus ? .leading : .trailing
+        headerEdge = next == .plus || step == .plus && !forward ? .leading : .trailing
         welcomed = true
         let from = step
         // Once the page on screen knows which way it goes.

@@ -2,13 +2,13 @@ import StoreKit
 import SwiftUI
 import WirdCore
 
-/// «ختمة البيت بلس»: one page, in a sheet and as the last step of setup. First what Plus brings, under the painting;
+/// «ختمة البيت بلس»: one page, in a sheet and in setup. First what Plus brings, under the painting;
 /// then, a press later, how the trial goes, the two plans and the terms. Between the two everything moves up together
 /// as one long sheet: the painting out of sight, its ground to the top of the page, the first card over it and the
 /// second from behind the button, which stays. It is laid out once, and on a shorter page only its rows give way: a
 /// layout that drops a piece made two different pages of it.
 ///
-/// Tools only; worship is always free. Never forced: the sheet always closes with its handle, setup goes on for free,
+/// The lock and other tools; worship is always free. Never forced: the sheet always closes with its handle, setup goes on for free,
 /// and «لا أستطيع الدفع الآن» gives Plus for free. Shows the price, the period, the trial and what follows it,
 /// auto-renewal, how to cancel, restore and the links, as Apple requires (guideline 3.1.2).
 struct PaywallView: View {
@@ -16,14 +16,14 @@ struct PaywallView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.onboardingNav) private var nav
-    /// Setup's last step: its own header over the painting, and a way on that costs nothing in sight.
-    var inSetup = false
-    var onFinish: (() -> Void)? = nil
+    /// In setup: its own header over the painting, and a way on that costs nothing in sight.
+    let inSetup: Bool
+    let onFinish: (() -> Void)?
 
     enum Plan { case yearly, monthly }
     @State private var plan: Plan = ScreenshotMode.screen?.hasPrefix("paywall-monthly") == true ? .monthly : .yearly
     /// On to the trial and the price.
-    @State private var onward = ["paywall-price", "paywall-monthly", "onboarding-plus-price"].contains { ScreenshotMode.screen?.hasPrefix($0) == true }
+    @State private var onward: Bool
     @State private var purchasing = false
     @State private var restoring = false
     @State private var finished = false
@@ -33,6 +33,15 @@ struct PaywallView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     /// iOS's Differentiate Without Colour: a bare check by the chosen plan's name as well as its fill.
     @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColour
+
+    /// `atPrices`: from a page that has said already what Plus brings.
+    init(inSetup: Bool = false, atPrices: Bool = false, onFinish: (() -> Void)? = nil) {
+        self.inSetup = inSetup
+        self.onFinish = onFinish
+        _onward = State(initialValue: atPrices || ["paywall-price", "paywall-monthly", "onboarding-plus-price"].contains {
+            ScreenshotMode.screen?.hasPrefix($0) == true
+        })
+    }
 
     private var demo: Bool { StoreService.showsDemoPrices }
     private var yearlyPrice: String { model.store.yearly?.displayPrice ?? (demo ? StoreService.demoPrices.yearly : "") }
@@ -425,8 +434,12 @@ struct PaywallView: View {
     }
 
     private func buy() async {
-        // The test copy on the owner's phone has no store behind it: it ends as a purchase does.
-        guard !demo else { if StoreService.isTestCopy { finish() }; return }
+        // The test copy on the owner's phone has no store behind it: it ends as a purchase does, with Plus (`TestDesk`
+        // takes it away again).
+        guard !demo else {
+            if StoreService.isTestCopy { model.settings.cantAffordGranted = true; finish() }
+            return
+        }
         guard let product = plan == .yearly ? model.store.yearly : model.store.monthly else {
             model.store.lastError = Copy.Paywall.storeUnavailable
             return

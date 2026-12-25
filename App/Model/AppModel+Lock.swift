@@ -11,13 +11,17 @@ extension AppModel {
         // left a phone that stayed closed afterwards without its lock. A day with no target shields nothing anyway, and
         // the days of Eid are passed to the extension as quiet intervals.
         lock.sync(day: today, pagesRead: pagesCounted,
-                  target: targetToday, on: settings.lockEnabled, prayers: prayersToLock, paused: isPausedToday,
-                  quiet: eidQuiet, upcoming: plannedTargets(days: 7), emergencyPerDay: isPremium ? 3 : 2,
+                  target: targetToday, on: locksUntilRead, prayers: prayersToLock, paused: isPausedToday,
+                  quiet: eidQuiet, upcoming: plannedTargets(days: 7),
                   resetLocal: resetOnDeviceClock)
     }
 
-    /// «قفل تلقائي عند كل صلاة»: Plus's, so without it the switch keeps its place and nothing locks.
+    // The whole lock is Plus's (owner, 26 Dec 2026). Without it the switches keep their places and nothing locks.
+    var locksUntilRead: Bool { settings.lockEnabled && isPremium }
     var locksAtPrayers: Bool { settings.prayerLock == true && isPremium }
+
+    /// Whether a pause begun by hand can lock anything.
+    var locksInPause: Bool { FeatureFlags.lock && isPremium && lock.canPausePrayer }
 
     /// The week ahead, from each adhan for the length of the person's own pause. A prayer ticked isn't in it, so ticking one
     /// opens the apps (every tick calls `syncLock`), and one taken back locks them again while its time runs.

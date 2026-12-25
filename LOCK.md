@@ -1,6 +1,6 @@
 # The app lock: everything is built, only Apple's permission is left
 
-Your chosen apps stay locked each day until today's reading is done and, with Plus, lock by themselves at each prayer's time. The code is complete, but it isn't in the App Store's build yet: Apple has to grant the **Family Controls** permission first, and until then a build that carries the lock can't be signed, and one that holds it asleep can be refused (App Review 2.5.19 allows no hidden or dormant features).
+Your chosen apps stay locked each day until today's reading is done, and lock by themselves at each prayer's time. **The whole lock is Plus's** (owner, 26 Dec 2026): 7 days free, and free for whoever can't pay. Without Plus nothing locks, a pause begun by hand included. The code is complete, but it isn't in the App Store's build yet: Apple has to grant the **Family Controls** permission first, and until then a build that carries the lock can't be signed, and one that holds it asleep can be refused (App Review 2.5.19 allows no hidden or dormant features).
 
 ## Which build has it
 
@@ -23,14 +23,15 @@ What people saved is read either way: the settings keep the lock's fields in eve
 
 **The «القفل» tab** (`App/Lock/LockView.swift`)
 - A status card: locked with the pages left and «متابعة القراءة», locked for a prayer with «تسجيل الصلاة», open once the reading is done, briefly open, or off.
-- Two switches, each on its own: «قفل حتى تكتمل قراءة اليوم», and «قفل تلقائي عند كل صلاة», which is Plus's (without it, a row marked «بلس» that opens the page about Plus).
-- The chosen apps, using Apple's picker. The free plan allows up to 3; Plus has no limit.
-- A short unlock: 5 minutes, twice a day (three times with Plus).
+- Two switches, each on its own: «قفل حتى تكتمل قراءة اليوم» and «قفل تلقائي عند كل صلاة».
+- The chosen apps, as many as wanted, using Apple's picker.
+- A short unlock: 5 minutes, three times a day.
 - Before access is granted, a card explains that Apple asks twice.
+- Without Plus, none of this: one card shows what the lock does (`LockOffer`) and opens the page about Plus at its prices.
 
 **In Settings**: when the lock starts each day (after Fajr or at midnight), and «استراحة اليوم».
 
-**Onboarding step** (`LockStep` in `App/Onboarding/LockStep.swift`): explains the lock before asking, then requests access and opens the picker.
+**Onboarding step** (`LockStep` in `App/Onboarding/LockStep.swift`): after the page about Plus, for whoever has just got it. It explains the lock before asking, then requests access and opens the picker.
 
 **The app's side** (`App/Lock/LockController.swift`, `App/Model/AppModel+Lock.swift`): handles authorization and the chosen apps, and writes today's progress for the extensions. `AppModel.syncLock()` runs on every page read, at each day change, and on every setting change.
 

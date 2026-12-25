@@ -966,7 +966,7 @@ final class AppModel {
         // Fajr is Fajr's, not last night's Isha's.
         syncClock()
         guard settings.activePause == nil, settings.pendingPause == nil else { return }
-        let locks = FeatureFlags.lock && lock.canPausePrayer
+        let locks = locksInPause
         let length = locks ? lock.pauseLength(minutes) : minutes
         settings.pauseLength = minutes
         let pause = PrayerPause(slot: currentPrayer, start: now, minutes: length, locks: locks, day: prayerDay)

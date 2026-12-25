@@ -51,11 +51,9 @@ enum Copy {
     }
 
     enum Onboarding {
-        static let welcomeTitle = "القرآن أولًا،\nثم جوالك"
-        /// Until the lock ships, the welcome promises only what the app does.
-        static let welcomeTitleNoLock = "قرآنك كل يوم،\nبعد كل صلاة"
+        /// Only what everyone has: the lock is Plus's, and is spoken of on the page about Plus.
+        static let welcomeTitle = "قرآنك كل يوم،\nبعد كل صلاة"
         static let welcomeBody = "ختمة كاملة في رمضان وبعده، وحدك أو مع أهلك."
-        static let welcomeBodyWithLock = "تطبيقاتك المُلهية تنتظر حتى تكتمل قراءة اليوم. بعدها يعود جوالك كما كان."
 
         /// Under the day's total: what those pages come to.
         static func khatmahsInRamadan(_ n: Int) -> String {
@@ -946,7 +944,6 @@ enum Copy {
         static let resumeToday = "استئناف القراءة والقفل"
         static let prayerTitle = "مقفلة لوقفة الصلاة"
         static let prayerBody = "تبقى التطبيقات مقفلة حتى نهاية الوقفة، ولو اكتملت قراءة اليوم."
-        static let selectionTooLarge = "الحدّ المجاني ٣ اختيارات. يمكن تقليل العدد أو المتابعة دون القفل."
         static let selectionEmpty = "لم تُختَر تطبيقات بعد. يمكن إعادة المحاولة أو المتابعة دون القفل."
         static let appsTitle = "التطبيقات المختارة"
         static func chosen(_ n: Int) -> String { "المختارة: \(n.ar)" }
