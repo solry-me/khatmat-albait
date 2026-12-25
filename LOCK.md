@@ -67,6 +67,7 @@ What people saved is read either way: the settings keep the lock's fields in eve
 2. Go through the list below on a real iPhone.
 3. Archive and upload. `scripts/check_store_build.sh` fails on this build, rightly: it is for the app without the lock. The copy from `scripts/ci-phone.sh` carries the three extensions from then on, so whoever signs it has to sign them too; TestFlight is simpler.
 4. The store's page and screenshots may show the lock from then on: "+ship" screens do.
+5. Before that build is out, `docs/privacy.html` says again, in both languages, that the chosen apps stay on the phone (the paragraph «قفل التطبيقات» was taken out on 25 Dec 2026; it is in git).
 
 ## Test on a real iPhone before release
 - Switch on → Apple asks twice → choose 3 apps → open one: the lock screen shows the pages left.

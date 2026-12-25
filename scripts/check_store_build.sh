@@ -48,6 +48,9 @@ while IFS= read -r -d '' f; do
   esac
 done < <(find "$APP" -type f -print0)
 
+# An unsigned build doesn't show what the app will ask Apple for: that stands in the file it is signed with.
+found "App/KhatmatAlBait.entitlements" "asks for" < <(grep -o 'family-controls' "$(dirname "$0")/../App/KhatmatAlBait.entitlements" 2> /dev/null)
+
 [ "$PROGRAMS" -gt 0 ] || { echo "no program in $APP" >&2; exit 2; }
 [ "$FOUND" = 0 ] || { echo "FAILED: this build holds the lock"; exit 1; }
 echo "nothing of the lock in it"
