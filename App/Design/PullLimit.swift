@@ -3,8 +3,9 @@ import UIKit
 import WirdCore
 
 extension View {
-    /// On what is inside a scroll view: pulled down past its top, the page gives less and less (`PullResistance`), as
-    /// far as there is anything to see. Left to iOS it goes half the screen, and Home was all sky, its house gone.
+    /// On what is inside a scroll view: pulled past its top or its foot, the page gives less and less (`PullResistance`),
+    /// as far as there is anything to see. Left to iOS it goes half the screen: Home was all sky, its house gone, and at
+    /// its foot all black under one card.
     func pullsNoFurther() -> some View {
         background(alignment: .top) { PullLimit().frame(height: 1).allowsHitTesting(false).accessibilityHidden(true) }
     }
@@ -26,29 +27,48 @@ private struct PullLimit: UIViewRepresentable {
     }
 }
 
-/// A finger's pull past the top of a page. Let go, the page comes back as iOS has it, from there. (A class: moving the page
-/// calls this again before it has returned.)
+/// A finger's pull past either end of a page, the same at both. Let go, the page comes back as iOS has it, from there. (A
+/// class: moving the page calls this again before it has returned.)
 @MainActor
 final class HeldPull {
-    /// Where the finger and the page were when it took hold of it past its top.
-    private var caught: (finger: CGFloat, page: CGFloat)?
+    private enum End { case top, foot }
+    /// The end the page was pulled past, and where the finger and the page were when it took hold of it there.
+    private var caught: (end: End, finger: CGFloat, page: CGFloat)?
     private var holding = false
+    /// For the tests: how far this pull has got.
+    private var furthest: CGFloat = 0
 
     func hold(_ scroll: UIScrollView) {
+        let top = -scroll.adjustedContentInset.top
+        hold(scroll, top: top, foot: max(top, scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height))
+    }
+
+    /// `top` and `foot`: where the page rests at its ends; nil for one that something else holds.
+    func hold(_ scroll: UIScrollView, top: CGFloat?, foot: CGFloat?) {
         guard !holding else { return }
-        let top = -scroll.adjustedContentInset.top, past = top - scroll.contentOffset.y
         let pan = scroll.panGestureRecognizer
         // Only once it has begun to pull: until then the pan still tells of the finger before.
-        guard scroll.isTracking, pan.state == .began || pan.state == .changed else { caught = nil; return }
-        let finger = pan.translation(in: nil).y
-        if caught == nil, past > 0 { caught = (finger, past) }
-        guard let caught else { return }
-        let given = PullResistance.page(caught: caught.page, moved: finger - caught.finger)
-        guard given > 0 else { self.caught = nil; return }
-        guard abs(given - past) > 0.1 else { return }
+        guard scroll.isTracking, pan.state == .began || pan.state == .changed else { return letGo() }
+        let finger = pan.translation(in: nil).y, y = scroll.contentOffset.y
+        if caught == nil {
+            if let top, y < top { caught = (.top, finger, top - y) } else if let foot, y > foot { caught = (.foot, finger, y - foot) }
+        }
+        guard let caught, let rest = caught.end == .top ? top : foot else { return letGo() }
+        let out: CGFloat = caught.end == .top ? 1 : -1       // the finger's way past this end
+        let given = PullResistance.page(caught: caught.page, moved: (finger - caught.finger) * out)
+        guard given > 0 else { return letGo() }
+        furthest = max(furthest, given)
+        let to = rest - given * out
+        guard abs(to - y) > 0.1 else { return }
         holding = true
-        scroll.contentOffset.y = top - given
+        scroll.contentOffset.y = to
         holding = false
+    }
+
+    private func letGo() {
+        if let caught, furthest > 20 { SwipeLog.note("PULL past the \(caught.end), at most \(Int(furthest))") }
+        caught = nil
+        furthest = 0
     }
 }
 

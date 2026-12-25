@@ -265,7 +265,8 @@ final class GestureTests: XCTestCase {
         XCTAssertEqual(verse("٧٣").value as? String, "الآية الحالية", "and passes over nothing")
     }
 
-    /// However hard it is pulled, the house stays in sight. (The film shows how far it goes.)
+    /// However hard it is pulled, the house stays in sight, and at the page's foot its last card. (The film shows how far
+    /// it goes, and app.log says it: "PULL past the foot, at most 130".)
     func testHomeIsPulledOnlySoFar() {
         open("home")
         let start = app.buttons["الإعدادات"].firstMatch
@@ -275,6 +276,16 @@ final class GestureTests: XCTestCase {
         from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)), withVelocity: 700, thenHoldForDuration: 1)
         sleep(2)
         XCTAssertEqual(start.frame.minY, before, accuracy: 1.5, "let go, it is back in its place")
+
+        let last = app.staticTexts["ختمتك"].firstMatch
+        for _ in 0..<3 { app.swipeUp() }
+        sleep(2)
+        let foot = last.frame.minY
+        XCTAssertLessThan(foot, app.frame.height * 0.8, "the last card is in sight")
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        low.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)), withVelocity: 700, thenHoldForDuration: 1)
+        sleep(2)
+        XCTAssertEqual(last.frame.minY, foot, accuracy: 1.5, "let go at the foot, it is back in its place")
     }
 
     /// The mushaf opens where the reading is, however far down the sura (it stayed at the top).

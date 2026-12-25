@@ -144,8 +144,8 @@ final class PageSheet: NSObject {
     /// The page has moved, by the finger, the glide or the spring back.
     private func moved() {
         guard !holding, !sliding, let view = scroll else { return }
-        // A scroll that ran into the top only gives a little, as everywhere (`pullsNoFurther`).
-        if !fromTop { ordinary.hold(view) }
+        // A scroll that ran into an end only gives a little, as everywhere (`pullsNoFurther`).
+        ordinary.hold(view, top: fromTop ? nil : -view.adjustedContentInset.top, foot: fromFoot ? nil : lowest(view))
         let y = view.contentOffset.y, end = lowest(view), top = -view.adjustedContentInset.top
         if view.isTracking, let to = given(y, top: top, end: end, view), abs(to - y) > 0.25 {
             holding = true
