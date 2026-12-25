@@ -457,6 +457,25 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertTrue(ReminderPlanner.showsOverOpenApp("trial-reminder") && ReminderPlanner.showsOverOpenApp("finished-house-1"))
     }
 
+    /// Begun at 01:30 after Taraweeh, the free week had its notice at 01:30 too. Out of the night it goes to the evening
+    /// before, never later: Apple wants a day's warning to cancel.
+    func testTheFreeWeeksNoticeNeverComesInTheNight() {
+        let tz = riyadh.timeZone, day = DayKey(year: 2027, month: 2, day: 16)
+        func notice(_ hour: Int, _ minute: Int) -> Date { ReminderPlanner.trialNotice(ends: at(day.adding(days: 2), hour, minute, tz), in: tz) }
+        for (hour, minute) in [(9, 0), (13, 20), (21, 59)] { XCTAssertEqual(notice(hour, minute), at(day, hour, minute, tz)) }
+        for (hour, minute) in [(22, 0), (23, 59)] { XCTAssertEqual(notice(hour, minute), at(day, 20, 0, tz)) }
+        for (hour, minute) in [(0, 0), (1, 30), (8, 59)] { XCTAssertEqual(notice(hour, minute), at(day.previous, 20, 0, tz)) }
+        // Over a clock change as well.
+        let london = TimeZone(identifier: "Europe/London")!
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = london
+        for hour in 0..<96 {
+            let ends = DayKey(year: 2027, month: 3, day: 27).startDate(in: london).addingTimeInterval(Double(hour) * 3600)
+            let ahead = ends.timeIntervalSince(ReminderPlanner.trialNotice(ends: ends, in: london)) / 3600
+            XCTAssertTrue((48...62).contains(ahead), "\(hour): \(ahead)")
+            XCTAssertTrue((9..<22).contains(cal.component(.hour, from: ReminderPlanner.trialNotice(ends: ends, in: london))), "\(hour)")
+        }
+    }
+
     /// iOS is handed date parts, and a phone set to Saudi Arabia counts in Umm al-Qura's years.
     func testTheTriggerNamesItsCalendar() {
         let tz = riyadh.timeZone

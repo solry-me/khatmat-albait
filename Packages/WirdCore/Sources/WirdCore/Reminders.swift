@@ -160,6 +160,15 @@ public enum ReminderPlanner {
         }
     }
 
+    /// The free week's notice: two days before it ends, ahead of the 24 hours Apple wants for cancelling. Between 22:00 and
+    /// 09:00 it goes to the 20:00 before that, never later.
+    public static func trialNotice(ends: Date, in zone: TimeZone) -> Date {
+        let notice = ends.addingTimeInterval(-48 * 3600), day = DayKey(notice, timeZone: zone)
+        func at(_ hour: Int, _ day: DayKey) -> Date { WirdClock(timeZone: zone, resetMinute: hour * 60).start(of: day) }
+        if notice < at(9, day) { return at(20, day.previous) }
+        return notice < at(22, day) ? notice : at(20, day)
+    }
+
     /// A reminder's instant as iOS wants it. The calendar goes with the parts: they carry a Gregorian
     /// year, and a phone set to Saudi Arabia counts in Umm al-Qura's, where 2027 is centuries away.
     public static func triggerComponents(for date: Date, timeZone: TimeZone) -> DateComponents {

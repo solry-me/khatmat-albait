@@ -45,12 +45,12 @@ final class NotificationScheduler {
         let options = settings.reminderOptions
         let away = location.nameWhenAway(in: .current)
         var requests: [UNNotificationRequest] = []
-        // Two days before expiry: ahead of Apple's 24-hour cancellation deadline.
-        if settings.trialEnabled, let ends = settings.trialEndsAt, ends.addingTimeInterval(-48 * 3600) > .now {
+        if settings.trialEnabled, let ends = settings.trialEndsAt,
+           case let notice = ReminderPlanner.trialNotice(ends: ends, in: location.timeZone), notice > .now {
             let content = UNMutableNotificationContent()
             content.title = Copy.Notify.trialTitle
             content.body = Copy.Notify.trialBody
-            requests.append(request("trial-reminder", content, at: ends.addingTimeInterval(-48 * 3600), tz: location.timeZone))
+            requests.append(request("trial-reminder", content, at: notice, tz: location.timeZone))
         }
         let budget = ReminderPlanner.requestCap - requests.count
         for planned in ReminderPlanner.plan(options, state: state, hijri: hijri, now: Date(), budget: budget) {
