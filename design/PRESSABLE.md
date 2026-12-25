@@ -5,7 +5,7 @@
 How each piece looks is in `GLASS.md`; which shared piece does each job is in `CONSISTENCY.md`.
 
 **What presses:**
-- a glass control: saffron for the screen's one main action, sand on a plain page, clear over a painting;
+- a glass control: saffron for the screen's one main action, sand for the others, clear in a screen's corners;
 - a picture or icon tile that gives a little under the finger (a prayer, a deed, a face in its ring);
 - a row that ends in ‹ (it opens something in the app) or ↖ (outside it), or an `ActionRow` whose words are coloured.
 

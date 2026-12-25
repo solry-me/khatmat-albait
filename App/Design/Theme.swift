@@ -89,9 +89,8 @@ enum Palette {
     static let rimTop = Color(light: 0xFFFFFF, 0.95, dark: 0xFFFFFF, 0.24)
     static let rimBottom = Color(light: 0xFFFFFF, 0.6, dark: 0xFFFFFF, 0.08)
     static let rimGlow = Color(light: 0xFFFFFF, 0.14, dark: 0xFFFFFF, 0.025)
-    /// A second action's glass on the plain page and its cards: warm sand by day, a lifted ink at night, for clear
-    /// glass can't be seen on a white card; over a painted screen's sky they stay clear. Sand is 1.6:1 on a white card
-    /// and 1.2:1 on the page; the firm pair holds 3:1 or more on both.
+    /// A second action's glass: warm sand by day, a lifted ink at night, for clear glass can't be seen on a white card.
+    /// Sand is 1.6:1 on a white card and 1.2:1 on the page; the firm pair holds 3:1 or more on both.
     static let control = Color(light: 0xDAC9A6, dark: 0x37322E, firmLight: 0x8C7848, firmDark: 0x6F665E)
     /// A small well inside a frosted card (a neutral icon tile, an empty tick, a quiet day).
     static let well = Color(light: 0x5A4220, 0.08, dark: 0xFFFFFF, 0.10)

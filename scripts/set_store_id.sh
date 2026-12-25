@@ -1,6 +1,6 @@
 #!/bin/bash
-# The app's number in the App Store, put where the invitation needs it, and the invitation's link turned on (INVITES.md,
-# steps 6 and 7). Apple gives the number the day the app's record is made, before any review, so version 1.0 carries it:
+# The app's number in the App Store, put where the invitation needs it, and the invitation's link turned on
+# (INVITES.md). Apple gives the number the day the app's record is made, before any review, so version 1.0 carries it:
 #   scripts/set_store_id.sh 1234567890
 # Commit what it changes; the page goes online when `main` is pushed, the link with the next build.
 set -euo pipefail

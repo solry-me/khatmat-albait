@@ -13,7 +13,7 @@ The project that is generated decides, and nothing else. It sets two compilation
 | `scripts/ci-phone.sh`: the copy for the owner's phone | `TEST_COPY LOCK` | The same: none when the app is opened as usual |
 | `project.lock.yml` | `LOCK LOCK_ENTITLED` | The real one, with its three extensions and the entitlement |
 
-`App/Lock/AppLock.swift` is the one place where the two apps part. The rest of the app asks `AppLock`, which is `LockController`, or `NoLock` where there is none. The lock's own files are compiled only with `LOCK`; outside them only the tab (`AppTab` and `App/KhatmatAlBaitApp.swift`) and the setup step (`App/Onboarding/OnboardingFlow.swift`) say `#if LOCK`. A new line or word about the lock goes behind `FeatureFlags.lock`, which the App Store's build knows to be false while compiling, so it leaves them out.
+`App/Lock/AppLock.swift` is the one place where the two apps part. The rest of the app asks `AppLock`, which is `LockController`, or `NoLock` where there is none. The lock's own files are compiled only with `LOCK`; outside them only the tab (`AppTab`, its light in `App/Design/TabLight.swift`, and `App/KhatmatAlBaitApp.swift`) and the setup step (`App/Onboarding/OnboardingFlow.swift`) say `#if LOCK`. A new line or word about the lock goes behind `FeatureFlags.lock`, which the App Store's build knows to be false while compiling, so it leaves them out.
 
 `scripts/check_store_build.sh path/to/KhatmatAlBait.app` fails if a build links a Screen Time framework or holds the lock's names or words. CI runs it on a build made as for the App Store with `-f store=true`.
 
@@ -40,7 +40,7 @@ What people saved is read either way: the settings keep the lock's fields in eve
 - `AppGroup` is where all of it is kept. The widgets use it too, so it is in every build.
 
 **Three extensions** (`Extensions/`), each a target embedded in the app:
-- `LockScreen` is the screen over a locked app: the door icon, «باقي ٩ صفحات من قراءة اليوم», «فتح المصحف», and the short-unlock button.
+- `LockScreen` is the screen over a locked app: the door icon, «المتبقّي من قراءة اليوم: ٩ صفحات», «فتح المصحف», and the short-unlock button.
 - `LockAction` handles those buttons:
   - «فتح المصحف» sends a notification that opens the reader. iOS doesn't let a lock screen open an app directly.
   - The short-unlock button lifts the lock for 5 minutes.
@@ -67,10 +67,10 @@ What people saved is read either way: the settings keep the lock's fields in eve
 2. Go through the list below on a real iPhone.
 3. Archive and upload. `scripts/check_store_build.sh` fails on this build, rightly: it is for the app without the lock. The copy from `scripts/ci-phone.sh` carries the three extensions from then on, so whoever signs it has to sign them too; TestFlight is simpler.
 4. The store's page and screenshots may show the lock from then on: "+ship" screens do.
-5. Before that build is out, `docs/privacy.html` says again, in both languages, that the chosen apps stay on the phone (the paragraph «قفل التطبيقات» was taken out on 25 Dec 2026; it is in git).
+5. Before that build is out, `docs/privacy.html` says again, in both languages, that the chosen apps stay on the phone (the paragraph «قفل التطبيقات» was taken out; it is in git).
 
 ## Test on a real iPhone before release
-- Setup's page about Plus has a fifth line then, «قفل بلا حدود»: on an iPhone Pro its card just touches the button (seen 25 Dec 2026). `PlusLine`'s height is the place to give way.
+- Setup's page about Plus has a fifth line then, «قفل بلا حدود»: on an iPhone Pro its card just touches the button. `PlusLine`'s height is the place to give way.
 - Switch on → Apple asks twice → choose 3 apps → open one: the lock screen shows the pages left.
 - «فتح المصحف» sends a notification, and tapping it opens the reader at the bookmark.
 - Short unlock: the app opens, then relocks after 5 minutes. The third try in a day is refused, or the fourth with Plus.
@@ -80,14 +80,8 @@ What people saved is read either way: the settings keep the lock's fields in eve
 
 **15 January decision (from SPEC.md):** if the distribution approval hasn't arrived, ship without the lock (`project.yml`). Everything else works without it, and it can come in an update. Not the other way round: an update without the lock couldn't take down the shields of the one before it.
 
-**Eid (r34 #4), fixed 21 Dec 2026.** The app used to switch the lock off on 1–3 Shawwal (and on any day with no
-target), which stopped the daily schedule: a phone left closed after Ramadan's last day shielded on Eid morning, and
-one opened on Eid never locked again until the app was reopened. Now the daily schedule stays on whenever the lock is
-enabled, and `SharedProgress.quiet` carries the Eid days as reset-to-reset intervals (`AppModel.eidQuiet`): the chosen
-sighting's three days, or before anyone chose, all four days Eid could fall on. `shouldShield` drops only the reading
-shield inside them, so the monitor clears shields on Eid and puts them back at the first reset after it. Once the
-29th's evening has passed and the app is open, its own calendar decides the three days (r42). The app also writes the
-plan's target for the next seven days (`SharedProgress.upcoming`), which the monitor takes at each reset, so a phone
-left closed after Eid doesn't lock with Ramadan's target. And a reset that fires within two minutes of the app
-registering the schedule (`registeredAt`: a cold launch, Fajr's minute moving) is not a new day: it keeps today's
-pages, unlocks and shields (r42 #6). Verify all of this on a device once Family Controls is granted.
+**Eid.** The reading lock is off on the days of Eid, but the daily schedule keeps running: with it switched off, a phone left closed stayed without its lock afterwards. `SharedProgress.quiet` carries those days from one reset to another (`AppModel.eidQuiet`): the chosen sighting's three, or all four that Eid could fall on until someone has chosen or the 29th's evening has passed with the app open. `shouldShield` drops only the reading shield inside them, so the monitor clears the shields on Eid and puts them back at the first reset after it.
+
+**A phone left closed** locks with each day's own target: the app writes the plan's next seven (`SharedProgress.upcoming`), and the monitor takes one at each reset. A reset that fires within two minutes of the app registering the schedule (`registeredAt`: a cold launch, Fajr's minute moving) is not a new day: it keeps today's pages, unlocks and shields.
+
+Try both on a phone once Family Controls is granted.

@@ -35,8 +35,8 @@ extension AppSettings {
 enum FeatureFlags {
     /// Circles talk to Supabase once `Config.supabaseURL` is filled in; until then they run on-device.
     static var remoteCircles: Bool { !Config.supabaseURL.isEmpty }
-    /// Flip to true once `Config.invitePageURL` opens in a browser (INVITES.md): invitations then carry its
-    /// link. Until then they are as they were, so no one is sent to a page that isn't there.
+    /// Turned on by scripts/set_store_id.sh, once the page has the app's number in the App Store (INVITES.md):
+    /// invitations then carry its link. Until then it is only of use to those who have the app.
     static let invitePage = false
 }
 

@@ -43,13 +43,7 @@ The owner proofreads all Arabic text and has all religious text checked.
 
 ### After joining Apple Developer (do this the day the account is approved)
 1. **Request Family Controls (Distribution) for the main app and every extension at the same time.** Waits run from 1 day to over a month. You can build and test on your own phone with the development entitlement straight away, but TestFlight and the App Store need the distribution approval.
-2. **The lock itself:**
-   - `FamilyActivityPicker`: the user chooses apps and categories (3 free, no limit with Plus).
-   - `ManagedSettings`: shields the chosen apps until today's reading is done, then removes the shields.
-   - `DeviceActivity`: resets each day at a time the user picks. The default is after Fajr.
-   - **ShieldConfiguration extension:** custom lock screen showing today's pages left and a progress bar.
-   - **ShieldAction extension:** iOS doesn't let the lock screen open your app directly, so tapping the button sends a notification that opens the reader. Check this behaviour on a real device.
-   - **Emergency unlock:** «فتح مؤقت لـ ٥ دقائق», 2 times a day. The count goes up by 1 with Plus.
+2. **The lock itself** is built and waits for that permission: LOCK.md says what it does, how it is switched on and what to try on a real phone.
 3. **Sign in with Apple** (optional), to keep house membership across phones.
 4. **Associated domains / universal links** for nicer invite links, if there's time. Not required for launch. What they need: INVITES.md.
 
@@ -75,7 +69,7 @@ The app's words are in `App/Copy/Copy.swift`. Write in plain, warm Arabic that e
 
 ## 5. What to measure
 
-Analytics events: `onboarding_done`, `goal_set`, `lock_enabled`, `paywall_shown`, `trial_started`, `purchase`, `cant_afford_used`, `wird_completed`, `circle_created`, `invite_shared`, `circle_joined`, `emergency_unlock`.
+Analytics events: `onboarding_done`, `goal_set`, `lock_enabled`, `prayer_pause_started`, `paywall_shown`, `trial_started`, `purchase`, `cant_afford_used`, `wird_completed`, `circle_created`, `invite_shared`, `circle_joined`, `emergency_unlock` (named, not sent yet).
 
 | Measure | Target (rough) |
 |---|---|
