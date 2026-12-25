@@ -178,7 +178,7 @@ struct FamilyPartNotice: View {
         let line = Text(change == .finished ? Copy.Reader.familyFinished : Copy.Reader.partMoved)
             .font(Typo.smallBold).foregroundStyle(ink)
         let back = Button(Copy.Reader.backToFamily, action: openFamily)
-            .buttonStyle(SecondaryButtonStyle(height: 36, fullWidth: false))
+            .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
                 line.fixedSize()

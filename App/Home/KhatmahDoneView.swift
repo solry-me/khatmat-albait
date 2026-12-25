@@ -126,12 +126,12 @@ struct KhatmahDoneView: View {
             // Worth telling the family about.
             KhatmahShareButton(title: Copy.Circle.cardTitle, line: Copy.Circle.cardLine)
                 .buttonStyle(SecondaryButtonStyle())
-                .padding(.top, 10)
+                .padding(.top, 12)
             Button(Copy.Reader.newKhatmah) { leave(to: beginAgain) }
                 .buttonStyle(QuietButtonStyle())
                 .padding(.top, 4)
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, Metrics.gutter)
         .padding(.bottom, 16)
         .opacity(opened ? 1 : 0)
         // The words rise into place; with Reduce Motion they only fade in.

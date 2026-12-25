@@ -129,7 +129,7 @@ struct OnboardingFlow: View {
     private var header: some View {
         let plus = step == .plus
         return OnboardingHeader()
-            .padding(.horizontal, 20)
+            .padding(.horizontal, Metrics.gutter)
             .frame(height: OnboardingHeader.room)
             .offset(y: plus ? -200 : 0)
             .animation(.linear(duration: 0.01).delay(plus ? wait + 0.26 : 0), value: plus)

@@ -209,7 +209,7 @@ struct PaywallView: View {
         if inSetup {
             OnboardingHeader()
                 .environment(\.onboardingNav, OnboardingNav(index: nav.index, total: nav.total, back: onward ? { turn(false) } : nav.back))
-                .padding(.horizontal, 20)
+                .padding(.horizontal, Metrics.gutter)
         } else {
             HStack {
                 if onward { BackTile { turn(false) }.transition(.inTurn) }

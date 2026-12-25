@@ -73,7 +73,7 @@ struct WelcomeStep: View {
                         }
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionsHeight = $0 }
                     }
-                    .padding(.horizontal, 24)
+                    .padding(.horizontal, Metrics.gutter)
                     .padding(.bottom, 12)
                     .opacity(appear ? 1 : 0)
                     .offset(y: appear || reduceMotion ? 0 : 16)

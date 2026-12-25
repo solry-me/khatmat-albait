@@ -87,7 +87,7 @@ struct LockView: View {
                 Text(error).font(Typo.caption).foregroundStyle(Palette.red)
             }
             Button(Copy.Lock.allow) { setOn(true) }
-                .buttonStyle(PrimaryButtonStyle(height: 50))
+                .buttonStyle(PrimaryButtonStyle())
         }
         .panel()
     }
@@ -135,7 +135,7 @@ struct LockView: View {
             // the way back on is this card's one action.
             if !on && lock.access == .approved && !pause {
                 Button(Copy.Lock.turnOn) { setOn(true) }
-                    .buttonStyle(PrimaryButtonStyle(height: 50))
+                    .buttonStyle(PrimaryButtonStyle())
                     .transition(.inTurn)
             }
             if on && lock.progress.isPausedToday && !pause {
@@ -146,7 +146,7 @@ struct LockView: View {
             if locked && !pause {
                 SlimProgress(value: model.todayRecord.progress).transition(.inTurn)
                 Button(Copy.Reader.keepReading, action: openReader)
-                    .buttonStyle(PrimaryButtonStyle(height: 50))
+                    .buttonStyle(PrimaryButtonStyle())
                     .transition(.inTurn)
             }
         }

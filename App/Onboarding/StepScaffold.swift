@@ -117,7 +117,7 @@ struct StepScaffold<Content: View>: View {
                         Spacer(minLength: 22)
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, Metrics.gutter)
                 .frame(minHeight: room)
             }
             .scrollIndicators(.hidden)
@@ -130,7 +130,7 @@ struct StepScaffold<Content: View>: View {
             })
             // Edge to edge: at the page's gutters the scroll view cut the cards' soft shadows into
             // hard vertical lines. After the mask, which would otherwise stop at the gutters itself.
-            .padding(.horizontal, -20)
+            .padding(.horizontal, -Metrics.gutter)
             if let waiting, primaryDisabled {
                 Text(waiting)
                     .font(Typo.captionBold).foregroundStyle(Palette.ink)
@@ -169,7 +169,7 @@ struct StepScaffold<Content: View>: View {
                     .accessibilityHidden(onSecondary == nil)
             }
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, Metrics.gutter)
         .padding(.bottom, 10)
         .plainPage()
         .onAppear { VoiceOver.later { atTitle = true } }

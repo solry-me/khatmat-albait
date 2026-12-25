@@ -4,7 +4,6 @@ import SwiftUI
 /// dark words on it. The glass flexes and lights up under the finger.
 struct PrimaryButtonStyle: ButtonStyle {
     var fill: Color = Palette.saffron
-    var height: CGFloat = 56
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -19,7 +18,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity)
-            .frame(minHeight: height)
+            .frame(minHeight: 56)
             .contentShape(Capsule())
             .glassSurface(in: Capsule(), tint: fill)
             // A button still waiting for something must not look ready.
