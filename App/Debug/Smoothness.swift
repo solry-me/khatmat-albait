@@ -27,6 +27,8 @@ final class Smoothness: NSObject {
     private var turns: [Double] = []
     private var lastFrame: CFTimeInterval?
     private var frames = 0, missed = 0
+    /// The processor time the whole app had used when the step began.
+    private var spent = 0.0, since = CACurrentMediaTime()
     private var eachFrame: (() -> Void)?
 
     init(model: AppModel, go: @escaping (AppTab) -> Void) {
@@ -37,7 +39,7 @@ final class Smoothness: NSObject {
     func run() async {
         await rest(3)
         watch()
-        say("| step | longest hold ms | held in all ms | frames missed |")
+        say("| step | longest hold ms | held in all ms | frames missed | processor |")
         // One thing over and over until it is closed, for a profiler to look at. (Closed first, it leaves the
         // profiler nothing to read.)
         switch ScreenshotMode.screen {
@@ -75,6 +77,19 @@ final class Smoothness: NSObject {
                 await step("and back, \(n)", 0.8) { Hand.shared.prices = false }
                 await step("Plus closes, \(n)", 1.2) { Hand.shared.plus = false }
                 await step("Home left alone 3 s, \(n)", 3) {}
+            }
+            return finish()
+        case "smooth-home":
+            go(.today)
+            while !Task.isCancelled { await step("Home left alone", 5) {} }
+        case "smooth-rest":
+            // What a screen costs while someone only looks at it: the battery's side of all that moves by itself.
+            for n in 1...3 {
+                for (tab, name) in [(AppTab.today, "Home"), (.circle, "the family"), (.mushaf, "the mushaf")] {
+                    go(tab)
+                    await rest(2)
+                    await step("\(name) left alone, \(n)", 5) {}
+                }
             }
             return finish()
         case "smooth-tabs":
@@ -211,10 +226,20 @@ final class Smoothness: NSObject {
         missed = 0
         lastFrame = nil
         woke = CACurrentMediaTime()
+        since = woke
+        spent = Self.processorTime()
     }
 
     private func report(_ name: String) {
-        say(String(format: "| %@ | %.0f | %.0f | %d of %d |", name, turns.max() ?? 0, turns.reduce(0, +), missed, frames + missed))
+        let share = (Self.processorTime() - spent) / max(0.001, CACurrentMediaTime() - since) * 100
+        say(String(format: "| %@ | %.0f | %.0f | %d of %d | %.1f %% |", name, turns.max() ?? 0, turns.reduce(0, +), missed, frames + missed, share))
+    }
+
+    /// Seconds of processor time the app has used on all its threads.
+    private static func processorTime() -> Double {
+        var used = timespec()
+        clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &used)
+        return Double(used.tv_sec) + Double(used.tv_nsec) / 1_000_000_000
     }
 
     /// The screen's own scroll view, moved a little every frame, as a finger would.

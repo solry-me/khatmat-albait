@@ -62,11 +62,8 @@ enum Palette {
     /// coloured: a dark amber is brown. The firm pair goes only as far as a chosen card's small grey line still reads
     /// on it (4.7:1).
     static let saffronSoft = Color(light: 0xF6E0B0, dark: 0x4A443D, firmLight: 0xDEAA45, firmDark: 0x665D56)
-    /// Error lines, the only text in red. By day they sit on the sky wash or a frosted card: 4.5:1 on the wash's
-    /// middle, where the forms' errors fall, and 7:1 on a card.
-    static let red = Color(light: 0x743020, dark: 0xD9907C)
-    /// Red as words: a destructive action row (deleting your data, leaving the house, removing a member). 4.7:1 on a
-    /// settings card by day, where `red` holds only 2.6, and 5.4:1 at night.
+    /// The only red words: an action that removes something for good (deleting your data, leaving the house, removing a
+    /// member). 4.7:1 on a settings card by day, and 5.4:1 at night. An error is a sentence, in `inkSoft`.
     static let redInk = Color(light: 0x9C3522, dark: 0xE8A08C)
     static let palm = Color(light: 0x5B9A72, dark: 0x86C79A)
     /// The part of a card that is read (`ReadFill`), under ink.

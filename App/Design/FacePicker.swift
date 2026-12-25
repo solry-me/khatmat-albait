@@ -39,7 +39,7 @@ struct FaceGrid: View {
             }
             .padding(.top, short ? 10 : 14).padding(.bottom, short ? 4 : 8)
             .frame(maxWidth: .infinity)
-            .frosted(radius: 26, tint: chosen ? Palette.saffronSoft.opacity(0.85) : nil)
+            .frosted(radius: Metrics.cardRadius, tint: chosen ? Palette.saffronSoft.opacity(0.85) : nil)
             .animation(.easeOut(duration: 0.15), value: chosen)
             .contentShape(Rectangle())
         }
