@@ -1,14 +1,12 @@
 import SwiftUI
 import WirdCore
 
-/// The top of the mushaf, the same card in both layouts: the sura and where you are in it, the index
-/// and the settings, and one bar: today's reading (or, reading for the house, the part's pages). Under
-/// the bar, its count, and the way to take back the last verse marked.
+/// The top of the mushaf, the same card in both layouts: the sura and where you are in it, the index and the settings,
+/// and one bar: today's reading (or, reading for the house, the part's pages). Under the bar, its count, and page by
+/// page the way to take back the last page marked.
 ///
-/// The verses had this card with the sura's own progress in it, a button and a second count under it;
-/// the pages had no card at all (owner, 23 Dec 2026: "why did the green card on the top change to no
-/// card?"). The one green card of the screen, in the deep green of a mushaf's cover, plain (owner, 24 Dec 2026: "the
-/// card has to look unique"; a painted and a lit one, and colour behind it, were tried and were "over the top").
+/// The one green card of the screen, in the deep green of a mushaf's cover, and plain: no painting, no light, no colour
+/// behind it.
 struct ReaderHeader: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -19,7 +17,7 @@ struct ReaderHeader: View {
     var openFamily: () -> Void = {}
     let openIndex: () -> Void
     let openSettings: () -> Void
-    /// Set while there is a verse to take back.
+    /// Set while there is a page to take back (a verse leaves a slot of its own, `BackSlot`).
     var undo: (() -> Void)?
     /// Changes when the page under the card was turned by a press: the button pressed went with its page, so
     /// VoiceOver comes up here, where the new page is named.
@@ -76,8 +74,8 @@ struct ReaderHeader: View {
             .frosted(radius: 26, tint: Palette.teal)
             .overlay { PassingLight(trigger: light).clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous)) }
 
-            // The family part open here is no longer this reader's: said under the card, and the page
-            // stays where it is (r36 #4).
+            // The family part open here is no longer this reader's: said under the card, and the page stays where it
+            // is.
             if let change = model.readerPartChange {
                 FamilyPartNotice(change: change, ink: Palette.pageWords(night: night), openFamily: openFamily)
             }

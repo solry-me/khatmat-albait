@@ -14,9 +14,9 @@ struct WelcomeStep: View {
     var body: some View {
         let moment = SkyMoment.still(scheme == .dark ? .isha : .asr)
         GeometryReader { outer in
-            // Up to 400 pt of house; on a short phone it gives way so both ways in stay on the first
-            // screen (on an SE «عندي رمز دعوة من أهلي» was below the fold, r59). At very large text
-            // the house keeps 160 pt and the page scrolls.
+            // Up to 400 pt of house; on a short phone it gives way so both ways in stay on the first screen (on an SE
+            // «عندي رمز دعوة من أهلي» was below the fold). At very large text the house keeps 160 pt and the page
+            // scrolls.
             let painting = min(400, max(160, outer.size.height - wordsHeight - actionsHeight - 36))
             ScrollView {
                 VStack(spacing: 0) {

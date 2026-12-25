@@ -3,9 +3,8 @@ import UIKit
 import WirdCore
 
 extension View {
-    /// On what is inside a scroll view: pulled down past its top, the page gives less and less (`PullResistance`), as far
-    /// as there is anything to see. iOS lets go of it only at half the screen, and Home was all sky, its house gone
-    /// (owner, 25 Dec 2026: "make it impossible to drag further than needed").
+    /// On what is inside a scroll view: pulled down past its top, the page gives less and less (`PullResistance`), as
+    /// far as there is anything to see. Left to iOS it goes half the screen, and Home was all sky, its house gone.
     func pullsNoFurther() -> some View {
         background(alignment: .top) { PullLimit().frame(height: 1).allowsHitTesting(false).accessibilityHidden(true) }
     }

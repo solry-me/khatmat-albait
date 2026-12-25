@@ -1,8 +1,7 @@
 import SwiftUI
 import WirdCore
 
-/// What there is to lose, said by the light and never as blame: a run about to end tonight, and one that
-/// went out. (Owner, 23 Dec 2026: "make the user feel like the los something if they didnt log their day".)
+/// What there is to lose, said by the light and never as blame: a run about to end tonight, and one that went out.
 /// Nothing here speaks of the prayer or of what is owed; only of days that were lit.
 extension AppModel {
     /// The run that ends tonight unless today's reading is done: from Maghrib, for two days or more.

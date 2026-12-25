@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// Where words go out of sight under a bar: iOS's own soft edge, which puts them out of focus (plainest at night),
-/// and the page's colour, which stands alone under the bar itself (owner, 24 Dec 2026: "a blur effect instead of the
-/// shadow, I think iOS apps do that nowadays"). Lay it over the scroll view, against `edge`; it runs on past the edge
-/// by itself. Before iOS 26 the page's colour does it alone.
+/// Where words go out of sight under a bar: iOS's own soft edge, which puts them out of focus (plainest at night), and
+/// the page's colour, which stands alone under the bar itself. Lay it over the scroll view, against `edge`; it runs on
+/// past the edge by itself. Before iOS 26 the page's colour does it alone.
 struct SoftEdge: View {
     let edge: VerticalEdge
     /// The night page or the day's.
@@ -37,17 +36,16 @@ struct SoftEdge: View {
 }
 
 extension View {
-    /// The soft style for the edges of the scroll views in here. Without it iOS 27 drew its hard one over a
-    /// `ScrollView`, whatever `SystemEdge` asked for: a line straight through the words (27.3, 24 Dec 2026).
+    /// The soft style for the edges of the scroll views in here. Without it iOS 27 draws its hard one over a
+    /// `ScrollView`, whatever `SystemEdge` asks for: a line straight through the words.
     @ViewBuilder func softEdges() -> some View {
         if #available(iOS 26.0, *) { scrollEdgeEffectStyle(.soft, for: .all) } else { self }
     }
 }
 
 /// iOS's soft edge, asked for where this view lies. SwiftUI's `safeAreaBar` asks for it too, but only a bar holding
-/// words or controls gets one, and taking that bar away moves the page under it. A blur of our own can't do it:
-/// since iOS 27 `UIVisualEffectView` knows only full strength, a grey slab over a line of text (both tried on 27.3,
-/// 24 Dec 2026).
+/// words or controls gets one, and taking that bar away moves the page under it. A blur of our own can't do it: since
+/// iOS 27 `UIVisualEffectView` knows only full strength, a grey slab over a line of text.
 @available(iOS 26.0, *)
 private struct SystemEdge: UIViewRepresentable {
     let edge: VerticalEdge

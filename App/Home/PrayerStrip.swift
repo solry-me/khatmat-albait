@@ -4,13 +4,13 @@ import WirdCore
 /// The current prayer has its name in full ink. The header counts down to the next one.
 struct PrayerStrip: View {
     @Environment(AppModel.self) private var model
-    /// A prayer tapped before its time: asked first, since a stray tap used to log it (and drop
-    /// its reminder). Logging early stays possible for those who join two prayers, as travellers do.
+    /// A prayer tapped before its time: asked first, since a stray tap would log it and drop its reminder. Logging
+    /// early stays possible for those who join two prayers, as travellers do.
     @State private var early: PrayerSlot?
     @State private var showTimes = false
 
     private var title: String {
-        // No pages to split today (a finished plan, a rest day): the prayers alone (r36 #8).
+        // No pages to split today (a finished plan, a rest day): the prayers alone.
         guard model.settings.splitAfterPrayers, model.targetToday > 0,
               !model.isPausedToday else { return Copy.Home.prayersTitle }
         let selected = model.settings.readingSlots.intersection(PrayerSlot.obligatory)
@@ -21,8 +21,8 @@ struct PrayerStrip: View {
     var body: some View {
         let next = model.nextPrayer
         let split = model.livePrayerSplit
-        // Pages under one prayer only, the one that matters now: «٣ صفحات» three times over was
-        // noise (the owner's calm screens). VoiceOver still hears each prayer's own.
+        // Pages under one prayer only, the one that matters now: «٣ صفحات» three times over is noise. VoiceOver still
+        // hears each prayer's own.
         let current = model.currentPrayer.flatMap { PrayerSlot.obligatory.firstIndex(of: $0) }
         let shown = current.flatMap { split[$0] > 0 ? $0 : nil } ?? split.firstIndex { $0 > 0 }
         VStack(alignment: .leading, spacing: 16) {
@@ -67,16 +67,15 @@ struct PrayerStrip: View {
 
 struct PrayerStep: View {
     let slot: PrayerSlot
-    /// Said by VoiceOver only: a time under all five was noise (the owner's calm screens), and the
-    /// row's heading opens the day's times.
+    /// Said by VoiceOver only: a time under all five is noise, and the row's heading opens the day's times.
     let time: String
     let pages: Int
     /// Only the prayer that matters now says its pages (the row layout, at large text, says all).
     var showsPages = true
     let prayed: Bool
     let isNow: Bool
-    /// iOS's Differentiate Without Color: a prayed prayer also shows a bare check by its name, not
-    /// only its lit picture (r39 #14).
+    /// iOS's Differentiate Without Color: a prayed prayer also shows a bare check by its name, not only its lit
+    /// picture.
     @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColour
     let asRow: Bool
     let action: () -> Void
@@ -112,15 +111,12 @@ struct PrayerStep: View {
     private var column: some View {
         VStack(spacing: 6) {
             Button(action: action) {
-                // The prayer's own sky, a small painting in the card. It lights up once prayed; a
-                // prayer not prayed yet is faded, as onboarding shows a prayer not chosen. No ring and
-                // no badge (owner, 17 Dec 2026: the corner tick and the yellow ring looked bad). The
-                // prayer of now is the one with its name in full ink and its pages under it. The
-                // glass rim stays clear over a faded sky: a pane waiting for its light.
-                // Colour means prayed, and only that: the prayer of now stands out by how solid its
-                // picture is, still grey (in half its colour, Asr looked prayed like the two before it).
-                // Not as faint as the rest: at Isha the half-faded night sky took the card's own dark
-                // and the one tile the screen is about looked empty (r41 #4).
+                // The prayer's own sky, a small painting in the card, faded until prayed, as onboarding shows a prayer
+                // not chosen. No ring and no badge: the prayer of now is the one with its name in full ink and its
+                // pages under it. The glass rim stays clear over a faded sky: a pane waiting for its light. Colour
+                // means prayed, and only that: the prayer of now stands out by how solid its picture is, still grey (in
+                // half its colour it looks prayed). Not as faint as the rest: at Isha the half-faded night sky takes
+                // the card's own dark, and the one tile the screen is about looks empty.
                 PrayerSky(slot: slot, side: 54)
                     .saturation(prayed ? 1 : 0.12)
                     .opacity(prayed ? 1 : (isNow ? 0.8 : 0.5))
@@ -128,8 +124,8 @@ struct PrayerStep: View {
                     .animation(.easeInOut(duration: 0.5), value: prayed)
             }
             .buttonStyle(TileButtonStyle())
-            // Each sits in a fifth of the card: at large text sizes the names ran into each other
-            // and «٤ صفحات» broke mid-word (r62), so they shrink to fit on one line instead.
+            // Each sits in a fifth of the card: at large text sizes the names run into each other and «٤ صفحات» breaks
+            // mid-word, so they shrink to fit on one line instead.
             HStack(spacing: 3) {
                 if prayed && withoutColour {
                     Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy))
@@ -145,8 +141,7 @@ struct PrayerStep: View {
                     .transition(.inTurn)
             }
         }
-        // The name and pages answer a tap too, as in setup and in the row layout: only the
-        // picture did, and at Isha the pale name stood out more than the faded sky (r31).
+        // The name and pages answer a tap too, as in setup and in the row layout.
         .contentShape(Rectangle())
         .onTapGesture(perform: action)
     }

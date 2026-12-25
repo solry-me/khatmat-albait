@@ -46,29 +46,27 @@ enum Palette {
     /// Faint (days still to come, chevrons, an empty star): for marks and large text only, never small
     /// text. It holds 3:1 on a frosted card with the hour's light behind it, by day and at night.
     static let ink3 = Color(light: 0x6B645B, dark: 0xB3AAA0)
-    /// Secondary text that sits straight on the sky wash, not on a card. By day the wash deepens
-    /// towards the foot, where grey `ink2` sank to 2.5:1; softened ink holds 4.5:1 down there. At
-    /// 80% the family's privacy line on the majlis rug was 4.3:1; 88% holds about 5.7 (r39 #6).
+    /// Secondary text that sits straight on the sky wash, not on a card. By day the wash deepens towards the foot,
+    /// where grey `ink2` sinks to 2.5:1; softened ink holds 4.5:1 there, and about 5.7 on the majlis's rug (at 80% it
+    /// was 4.3).
     static let inkSoft = Color(light: 0x141414, 0.88, dark: 0xD6CFC5, 1)
-    /// An example in an empty text box: still lighter than typed text, but it is text, so it reads
-    /// at 4.5:1 on a field's frosted face (8A847B measured 2.8:1 there; 67635B is the same grey-brown).
+    /// An example in an empty text box: lighter than typed text, but it is text, so it reads at 4.5:1 on a field's
+    /// face.
     static let placeholder = Color(light: 0x67635B, dark: 0xA39A8F)
     /// The outline of something you set or fill in, which must be seen even when empty: an empty
     /// tick ring, a switch that's off, a radio, a dashed day still to do. Ink by day; at night a
     /// light slate with at least 3:1 against the cards.
     static let controlEdge = Color(light: 0x141414, dark: 0x9A9087)
     static let saffron = Color(light: 0xEDAA33, dark: 0xE6AE52)
-    /// Soft fills carry `ink` (dark by day, cream at night), never `onAccent`.
-    /// At night chosen is brighter, not coloured: a dark amber is brown (as the tab you're on, 23 Dec 2026).
-    /// The firm pair goes only as far as a chosen card's small grey line still reads on it (4.7:1).
+    /// Soft fills carry `ink` (dark by day, cream at night), never `onAccent`. At night chosen is brighter, not
+    /// coloured: a dark amber is brown. The firm pair goes only as far as a chosen card's small grey line still reads
+    /// on it (4.7:1).
     static let saffronSoft = Color(light: 0xF6E0B0, dark: 0x4A443D, firmLight: 0xDEAA45, firmDark: 0x665D56)
-    /// Error lines, the only text in red. By day they sit on the sky wash or a frosted card, where
-    /// CC6047 measured 1.9–3:1; 743020 is the same brick hue, deep enough for 4.5:1 on the wash's
-    /// middle (where the forms' errors fall) and 7:1 on a card.
+    /// Error lines, the only text in red. By day they sit on the sky wash or a frosted card: 4.5:1 on the wash's
+    /// middle, where the forms' errors fall, and 7:1 on a card.
     static let red = Color(light: 0x743020, dark: 0xD9907C)
-    /// Red as words: a destructive action row (deleting your data, leaving the house, removing a
-    /// member). Day `red` measured 2.6:1 on a settings card; this holds 4.7:1 there, and the night
-    /// shade 5.4:1 on the navy card (`red`'s night shade was at the edge, 4.5:1).
+    /// Red as words: a destructive action row (deleting your data, leaving the house, removing a member). 4.7:1 on a
+    /// settings card by day, where `red` holds only 2.6, and 5.4:1 at night.
     static let redInk = Color(light: 0x9C3522, dark: 0xE8A08C)
     static let palm = Color(light: 0x5B9A72, dark: 0x86C79A)
     /// The part of a card that is read (`ReadFill`), under ink.
@@ -77,9 +75,8 @@ enum Palette {
     /// Palm for small marks by day (a bar's fill, a ring, a list's check): day palm measured
     /// 2–2.8:1 against a track or a pale row, this holds 3.5:1 or more. Fills and buttons keep palm.
     static let palmDeep = Color(light: 0x2F6E4B, dark: 0x86C79A)
-    /// Plus's colour as text (the word «بلس» in the paywall's headline): deep enough to read on paper.
-    /// Deepened from 6F5A9E, which measured 4.3–4.6:1 as a small name on the warm washes of
-    /// Settings and the record (r31); this holds about 5.5:1 there and is still Plus's lilac.
+    /// Plus's colour as text (the word «بلس» in the paywall's headline): deep enough to read on paper, about 5.5:1 as a
+    /// small name on the warm washes of Settings and the record.
     static let lilacInk = Color(light: 0x5E4A8E, dark: 0xB3A3D0)
     /// Plus's own button: its lilac, light enough for dark words (6:1).
     static let lilacButton = Color(light: 0xA893D6, dark: 0xBBA9E0)
@@ -92,10 +89,9 @@ enum Palette {
     static let rimTop = Color(light: 0xFFFFFF, 0.95, dark: 0xFFFFFF, 0.24)
     static let rimBottom = Color(light: 0xFFFFFF, 0.6, dark: 0xFFFFFF, 0.08)
     static let rimGlow = Color(light: 0xFFFFFF, 0.14, dark: 0xFFFFFF, 0.025)
-    /// A second action's glass on the plain page and its cards: warm sand by day, a lifted ink at
-    /// night. Clear glass vanished on a white card (owner, 21 Dec 2026: "buttons are a bit hard to
-    /// see"); over a painted screen's sky they stay clear.
-    /// Sand is 1.6:1 on a white card and 1.2:1 on the page; the firm pair holds 3:1 or more on both.
+    /// A second action's glass on the plain page and its cards: warm sand by day, a lifted ink at night, for clear
+    /// glass can't be seen on a white card; over a painted screen's sky they stay clear. Sand is 1.6:1 on a white card
+    /// and 1.2:1 on the page; the firm pair holds 3:1 or more on both.
     static let control = Color(light: 0xDAC9A6, dark: 0x37322E, firmLight: 0x8C7848, firmDark: 0x6F665E)
     /// A small well inside a frosted card (a neutral icon tile, an empty tick, a quiet day).
     static let well = Color(light: 0x5A4220, 0.08, dark: 0xFFFFFF, 0.10)
@@ -104,11 +100,10 @@ enum Palette {
     static let progressTrackOnTeal = Color(light: 0x95B1A8, dark: 0x719189)
     /// Lighter by day, where the green is.
     static let saffronOnTeal = Color(light: 0xF2C36B, dark: 0xE6AE52)
-    /// Deep amber for small marks and words that need saffron's meaning where saffron itself is too
-    /// pale: reading under way, an action in a list. Lamplight at night. Bronze, not brown: at 0x7A4705
-    /// it was dark enough to lose its gold (23 Dec 2026). 5.1:1 on a white card, 4.5 on the page and 3.1
-    /// on the warmest frosted card. Where you are and what's chosen is said by brightness (`TabLabel`,
-    /// `ListCheck`), not by this.
+    /// Deep amber for small marks and words that need saffron's meaning where saffron itself is too pale: reading under
+    /// way, an action in a list. Lamplight at night. Bronze: any darker it loses its gold and is brown. 5.1:1 on a
+    /// white card, 4.5 on the page and 3.1 on the warmest frosted card. Where you are and what's chosen is said by
+    /// brightness (`TabLabel`, `ListCheck`), not by this.
     static let amber = Color(light: 0xA05E00, dark: 0xF2C36B)
     /// Text drawn on saturated fills (always dark, in both themes).
     static let onAccent = Color(hex: 0x141414)
@@ -118,11 +113,9 @@ enum Palette {
     /// Sheets that are always at night (Last Ten, the paywall): the night page.
     static let nightHex: UInt32 = 0x0B0A0A
     static let night = Color(hex: nightHex)
-    /// The plain page and its opaque cards, every screen without a painting (`PlainPage`): warm
-    /// paper by day, the night's ink after Maghrib.
-    /// By day a step darker than its cards, about as far as Revolut keeps the two apart (owner, 23 Dec 2026:
-    /// "its very hard to tell where the card is on top of the white background"; at F4EFE7 the glass on it
-    /// came out the page's own colour).
+    /// The plain page and its opaque cards, every screen without a painting (`PlainPage`): warm paper by day, the
+    /// night's ink after Maghrib. By day a step darker than its cards, about as far as Revolut keeps the two apart: any
+    /// lighter, a card can hardly be told from the page.
     static let pageHex: UInt32 = 0xE5DCCD
     static let plainPage = Color(hex: pageHex)
     static let plainCardNight = Color(hex: 0x1E1B1A)
@@ -213,14 +206,14 @@ enum Art {
     /// shown along the path as far as the nights are kept (scripts/build_illustrations.py).
     static let lastTen = "scene-lastten"
     static let lastTenLit = "scene-lastten-lit"
-    /// Home's house and its lane (the owner's own painting, scripts/build_village.py), one frame per prayer (see SkyMoment), plus the sky-only mask and the
-    /// painted sun laid over it. `open`: the same frame with its door open, once today's reading is done (only
-    /// the doorway differs, so the two blend cleanly).
+    /// Home's house and its lane (scripts/build_village.py), one frame per prayer (see SkyMoment), plus the sky-only
+    /// mask and the painted sun laid over it. `open`: the same frame with its door open, once today's reading is done
+    /// (only the doorway differs, so the two blend cleanly).
     static func house(_ frame: SkyFrame, open: Bool = false) -> String {
         "scene-house-\(frame.rawValue)" + (open ? "-open" : "")
     }
     static let houseSky = "scene-house-sky"
-    /// A lane of the same village with a door open in it, on the pages that offer Plus: the owner's own paintings (gpt v37).
+    /// A lane of the same village with a door open in it, on the pages that offer Plus (gpt v37).
     static let laneNight = "scene-lane-night"
     static let laneEvening = "scene-lane-evening"
     /// The strokes the ground is painted with, laid over the colour that goes on under a painting (scripts/build_grain.py).
@@ -228,11 +221,10 @@ enum Art {
     static let groundFloor = "ground-floor"
     static let sun = "sprite-sun"
 
-    /// The family tab's painting in one prayer's light: inside the same house, its majlis (gpt v37). The roof is over us;
-    /// in the back wall one window with open shutters shows the village's roofs and the hour's sky, and by day its light
-    /// falls on the floor. The family's
-    /// cushions are round the mushaf on the rug, and at Isha the lantern beside it is the room's
-    /// only light.
+    /// The family tab's painting in one prayer's light: inside the same house, its majlis (gpt v38). The roof is over
+    /// us; in the back wall one window with open shutters shows the village's roofs and the hour's sky, and by day its
+    /// light falls on the floor. The family's cushions are round the mushaf on the rug, and at Isha the lantern beside
+    /// it is the room's only light.
     static func majlis(_ frame: SkyFrame) -> String { "scene-majlis-\(frame.rawValue)" }
     /// Its ceiling going on above the painting's top edge (scripts/build_ceiling.py).
     static func majlisAbove(_ frame: SkyFrame) -> String { "scene-majlis-above-\(frame.rawValue)" }

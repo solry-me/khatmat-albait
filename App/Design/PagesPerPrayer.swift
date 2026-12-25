@@ -1,10 +1,9 @@
 import SwiftUI
 import WirdCore
 
-/// How many pages after each prayer, set prayer by prayer, none included: setup's plan and settings use
-/// the same one (owner, 23 Dec 2026, of a plan that shared five pages out by itself: "what if you dont
-/// wanna read 5, maybe 10 or none at all"). A daily goal is the sum of its prayers, so its total moves; a
-/// khatmah's day is set by its finish, so a page moves from one prayer to another.
+/// How many pages after each prayer, set prayer by prayer, none included: setup's plan and settings use the same one. A
+/// daily goal is the sum of its prayers, so its total moves; a khatmah's day is set by its finish, so a page moves from
+/// one prayer to another.
 struct PagesPerPrayer: View {
     /// The day's pages in `PrayerSlot.obligatory` order.
     let split: [Int]

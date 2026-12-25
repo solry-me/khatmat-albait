@@ -175,9 +175,9 @@ struct PrayerPauseFlow: View {
                     }
                 }
             }
-            // A fact, said in words, as the running pause says it. The lock is softened ink, not
-            // palm, because palm means done and a lock is not a deed done. Only once there is a lock: the
-            // App Store build said one was off that it doesn't have (App Review 2.1, 25 Dec 2026).
+            // A fact, said in words, as the running pause says it. The lock is softened ink, not palm, because palm
+            // means done and a lock is not a deed done. Only once there is a lock: a build without one may not speak of
+            // it (App Review 2.1).
             if FeatureFlags.lock {
                 HStack(spacing: 6) {
                     Image(systemName: locks ? "lock.fill" : "lock.open")

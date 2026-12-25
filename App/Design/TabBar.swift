@@ -1,10 +1,7 @@
 import SwiftUI
 
-// The tab bar is Apple's own (design/GLASS.md): on iOS 26 it floats on Liquid Glass over each
-// screen's picture. The tab you're on is the bright one, at
-// full strength on the glass pill, and the others step back; no colour (owner, 23 Dec 2026, of
-// Revolut's: "it looks much better when you dont use the primary color for the selected tab instead
-// use brightness").
+// The tab bar is Apple's own (design/GLASS.md): on iOS 26 it floats on Liquid Glass over each screen's picture. The tab
+// you're on is the bright one, at full strength on the glass pill, and the others step back; no colour.
 
 enum AppTab: Hashable, CaseIterable, Identifiable {
     case today, mushaf, circle
@@ -91,10 +88,9 @@ private enum TabPicture {
 // MARK: Sheets
 
 extension View {
-    /// Every sheet: the handle at the top, and it closes by swiping down; there's no ✕ (owner,
-    /// 16 Dec 2026). Its face is the plain page with opaque cards, even over a painted screen (a
-    /// sheet with a painting, the paywall, brings its own sky); a sheet that's always at night
-    /// passes its colour (Last Ten). On iOS 26 the corners are the system's, concentric with the
+    /// Every sheet: the handle at the top, and it closes by swiping down; there's no ✕. Its face is the plain page with
+    /// opaque cards, even over a painted screen (a sheet with a painting, the paywall, brings its own sky); a sheet
+    /// that's always at night passes its colour (Last Ten). On iOS 26 the corners are the system's, concentric with the
     /// screen.
     @ViewBuilder
     func paperSheet(_ color: Color? = nil) -> some View {
@@ -110,11 +106,11 @@ extension View {
     }
 }
 
-/// A sheet as tall as what it says, no taller: an empty half read as unfinished. What doesn't fit the screen scrolls.
+/// A sheet as tall as what it says, no taller: an empty half reads as unfinished. What doesn't fit the screen scrolls.
 ///
-/// It takes the whole sheet, the home indicator's strip as well. Since iOS 27 a sheet asked for a height is that tall
-/// with the strip in it (before, the strip came on top), so everything came out 25 pt too tall for its own sheet, and a
-/// finger slid the title up under the handle (owner's recording, 25 Dec 2026).
+/// It takes the whole sheet, the home indicator's strip as well: since iOS 27 a sheet asked for a height is that tall
+/// with the strip in it (before, the strip came on top). Without that, everything is 25 pt too tall for its own sheet,
+/// and a finger slides the title up under the handle.
 struct FittedSheet<Content: View>: View {
     /// How tall it opens, before it has been laid out; near enough that nobody sees it settle.
     let about: CGFloat

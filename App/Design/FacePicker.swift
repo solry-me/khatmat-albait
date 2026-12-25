@@ -1,9 +1,8 @@
 import SwiftUI
 import WirdCore
 
-/// The six painted faces as tiles, large: setup's «أيّ صورة تشبهك؟» and settings' «صورتك». The men over
-/// the women, from the youngest to the eldest. The chosen tile fills, as a chosen option does, and wears no
-/// ring: that was the yellow outline the owner rejected on every card and tile (18 Dec 2026).
+/// The six painted faces as tiles, large: setup's «أيّ صورة تشبهك؟» and settings' «صورتك». The men over the women, from
+/// the youngest to the eldest. The chosen tile fills, as a chosen option does, and wears no ring.
 struct FaceGrid: View {
     @Binding var selection: AvatarKind?
     @Environment(\.dynamicTypeSize) private var typeSize

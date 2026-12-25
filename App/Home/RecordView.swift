@@ -1,15 +1,11 @@
 import SwiftUI
 import WirdCore
 
-/// «سجلّك»: how far you've come. The streak large on the teal card the app keeps for progress (the
-/// mushaf's and the lock's), over a bar of the month: the days read, and how many are left. Under it
-/// the month itself (`MonthGrid`), where days read in a row join into one band and today's ring fills
-/// with today's pages. Then the way to the year (`YearRow`). Through Shawwal, Ramadan's
-/// month comes first and Shawwal's under it: on Eid the month just lived must not give way to thirty
-/// unlit days (r33).
-///
-/// It was a line of small text over a grid of separate discs (owner, 23 Dec 2026: "this screen can be
-/// improved to allude progress a bit better. Its design is quite week").
+/// «سجلّك»: how far you've come. The streak large on the teal card the app keeps for progress (the mushaf's and the
+/// lock's), over a bar of the month: the days read, and how many are left. Under it the month itself (`MonthGrid`),
+/// where days read in a row join into one band and today's ring fills with today's pages. Then the way to the year
+/// (`YearRow`). Through Shawwal, Ramadan's month comes first and Shawwal's under it: on Eid the month just lived must
+/// not give way to thirty unlit days.
 struct RecordView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     /// The page's own height, so the sheet stops where it does (an empty half read as unfinished).
@@ -139,8 +135,8 @@ private struct RecordPage: View {
                 return MonthGrid.Day(
                     number: i + 1, mark: state, today: today, later: later,
                     progress: today && model.targetToday > 0 ? model.todayRecord.progress : nil,
-                    // The weekday is the column, which only the eye sees. The month genitive after a day
-                    // number: «١ ذي القعدة» (r38, r42).
+                    // The weekday is the column, which only the eye sees. The month genitive after a day number: «١ ذي
+                    // القعدة».
                     label: "\(Copy.Record.weekdayNames[day.weekday]) \((i + 1).ar) \(ArabicDate.monthName(month, genitive: true))",
                     value: dayValue(state, today: today, later: later, hadGoal: (model.state.days[day]?.target ?? 0) > 0))
             })
@@ -149,8 +145,8 @@ private struct RecordPage: View {
         .panel()
     }
 
-    /// A past day with no goal (before the app, or nothing set) says nothing: «لم يكتمل» there
-    /// told VoiceOver of misses that never were (r40 #3).
+    /// A past day with no goal (before the app, or nothing set) says nothing: «لم يكتمل» there told VoiceOver of misses
+    /// that never were.
     private func dayValue(_ mark: MonthGrid.Mark, today: Bool, later: Bool, hadGoal: Bool) -> String {
         let state: String
         switch mark {

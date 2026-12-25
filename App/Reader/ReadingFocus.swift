@@ -1,13 +1,13 @@
 import SwiftUI
 import WirdCore
 
-/// The words alone, as in Books (owner, 24 Dec 2026: "the read focus thing … something like reading on a Books
-/// app"): reading on, the card and the tab bar slide away together; scrolling back a little brings both back, and a
-/// tap on the page does either. The same in both layouts. Whenever the app itself takes the reader somewhere (a page
-/// opened from the index, the next sura, the same one again) both are there, and they never leave the card's place empty
-/// (`ReadingMotion`): owner, 24 Dec 2026, of a black gap over al-Fatiha, "the card and tab should still be shown".
-/// So a page has two places to begin: under the card, and, with the card away, under the clock (`rest`). Going on to
-/// the next page or verse leaves the card as it was (owner, 25 Dec 2026: "when i swipe the green card shouldnt appear").
+/// The words alone, as in Books: reading on, the card and the tab bar slide away together; scrolling back a little
+/// brings both back, and a tap on the page does either. The same in both layouts. Going on to the next page or verse
+/// leaves the card as it was; when the app itself takes the reader somewhere (the index, the next sura, the same one
+/// again) both are there.
+///
+/// They never leave the card's place empty (`ReadingMotion`), so a page has two places to begin: under the card, and,
+/// with the card away, under the clock (`rest`).
 @MainActor
 @Observable
 final class ReadingFocus {
@@ -75,7 +75,7 @@ final class ReadingFocus {
     }
 
     /// Today's reading is done: the card comes back to say so, a light passes over it, and reading on sends it away
-    /// again. (A page of its own stood in the way: owner, 24 Dec 2026, "if someone wants to keep reading let them".)
+    /// again. Nothing stands in the way of whoever wants to read on.
     func dayDone() {
         let wait = on ? 0.4 : 0.1
         show()
@@ -155,7 +155,7 @@ struct PassingLight: View {
 }
 
 /// The card over the words. It floats above them, so that going away it uncovers what stood behind it and not a line
-/// moves (it stood on top of them in a stack, and everything would have jumped up into its place).
+/// moves.
 struct ReaderStage<Card: View, Words: View>: View {
     let focus: ReadingFocus
     @ViewBuilder let card: Card
@@ -221,10 +221,10 @@ private struct ReadsUnder: ViewModifier {
         let screen = focus.screen, card = focus.card, under = gone > (focus.on ? 1 : 0)
         return content
             .contentMargins(.top, ReadingFocus.over, for: .scrollContent)
-            // The card's room stays when it goes: a change here moves the words by as much, wherever they were
-            // (measured, 24 Dec 2026), and iOS's movement would then be taken for the reader's. The tab bar's too, as a
-            // margin: a `safeAreaInset` lost 49 pt of it when the bar went, and the foot of a page then rested lower and
-            // turned at no pull at all. Past the safe area iOS itself keeps no room here (measured on iOS 26, 25 Dec 2026).
+            // The card's room stays when it goes: a change here moves the words by as much, wherever they are, and
+            // iOS's movement would then be taken for the reader's. The tab bar's too, as a margin: a `safeAreaInset`
+            // loses 49 pt of it when the bar goes, and the foot of a page then rests lower and turns at no pull at all.
+            // Past the safe area iOS itself keeps no room here.
             .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: max(1, held ?? focus.card)) }
             .onChange(of: gone > 0) { _, now in held = now ? focus.card : nil }
             .contentMargins(.bottom, focus.bar, for: .scrollContent)
@@ -242,9 +242,9 @@ private struct ReadsUnder: ViewModifier {
                 reading = phase == .interacting || phase == .decelerating
                 if phase == .interacting { stands.owed = true }
                 guard !reading else { return }
-                // A phone that stood still hands over a whole drag at once: the finger is up again before the page is seen to
-                // move, and the bars didn't come back for it (the slow Macs, 25 Dec 2026). Not for long, or a move of the
-                // app's own would be taken for it.
+                // A phone that stood still hands over a whole drag at once: the finger is up again before the page is
+                // seen to move, and the bars wouldn't come back for it. Not for long, or a move of the app's own would
+                // be taken for it.
                 if stands.owed {
                     Task {
                         try? await Task.sleep(for: .milliseconds(200))

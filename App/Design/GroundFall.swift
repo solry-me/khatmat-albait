@@ -1,12 +1,10 @@
 import SwiftUI
 import WirdCore
 
-/// The ground under a painting, carried on down the screen until it is the page (owner, 23 Dec 2026).
-/// It belongs to the picture: it starts where the painting's own foot melts away, in the colour the
-/// painting stands on, and scrolls with it. It replaced a wash fixed behind the whole screen, whose
-/// colours were its own, so the majlis floor stopped at a line and a paler peach began. It starts in the painting's
-/// colours across its whole width (`GroundTone.ground`), so where the floor is lamplit the light goes on, and where it is
-/// dark it stays dark.
+/// The ground under a painting, carried on down the screen until it is the page. It belongs to the picture: it starts
+/// where the painting's own foot melts away and scrolls with it. It starts in the painting's colours across its whole
+/// width (`GroundTone.ground`): where the floor is lamplit the light goes on, and where it is dark it stays dark. (In
+/// colours of its own, or in one, a line showed where the painting stopped.)
 struct GroundFall: View {
     let painting: GroundTone.Painting
     let moment: SkyMoment
@@ -36,7 +34,7 @@ struct GroundFall: View {
                 .breathes()
         }
         // The painting's own strokes run on down over the colour and die away in it: flat from the painting's last row,
-        // the join showed however well the colours met (owner, 25 Dec 2026: "don't match the texture of the painting").
+        // the join showed however well the colours met.
         .overlay(alignment: .top) {
             Image(painting == .majlis ? Art.groundFloor : Art.groundSand).resizable().aspectRatio(contentMode: .fit)
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black.opacity(0.86), location: 0.3),
@@ -69,9 +67,8 @@ struct GroundFall: View {
     }
 }
 
-/// The depth of a painted screen (owner, 25 Dec 2026: "make the scroll a bit more dynamic or parallaxical its a bit static
-/// right now"): the painting stands further away than the cards, so it goes by more slowly and they come up over it, and
-/// what lies over its sky goes first. Pulled down, or with Reduce Motion, all of it moves as one.
+/// The depth of a painted screen: the painting stands further away than the cards, so it goes by more slowly and they
+/// come up over it, and what lies over its sky goes first. Pulled down, or with Reduce Motion, all of it moves as one.
 enum Depth {
     /// How much of a scroll the painting stays behind by: nothing with Reduce Motion.
     static func lag(_ reduceMotion: Bool) -> CGFloat { reduceMotion ? 0 : 0.36 }
@@ -134,12 +131,11 @@ extension View {
 }
 
 /// What goes on above a painting when its page is pulled down past the top: its own sky, or the majlis's ceiling, in
-/// one colour without an end. Lay it over the scene; it stands above the top, and comes down over the painting's edge
-/// a little way so that no join shows.
+/// one colour without an end. Lay it over the scene; it stands above the top, and comes down over the painting's edge a
+/// little way so that no join shows.
 ///
-/// The paintings used to grow (owner, 24 Dec 2026: "instead make the sky extend past a little bit"), then their sky was
-/// drawn once more, turned over; a long pull ran out of it into black, and by then the clouds had plainly been turned
-/// over ("maybe a gradient will do").
+/// One colour, not more painting: the painting enlarged looks wrong, and its sky turned over ran out into black on a
+/// long pull.
 struct SkyAbove: View {
     /// More than a page can be pulled (`pullsNoFurther`).
     static let height: CGFloat = 400
@@ -167,10 +163,9 @@ struct SkyAbove: View {
 }
 
 extension View {
-    /// The light goes down and comes back up, slowly, for as long as it is on screen (owner, 23 Dec 2026:
-    /// "a breathing effect where it goes down then up on the bottom slowly"). It stretches from its top edge,
-    /// so the join with what stands above never moves, and it ends on the page's own colour however far it
-    /// reaches. Still with Reduce Motion and in Low Power Mode.
+    /// The light goes down and comes back up, slowly, for as long as it is on screen. It stretches from its top edge,
+    /// so the join with what stands above never moves, and it ends on the page's own colour however far it reaches.
+    /// Still with Reduce Motion and in Low Power Mode.
     func breathes() -> some View { modifier(Breathing()) }
 }
 

@@ -1,11 +1,10 @@
 import SwiftUI
 import WirdCore
 
-/// The mushaf one verse per card, read in order: the verse being read stands clear, and the few after it wait, dimmed
-/// (owner, 25 Dec 2026: "you shouldnt be able to read the card your not on"). Swiping it sends it off the screen
-/// (it's read), the next one comes up, and a slot where it stood brings it back (`BackSlot`). The first few times the
-/// card shows the gesture itself (`VerseCard.teaches`): there is no button under it (owner, 23 Dec 2026: "i though we had
-/// a swipe gesture"). A page counts toward today once all its verses are read; whoever would rather scroll through
+/// The mushaf one verse per card, read in order: the verse being read stands clear, and the few after it wait, dimmed.
+/// Swiping it sends it off the screen (it's read), the next one comes up, and a slot where it stood brings it back
+/// (`BackSlot`). There is no button under it: the first few times the card shows the gesture itself
+/// (`VerseCard.teaches`). A page counts toward today once all its verses are read; whoever would rather scroll through
 /// whole pages has the other layout. The reader's settings list every verse read.
 struct VerseReader: View {
     @Environment(AppModel.self) private var model
@@ -78,9 +77,8 @@ struct VerseReader: View {
         return !basmalaRead.contains(first.sura) && model.quran.displayParts(first).basmala != nil
     }
 
-    /// The card being read and the few after it, limited to the assigned part when reading for the family. (The whole
-    /// sura was one list, which opened at its top and had to be scrolled to the verse: the card said page 16 over the
-    /// verses of page 11 until it got there; owner's recording, 25 Dec 2026.)
+    /// The card being read and the few after it, limited to the assigned part when reading for the family. (Never the
+    /// whole sura: a list opens at its top, and has to be scrolled to the verse while the header names another page.)
     private func items(for section: ReaderSection) -> [Item] {
         let s = section.sura
         var out: [Item] = [], ends = section.unread.isEmpty
@@ -383,8 +381,8 @@ struct VerseReader: View {
             let read = model.readerMarks
             start = refs.first { !read.contains($0) } ?? refs.first ?? quran.firstVerse(onPage: page)
         } else {
-            // A gap can begin mid-page (46:1 on page 502, after a finished sura 45): land on the
-            // page's first unread verse, not on «تمّت السورة» (r28 #10).
+            // A gap can begin mid-page (46:1 on page 502, after a finished sura 45): land on the page's first unread
+            // verse, not on «تمّت السورة».
             let refs = quran.verses(onPage: page)
             start = refs.first { !model.readVerses.contains($0) } ?? quran.firstVerse(onPage: page)
         }
@@ -414,10 +412,9 @@ struct VerseReader: View {
     }
 }
 
-/// Where the card just read stood: what it was, and the press that brings it back (owner, 25 Dec 2026: "replace the
-/// swiped cards position with a placeholder that can be clicked to rereive that card"; it was a button in the green
-/// card, far from the thumb). Hollow, the page's own colour a shade deeper: a place left empty, not one more card. A
-/// verse passed over to read from a later one leaves one too, without the tick: it isn't read.
+/// Where the card just read stood: what it was, and the press that brings it back. Hollow, the page's own colour a
+/// shade deeper: a place left empty, not one more card. A verse passed over to read from a later one leaves one too,
+/// without the tick: it isn't read.
 struct BackSlot: View {
     let name: String
     /// For VoiceOver, all of it: what is taken back.
@@ -477,13 +474,10 @@ struct ReaderSection {
     }
 }
 
-/// One verse on a card, set as on a page of the mushaf: the whole width, and its number in the mushaf's own
-/// marker after its last word. The one being read is clear; the ones after it are dimmed until their turn.
-/// Marking one read is a swipe to either side (`SwipeToRead`), or its menu when held down. Until the swipe is
-/// known a line under the current one says so, and the card slides a little now and then to show the tick.
-///
-/// The number stood in a yellow disc in a column of its own, which left a strip empty from top to bottom and
-/// the words crowded into the rest (owner, 24 Dec 2026: "the card has a weird design").
+/// One verse on a card, set as on a page of the mushaf: the whole width, and its number in the mushaf's own marker
+/// after its last word. The one being read is clear; the ones after it are dimmed until their turn. Marking one read is
+/// a swipe to either side (`SwipeToRead`), or its menu when held down. Until the swipe is known a line under the
+/// current one says so, and the card slides a little now and then to show the tick.
 ///
 /// `ref` nil is the basmala card: centred, with no number; a press anywhere on it moves on.
 struct VerseCard: View {
@@ -504,8 +498,8 @@ struct VerseCard: View {
     var saysHow = true
     /// Brought back: it comes in from the side.
     var returns = false
-    /// A finger's tap in the mushaf: the page's own (`ReadingFocus`), whichever card it lands on. (It went on to the
-    /// verse under it, and whoever only wanted the bars back had passed over two.) Nil (setup), it chooses a verse.
+    /// A finger's tap in the mushaf: the page's own (`ReadingFocus`), whichever card it lands on, so that whoever only
+    /// wants the bars back passes over nothing. Nil (setup), it chooses a verse.
     var tap: (() -> Void)? = nil
     /// Reading goes on from here: a waiting verse's menu, and VoiceOver's double tap on it.
     let select: () -> Void
@@ -538,12 +532,12 @@ struct VerseCard: View {
             .onTapGesture {
                 if ref == nil, let markRead { markRead() } else if let tap { tap() } else if !current { select() }
             }
-            // The card's own action, so a double tap marks it; it was one of the rotor's, a flick and a double
-            // tap more at every verse. A finger has the swipe, and the menu. Still readable after reassignment, with
-            // no invitation to mark it.
+            // The card's own action, so a double tap marks it: as one of the rotor's it took a flick and a double tap
+            // more at every verse. A finger has the swipe, and the menu. Still readable after reassignment, with no
+            // invitation to mark it.
             .accessibilityAddTraits(marks || !current ? .isButton : [])
             .accessibilityAction(.default) { if !current { select() } else { markRead?() } }
-            // On one still waiting the action starts here; a named action said it twice (r42).
+            // On one still waiting the action starts here; a named action said it twice.
             .accessibilityHint(!current ? Copy.Reader.startHere : !marks ? "" : ref == nil ? Copy.Reader.basmalaHint : Copy.Reader.markVerseHint)
     }
 
@@ -557,8 +551,7 @@ struct VerseCard: View {
                     .foregroundStyle(Color(night ? Palette.pageNightInk : Palette.pageInk))
                     .lineSpacing(fontSize * 0.3)
                     .multilineTextAlignment(.center)
-                    // Every word, always: offered less height, SwiftUI ended a verse with «…» (setup, on the
-                    // owner's phone, 23 Dec 2026).
+                    // Every word, always: offered less height, SwiftUI ends a verse with «…».
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
@@ -567,13 +560,11 @@ struct VerseCard: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
         .frosted(radius: 22, tint: Palette.pageCard(night: night))
-        // Waiting, the whole card steps back into the page, words and paper together. (They were out of focus for a
-        // morning: owner, 25 Dec 2026, "don't blur the verse just reduce their brightness".)
+        // Waiting, the whole card steps back into the page, words and paper together: dimmed, never blurred.
         .opacity(current ? 1 : contrast == .increased ? 0.62 : 0.4)
-        // A solid card on the reader's own page, paper or night whatever the app's theme (its fill
-        // is opaque so the night page never shows a white card under it): it holds the Quran.
-        // The current verse is told by the others being dimmed, never by a
-        // yellow outline (owner, 18 Dec 2026: "idk whats with you and the yellow outline on the cards").
+        // A solid card on the reader's own page, paper or night whatever the app's theme (its fill is opaque so the
+        // night page never shows a white card under it): it holds the Quran. The current verse is told by the others
+        // being dimmed, never by an outline.
         .contentShape(Rectangle())
         .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: current)
         .accessibilityElement(children: .ignore)
@@ -618,8 +609,7 @@ struct PageDivider: View {
             Rectangle().fill(gold.opacity(0.35)).frame(height: 1)
         }
         .padding(.vertical, 2)
-        // The page turn is said once; the hairlines are silent (it was hidden, so someone reading
-        // ahead with VoiceOver missed where a page began; r39 #9).
+        // The page turn is said once, for someone reading ahead with VoiceOver; the hairlines are silent.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Copy.Reader.page(page))
     }
@@ -657,7 +647,7 @@ struct NextSuraRow: View {
         Button(action: go) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    // 70%: 60% ink measured 4.4:1 on the saffron-soft row.
+                    // At 60% the ink is only 4.4:1 on the saffron-soft row.
                     Text(Copy.Reader.nextSura).font(Typo.smallBold).foregroundStyle(ink.opacity(0.7))
                     Text(Copy.Reader.sura(name)).font(Typo.display(20)).foregroundStyle(ink)
                 }

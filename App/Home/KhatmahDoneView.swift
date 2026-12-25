@@ -1,9 +1,8 @@
 import SwiftUI
 import WirdCore
 
-/// The whole mushaf finished: Home's own house at this hour, its door swinging open and every window lit.
-/// Only for that. A day's reading done had this page too, and it stopped people who wanted to read on (owner,
-/// 24 Dec 2026: "its quite annoying, if someone wants to keep reading let them").
+/// The whole mushaf finished: Home's own house at this hour, its door swinging open and every window lit. Only for
+/// that: a day's reading done has no page, or it stops whoever wants to read on.
 struct KhatmahDoneView: View {
     @Environment(AppModel.self) private var model
     /// Stay where you were (the reader).
@@ -28,9 +27,9 @@ struct KhatmahDoneView: View {
         let dark = moment.dominant.isDark
         GeometryReader { geo in
             if typeSize.isAccessibilitySize {
-                // Large text: the words and both exits scroll under a fixed half-width house, with
-                // nothing measured (r39 #2). Measuring the words to size the house inside a scroll
-                // view never settled at AX sizes: the screen stayed blank.
+                // Large text: the words and both exits scroll under a fixed half-width house, with nothing measured:
+                // measuring the words to size the house inside a scroll view never settles at these sizes, and the
+                // screen stays blank.
                 ScrollView {
                     VStack(spacing: 0) {
                         painting(moment, geo: geo, house: geo.size.width * 0.5)
@@ -41,8 +40,7 @@ struct KhatmahDoneView: View {
                 .scrollClipDisabled()   // Let the sky reach behind the status bar.
             } else {
                 VStack(spacing: 0) {
-                    // Up to 0.98 × width; on a short phone it gives way so the last button stays
-                    // on screen (on an SE it sat below the edge, r59).
+                    // Up to 0.98 × width; on a short phone it gives way so the last button stays on screen.
                     let house = min(geo.size.width * 0.98, max(geo.size.width * 0.5, geo.size.height - wordsHeight - 12))
                     painting(moment, geo: geo, house: house)
                     Spacer(minLength: 12)
@@ -113,8 +111,7 @@ struct KhatmahDoneView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
-            // The streak, and the apps opening, said in words (no pills: a saffron pill read as a
-            // second button; the owner, 18 Dec 2026).
+            // The streak, and the apps opening, said in words: a pill reads as a second button.
             VStack(spacing: 4) {
                 if model.streak > 1 { NoteLine(text: Copy.Home.streak(model.streak), color: Palette.ink.opacity(0.8)) }
                 if FeatureFlags.lock && model.settings.lockEnabled && !model.lock.shieldsUp {

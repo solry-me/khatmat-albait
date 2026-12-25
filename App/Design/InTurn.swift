@@ -3,9 +3,8 @@ import SwiftUI
 // One thing in another's place.
 
 extension AnyTransition {
-    /// One after the other in the same place, never both at once: what goes is gone before what comes is there. (They
-    /// lay half transparent over each other; owner, 25 Dec 2026: "you can see the bad parts clearly if you look at it
-    /// frame by frame".)
+    /// One after the other in the same place, never both at once, half transparent over each other: what goes is gone
+    /// before what comes is there.
     static var inTurn: AnyTransition { inTurn(after: 0.16) }
 
     /// The same, coming later: something else has to be out of the way first.
@@ -44,7 +43,7 @@ private struct SettlesFirst<Value: Equatable>: ViewModifier {
     func body(content: Content) -> some View {
         content
             // Something over it, there only for that moment: `allowsHitTesting(true)` made iOS 27 say that nothing
-            // under it can be touched (24 Dec 2026).
+            // under it can be touched.
             .overlay {
                 if settling { Color.clear.contentShape(Rectangle()).onTapGesture {}.accessibilityHidden(true) }
             }

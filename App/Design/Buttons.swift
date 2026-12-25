@@ -22,7 +22,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .frame(minHeight: height)
             .contentShape(Capsule())
             .glassSurface(in: Capsule(), tint: fill)
-            // Disabled looked exactly like ready (r44: «الانضمام» before any code was typed).
+            // A button still waiting for something must not look ready.
             .opacity(isEnabled ? 1 : 0.45)
             .modifier(PressGive(pressed: pressed))
             .sensoryFeedback(.impact(weight: .light), trigger: pressed) { _, new in new }
@@ -68,12 +68,12 @@ struct PressGive: ViewModifier {
     }
 }
 
-/// A choice among a few (pause length, which prayers): sand glass capsules, the chosen one stained saffron. Put a row of them in a `GlassGroup` so
-/// the stain slides between them.
+/// A choice among a few (how long a pause is): sand glass capsules, the chosen one stained saffron. Put a row of them
+/// in a `GlassGroup` so the stain slides between them.
 struct ChoiceChipStyle: ButtonStyle {
     var on: Bool
-    /// iOS's Differentiate Without Color: the chosen chip also wears a bare check, since saffron
-    /// and sand are only 1.5:1 apart by day (r39 #14).
+    /// iOS's Differentiate Without Color: the chosen chip also wears a bare check, since saffron and sand are only
+    /// 1.5:1 apart by day.
     @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColour
 
     func makeBody(configuration: Configuration) -> some View {
@@ -100,8 +100,8 @@ struct ChoiceChipStyle: ButtonStyle {
 }
 
 struct QuietButtonStyle: ButtonStyle {
-    /// Ink under the main action, on the wash's deep foot; `Palette.redInk` when it removes
-    /// something (a member, at the end of their row), as an action row would be.
+    /// Ink under the main action, on the wash's deep foot; `Palette.redInk` when it removes something (a member, at the
+    /// end of their row), as an action row would be.
     var color: Color = Palette.ink
 
     func makeBody(configuration: Configuration) -> some View {
@@ -109,8 +109,7 @@ struct QuietButtonStyle: ButtonStyle {
             .font(Typo.bodyBold)
             .foregroundStyle(color)
             .padding(.vertical, 10)
-            // The whole line answers the finger, at least 44 pt each way: only the letters did, and
-            // a short word («تجاوُز») was 31 pt wide (r39 #16).
+            // The whole line answers the finger, at least 44 pt each way, not only the letters.
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.6 : 1)

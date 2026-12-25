@@ -1,9 +1,8 @@
 import SwiftUI
 import WirdCore
 
-/// Which of the painted faces is you: one tap says a man or a woman, and a child, a grown-up or an
-/// elder, with no form to fill in (owner, 23 Dec 2026: "They select there age, sex, and thats enough").
-/// It is the face the app shows for you from the next step on. It stays on the phone unless you join a
+/// Which of the painted faces is you: one tap says a man or a woman, and a child, a grown-up or an elder, with no form
+/// to fill in. It is the face the app shows for you from the next step on. It stays on the phone unless you join a
 /// house, whose members see it. Passing it over leaves the plain figure.
 struct YouStep: View {
     @Environment(AppModel.self) private var model
@@ -21,10 +20,8 @@ struct YouStep: View {
     }
 }
 
-/// Who the plan is for: two tiles side by side, your face against yours with a family's. Yours is the
-/// one just chosen, never one the app picked (owner, 23 Dec 2026, of a man's face there for everyone:
-/// "what about girls, what if it was a kid?"). The words sit under their picture, so neither hangs on a
-/// line of its own.
+/// Who the plan is for: two tiles side by side, your face against yours with a family's. Yours is the one just chosen,
+/// never one the app picked. The words sit under their picture, so neither hangs on a line of its own.
 struct WhoStep: View {
     @Environment(AppModel.self) private var model
     var pick: (Bool) -> Void
@@ -119,7 +116,7 @@ struct NameStep: View {
             VStack(spacing: 18) {
                 Avatar(name: trimmed, kind: model.myFace, size: 112, ring: Palette.card)
                     .modifier(CardShadow())
-                // One box, as in the family forms (it used to sit inside a second outlined card).
+                // One box, as in the family forms.
                 TextField(text: $name, prompt: Text(Copy.Onboarding.namePlaceholder).foregroundStyle(Palette.placeholder)) {
                     Text(Copy.Onboarding.nameTitle)
                 }

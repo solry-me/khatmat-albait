@@ -60,9 +60,8 @@ extension View {
     func panel(padding: CGFloat = 16) -> some View { modifier(Panel(padding: padding)) }
 }
 
-/// A fact said in words, with no pill around it: the streak under «تقبّل الله», the days before
-/// Ramadan. (The solid saffron pill with a star read as a second button beside the saffron one and
-/// as a sticker: the owner, 18 Dec 2026, "i dont like the badge here". Saffron is for what you press.)
+/// A fact said in words, with no pill around it: the streak under «تقبّل الله», the days before Ramadan. In a pill it
+/// read as a second button: saffron is for what you press.
 struct NoteLine: View {
     let text: String
     var size: CGFloat = 15

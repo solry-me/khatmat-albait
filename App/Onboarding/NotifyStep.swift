@@ -27,10 +27,9 @@ struct NotifyStep: View {
     }
 }
 
-/// What the reminders look like where they arrive: the phone's lock screen in the evening, with the
-/// two that would be on it. Isha's, with the pages to read after it, and an hour later the evening's,
-/// which only comes while pages are left. The times are this city's own. (They were two white cards on
-/// the page; owner, 23 Dec 2026: "those look like normal card not really notification cards".)
+/// What the reminders look like where they arrive: the phone's lock screen in the evening, with the two that would be
+/// on it. Isha's, with the pages to read after it, and an hour later the evening's, which only comes while pages are
+/// left. The times are this city's own.
 private struct LockScreenPreview: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

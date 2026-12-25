@@ -137,8 +137,8 @@ struct HouseSettingsSheet: View {
             }
             addRow(symbol: "house", title: Copy.Circle.newHouse, canAdd: canAdd, premium: premium) { choose(.create) }
             RowDivider()
-            // «عندي رمز» always opens code entry: a code for a house you're already in is no new
-            // house. The join sheet applies the limit once it knows (r37 #12).
+            // «عندي رمز» always opens code entry: a code for a house you're already in is no new house. The join sheet
+            // applies the limit once it knows.
             addRow(symbol: "key", title: Copy.Circle.joinButton, canAdd: true, premium: premium) { choose(.join) }
         }
     }

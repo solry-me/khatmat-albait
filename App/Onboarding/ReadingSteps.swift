@@ -1,11 +1,9 @@
 import SwiftUI
 import WirdCore
 
-/// How much, asked once: the pages after each prayer. The day's total and what it comes to answer every tap.
-/// (A step before this asked for the total by itself; owner, 23 Dec 2026: "making the user pick how much pages
-/// they wanna read then asking how much they wanna do per prays is just a bit redundant".) In Ramadan and
-/// just before it the total starts at one khatmah; when it comes to a whole number of them, that is the goal,
-/// with its finish day; any other number is a daily one.
+/// How much, asked once: the pages after each prayer. The day's total and what it comes to answer every tap. In Ramadan
+/// and just before it the total starts at one khatmah; when it comes to a whole number of them, that is the goal, with
+/// its finish day; any other number is a daily one.
 struct PlanStep: View {
     @Environment(AppModel.self) private var model
     @Binding var choice: GoalChoice
@@ -56,9 +54,8 @@ struct PlanStep: View {
     }
 }
 
-/// Surat al-ʿAsr, one ayah per card (Tanzil text, verbatim): the mushaf's own card and its own swipe. Three
-/// short bars count the verses as they go; at three, that is all there is to it. (The house used to appear
-/// here with its door open: a picture for its own sake; owner, 23 Dec 2026.)
+/// Surat al-ʿAsr, one ayah per card (Tanzil text, verbatim): the mushaf's own card and its own swipe. Three short bars
+/// count the verses as they go; at three, that is all there is to it.
 struct TryItStep: View {
     var next: () -> Void
     @Environment(AppModel.self) private var model

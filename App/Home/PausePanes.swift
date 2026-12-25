@@ -1,15 +1,10 @@
 import SwiftUI
 import WirdCore
 
-/// The pause's three steps as three cards that together are the prayer's house: calm, wudu, prayer,
-/// right to left. The picture is the clock: it starts grey and fills with its colour as the pause
-/// goes by, step by step (colour means passed here, as on Home it means prayed), and once the prayer
-/// is confirmed the three cards close up into one whole house.
-///
-/// It was a framed painting that did nothing over three words with dots between them (owner, 23 Dec
-/// 2026: "No point of the painting if its sitting there without a purpose", "i hate how the card were
-/// removed and replace with seperation dots"). Nothing lies over the painting: each card's name and
-/// its minutes are under its piece.
+/// The pause's three steps as three cards that together are the prayer's house: calm, wudu, prayer, right to left. The
+/// picture is the clock: it starts grey and fills with its colour as the pause goes by, step by step (colour means
+/// passed here, as on Home it means prayed), and once the prayer is confirmed the three cards close up into one whole
+/// house. Nothing lies over the painting: each card's name and its minutes are under its piece.
 struct PausePanes: View {
     let slot: PrayerSlot?
     /// How much of each step has gone by, 0 to 1, in order.
@@ -102,8 +97,8 @@ struct PausePanes: View {
                 }
             }
         }
-        // Only a picture. It is a piece of the whole house, a hundred points taller than what shows, and that
-        // unseen part lay over the header: the back button never felt a press (owner, 24 Dec 2026).
+        // Only a picture. It is a piece of the whole house, a hundred points taller than what shows, and the unseen
+        // part would lie over the header and take every press of the back button.
         .allowsHitTesting(false)
         // Painting coordinates: the steps run right to left by hand, and the house is never mirrored.
         .environment(\.layoutDirection, .leftToRight)

@@ -30,10 +30,9 @@ struct YearRow: View {
     }
 }
 
-/// «سنتك شهرًا بشهر»: a bar for each month reading reached, with its days. This month's is everyone's; the
-/// ones before it come with Plus, and so do the day the khatmah would end at this pace, the weekdays that hold
-/// and the totals. (First 365 squares, then twelve doors of the house: both had to be explained; owner, 23 Dec
-/// 2026.)
+/// «سنتك شهرًا بشهر»: a bar for each month reading reached, with its days. This month's is everyone's; the ones before
+/// it come with Plus, and so do the day the khatmah would end at this pace, the weekdays that hold and the totals. Bars
+/// and words, so nothing has to be explained.
 struct YearSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize

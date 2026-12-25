@@ -3,13 +3,10 @@ import SwiftUI
 import UIKit
 import WirdCore
 
-/// How smooth the app is, measured by the app itself (`-screenshot smooth`): it goes through what a person
-/// does, one thing at a time, and prints for each how long the main thread was held (a frame is 8 to 17 ms)
-/// and how many frames were missed. `scripts/ci-smooth.sh` runs it on a simulator with an optimised build and
-/// records where the time went; the same launch works on a phone (`devicectl … launch --console`).
-///
-/// Written after the owner found the theme change dropping frames on his phone (24 Dec 2026): no screenshot
-/// or swipe test could have shown it.
+/// How smooth the app is, measured by the app itself (`-screenshot smooth`): it goes through what a person does, one
+/// thing at a time, and prints for each how long the main thread was held (a frame is 8 to 17 ms) and how many frames
+/// were missed. No screenshot or swipe test can show that. `scripts/ci-smooth.sh` runs it on a simulator with an
+/// optimised build and records where the time went; the same launch works on a phone (`devicectl … launch --console`).
 @MainActor
 final class Smoothness: NSObject {
     nonisolated static var isOn: Bool { ScreenshotMode.screen?.hasPrefix("smooth") == true }

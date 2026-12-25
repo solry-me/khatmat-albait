@@ -3,10 +3,9 @@ import SwiftUI
 import UserNotifications
 import WirdCore
 
-/// Renews the reminders in the background every couple of days, so they keep coming for someone
-/// who only reads the notifications (they're planned about 12 days ahead, and used to stop a week
-/// after the last open; launch audit r43 #5). iOS runs it when it sees fit; the last reminder
-/// still asks to open the app in case it doesn't.
+/// Renews the reminders in the background every couple of days, so they keep coming for someone who only reads the
+/// notifications: they're planned about 12 days ahead. iOS runs it when it sees fit; the last reminder still asks to
+/// open the app in case it doesn't.
 enum ReminderRefresh {
     static let identifier = "app.khatmatalbait.ios.reminders"
 
@@ -88,8 +87,8 @@ struct KhatmatAlBaitApp: App {
     }
 }
 
-/// The record can't be read yet (r44 #3). Before the phone's first unlock that has passed by the time anyone looks;
-/// for any other reason the page stayed blank for good, with nothing to read or press.
+/// The record can't be read yet. Before the phone's first unlock that has passed by the time anyone looks; for any
+/// other reason the page would stay blank for good, with nothing to read or press.
 private struct RecordUnread: View {
     @Environment(AppModel.self) private var model
     @State private var says = false
@@ -135,8 +134,8 @@ struct RootView: View {
         }
         .background { PhoneLight().accessibilityHidden(true) }
         // It covers the app by itself: marked modal for VoiceOver, and its ground takes the touches. Switches here
-        // (`accessibilityHidden(false)`, `allowsHitTesting(true)`) made iOS 27 answer that nothing in the whole app
-        // could be touched, which is what VoiceOver asks (24 Dec 2026).
+        // (`accessibilityHidden(false)`, `allowsHitTesting(true)`) make iOS 27 answer that nothing in the whole app can
+        // be touched, which is what VoiceOver asks.
         .overlay {
             if model.khatmahJustDone {
                 KhatmahDoneView(dismiss: { model.closeKhatmahDone() }, goHome: { tab = .today },
@@ -195,7 +194,7 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             tick()
         }
-        // A run started before the phone's first unlock reads its files once it's unlocked (r44 #3).
+        // A run started before the phone's first unlock reads its files once it's unlocked.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in
             model.reloadAfterUnlock()
         }
@@ -259,8 +258,7 @@ struct RootView: View {
     private var somethingIsOpen: Bool { Self.roots.contains { $0.presentedViewController != nil } }
 
     private var tabs: some View {
-        // Apple's tab bar, floating on glass (GLASS.md). Owner's order: home, lock, family, then
-        // the mushaf at the far end.
+        // Apple's tab bar, floating on glass (GLASS.md): home, lock, family, then the mushaf at the far end.
         return TabView(selection: $tab) {
             HomeView(showReader: { tab = .mushaf },
                      openSettings: { showSettings = true },
@@ -281,8 +279,8 @@ struct RootView: View {
                 .tabItem { TabLabel(tab: .circle, selected: tab == .circle) }
                 .tag(AppTab.circle)
             ReaderView(openFamily: {
-                // Back to the house the open part belongs to; leaving the mushaf closes the part.
-                // A house made offline may have its real id by now (r37 #6).
+                // Back to the house the open part belongs to; leaving the mushaf closes the part. A house made offline
+                // may have its real id by now.
                 if let id = model.readerPart?.circleID { model.circles.select(model.circles.resolvedID(id)) }
                 tab = .circle
             })
@@ -303,8 +301,8 @@ struct RootView: View {
         .background { WindowLight(tab: model.khatmahJustDone ? .today : tab) }
     }
 
-    /// Screenshot mode only: a sheet asked for during the first layout (Home measures its cards
-    /// then) was sometimes dropped on the CI runner (r56, r57), so it opens a moment later.
+    /// Screenshot mode only: a sheet asked for during the first layout (Home measures its cards then) was sometimes
+    /// dropped on the CI runner, so it opens a moment later.
     private func presentLater(_ show: @escaping () -> Void) {
         Task {
             try? await Task.sleep(for: .milliseconds(1800))

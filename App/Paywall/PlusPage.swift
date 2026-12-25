@@ -3,9 +3,9 @@ import WirdCore
 
 // What the page that offers Plus is made of (`PaywallView`): its painting, its cards and their lines.
 
-/// The lane of Home's house after sunset, its door open and the light falling out over the ground: the owner's own two
-/// paintings (24 Dec 2026), which set how every other one is painted (gpt v37). After Maghrib the night, before it the
-/// dusk. The ground goes on down the page and breathes, as Home's does ("they are quite bland with just the painting").
+/// The lane of Home's house, its door open and the light falling out over the ground: the owner's own two paintings
+/// (gpt v37), which set how every other one is painted. After Maghrib the night, before it the dusk. The ground goes on
+/// down the page and breathes, as Home's does.
 struct PlusScene: View {
     let dark: Bool
     let width: CGFloat
@@ -29,7 +29,7 @@ struct PlusScene: View {
 }
 
 /// The painting and its sky, without its ground. Once more over the steps it can't be told from the one under them, and
-/// what slides past goes behind the house: the headline and the card went across its door (the slow film, 25 Dec 2026).
+/// what slides past goes behind the house, not across its door.
 struct PlusHouse: View {
     let dark: Bool
     let width: CGFloat
@@ -67,12 +67,13 @@ extension View {
     func plusSheet() -> some View { modifier(PlusSheet()) }
 }
 
-/// One line of either card: an icon as settings have them (owner, 24 Dec 2026: "remove the colored background on
-/// these icons, make them like the setting icons"), a name and a few words. As tall as there is room for, within reason.
+/// One line of either card: an icon as settings have them, a name and a few words. As tall as there is room for, within
+/// reason.
 private struct PlusLine: View {
     let symbol: String, name: String, about: String
     let short: Bool
-    /// The window an iPad gives an iPhone app, shorter than any phone's: the words close up, or the prices went under the button.
+    /// The window an iPad gives an iPhone app, shorter than any phone's: the words close up, or the prices go under the
+    /// button.
     let tight: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -113,9 +114,8 @@ struct PlusBenefits: View {
     }
 }
 
-/// How it goes from here, a day at a time: free today, a reminder, then the price; or, with no trial, what is
-/// paid and when. Six of the 32 apps looked at on 24 Dec 2026 show the trial this way (Opal, Headspace, Finch);
-/// it answers the fear of forgetting before it is felt.
+/// How it goes from here, a day at a time: free today, a reminder, then the price; or, with no trial, what is paid and
+/// when. It answers the fear of forgetting before it is felt.
 struct PlusSteps: View {
     struct Step: Identifiable {
         let symbol: String, when: String, what: String
@@ -146,8 +146,7 @@ struct PlusSteps: View {
     }
 }
 
-/// Text with the word «بلس» in Plus's own colour: Plus is marked by its name, not a glyph. A lilac
-/// "+" tile stood for it, but a plus sign says "add" (owner, 19 Dec 2026: "whats that dumb plus sign").
+/// Text with the word «بلس» in Plus's own colour: Plus is marked by its name, never by a "+", which says "add".
 func plusNamed(_ string: String, plus colour: Color = Palette.lilacInk) -> Text {
     var line = AttributedString(string)
     if let plus = line.range(of: Copy.Paywall.plusShort) {

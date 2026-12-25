@@ -1,12 +1,9 @@
 import SwiftUI
 import WirdCore
 
-/// Shown under the day card when a khatmah has fallen behind: the new numbers, said kindly, and
-/// one way to make it lighter. The same card then says when it ends now, with its undo, for a few
-/// seconds: `info` is nil once the delay has caught the plan up. (That was a second card, which faded
-/// in through this one.) A frosted card with readable text and a real button (it was a dashed
-/// see-through note with small text and a small blue link; the owner, 17 Dec 2026, on Home's bottom:
-/// "needs work in terms of accessibility"). Never red.
+/// Shown under the day card when a khatmah has fallen behind: the new numbers, said kindly, and one way to make it
+/// lighter. The same card then says when it ends now, with its undo, for a few seconds: `info` is nil once the delay
+/// has caught the plan up. Never red.
 struct CatchUpNote: View {
     @Environment(AppModel.self) private var model
     let info: CatchUp?
@@ -75,8 +72,8 @@ struct HomeKhatmahCard: View {
     var body: some View {
         if model.settings.scheduledGoal != nil {
             VStack(spacing: 16) {
-                // The warm-up's pages don't carry into Ramadan's khatmah (startFreshRound), so before
-                // it starts the card says when and where it begins instead of a juz count (r33).
+                // The warm-up's pages don't carry into Ramadan's khatmah (startFreshRound), so before it starts the
+                // card says when and where it begins instead of a juz count.
                 VStack(alignment: .leading, spacing: 8) {
                     SectionHeader(title: Copy.Home.ramadanKhatmahTitle, trailing: nil)
                     Text(Copy.Home.ramadanKhatmahStarts).font(Typo.ui(14, .bold)).foregroundStyle(Palette.ink)
@@ -84,9 +81,9 @@ struct HomeKhatmahCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .panel(padding: 16)
-                // A round still open before Ramadan keeps its way to finish the pages it skipped,
-                // or confirm them read on paper: the scheduled card hid both, and 1 Ramadan starts
-                // afresh, so this is its last chance to count (r34 #8).
+                // A round still open before Ramadan keeps its way to finish the pages it skipped, or confirm them read
+                // on paper: the scheduled card hid both, and 1 Ramadan starts afresh, so this is its last chance to
+                // count.
                 if let gap = openGap {
                     VStack(alignment: .leading, spacing: 0) {
                         SectionHeader(title: Copy.Home.khatmahTitle, trailing: nil)
@@ -131,7 +128,7 @@ struct HomeKhatmahCard: View {
     private var plan: some View {
         let state = model.state
         let progress = WirdPlanner.khatmahProgress(for: state)
-        // A finished plan says so alone; the next round's gap isn't this plan's (r28 #12).
+        // A finished plan says so alone; the next round's gap isn't this plan's.
         let gap = progress.isComplete ? nil : state.firstKhatmahGap
         return VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {

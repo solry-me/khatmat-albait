@@ -130,9 +130,9 @@ struct LockView: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             .takesTurns(status.title, at: .leading)
-            // The card states what the lock is doing; its on/off switch lives in the settings card
-            // below. Beside «مقفلة الآن» it read as a one-tap way out, and beside «مفتوحة في أيام
-            // العيد» as "Eid opening: on" (r41 #2). Off, the way back on is this card's one action.
+            // The card states what the lock is doing; its on/off switch lives in the settings card below. Beside «مقفلة
+            // الآن» it would read as a one-tap way out, and beside «مفتوحة في أيام العيد» as "Eid opening: on". Off,
+            // the way back on is this card's one action.
             if !on && lock.access == .approved && !pause {
                 Button(Copy.Lock.turnOn) { setOn(true) }
                     .buttonStyle(PrimaryButtonStyle(height: 50))
@@ -151,15 +151,13 @@ struct LockView: View {
             }
         }
         .padding(16)
-        // The mushaf's green, solid: seen through, the cream line and the saffron were too faint by day (r39 #4).
+        // The mushaf's green, solid: seen through, the cream line and the saffron were too faint by day.
         .frosted(tint: locked ? Palette.teal : (doneOpen ? Palette.palmSoft.opacity(0.6) : nil))
     }
 
-    /// The lock's state as a tile beside its words. It is a label, so it is never saffron (saffron
-    /// is what you press, and «متابعة القراءة» sits right under it). Locked: a cream padlock in a
-    /// cream well, the teal card's own light. Open because the reading is done: filled palm with a
-    /// dark glyph, like a deed done. Otherwise neutral. (Soft palm and plaster fills carried the
-    /// black accent glyph, which vanished on their dark night shades.)
+    /// The lock's state as a tile beside its words. It is a label, so it is never saffron (saffron is what you press,
+    /// and «متابعة القراءة» sits right under it). Locked: a cream padlock in a cream well, the teal card's own light.
+    /// Open because the reading is done: filled palm with a dark glyph, like a deed done. Otherwise neutral.
     @ViewBuilder
     private func statusTile(locked: Bool, doneOpen: Bool) -> some View {
         if locked {
@@ -233,10 +231,8 @@ struct LockView: View {
         .frosted()
     }
 
-    /// The two quiet things, one row each: five minutes when they're needed (twice a day, three times
-    /// with Plus), and the lock's own switch, last, so it's never the first thing in reach. Each had a
-    /// card with a full-width button; when the reading day starts sat here too, a second copy of the
-    /// same setting in «الإعدادات».
+    /// The two quiet things, one row each: five minutes when they're needed (twice a day, three times with Plus), and
+    /// the lock's own switch, last, so it's never the first thing in reach.
     @ViewBuilder private var controlsCard: some View {
         let lock = model.lock
         // Off, the status card's «تفعيل القفل» is the one way on.
@@ -312,9 +308,8 @@ private struct LockedApp<Icon: View, Name: View>: View {
                 // The name under it says which app; the demo's icons would be read as asset names.
                 .accessibilityHidden(true)
                 .overlay(face.strokeBorder(Color.black.opacity(0.08), lineWidth: 1))
-                // Locked, the icon steps back, as iOS dims an app whose time is up. It wore a small
-                // padlock on its corner; no tile or picture here carries a corner badge (owner, 18
-                // Dec 2026), and the card above already says «مقفلة الآن».
+                // Locked, the icon steps back, as iOS dims an app whose time is up. No padlock on its corner: nothing
+                // here wears a corner badge, and the card above already says «مقفلة الآن».
                 .opacity(locked ? 0.4 : 1)
                 .animation(.easeInOut(duration: 0.3), value: locked)
             name

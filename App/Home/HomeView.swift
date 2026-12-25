@@ -150,8 +150,8 @@ struct HomeView: View {
             .fullScreenCover(isPresented: $showPause) { PrayerPauseFlow().zooms(from: "pause", in: zoom) }
             .task { if ScreenshotMode.screen == "motion" { await playMotionDemo() } }
             .task {
-                // Screenshot mode opens these once the first layout has settled: asked for while
-                // Home was still measuring its cards, a sheet was sometimes dropped (r56, r57).
+                // Screenshot mode opens these once the first layout has settled: asked for while Home was still
+                // measuring its cards, a sheet was sometimes dropped.
                 guard let screen = ScreenshotMode.screen,
                       ["lastten", "record", "pause", "year"].contains(where: { screen.hasPrefix($0) }) else { return }
                 try? await Task.sleep(for: .milliseconds(1800))
@@ -210,9 +210,8 @@ struct HomeView: View {
         }
     }
 
-    /// "-screenshot motion" (CI records it as video): the pause grows out of the main button and
-    /// shrinks back into it; then the day is read in thirds, so the windows light right to
-    /// left, and with the last fifth the door opens.
+    /// "-screenshot motion" (CI records it as video): the pause grows out of the main button and shrinks back into it;
+    /// then the day is read in thirds, so the windows light right to left, and with the last the door opens.
     private func playMotionDemo() async {
         // Slow enough that CI's frame burst (a frame every ~2 s) catches every state.
         func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
@@ -232,9 +231,8 @@ struct HomeView: View {
         }
     }
 
-    /// The house fills the room the day card and the floating action leave, a little more than
-    /// before (the button left the page). Capped so the square painting never loses much of its
-    /// sides (it fills by its longer side), and never shorter than it used to be.
+    /// The house fills the room the day card and the floating action leave. Capped so the square painting never loses
+    /// much of its sides (it fills by its longer side), with a floor so a crowded day still has its house.
     private func heroHeight(_ geo: GeometryProxy) -> CGFloat {
         let moon = model.eidMoonLength != nil
         let seasonLine = DayCard.hasSeasonLine(model.season, awaitsEidMoon: moon, ramadanLeftover: model.ramadanLeftover != nil)
@@ -250,20 +248,16 @@ struct HomeView: View {
         // A run that went out as well: the news stands whole above the button, not half behind it.
         let lost = model.runLost != nil
         let behind = lost || !model.isWirdDone && (model.catchUp != nil || model.finishMovedAt != nil)
-        // Eid and Shawwal keep the usual band. Their fasts card now comes after the khatmah and
-        // family cards, so it can't start in view, and shrinking the house for it (190 pt, down to
-        // the floor) only lifted the family card, a button, under the floating action. In r51,
-        // before those cards, it was the fasts card's own button that sat under it. At the usual
-        // height the khatmah card's title peeks above the main button, and the rest of that card,
-        // which isn't a button, lies under it (iPhone 16 Pro: the card at 639 to 755 pt, the button
-        // at 721 to 777).
+        // Eid and Shawwal keep the usual band: their fasts card comes after the khatmah and family cards and can't
+        // start in view, and a shorter house would only lift the family card, a button, under the floating action. At
+        // the usual height the khatmah card's title peeks above the main button, and the rest of that card, which isn't
+        // a button, lies under it.
         let extra: CGFloat = lost ? (lostHeight ?? 78) + 16 : behind ? (catchUpHeight ?? 102) + 16 : 0
         // The note that a save failed stands between the day card and these: two lines and a gap.
         let unsaved: CGFloat = model.saveFailed ? 56 : 0
-        // Leave the next title in sight so it's clear there's more to scroll to. Keep the
-        // house's usual minimum height even when the title won't fit on a short phone. 44, not
-        // 56: at 56 the khatmah card's green bar sat level with the button's top, and its end
-        // showed past the capsule's round corner like a glitch (r41 #15); 12 pt lower it lies
+        // Leave the next title in sight so it's clear there's more to scroll to. Keep the house's usual minimum height
+        // even when the title won't fit on a short phone. 44, not 56: there the khatmah card's green bar sits level
+        // with the button's top, and its end shows past the capsule's round corner like a glitch; 12 pt lower it lies
         // where the capsule is full width, and the title row still clears it.
         let peek: CGFloat = 44
         let fill = geo.size.height - bar - card - max(extra + unsaved, peek) + HouseScene.overlap
@@ -272,9 +266,8 @@ struct HomeView: View {
         let cap = geo.size.width * 1.06 - geo.safeAreaInsets.top
         let minimum = geo.size.width * 0.62
         let growth = max(0, card - 255 - (seasonLine ? 46 : 0)) + max(0, actionHeight - 56)
-        // On a short phone (an SE is 667 pt) the house's usual height pushed the day card's
-        // reading row under the floating action (r59). The house gives way first, down to
-        // `minimum`, so the whole day card stays above the action even with no title peeking.
+        // On a short phone (an SE is 667 pt) the house gives way first, down to `minimum`, so the whole day card stays
+        // above the floating action even with no title peeking.
         let fitsCard = geo.size.height - bar - card + HouseScene.overlap
         let floor = behind ? minimum : max(minimum, min(base - growth, fitsCard))
         // At the largest text the date takes two lines, and over the short band it lay on the towers.
@@ -287,8 +280,8 @@ struct HomeView: View {
     /// The date over the sky, with the streak and settings. Its ink follows the sky behind it.
     private func header(dark: Bool) -> some View {
         let date = ArabicDate.weekdayAndHijri(model.hijriToday, gregorian: model.civilToday.startDate(in: model.timeZone), tz: model.timeZone)
-        // At large text the one line shrank back to almost its default size (r32): it breaks
-        // after the weekday instead, and only shrinks if even two lines don't fit.
+        // At large text one line would shrink back to almost its default size: it breaks after the weekday instead, and
+        // only shrinks if even two lines don't fit.
         let stacked = date.range(of: " ").map { date.replacingCharacters(in: $0, with: "\n") } ?? date
         return HStack(alignment: .center) {
             ViewThatFits(in: .horizontal) {

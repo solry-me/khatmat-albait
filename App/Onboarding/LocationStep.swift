@@ -1,9 +1,8 @@
 import SwiftUI
 import WirdCore
 
-/// Where you are, for the prayer times: two large ways to say it and nothing else. The strip of prayers it
-/// used to show (Makkah's, before anyone had chosen) looked like the question already answered (owner, 23
-/// Dec 2026: "it wasnt clear what this wanted").
+/// Where you are, for the prayer times: two large ways to say it and nothing else. (Prayer times shown before anyone
+/// has chosen look like the question already answered.)
 struct LocationStep: View {
     @Environment(AppModel.self) private var model
     var next: () -> Void

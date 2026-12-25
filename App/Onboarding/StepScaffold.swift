@@ -17,9 +17,7 @@ extension EnvironmentValues {
     }
 }
 
-/// Back button and how far along the steps are: a bright line on a quiet one, in ink, like the tab
-/// bar's bright tab (owner, 23 Dec 2026: brightness, not the primary colour). The deep amber it was
-/// read as brown.
+/// Back button and how far along the steps are: a bright line on a quiet one, in ink, like the tab bar's bright tab.
 ///
 /// `OnboardingFlow` draws it once, over its steps; the page about Plus has one of its own.
 struct OnboardingHeader: View {
@@ -67,17 +65,15 @@ struct StepScaffold<Content: View>: View {
     /// Nil while there is nothing to pass over: the second button goes and its place stays, or the main one dropped
     /// just as it lit up.
     var onSecondary: (() -> Void)?
-    /// What the faded main action waits for, in full ink above it: inside the faded button it
-    /// measured 2.8:1 (r39 #7).
+    /// What the faded main action waits for, in full ink above it: inside the faded button it can't be read.
     var waiting: String? = nil
     /// A line said quietly above the main action.
     var footnote: String? = nil
     /// The content takes all the room between the title and the button (a picture), instead of
     /// standing in the middle of it.
     var fills = false
-    /// The content starts right under the title and stays there: for a step whose content shrinks as it
-    /// is used, which centred itself again at every change (owner, 23 Dec 2026: "swping makes the top
-    /// verse go down and the bottom ones go up").
+    /// The content starts right under the title and stays there: for a step whose content shrinks as it is used, which
+    /// would centre itself again at every change.
     var fromTop = false
     @ViewBuilder var content: Content
     @State private var room: CGFloat = 0
@@ -90,8 +86,8 @@ struct StepScaffold<Content: View>: View {
         VStack(spacing: 0) {
             Color.clear.frame(height: OnboardingHeader.room)
             ScrollView {
-                // A short step stands in the middle of the room it has. Held up under the title it
-                // left the lower half of the screen empty (owner, 20 Dec 2026: "horrible").
+                // A short step stands in the middle of the room it has: held up under the title it leaves the lower
+                // half of the screen empty.
                 VStack(spacing: 0) {
                     Text(title).font(Typo.display(30)).foregroundStyle(Palette.ink)
                         .multilineTextAlignment(.center)
@@ -141,7 +137,7 @@ struct StepScaffold<Content: View>: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
-                    // Clear of the verses' fade above it: it sat on the fading third verse (r41 #11).
+                    // Clear of the content's fade above it.
                     .padding(.top, 12)
                     .padding(.bottom, 10)
                     .transition(.opacity)

@@ -68,11 +68,11 @@ struct SettingsView: View {
                             Text(Copy.Settings.resetMidnight).tag(AppSettings.ResetRule.midnight)
                         }
                         .labelsHidden()
-                        // The choice keeps its words whole; the row's title wraps instead. At large text
-                        // «بعد الفجر» broke mid-word and the row spilled into the next (r63).
+                        // The choice keeps its words whole; the row's title wraps instead. At large text «بعد الفجر»
+                        // broke mid-word and the row spilled into the next.
                         .fixedSize()
                     }
-                    // Nothing due today (a finished plan): no pause to offer, unless one is on (r36).
+                    // Nothing due today (a finished plan): no pause to offer, unless one is on.
                     if model.targetToday > 0 || model.isPausedToday {
                         RowDivider()
                         ListRow(symbol: "pause.fill", title: Copy.Settings.pauseToday,
@@ -293,8 +293,8 @@ struct SettingsView: View {
     /// What today's rest does to the lock, when there is one and it is on.
     private var lockHint: String? { FeatureFlags.lock && model.settings.lockEnabled ? Copy.Settings.lockOpens : nil }
 
-    /// What Home and the plan say: before Ramadan the warm-up and then the khatmah; a khatmah
-    /// with its real finish day, so a week's delay into Shawwal shows here too (r31).
+    /// What Home and the plan say: before Ramadan the warm-up and then the khatmah; a khatmah with its real finish day,
+    /// so a week's delay into Shawwal shows here too.
     private var goalDescription: String {
         if let scheduled = model.settings.scheduledGoal, case let .khatmah(n, _, _, _) = scheduled,
            case let .daily(p) = model.state.goal {
@@ -320,8 +320,8 @@ struct CalculationSheet: View {
             VStack(alignment: .leading, spacing: 20) {
                 ScreenHeader(title: Copy.Settings.calculation).padding(.top, 22)
                 GroupCard {
-                    // Automatic shows «تلقائية» in the menu and names the method under the row:
-                    // «تلقائية (أم القرى)» broke over two lines, splitting the bracket (r41 #7).
+                    // Automatic shows «تلقائية» in the menu and names the method under the row: «تلقائية (أم القرى)»
+                    // broke over two lines, splitting the bracket.
                     ListRow(symbol: "clock.fill", title: Copy.Settings.method,
                             subtitle: model.settings.method == nil
                                 ? Copy.Settings.automaticMethod(Copy.Prayer.method(model.settings.effectiveLocation.automaticMethod)) : nil,

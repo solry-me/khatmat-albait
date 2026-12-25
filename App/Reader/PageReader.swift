@@ -3,8 +3,7 @@ import WirdCore
 
 /// The mushaf, page by page. A page counts as read when the reader comes to its foot and pulls up (or taps there),
 /// which brings up the next; pulled down at its top, the page before comes back, at its foot. The pages hang from one
-/// another as one long sheet (`PageSheet`). (They also turned sideways, and counted if twenty seconds had gone by; owner,
-/// 24 Dec 2026: "remove the left-right slide gesture".)
+/// another as one long sheet (`PageSheet`), and never turn sideways.
 struct PageReader: View {
     @Environment(AppModel.self) private var model
     let night: Bool
@@ -197,9 +196,8 @@ struct PageReader: View {
     }
 }
 
-/// One page of the mushaf on a card like the verses', with nothing drawn around it (it had a double gold
-/// rule and a shaded spine; owner, 23 Dec 2026: "Why does the page look like that with the yellow
-/// outline"). At its foot, one control turns the page.
+/// One page of the mushaf on a card like the verses', with nothing drawn around it. At its foot, one control turns the
+/// page.
 struct MushafPage: View {
     @ScaledMetric(relativeTo: .body) private var bodyScale: CGFloat = 1
     let page: Int
@@ -275,13 +273,9 @@ private struct GoesBack: ViewModifier {
     }
 }
 
-/// At the foot of a page, the next one, its top edge already in sight under this one with the handle iOS puts
-/// on what can be pulled up. Pulling it (or pressing it) marks this page read and brings that one up. The
-/// handle grows and turns green on the way; past the mark the page itself takes the place of its name, and letting go
-/// does it.
-///
-/// It was an arrow in a circle floating over two lines of text (owner, 24 Dec 2026: "make it look a lil better
-/// too"; at night the second line could hardly be seen).
+/// At the foot of a page, the next one, its top edge already in sight under this one with the handle iOS puts on what
+/// can be pulled up. Pulling it (or pressing it) marks this page read and brings that one up. The handle grows and
+/// turns green on the way; past the mark the page itself takes the place of its name, and letting go does it.
 private struct PageFoot: View {
     let page: Int
     let next: Int?

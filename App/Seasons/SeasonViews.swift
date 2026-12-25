@@ -63,12 +63,11 @@ struct NightReminderControl: View {
     }
 }
 
-/// The last ten nights page, always in the night theme: a trail. The painting is a night path
-/// through the dunes to the Eid crescent; the ten nights stand on it, lit as their deeds are done,
-/// tonight ringed. The painted path itself lights up, warm, as far as the nights are kept, and
-/// fades out towards the night still to do (owner, 17 Dec 2026: the path lit, not a line drawn
-/// over it). Tonight's title sits in the sky under the sheet's handle. Then tonight's deeds and
-/// the du'a, on the dunes' colour carried down the page.
+/// The last ten nights page, always in the night theme: a trail. The painting is a night path through the dunes to the
+/// Eid crescent; the ten nights stand on it, lit as their deeds are done, tonight ringed. The painted path itself
+/// lights up, warm, as far as the nights are kept, and fades out towards the night still to do; no line is drawn over
+/// it. Tonight's title sits in the sky under the sheet's handle. Then tonight's deeds and the du'a, on the dunes'
+/// colour carried down the page.
 struct LastTenView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -82,7 +81,7 @@ struct LastTenView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         deeds
                         dua.padding(.top, 28)
-                        // In a card like every other list row (it lay bare on the dunes; r41 #10).
+                        // In a card like every other list row.
                         GroupCard { NightReminderControl() }.padding(.top, 20)
                         if model.remindersDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                             Link(destination: url) {
@@ -133,10 +132,9 @@ struct LastTenView: View {
                         NightMarker(number: n, state: n == tonight ? .tonight : (isLit(n, tonight: tonight) ? .lit : .ahead),
                                     size: size)
                             .position(x: stop.x * side, y: stop.y * side)
-                        // Say which one is tonight, beside it on the side its neighbours leave
-                        // open: on later nights the next marker sat inside a label always on the
-                        // left (r32). At accessibility sizes the label is too big for the path; the
-                        // cream ring and the title already say tonight.
+                        // Say which one is tonight, beside it on the side its neighbours leave open: up the path the
+                        // next marker would sit inside the label. At accessibility sizes the label is too big for the
+                        // path; the cream ring and the title already say tonight.
                         if n == tonight && !typeSize.isAccessibilitySize {
                             let near = [i - 1, i + 1].filter { TrailStops.all.indices.contains($0) }.map { TrailStops.all[$0].x }
                             let leftTaken = near.contains { $0 < stop.x - 0.02 }
@@ -197,7 +195,7 @@ struct LastTenView: View {
     /// palm once done. No count: the filled tiles are the count.
     private var deeds: some View {
         let done = model.state.days[model.nightDay]?.night ?? []
-        // By day the night hasn't begun: the tiles wait for Maghrib, said in one plain line (r36).
+        // By day the night hasn't begun: the tiles wait for Maghrib, said in one plain line.
         let open = model.isNightNow
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
@@ -237,9 +235,9 @@ struct LastTenView: View {
     }
 }
 
-/// One of tonight's deeds: its icon (a prayer rug, the mushaf, raised palms, a hand giving coins)
-/// on a frosted tile, its name under it; the whole tile and its name are one button. Done, the tile
-/// fills palm like a Control Centre toggle, no tick (owner, 17 Dec 2026: the corner tick looked bad).
+/// One of tonight's deeds: its icon (a prayer rug, the mushaf, raised palms, a hand giving coins) on a frosted tile,
+/// its name under it; the whole tile and its name are one button. Done, the tile fills palm like a Control Centre
+/// toggle, with no tick.
 struct DeedTile: View {
     let deed: NightDeed
     let done: Bool
@@ -389,9 +387,8 @@ struct TrailLight: View, Animatable {
     }
 }
 
-/// The page under the trail painting: the dunes' own umber carried down the page, deepening to
-/// the night, so the sheet is one scene from the sky to its foot as the other screens are over
-/// their sky (owner, 17 Dec 2026: "make this screen have a gradient downwards like the others").
+/// The page under the trail painting: the dunes' own umber carried down the page, deepening to the night, so the sheet
+/// is one scene from the sky to its foot as the other screens are over their sky.
 struct DuneWash: View {
     let side: CGFloat
     static let duneTone = Tone(hex: 0x42282A)
@@ -415,9 +412,8 @@ struct NightMarker: View {
     let state: Mark
     let size: CGFloat
 
-    /// Smaller as the path recedes, like the path itself: 30 pt at the foot to 20 at the horizon,
-    /// tonight a quarter larger. A fixed 38 pt for tonight overlapped its neighbours up the path,
-    /// where the nights stand under 30 pt apart (r44: 27 covered 26 and touched 28).
+    /// Smaller as the path recedes, like the path itself: 30 pt at the foot to 20 at the horizon, tonight a quarter
+    /// larger. Any larger they cover each other up the path, where the nights stand under 30 pt apart.
     static func size(at stop: TrailStops.Stop, tonight: Bool) -> CGFloat {
         let near = min(1, max(0, (stop.width - 0.02) / 0.072))
         let base = 20 + near * 10
@@ -435,7 +431,7 @@ struct NightMarker: View {
             .background {
                 switch state {
                 case .lit: Circle().fill(Color(hex: 0xF2D9A2)).shadow(color: Color(hex: 0xF2C878).opacity(0.6), radius: 9)
-                // Tonight: a cream ring and a soft moonlit halo, not a yellow ring (18 Dec 2026).
+                // Tonight: a cream ring and a soft moonlit halo, never a yellow ring.
                 case .tonight: Circle().fill(Palette.night)
                     .overlay(Circle().strokeBorder(cream, lineWidth: 2.5))
                     .background(Circle().fill(cream.opacity(0.18)).padding(-size * 0.11))
@@ -464,10 +460,9 @@ struct LastTenPainting: View {
     }
 }
 
-/// After Ramadan: the six fasts of Shawwal, and nothing else (the leftover of Ramadan's khatmah
-/// has its own row on the day card, r36 #7). A plain count, «يومان من ٦», with one way to log a
-/// fast and a quiet undo for the last one: six numbered boxes read as six dates, and tapping the
-/// sixth lit the first (r36).
+/// After Ramadan: the six fasts of Shawwal, and nothing else (the leftover of Ramadan's khatmah has its own row on the
+/// day card). A plain count, «يومان من ٦», with one way to log a fast and a quiet undo for the last one: six numbered
+/// boxes would read as six dates.
 struct ShawwalCard: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -533,9 +528,9 @@ struct ShawwalCard: View {
     private static let moves = Animation.easeInOut(duration: 0.25)
 }
 
-/// «إكمال ختمة رمضان»: a short sheet from the leftover row on Eid and Shawwal days. Two ways to
-/// finish the same plan; both keep every round left, only the pace and the finish day change
-/// (r36 #3). The lighter way is left out when it would ask as much.
+/// «إكمال ختمة رمضان»: a short sheet from the leftover row on Eid and Shawwal days. Two ways to finish the same plan;
+/// both keep every round left, only the pace and the finish day change. The lighter way is left out when it would ask
+/// as much.
 struct FinishRamadanSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -543,8 +538,8 @@ struct FinishRamadanSheet: View {
     let choose: (@escaping () -> Void) -> Void
 
     var body: some View {
-        // Scrolls, so large text grows the buttons onto two lines instead of ending them in «…»
-        // inside the half-height sheet (r37 AX check).
+        // Scrolls, so large text grows the buttons onto two lines instead of ending them in «…» inside the half-height
+        // sheet.
         ScrollView {
         VStack(alignment: .leading, spacing: 20) {
             ScreenHeader(title: Copy.Shawwal.finishRamadanTitle,
@@ -559,8 +554,8 @@ struct FinishRamadanSheet: View {
                     }
                     .buttonStyle(PrimaryButtonStyle())
                 }
-                // The same shape as keeping pace: its pages over a real glass button. As quiet text
-                // under the saffron one it read as a caption, not a choice (r36 check).
+                // The same shape as keeping pace: its pages over a real glass button. As quiet text under the saffron
+                // one it reads as a caption, not a choice.
                 if let light = model.lighterFinish {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(Copy.Shawwal.keepPacePerDay(light.perDay))

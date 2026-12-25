@@ -20,8 +20,8 @@ enum ScreenshotMode {
     /// granted (FeatureFlags.lockEntitled).
     static var shipping: Bool { raw?.hasSuffix(shipSuffix) ?? false }
 
-    /// While the main thread answers nothing for two seconds a file says so, and `scripts/ci-finger.sh` looks at once at
-    /// what holds it. (On the slowest Macs an app has stood still for up to 46 seconds under a finger, 25 Dec 2026.)
+    /// While the main thread answers nothing for two seconds a file says so, and `scripts/ci-finger.sh` looks at once
+    /// at what holds it: on the slowest Macs an app has stood still for up to 46 seconds under a finger.
     static func watchForStalls() {
         guard still else { return }
         let flag = FileManager.default.temporaryDirectory.appendingPathComponent("stalled")
@@ -41,8 +41,8 @@ enum ScreenshotMode {
         }
     }
 
-    /// CI waits for this file before taking the shot (.github/workflows/ios.yml): launches on
-    /// the Intel runner vary by several seconds, so fixed sleeps caught sheets not yet open (r70).
+    /// CI waits for this file before taking the shot (`scripts/ci-shoot.sh`): launches on the Intel runner vary by
+    /// several seconds, so a fixed sleep catches sheets not yet open.
     @MainActor static func markReady() {
         guard screen != nil else { return }
         // Whether it is in front as well: on a slow Mac the app has been ready behind the phone's home screen.
@@ -138,14 +138,14 @@ struct DemoScenario {
         case "eid", "eid-behind", "eid-finish", "eid-finish-two", "eid-three-finish", "record-eid", "settings-eid", "lock-eid":    // settings-eid: the Ramadan length row
             day = start.adding(days: 29)
             hour = 9
-        // 27 Ramadan, the khatmah read by the 26th: after Asr is logged (reading, r36 #8), and
-        // "home-finished-isha" at Isha unlogged (the named pause stays).
+        // 27 Ramadan, the khatmah read by the 26th: after Asr is logged (reading), and "home-finished-isha" at Isha
+        // unlogged (the named pause stays).
         case "home-finished", "home-finished-isha", "year-plus":
             day = start.adding(days: 26)
             readToday = 0
             if screen == "home-finished-isha" { hour = 20; minute = 30 }
         case "ramadan-last-evening", "ramadan-moon-chosen":        // 29 Ramadan at 21:30: Eid if the moon is seen
-            // "ramadan-moon-chosen": the family already said the moon wasn't seen (r36).
+            // "ramadan-moon-chosen": the family already said the moon wasn't seen.
             if screen == "ramadan-moon-chosen" { settings.ramadanLength = [1448: 30] }
             day = start.adding(days: 28)
             hour = 21; minute = 30
@@ -264,16 +264,16 @@ struct DemoScenario {
             }
         }
         if screen == "shawwal-more" || screen == "shawwal-done" {
-            // Two of the six fasts kept: «يومان من ٦». "shawwal-done": all six (r38).
+            // Two of the six fasts kept: «يومان من ٦». "shawwal-done": all six.
             for i in 0..<(screen == "shawwal-done" ? 6 : 2) { state.toggleShawwalFast(i, hijriYear: 1448) }
         }
         if screen.hasPrefix("preramadan") {
             state = WirdState(goal: .daily(pages: 5))
-            // The warm-up before a planned Ramadan khatmah, so Home shows «ختمة رمضان» (r36).
+            // The warm-up before a planned Ramadan khatmah, so Home shows «ختمة رمضان».
             settings.scheduledGoal = .khatmah(count: 1, start: start, end: start.adding(days: 28))
             for i in 0..<6 { let dd = day.adding(days: -6 + i); for _ in 0..<5 { state.markRead(page: page, day: dd); page += 1 } }
             for _ in 0..<3 { state.markRead(page: page, day: day); page += 1 }
-            // The round's last page, read ahead of the skipped ones: the gap card under «ختمة رمضان» (r34 #8).
+            // The round's last page, read ahead of the skipped ones: the gap card under «ختمة رمضان».
             if screen == "preramadan-gap" { state.markRead(page: Quran.pageCount, day: day) }
         }
 
@@ -325,8 +325,8 @@ struct DemoScenario {
         if screen == "juz-help" || screen == "juz-transfer" {
             for i in khatmah.indices where khatmah[i].memberID == me { khatmah[i].done = true }
         }
-        // "circle-final-pending": all thirty read here, the last tick not yet accepted by the
-        // server. The card counts thirty and announces no finish until it agrees (r37 #3).
+        // "circle-final-pending": all thirty read here, the last tick not yet accepted by the server. The card counts
+        // thirty and announces no finish until it agrees.
         if screen.hasPrefix("circle-alone") || screen == "circle-finished" {
             for i in khatmah.indices { khatmah[i].done = false }
         }

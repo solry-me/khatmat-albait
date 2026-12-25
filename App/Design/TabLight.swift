@@ -8,8 +8,7 @@ extension UIApplication {
 extension AppModel {
     /// Whether a tab is dark: the hour's sky on Today, the lock and in the house (each turns to the night theme after
     /// Maghrib), the mushaf's own page. Decided by settings, the hour and the phone (`phoneIsDark`), never by how the
-    /// screen looks at the moment: the paper mushaf made the whole window light, so Home behind it turned to day, and
-    /// coming back to it at night showed the midday house for a second (owner's recording, 25 Dec 2026).
+    /// screen looks at the moment: a paper mushaf makes the whole window light, and Home behind it would turn to day.
     func isDark(_ tab: AppTab) -> Bool {
         switch tab {
         case .today, .circle: return skyPhase.isDark
@@ -24,12 +23,11 @@ extension AppModel {
     var isMushafNight: Bool { look.theme == .night || look.theme == .auto && phoneIsDark }
 }
 
-/// The status bar, the tab bar, sheets and menus take the light of the tab in front: a white clock after Maghrib.
-/// The lock was once left to the system, so at night its tab bar kept the day's deep amber on a dark pill, about
-/// 2:1 (owner, 21 Dec 2026: "serious accessibility issues"). The tabs themselves keep their own (`KeepsItsLight`).
+/// The status bar, the tab bar, sheets and menus take the light of the tab in front: a white clock after Maghrib. The
+/// tabs themselves keep their own (`KeepsItsLight`).
 ///
-/// A view of its own, showing nothing: read in the root, the mushaf's theme and the minute ran the root again,
-/// and with it every tab.
+/// A view of its own, showing nothing: read in the root, the mushaf's theme and the minute ran the root again, and with
+/// it every tab.
 struct WindowLight: View {
     @Environment(AppModel.self) private var model
     let tab: AppTab
@@ -63,8 +61,7 @@ final class BarLight {
 /// A change of light seen as one: the screen as it was lies over the new one and fades from it.
 ///
 /// Turning everything takes three or four frames, and it doesn't turn together: the page, then the bar, then the glass,
-/// each in its own time, from white to black in one step (owner, 24 Dec 2026: "changing the theme causes very high drop
-/// frames"; 25 Dec: "so buggy and hard on the eyes make it smoother"). Under a still picture none of it is seen.
+/// each from white to black in one step. Under a still picture none of it is seen.
 @MainActor
 enum Dissolve {
     static func over(_ change: () -> Void) {

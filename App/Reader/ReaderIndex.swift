@@ -1,12 +1,11 @@
 import SwiftUI
 import WirdCore
 
-/// The index, for both ways of reading: the suras or the thirty parts, and a search that takes a name or a
-/// number («الكهف», «٢٩٣»). Within a family part only that part's suras are listed.
+/// The index, for both ways of reading: the suras or the thirty parts, and a search that takes a name or a number
+/// («الكهف», «٢٩٣»). Within a family part only that part's suras are listed.
 ///
 /// It shows how far the khatmah has come: a sura's card fills from its right edge as it is read, and the parts are one
-/// page of thirty tiles, each filling from its foot (owner, 25 Dec 2026, of a plain list with lines between its rows:
-/// "it looks quite bland it should show progress in a aesthetic mannar").
+/// page of thirty tiles, each filling from its foot.
 struct ReaderIndexSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -65,8 +64,8 @@ struct ReaderIndexSheet: View {
                         }
                         .ignoresSafeArea(edges: .bottom)
                     }
-                    // Opens where you are, not at al-Fatiha: the one before yours at the top, so the
-                    // current one sits second and no half-cut row hangs under the title (r67).
+                    // Opens where you are, not at al-Fatiha: the one before yours at the top, so the current one sits
+                    // second and no half-cut row hangs under the title.
                     .onAppear { if !searching { showCurrent(proxy) } }
                 }
                 // A new list for the search and for each tab, so each opens at its own place.
@@ -200,8 +199,7 @@ private struct IndexRow: View {
         HStack(spacing: 12) {
             Group {
                 if let number {
-                    // Alone: the ornament round a number closes a verse in the mushaf, and says nothing of a sura (owner,
-                    // 25 Dec 2026).
+                    // Alone: the ornament round a number closes a verse in the mushaf, and says nothing of a sura.
                     Text(number.ar).font(Typo.display(21)).foregroundStyle(here ? Palette.ink : Palette.ink2)
                         .lineLimit(1).minimumScaleFactor(0.6)
                 } else {

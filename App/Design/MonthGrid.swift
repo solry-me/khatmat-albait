@@ -1,11 +1,9 @@
 import SwiftUI
 import WirdCore
 
-/// A Hijri month as a calendar: seven days a row from Sunday, as calendars in Saudi Arabia run, so
-/// a day is found by its weekday. A day whose reading was completed is lit in pale gold, the light of
-/// Last Ten's kept nights, and days in a row join into one band. Nothing else is filled, so only lit
-/// days draw the eye and the month needs no legend. (It was a grid of six solid saffron squares, which looked like twenty
-/// buttons and lined up with no week.)
+/// A Hijri month as a calendar: seven days a row from Sunday, as calendars in Saudi Arabia run, so a day is found by
+/// its weekday. A day whose reading was completed is lit in pale gold, the light of Last Ten's kept nights, and days in
+/// a row join into one band. Nothing else is filled, so only lit days draw the eye and the month needs no legend.
 struct MonthGrid: View {
     enum Mark { case done, quiet, paused }
     struct Day {
@@ -99,8 +97,8 @@ struct MonthGrid: View {
             .foregroundStyle(done ? Palette.onAccent : (day.today ? Palette.ink : (day.later ? Self.laterInk : Palette.ink2)))
             .frame(width: side, height: side)
             .background { if day.mark == .paused { Circle().fill(Palette.well) } }
-            // Today stands apart, even once it's lit, in a neutral ring, never a yellow one (owner, 18
-            // Dec 2026). Until then the ring fills with today's pages, as the family's rings do.
+            // Today stands apart, even once it's lit, in a neutral ring, never a yellow one. Until then the ring fills
+            // with today's pages, as the family's rings do.
             .overlay {
                 if day.today {
                     let part = done ? 1 : day.progress.map { min($0, 0.95) } ?? 1

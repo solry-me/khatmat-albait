@@ -1,9 +1,9 @@
 import SwiftUI
 import WirdCore
 
-/// A person's face: the painted one they chose. Until they choose, the first letter of their name, and
-/// with no name either, iOS's plain figure. The app never picks a face for someone: it can't know if
-/// they are a man, a woman or a child (owner, 23 Dec 2026).
+/// A person's face: the painted one they chose. Until they choose, the first letter of their name, and with no name
+/// either, iOS's plain figure. The app never picks a face for someone: it can't know if they are a man, a woman or a
+/// child.
 struct Avatar: View {
     let name: String
     var kind: AvatarKind? = nil

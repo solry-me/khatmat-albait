@@ -154,12 +154,10 @@ private struct PendingLeave: View {
     }
 }
 
-/// The family's house: its majlis at the top (the cushions in a circle around the mushaf, in
-/// Home's hour), the family's name on its wall, the shared khatmah and the family today. The
-/// faces come first when space is tight, inviting as the last face. Who holds which juz, the code and the
-/// card are one tap away in the details. The big button for your next juz floats above the tab bar
-/// as Home's main button does. (owner, 15 Dec 2026: better layout and picture; 18 Dec: the button
-/// was squeezed between the cards.)
+/// The family's house: its majlis at the top (the cushions round the mushaf, in Home's hour) with the family's name on
+/// its wall, the shared khatmah and the family today. The faces come first when space is tight, inviting as the last
+/// face. Who holds which juz, the code and the card are one tap away in the details. The big button for your next juz
+/// floats above the tab bar, as Home's main button does.
 struct CircleDetail: View {
     @Environment(AppModel.self) private var model
     let circle: ReadingCircle
@@ -216,8 +214,8 @@ struct CircleDetail: View {
                         MajlisScene(moment: moment)
                             .frame(height: MajlisScene.height(width: geo.size.width))
                         if !moment.dominant.isDark {
-                            // By day a soft light falls from the top behind the title: dark ink
-                            // crossed a dark ceiling beam at 2.2:1 (r39 #6). Gone before the window.
+                            // By day a soft light falls from the top behind the title, whose dark ink crosses a dark
+                            // ceiling beam (2.2:1 without it). Gone before the window.
                             LinearGradient(colors: [Color(hex: 0xFFFCF5).opacity(0.42), Color(hex: 0xFFFCF5).opacity(0)],
                                            startPoint: .top, endPoint: .bottom)
                                 .frame(height: geo.safeAreaInsets.top + 96)
@@ -271,8 +269,7 @@ struct CircleDetail: View {
             .statusBarScrim(ScreenTop(painting: .majlis, moment: moment, foot: MajlisScene.foot(height: MajlisScene.height(width: geo.size.width)),
                                        lag: Depth.lag(reduceMotion)))
             .tabBarScrim()
-            // Your next juz floats above the tab bar, where Home's main button is (it sat squeezed
-            // between the khatmah and the family: the owner, 18 Dec 2026).
+            // Your next juz floats above the tab bar, where Home's main button is.
             .floatingAction {
                 Group {
                     if alone, let inviteText {

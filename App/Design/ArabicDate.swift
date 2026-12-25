@@ -31,7 +31,7 @@ enum ArabicDate {
         return ArabicNumerals.convert(f.string(from: date))
     }
 
-    /// `genitive` after a preposition: «حتى ١ ذي القعدة», not «ذو» (r37 check).
+    /// `genitive` after a preposition: «حتى ١ ذي القعدة», not «ذو».
     static func monthName(_ m: Int, genitive: Bool = false) -> String {
         let name = ["محرّم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة",
                     "رجب", "شعبان", "رمضان", "شوّال", "ذو القعدة", "ذو الحجّة"][max(0, min(11, m - 1))]

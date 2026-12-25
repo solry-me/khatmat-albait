@@ -153,15 +153,14 @@ struct GlassPressStyle: ButtonStyle {
     }
 }
 
-/// The app's card. On the plain page (most screens): opaque, white by day and the night's ink after
-/// Maghrib, with a soft shadow by day and no rim. On a painted screen (`paintedPage()`): glass.
-/// A clear pane and no blur, so the hour's colours come through it: a little milk by day, and at night a
-/// breath of it over smoke, which keeps the words readable on a sunset. It catches the light along its edge. Content, so not Liquid Glass itself (glass controls sit on
-/// it without glass on glass). `tint` colours the card (the reader's teal card, a chosen option's saffron).
+/// The app's card. On the plain page (most screens): opaque, white by day and the night's ink after Maghrib, with a
+/// soft shadow by day and no rim. On a painted screen (`paintedPage()`): a clear pane with light along its edge and no
+/// blur, so the hour's colours come through: a little milk by day, and at night a breath of it over smoke, which keeps
+/// the words readable on a sunset. Not a material: at night one turns any sky behind it the same grey. Content, so not
+/// Liquid Glass either: glass controls sit on it.
 ///
-/// It was a material, by day under half a coat of white: "way too solid, even on the home screen, give a lil
-/// glassy effect" (owner, 24 Dec 2026); at night a material turns any sky behind it the same grey.
-/// With Reduce Transparency on, every card is opaque.
+/// `tint` colours the card (the reader's teal card, a chosen option's saffron). With Reduce Transparency on, every card
+/// is opaque.
 struct FrostedCard: ViewModifier {
     var radius: CGFloat = Metrics.cardRadius
     var tint: Color? = nil
@@ -231,11 +230,9 @@ extension View {
     }
 }
 
-/// A pane of glass over a small painting (the prayers' skies): the painting is clipped to the tile
-/// and a bright rim catches the light along its top-left edge, fainter round to the bottom-right,
-/// with a soft sheen just inside, like the edge of an iOS 26 icon (owner, 17 Dec 2026: "these
-/// illustration cards, the glass ring over them"). Put it after any fade, so the glass stays clear
-/// over a painting that isn't lit yet.
+/// A pane of glass over a small painting (the prayers' skies): the painting is clipped to the tile and a bright rim
+/// catches the light along its top-left edge, fainter round to the bottom-right, with a soft sheen just inside, like
+/// the edge of an iOS 26 icon. Put it after any fade, so the glass stays clear over a painting that isn't lit yet.
 struct GlassRim: ViewModifier {
     var radius: CGFloat
 
@@ -274,10 +271,8 @@ struct CardShadow: ViewModifier {
 }
 
 
-/// The page of every screen without a painting (owner, 20 Dec 2026, choosing from a side-by-side
-/// of the sky wash, a painted band and this: "C", and "you don't gotta shove a painting into every
-/// screen"): one solid warm paper by day, the night's ink after Maghrib, with opaque cards on it.
-/// `dark` forces the night or the day (the mushaf follows its own page theme).
+/// The page of every screen without a painting: one solid warm paper by day, the night's ink after Maghrib, with opaque
+/// cards on it. `dark` forces the night or the day (the mushaf follows its own page theme).
 struct PlainPage: View {
     @Environment(\.colorScheme) private var scheme
     var dark: Bool? = nil
@@ -346,9 +341,9 @@ struct ScreenTop {
     var lag: CGFloat = 0
 }
 
-/// In the painting's own colours: its sky (or ceiling) while the painting is at the top of the screen, then the ground
-/// that stays there after it (`GroundFall`). It was a frosted strip, and frost over a night sky is grey: a pale band lay
-/// behind the clock (owner, 25 Dec 2026: "why is that white").
+/// Under the clock, in the painting's own colours: its sky (or ceiling) while the painting is at the top of the screen,
+/// then the ground that stays there after it (`GroundFall`). Not a frosted strip: frost over a night sky is a pale grey
+/// band.
 private struct StatusBarScrim: ViewModifier {
     let top: ScreenTop?
     @State private var place = Place()
@@ -375,8 +370,8 @@ private struct StatusBarScrim: ViewModifier {
             place = now
         }
         .overlay(alignment: .top) {
-            // The status bar's height from the window: a GeometryReader in this overlay read 0 under
-            // a scroll view that ignores the top safe area, so the frost was 8 pt tall (r124).
+            // The status bar's height is the window's: a GeometryReader in this overlay reads 0 under a scroll view
+            // that ignores the top safe area.
             tone
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: bar * 0.86 / height),
                                              .init(color: .black.opacity(0.5), location: bar * 1.08 / height), .init(color: .clear, location: 1)],

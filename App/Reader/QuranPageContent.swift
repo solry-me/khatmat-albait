@@ -40,12 +40,11 @@ struct QuranPageModel {
     }
 }
 
-/// Verses set as in the mushaf, on a page or on a verse's own card: from edge to edge, right to left, each
-/// closed by its number in the ornamented marker. Drawn by UIKit (SwiftUI's Text can't justify).
+/// Verses set as in the mushaf, on a page or on a verse's own card: from edge to edge, right to left, each closed by
+/// its number in the ornamented marker. Drawn by UIKit (SwiftUI's Text can't justify).
 ///
-/// The words are laid out once. Paper and night differ only in colours that the label itself turns, so
-/// changing the theme draws them again without setting a single line (it set every page in memory anew, each
-/// several times over; owner, 24 Dec 2026: "changing the theme causes very high drop frames").
+/// The words are laid out once. Paper and night differ only in colours that the label itself turns, so changing the
+/// theme draws them again without setting a single line: set anew, every page in memory drops frames.
 struct QuranVersesText: UIViewRepresentable {
     struct Setting: Equatable {
         var refs: [VerseRef]

@@ -18,7 +18,7 @@ struct DayCard: View {
     static func hasSeasonLine(_ season: Season, awaitsEidMoon: Bool, ramadanLeftover: Bool) -> Bool {
         switch season {
         case .preRamadan, .eid: return true
-        // Later in Shawwal, only Ramadan's leftover row (r36 #7).
+        // Later in Shawwal, only Ramadan's leftover row.
         case .shawwal: return ramadanLeftover
         default: return season.isLastTenNights || awaitsEidMoon
         }
@@ -29,7 +29,7 @@ struct DayCard: View {
         let none = model.targetToday == 0
         let paused = model.isPausedToday
         let done = model.isWirdDone && !none
-        // The plan is a finished khatmah: say so, and offer a light wird to keep the habit (r33).
+        // The plan is a finished khatmah: say so, and offer a light wird to keep the habit.
         let finished = none && !paused && model.state.isKhatmahGoalFinished
         VStack(alignment: .leading, spacing: 14) {
             seasonLine
@@ -45,8 +45,7 @@ struct DayCard: View {
                         .background(done && !paused ? Palette.palm : Palette.well, in: Circle())
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
-                        // A paused day has no goal on screen: never «اكتملت قراءة اليوم» over «اليوم
-                        // استراحة» (r34).
+                        // A paused day has no goal on screen: never «اكتملت قراءة اليوم» over «اليوم استراحة».
                         Text(done && !paused ? Copy.Home.wirdDone : Copy.Home.wirdLabel)
                             .font(Typo.bodyBold).foregroundStyle(Palette.ink)
                         // Only while the lock really holds apps: they open with the last page.
@@ -101,7 +100,7 @@ struct DayCard: View {
         }
     }
 
-    /// The sighting's result: «غدًا» in the evening, «اليوم» once midnight has turned the date (r37 #5).
+    /// The sighting's result: «غدًا» in the evening, «اليوم» once midnight has turned the date.
     private func moonResult(_ length: Int) -> String {
         let pastMidnight = model.civilToday != model.nightDay
         if length == 30 { return pastMidnight ? Copy.Season.ramadanToday : Copy.Season.ramadanTomorrow }
@@ -124,7 +123,7 @@ struct DayCard: View {
         if let length = model.eidMoonLength {
             let justChosen = model.moonChangedAt != nil
             if justChosen || model.eidMoonChosen {
-                // The result, not the opposite sighting (r36): to take back at once, or to change later.
+                // The result, not the opposite sighting: to take back at once, or to change later.
                 LineWithButton {
                     NoteLine(text: moonResult(length), size: 14, align: .leading)
                 } button: {
@@ -139,8 +138,8 @@ struct DayCard: View {
                     .buttonStyle(SecondaryButtonStyle(height: 44, fullWidth: false))
                 }
             } else {
-                // The choice is a glass capsule like the day card's other small actions: as quiet
-                // text it read as a bold label under the line (r35).
+                // The choice is a glass capsule like the day card's other small actions: as quiet text it read as a
+                // bold label under the line.
                 VStack(alignment: .leading, spacing: 8) {
                     NoteLine(text: length == 29 ? Copy.Season.eidMoon : Copy.Season.possibleEid,
                              size: 14, align: .leading)
@@ -161,9 +160,9 @@ struct DayCard: View {
         }
     }
 
-    /// Ramadan's khatmah unfinished past its day: what's left, as the way into its two finishes
-    /// («إكمال ختمة رمضان»). From Eid through Shawwal, so a family that skipped Eid finds it on
-    /// the 4th; gone once a new finish day is accepted (r36 #7).
+    /// Ramadan's khatmah unfinished past its day: what's left, as the way into its two finishes («إكمال ختمة رمضان»).
+    /// From Eid through Shawwal, so a family that skipped Eid finds it on the 4th; gone once a new finish day is
+    /// accepted.
     @ViewBuilder private var leftoverRow: some View {
         if let left = model.ramadanLeftover {
             SeasonLineButton(text: Copy.Home.ramadanLeftover(left, rounds: model.khatmahRounds),

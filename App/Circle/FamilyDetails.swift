@@ -16,7 +16,7 @@ struct FamilyDetailsSheet: View {
             VStack(alignment: .leading, spacing: 16) {
                 ScreenHeader(title: Copy.Circle.familyTitle,
                              subtitle: live.khatmahsCompleted > 0 ? Copy.Circle.completedBefore(live.khatmahsCompleted) : nil)
-                // A part no one holds, above the names, so it isn't missed (r36 #5).
+                // A part no one holds, above the names, so it isn't missed.
                 if !live.freeParts.isEmpty { FreePartsCard(parts: live.freeParts, review: review) }
                 MembersCard(circle: live, myID: model.circles.myID, review: review)
                 if !live.code.isEmpty { invite(live) }
@@ -200,7 +200,7 @@ struct MemberRow: View {
                 Text(Copy.Circle.memberParts(parts.map(\.juz))).font(Typo.caption).foregroundStyle(Palette.ink2)
                 if !parts.isEmpty {
                     HStack(spacing: 2) {
-                        // Each part's own state: the first N lit whenever N were done (r31).
+                        // Each part's own state, not the first N lit whenever N are done.
                         ForEach(parts) { slot in
                             Capsule().fill(slot.done ? Palette.palmDeep : Palette.progressTrack)
                                 .frame(height: slot.done ? 5 : 3)

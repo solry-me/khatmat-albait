@@ -6,11 +6,9 @@ import WirdCore
 /// where it would be if they were joined. Pulled at its foot (or down at its top) the sheet follows the finger, no
 /// further than the neighbour's own place; let go past the mark, it goes on there from the speed the finger had.
 ///
-/// The slide is Core Animation's and is on its way before anything else is done, so nothing the app does then can hold
-/// it. It was SwiftUI's own animation, begun after the page had been marked and saved (a tenth of a second on a slow
-/// machine) while iOS was already springing the old page back, and it started from rest (owner, 25 Dec 2026: "I still
-/// don't think the reader page slide is smooth enough"). What is moved is only what each scroll view shows
-/// (`sublayerTransform`): no frame changes, so SwiftUI and the safe areas know nothing of it.
+/// The slide is Core Animation's and is on its way before anything else is done: marking and saving the page takes a
+/// tenth of a second on a slow phone, and iOS would already be springing the old page back. What is moved is only what
+/// each scroll view shows (`sublayerTransform`): no frame changes, so SwiftUI and the safe areas know nothing of it.
 @MainActor
 final class PageSheet: NSObject {
     nonisolated static let content = "a page's content"
@@ -116,9 +114,9 @@ final class PageSheet: NSObject {
         guard let view = scroll else { return }
         switch pan.state {
         case .began:
-            // From the foot already in view, or from the top. A long scroll that runs into an end is reading, not turning:
-            // it shot through three pages and counted them all read (the robot finger, 23 Dec 2026).
-            // Nor is a page caught past the mark: its glide threw it there, and a touch would have turned it and counted it.
+            // From the foot already in view, or from the top. A long scroll that runs into an end is reading, not
+            // turning: it once shot through three pages and counted them all read. Nor is a page caught past the mark:
+            // its glide threw it there, and a touch would have turned it and counted it.
             let past = view.contentOffset.y - lowest(view)
             fromFoot = !sliding && next != nil && past >= -16 && past < Self.mark
             fromTop = !sliding && before != nil && view.contentOffset.y + view.adjustedContentInset.top <= 16

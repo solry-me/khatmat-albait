@@ -24,8 +24,8 @@ struct JuzSheet: View {
         let owner = live.members.firstIndex { $0.id == slot.memberID }
         let pages = model.quran.pages(inJuz: juz)
         let whose = owner.map { live.members[$0].id == me ? Copy.Circle.yours : Copy.Circle.with(live.members[$0].name) } ?? Copy.Circle.legendFree
-        // As tall as what it says (owner, 20 Dec 2026: a fixed 450 pt left a bland gap between the
-        // part's facts and its buttons). No painting: it rises over the majlis already on screen.
+        // As tall as what it says: a fixed height left a gap between the part's facts and its buttons. No painting: it
+        // rises over the majlis already on screen.
         FittedSheet(about: 450) {
             VStack(alignment: .leading, spacing: 14) {
                 ScreenHeader(title: Copy.Reader.juz(juz), subtitle: Copy.Circle.pageRange(pages.lowerBound, pages.upperBound))
@@ -85,7 +85,7 @@ struct JuzSheet: View {
                     .confirmationDialog(transferFrom.map { _ in Copy.Circle.transferTitle(juz) } ?? Copy.Circle.take,
                                         isPresented: Binding(get: { transferFrom != nil }, set: { if !$0 { transferFrom = nil } }),
                                         titleVisibility: .visible, presenting: transferFrom) { from in
-                        // The round on screen when it was confirmed travels with it (r37 #2).
+                        // The round on screen when it was confirmed travels with it.
                         Button(Copy.Circle.transferConfirm) { model.circles.takeJuz(juz, in: live.id, from: from.id, round: shownRound) }
                         Button(Copy.Common.cancel, role: .cancel) {}
                     } message: { from in

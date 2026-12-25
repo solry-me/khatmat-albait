@@ -45,9 +45,8 @@ struct ReaderView: View {
             if UIAccessibility.isSwitchControlRunning { focus.show() }
         }
         .onDisappear { focus.show() }
-        // A sync may move the open part to someone else or finish the household's khatmah. The
-        // page stays where it is (it used to jump to the personal bookmark, an unrelated passage:
-        // r36 #4); the reader says what changed and offers the way back (FamilyPartNotice).
+        // A sync may move the open part to someone else or finish the household's khatmah. The page stays where it is,
+        // the reader says what changed and offers the way back (`FamilyPartNotice`).
         .id(model.readerPart)
         .modifier(StaysAwake(activity: [model.readerPage, model.readerMarks.count, model.readerJump]))
         .plainPage(dark: night)

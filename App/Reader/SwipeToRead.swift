@@ -3,15 +3,12 @@ import SwiftUI
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
 
-/// The one swipe that marks a verse read, the same in setup and in the mushaf. The card follows the
-/// finger either way and uncovers a green tick; past a short distance, or with a light flick, it
-/// leaves; otherwise it springs back.
+/// The one swipe that marks a verse read, the same in setup and in the mushaf. The card follows the finger either way
+/// and uncovers a green tick; past a short distance, or with a light flick, it leaves; otherwise it springs back. (A
+/// list's own swipe wants most of a row's width before it counts.)
 ///
-/// Setup had a gesture of its own and the mushaf had the list's, which wants most of a row's width
-/// before it counts (owner, 23 Dec 2026, on his phone: "the gestures seem to not match", "i have to
-/// commit hard on the swipe", "swiping right and left on the same card repetdly is very jarring").
-/// It is a modifier so that only the card's position changes while it moves: the verse itself isn't
-/// drawn again for every step of the finger.
+/// It is a modifier so that only the card's position changes while it moves: the verse itself isn't drawn again for
+/// every step of the finger.
 struct SwipeToRead: ViewModifier {
     /// Nil when there is nothing to mark here (a verse still waiting, a part no longer yours).
     let commit: (() -> Void)?
@@ -24,8 +21,7 @@ struct SwipeToRead: ViewModifier {
     @State private var armed = false
     @State private var leaving = false
     @State private var touched = false
-    /// On its way back in: nothing is being marked, so there is no tick. (One stood for a few frames over the words of the
-    /// verse making room for it; the slow film, 25 Dec 2026.)
+    /// On its way back in: nothing is being marked, so there is no tick over the words of the verse making room for it.
     @State private var returning: Bool
 
     /// `returns`: taken back, the card comes in from the side, as it went.
@@ -61,10 +57,9 @@ struct SwipeToRead: ViewModifier {
             .task(id: teaches && !touched && commit != nil) { await teach() }
     }
 
-    /// What the card leaves bare as it moves: a palm disc with a tick, in the middle of that gap and no wider
-    /// than it, growing as the card goes. Nothing lies behind the card itself: a green slab as large as the card
-    /// showed for an instant round its corners as it left, and on the far side as it sprang back (owner, 24 Dec
-    /// 2026: "the green thing that pops up leaves some visual artificant for a split second").
+    /// What the card leaves bare as it moves: a palm disc with a tick, in the middle of that gap and no wider than it,
+    /// growing as the card goes. Nothing lies behind the card itself: a green slab as large as the card shows for an
+    /// instant round its corners.
     private var under: some View {
         HStack(spacing: 0) {
             tick(in: x)
@@ -161,9 +156,8 @@ private struct SidewaysPan: UIGestureRecognizerRepresentable {
     func updateUIGestureRecognizer(_ pan: AcrossPan, context: Context) { pan.isEnabled = enabled }
 
     func handleUIGestureRecognizerAction(_ pan: AcrossPan, context: Context) {
-        // Less the ten points it takes to tell a swipe from a tap, so the card doesn't start with a jump. Never
-        // more: on a busy phone the swipe is noticed late, and measured from there a full pull counted as a
-        // short one (the robot finger, 23 Dec 2026).
+        // Less the ten points it takes to tell a swipe from a tap, so the card doesn't start with a jump. Never more:
+        // on a busy phone the swipe is noticed late, and measured from there a full pull would count as a short one.
         let travel = pan.way.x
         let distance = travel > 0 ? max(0, travel - 10) : min(0, travel + 10)
         if pan.state != .changed { SwipeLog.note("state \(pan.state.rawValue) way \(pan.way.x) speed \(pan.velocity(in: nil).x) in \(pan.lasted)") }
@@ -203,9 +197,8 @@ enum SwipeLog {
 }
 
 /// A pan that keeps its own account of the finger's way across the screen, from where it came down. UIKit's
-/// `translation` can still say zero at the moment it asks whether to begin, when a busy phone hands over the
-/// whole swipe at once: the swipe was taken for "not sideways" and dropped, and the card never moved (the robot
-/// finger, three swipes in eleven, 24 Dec 2026).
+/// `translation` can still say zero at the moment it asks whether to begin, when a busy phone hands over the whole
+/// swipe at once: three swipes in eleven were taken for "not sideways" and dropped.
 private final class AcrossPan: UIPanGestureRecognizer {
     private var from = CGPoint.zero, to = CGPoint.zero
     private var fresh = true

@@ -28,9 +28,8 @@ struct ListRow<Icon: View, Trailing: View>: View {
     var subtitle: String?
     /// Ink for a row that names something; an `ActionRow` passes its action's colour.
     var titleColor: Color = Palette.ink
-    /// For a row whose control shows a value in words (a menu picker): at accessibility text sizes
-    /// the control moves under the name, as iOS's lists do, instead of squeezing it until words
-    /// break mid-letter (r64).
+    /// For a row whose control shows a value in words (a menu picker): at accessibility text sizes the control moves
+    /// under the name, as iOS's lists do, instead of squeezing it until words break mid-letter.
     var stacksAtLargeText = false
     /// For a row whose control has the row's own name (a switch, a menu, «إزالة نورة من البيت»): VoiceOver hears
     /// the name once, from the control, with the line under it as its hint.
@@ -89,7 +88,7 @@ struct ListRow<Icon: View, Trailing: View>: View {
 }
 
 /// The whole of a row answers when the row itself is what is pressed. Where its control is (a switch, a menu), only
-/// that: iOS would give a menu the whole row's frame, and VoiceOver's press in the middle land on nothing (24 Dec 2026).
+/// that: iOS would give a menu the whole row's frame, and VoiceOver's press in the middle land on nothing.
 private struct RowTouch: ViewModifier {
     let whole: Bool
     func body(content: Content) -> some View {
@@ -105,12 +104,10 @@ extension ListRow where Icon == IconTile {
     }
 }
 
-/// A row that does its thing right where it is, with nothing to open: restoring purchases, a new
-/// family code, deleting your data, leaving the house. In ink with no end mark these read as
-/// labels, like the version row (r51). So, as in iOS's own lists, an action has no chevron and
-/// its glyph and name take an action's colour instead of ink: the deep amber for
-/// an ordinary one, red for one that removes something (it also asks first). Rows that open
-/// something keep their ‹ or ↖, and rows that only name a value stay ink.
+/// A row that does its thing right where it is, with nothing to open: restoring purchases, a new family code, deleting
+/// your data, leaving the house. As in iOS's own lists it has no end mark, and its glyph and name take an action's
+/// colour, or it reads as a label: the deep amber for an ordinary one, red for one that removes something (it also asks
+/// first).
 struct ActionRow: View {
     enum Role { case normal, destructive }
 
@@ -153,11 +150,10 @@ struct SwitchStyle: ToggleStyle {
     }
 }
 
-/// The check of a list row, as in iOS's own lists: a bare checkmark at the row's end, never a
-/// badge in a circle (owner, 17 Dec 2026: "i hate the green circle tick fundamentally"). `.done` is
-/// palm (a sura read, a member's reading), `.chosen` is ink (the city, an
-/// option, a plan, what Plus includes): you see it by brightness, not colour. Tiles never carry it: a tile fills when done
-/// (`DeedTile`), a prayer's sky lights up (`PrayerStep`), a face's ring closes (`FaceRing`).
+/// The check of a list row, as in iOS's own lists: a bare checkmark at the row's end, never a badge in a circle.
+/// `.done` is palm (a sura read, a member's reading), `.chosen` is ink (the city, an option, a plan, what Plus
+/// includes): you see it by brightness, not colour. Tiles never carry it: a tile fills when done (`DeedTile`), a
+/// prayer's sky lights up (`PrayerStep`), a face's ring closes (`FaceRing`).
 struct ListCheck: View {
     enum Kind { case done, chosen }
     var kind: Kind = .done

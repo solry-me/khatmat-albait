@@ -41,12 +41,11 @@ struct HouseScene: View {
     let moment: SkyMoment
     /// Today's reading is done: the main door stands open (the promise onboarding makes).
     var doorOpen = false
-    /// At night, how many windows are lit (today's reading in fifths); nil: as painted.
+    /// At night, how many windows are lit (a third of today's reading each); nil: as painted.
     var lights: Int? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Height below the status bar: the square painting minus a little of its sky (a touch taller
-    /// than before, so the house fills the band that sat empty above the tab bar).
+    /// Height below the status bar: the square painting minus a little of its sky.
     static func height(width: CGFloat) -> CGFloat { width * 0.93 }
     /// Where its foot starts to melt into the ground below, of its height.
     static let foot: CGFloat = 0.84

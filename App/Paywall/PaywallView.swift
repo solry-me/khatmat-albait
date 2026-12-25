@@ -2,16 +2,15 @@ import StoreKit
 import SwiftUI
 import WirdCore
 
-/// «ختمة البيت بلس»: one page, in a sheet and as the last step of setup. First what Plus brings, under the painting; then,
-/// a press later, how the trial goes, the two plans and the terms. Between the two everything moves up together as one
-/// long sheet: the painting out of sight, its ground to the top of the page, the first card over it and the second from
-/// behind the button, which stays (owner, 25 Dec 2026: "the gradient could slide up and the painting could slide out of
-/// view"). It was a page tried in twelve layouts, and a few points less of sheet dropped the painting from the second
-/// step alone: the owner saw two different paywalls. Now it is laid out once, and only its rows give way.
+/// «ختمة البيت بلس»: one page, in a sheet and as the last step of setup. First what Plus brings, under the painting;
+/// then, a press later, how the trial goes, the two plans and the terms. Between the two everything moves up together
+/// as one long sheet: the painting out of sight, its ground to the top of the page, the first card over it and the
+/// second from behind the button, which stays. It is laid out once, and on a shorter page only its rows give way: a
+/// layout that drops a piece made two different pages of it.
 ///
-/// Tools only; worship is always free. Never forced: the sheet always closes with its handle, setup goes on for free, and
-/// «لا أستطيع الدفع الآن» gives Plus for free. Shows the price, the period, the trial and what follows it, auto-renewal,
-/// how to cancel, restore and the links, as Apple requires (guideline 3.1.2).
+/// Tools only; worship is always free. Never forced: the sheet always closes with its handle, setup goes on for free,
+/// and «لا أستطيع الدفع الآن» gives Plus for free. Shows the price, the period, the trial and what follows it,
+/// auto-renewal, how to cancel, restore and the links, as Apple requires (guideline 3.1.2).
 struct PaywallView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -88,15 +87,14 @@ struct PaywallView: View {
             let room = max(0, top + PlusScene.height(width) * PlusScene.foot - bar)
             // The painting has gone by when its ground stands at the very top, behind the clock in setup.
             let slide = top + PlusScene.height(width) * PlusScene.melts + 14 + geo.safeAreaInsets.top
-            // The two steps hang one under the other, a whole page apart, which is further than the painting goes: they are
-            // nearer. Nothing of the one ever lies over the other (they faded through each other where they stood; owner,
-            // 25 Dec 2026: "you can see the bad parts clearly if you look at it frame by frame").
+            // The two steps hang one under the other, a whole page apart, which is further than the painting goes: they
+            // are nearer. Nothing of the one ever lies over the other.
             let along = ScreenshotMode.held ?? (priced ? 1 : 0)
             let gone = top - slide * along
             ZStack(alignment: .top) {
                 PlusScene(dark: dark, width: width).modifier(GoesWith(scrolled: scrolled)).offset(y: gone)
-                    // Its ground goes on past the foot of a short phone, and the button went down with it: on an SE, and in
-                    // the window an iPad gives an iPhone app, the links Apple asks for were cut off (25 Dec 2026).
+                    // Its ground goes on past the foot of a short phone, and must not take the button down with it: on
+                    // an SE, and in the window an iPad gives an iPhone app, the links Apple asks for were cut off.
                     .frame(height: tall, alignment: .top)
                 ZStack(alignment: .top) {
                     step(prices: false, above: bar + room, tall: tall, short: short, tight: tight)
@@ -272,12 +270,12 @@ struct PaywallView: View {
         }
     }
 
-    /// Underlined and bold, so they read as links rather than more of the terms above (r41 #6). `wide`: one of
-    /// two columns, on as many lines as it needs.
+    /// Underlined and bold, so they read as links rather than more of the terms above. `wide`: one of two columns, on
+    /// as many lines as it needs.
     private func footLink(_ title: String, wide: Bool) -> some View {
         Text(title).underline()
             .fixedSize(horizontal: false, vertical: wide)
-            // 44 pt wide as well as tall: «الشروط» alone was about 34 pt on an SE (r32).
+            // 44 pt wide as well as tall: «الشروط» alone was about 34 pt on an SE.
             .frame(minWidth: 44, maxWidth: wide ? .infinity : nil, minHeight: 44)
             .contentShape(Rectangle())
     }
@@ -388,8 +386,8 @@ struct PaywallView: View {
         .font(Typo.ui(12, .bold)).foregroundStyle(Palette.ink)
     }
 
-    /// The two plans side by side, the price largest. A plan is a choice like any other: the chosen one
-    /// fills, in Plus's colour. The saving is plain text, never a pill (owner, 18 Dec 2026).
+    /// The two plans side by side, the price largest. A plan is a choice like any other: the chosen one fills, in
+    /// Plus's colour. The saving is plain text, never a pill.
     private func planCard(_ p: Plan, title: String, note: String?, price: String, equivalent: String?) -> some View {
         let selected = plan == p, large = typeSize.isAccessibilitySize
         // Ink: on the chosen plan's own lilac the saving, in lilac, was 2 to 3:1 at night.

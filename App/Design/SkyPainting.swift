@@ -8,8 +8,8 @@ struct PrayerSky: View {
     let side: CGFloat
 
     var body: some View {
-        // Only the layer that shows: nothing here ever fades, and with both doors and both hours each small
-        // tile held four paintings, so Home's five held twenty (24 Dec 2026).
+        // Only the layer that shows: nothing here ever fades, and with both doors and both hours each small tile held
+        // four paintings, so Home's five held twenty.
         SkyPainting(moment: .still(SkyFrame(rawValue: slot.rawValue) ?? .dhuhr), size: CGSize(width: side, height: side), fixed: true)
             // One flat picture, so fading it (a prayer not prayed, a prayer not chosen) can't show
             // the sun's screen-blended sprite as dark boxes.

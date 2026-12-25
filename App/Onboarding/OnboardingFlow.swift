@@ -1,11 +1,9 @@
 import SwiftUI
 import WirdCore
 
-/// Setup: only what the app needs to start (who it's for, a goal, the city, the prayers to read
-/// after), a first taste of reading, the reminders, then free vs Plus. Each step changes something
-/// in the app. It was sixteen screens after Sukoon's flow; a quiz whose answers changed nothing,
-/// phone hours the shipping app does nothing about, and the plan shown twice are gone (23 Dec 2026).
-/// Invited relatives go straight to joining the house, then their own goal.
+/// Setup: only what the app needs to start (who it's for, a goal, the city, the prayers to read after), a first taste
+/// of reading, the reminders, then free vs Plus. Each step changes something in the app. Invited relatives go straight
+/// to joining the house, then their own goal.
 struct OnboardingFlow: View {
     enum Step: Int, CaseIterable {
         case welcome, you, who, name, location, plan, tryIt, notify, lock, plus
