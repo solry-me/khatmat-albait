@@ -38,8 +38,8 @@ final class NameFilterTests: XCTestCase {
     /// The list is there, with the made-up word the button tests type.
     func testTheAppsOwnList() {
         XCTAssertGreaterThan(RefusedWords.hashes.count, 200)
-        XCTAssertTrue(NameFilter.refuses("RefusedName7"))
-        XCTAssertTrue(NameFilter.refuses("بيت refusedname٧"))
+        XCTAssertTrue(NameFilter.refuses("X7x7x7"))
+        XCTAssertTrue(NameFilter.refuses("بيت x٧x٧x٧ وأهله"))
     }
 
     // MARK: What must never be refused

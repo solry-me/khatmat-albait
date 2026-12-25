@@ -795,6 +795,39 @@ final class ButtonTests: XCTestCase {
         leavesTheAddress()
     }
 
+    /// Made up, and on the list of refused words so that none of those has to stand here (`NameFilter`).
+    private let refusedWord = "x7x7x7"
+    private var refusal: XCUIElement { text("يُرجى اختيار اسم آخر.") }
+
+    func testPressingToMakeAHouseWithARefusedName() {
+        open("circle-empty")
+        press(button("إنشاء البيت"), "«إنشاء البيت» on the empty family tab")
+        let house = app.textFields["اسم البيت"].firstMatch
+        press(house, "the house's name in the form")
+        house.typeText(refusedWord + "\n")
+        guard let create = inFront(app.buttons, "إنشاء البيت") else { return XCTFail("«إنشاء البيت» in the form is out of sight") }
+        press(create, "«إنشاء البيت» in the form, with a refused name")
+        appears(refusal, "the form asks for another name")
+        XCTAssertTrue(house.exists, "and stays")
+        press(house, "the house's name, a second time")
+        house.typeText("8\n")
+        goes(refusal, "another name takes the refusal away")
+        guard let again = inFront(app.buttons, "إنشاء البيت") else { return XCTFail("«إنشاء البيت» is out of sight, with another name") }
+        press(again, "«إنشاء البيت» in the form, with another name")
+        appears(text("البيت جاهز، وينتظر أهله"), "the new house opens")
+    }
+
+    func testPressingToJoinWithARefusedName() {
+        open("home")
+        app.open(URL(string: "khatmatalbait://join/K7Q2MXAF")!)
+        let name = app.textFields["اسمك كما يراه أهلك"].firstMatch
+        press(name, "your name in the form for a code")
+        name.typeText(" \(refusedWord) \n")
+        press(button("الانضمام"), "«الانضمام» with a refused name")
+        appears(refusal, "the form asks for another name")
+        XCTAssertTrue(name.exists, "and stays")
+    }
+
     func testPressingAnotherHouse() {
         open("circle-houses-plus")
         let other = button("بيت أهل أمي")
@@ -952,6 +985,19 @@ final class ButtonTests: XCTestCase {
         reaches(Step.plus)
         press(button("متابعة بالنسخة المجانية"), "«متابعة بالنسخة المجانية»")
         appears(button("إعدادات البيت"), "setup with the family ends on the family tab")
+    }
+
+    func testPressingOnFromARefusedName() {
+        open("onboarding-name")
+        reaches(Step.name)
+        let field = app.textFields.firstMatch
+        press(field, "the name in setup")
+        field.typeText(" \(refusedWord) ")
+        press(button("التالي"), "«التالي» under a refused name")
+        appears(refusal, "setup asks for another name")
+        XCTAssertTrue(text(Step.name).exists, "and stays on its step")
+        field.typeText("8")
+        goes(refusal, "typing again takes the refusal away")
     }
 
     /// From the last step to the first.

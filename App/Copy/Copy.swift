@@ -586,6 +586,8 @@ enum Copy {
         static let aloneBody = "تتوزّع الأجزاء الثلاثون من جديد مع كل من ينضمّ."
         static let details = "التفاصيل"
         static let inviteShort = "دعوة"
+        /// Under a name, a house's name or a dedication with a word in it that has no place there (`NameFilter`).
+        static let nameRefused = "يُرجى اختيار اسم آخر."
         /// For everyone in the house, not only whoever runs it.
         static let report = "الإبلاغ عن اسم أو إهداء مسيء"
         static let reportHint = "يصلنا البلاغ بالبريد، ونردّ في أقرب وقت."
