@@ -278,7 +278,7 @@ final class ReminderPlannerTests: XCTestCase {
         }
     }
 
-    /// Every day with pages due is nudged once, after Maghrib and inside its own reading day, in any
+    /// Every day with pages due but Eid's three is nudged once, after Maghrib and inside its own reading day, in any
     /// season: an hour after Isha fell past midnight, so with the midnight reset it was dropped (Dunedin
     /// until 5 February, Oslo from 24 May), and with the Fajr reset it rang at 00:56.
     func testTheEveningNudgeComesEveryDayOfTheYear() {
@@ -295,7 +295,7 @@ final class ReminderPlannerTests: XCTestCase {
                 for offset in stride(from: 0, to: 365, by: 7) {
                     let first = DayKey(year: 2026, month: 12, day: 24).adding(days: offset)
                     let nudges = ReminderPlanner.plan(o, state: WirdState(goal: .daily(pages: 5)), hijri: hijri, now: at(first, 12, 0, tz))
-                    XCTAssertEqual(nudges.map(\.day), (0..<7).map { first.adding(days: $0) }, "\(location.timeZoneID) \(location.latitude) reset \(reset)")
+                    XCTAssertEqual(nudges.map(\.day), (0..<7).map { first.adding(days: $0) }.filter { !hijri.isEid($0) }, "\(location.timeZoneID) \(location.latitude) reset \(reset)")
                     for nudge in nudges {
                         let day = nudge.day!, label = "\(location.timeZoneID) \(location.latitude) \(day) reset \(reset)"
                         XCTAssertEqual(rule.day(at: nudge.date), day, label)
@@ -330,7 +330,7 @@ final class ReminderPlannerTests: XCTestCase {
                 return try XCTUnwrap(plan.first { $0.kind == .wird }).date.timeIntervalSince(t.isha)
             }
             for offset in -1..<29 { XCTAssertEqual(try wait(ramadan.start.adding(days: offset)), 2 * 3600, "\(location.timeZoneID) \(offset)") }
-            for day in [ramadan.start.adding(days: -2), ramadan.end.next] { XCTAssertEqual(try wait(day), 3600, "\(location.timeZoneID) \(day)") }
+            for day in [ramadan.start.adding(days: -2), ramadan.end.adding(days: 4)] { XCTAssertEqual(try wait(day), 3600, "\(location.timeZoneID) \(day)") }
         }
         // Where Isha is late it still stops at 23:00, clear of Isha's own reminder.
         let dunedin = place(-45.88, 170.5, "Pacific/Auckland", "NZ"), tz = dunedin.timeZone, day = DayKey(year: 2027, month: 3, day: 1)
@@ -405,6 +405,30 @@ final class ReminderPlannerTests: XCTestCase {
         // As many pages, but chosen: a khatmah begun with two days left, or sixty pages a day.
         XCTAssertEqual(amounts(.khatmah(count: 1, start: end.previous, end: end), on: end.previous).pages.last, 302)
         XCTAssertEqual(amounts(.daily(pages: 60), on: end).pages.last, 60)
+    }
+
+    /// Leftover pages were asked for five times on the morning and day of Eid, and again that evening. Its three days have
+    /// the prayers alone.
+    func testNothingAsksForPagesOnEid() throws {
+        let tz = riyadh.timeZone, eve = DayKey(year: 2027, month: 3, day: 8)
+        let goal = WirdGoal.khatmah(count: 1, start: DayKey(year: 2027, month: 2, day: 8), end: eve)
+        var state = WirdState(goal: goal)
+        for page in 1...580 { state.markRead(page: page, day: eve.previous) }
+        for length in [29, 30] {
+            let eid = eve.adding(days: length - 28)
+            let hijri = HijriCalendar(timeZone: tz, ramadanLength: [1448: length])
+            for kept in [goal, .daily(pages: 5)] {
+                state.goal = kept
+                let plan = ReminderPlanner.plan(options(riyadh, .ummAlQura), state: state, hijri: hijri, now: at(eve, 4, 0, tz), budget: 60)
+                for offset in 0..<7 {
+                    let day = eve.adding(days: offset), quiet = (eid...eid.adding(days: 2)).contains(day)
+                    let prayers = plan.filter { $0.day == day }.compactMap { pages($0) }
+                    XCTAssertEqual(prayers.count, 5, "\(length) \(day)")
+                    XCTAssertEqual(prayers.allSatisfy { $0 == 0 }, quiet, "\(length) \(day) \(prayers)")
+                    XCTAssertEqual(plan.contains { $0.id == "wird-\(day)" }, !quiet, "\(length) \(day)")
+                }
+            }
+        }
     }
 
     /// It asks for the app to be opened. With the app open it came over the very pages it asks for, every night to someone

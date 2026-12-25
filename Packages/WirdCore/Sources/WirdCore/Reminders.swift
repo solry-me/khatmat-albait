@@ -287,7 +287,8 @@ public enum ReminderPlanner {
             let t = times(day)
             // The prayer record of `day` owns its five prayers, Isha after midnight included.
             let record = state.existingRecord(for: day)
-            let (left, named) = o.readingReminders ? pagesLeft(day) : (0, false)
+            // Nothing asks for pages on Eid's three days, whatever Ramadan left.
+            let (left, named) = o.readingReminders && !hijri.isEid(day) ? pagesLeft(day) : (0, false)
             var prayers: [PlannedReminder] = []
             if o.prayerReminders, let t {
                 let nextFajr = times(day.next)?.fajr
