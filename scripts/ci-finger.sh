@@ -1,14 +1,14 @@
 #!/bin/bash
 # The robot finger on simulator $UDID, filmed frame by frame. Runs part $PART of $PARTS of the tests in $TESTS
-# (a file of Tests/Gestures; all of them if not said) whose names match $MATCH, each $TIMES times; or, with $PICK,
+# (a file of Tests/Gestures; all of them if not said), each $TIMES times; or, with $PICK,
 # its share of every test anywhere whose name or class matches it.
 # Leaves gestures/ with the log, the frames and what the app itself saw of each swipe.
 mkdir -p products gestures/frames
 tar -xzf app.tgz -C products
 names() { grep -hoE 'class [A-Za-z0-9]+: XCTestCase|func test[A-Za-z0-9_]+' "$@"; }
 # Every PARTSth test, read from the file itself, so a new one is always in one part or another.
-ONLY=$(names Tests/Gestures/${TESTS:-*.swift} | awk -v h="$PART" -v p="$PARTS" -v m="${MATCH:-.}" \
-  '$1 == "class" {c = $2; sub(":", "", c); next} $2 ~ m && n++ % p == h {print "-only-testing:GestureTests/" c "/" $2}')
+ONLY=$(names Tests/Gestures/${TESTS:-*.swift} | awk -v h="$PART" -v p="$PARTS" \
+  '$1 == "class" {c = $2; sub(":", "", c); next} $1 == "func" && n++ % p == h {print "-only-testing:GestureTests/" c "/" $2}')
 if [ -n "$PICK" ]; then
   # By test or by class (`GestureTests`, `ButtonTests`).
   picked() { names Tests/Gestures/*.swift | awk -v p="$1" \

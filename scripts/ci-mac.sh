@@ -52,7 +52,7 @@ room() { mkdir -p "rooms/$1"; ln -sfn "$ROOT/scripts" "rooms/$1/scripts"; ln -sf
 if [ "${TESTS:-}" != none ]; then
   for n in $(seq $FINGERS); do
     room "finger$n"
-    ( cd "rooms/finger$n" && UDID=${F[$n]} PART=$((n - 1)) PARTS=$FINGERS MATCH=${TESTS:-.} TESTS= bash scripts/ci-finger.sh > out.txt 2>&1 ) & JOBS+=($!)
+    ( cd "rooms/finger$n" && UDID=${F[$n]} PART=$((n - 1)) PARTS=$FINGERS PICK=${TESTS:-} TESTS= bash scripts/ci-finger.sh > out.txt 2>&1 ) & JOBS+=($!)
   done
 fi
 if [ -n "${SCREENS:-}" ]; then
