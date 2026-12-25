@@ -152,7 +152,7 @@ private struct SidewaysPan: UIGestureRecognizerRepresentable {
         pan.delegate = context.coordinator
         pan.unanswered = { [weak way = context.coordinator] pan in
             let travel = pan.way.x
-            way?.ended(Self.distance(travel), travel / max(0.01, pan.lasted), travel)
+            way?.ended(Self.distance(travel), pan.pace, travel)
         }
         return pan
     }
@@ -229,6 +229,14 @@ private final class AcrossPan: UIPanGestureRecognizer {
     private var finger: UITouch?
     var isFollowing: Bool { finger != nil }
     private var began: TimeInterval = 0, latest: TimeInterval = 0
+    /// Where the finger was across, and when, in its last tenth of a second.
+    private var lately: [(x: CGFloat, at: TimeInterval)] = []
+    /// How fast it was going at the last, points a second. iOS's own `velocity` is gone by the time nobody has answered;
+    /// the whole way over the whole time took a card pulled out and thrown back for a swipe.
+    var pace: CGFloat {
+        guard let first = lately.first, let last = lately.last else { return 0 }
+        return (last.x - first.x) / max(0.01, last.at - first.at)
+    }
     /// Seconds since the finger came down, by the touches' own time.
     var lasted: TimeInterval { latest - began }
     var way: CGPoint { CGPoint(x: to.x - from.x, y: to.y - from.y) }
@@ -242,18 +250,19 @@ private final class AcrossPan: UIPanGestureRecognizer {
             isAnswered = true
             began = touch.timestamp
             latest = began
+            lately = [(from.x, began)]
         }
         SwipeLog.note("down")
         super.touchesBegan(touches, with: event)
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
-        follow(touches)
+        follow(touches, in: event)
         super.touchesMoved(touches, with: event)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
-        follow(touches)
+        follow(touches, in: event)
         SwipeLog.note("up way \(way.x) in \(lasted) state \(state.rawValue)")
         let swipe = began
         super.touchesEnded(touches, with: event)
@@ -272,10 +281,13 @@ private final class AcrossPan: UIPanGestureRecognizer {
         }
     }
 
-    private func follow(_ touches: Set<UITouch>) {
+    private func follow(_ touches: Set<UITouch>, in event: UIEvent) {
         guard let finger, touches.contains(finger) else { return }
         to = finger.location(in: nil)
         latest = finger.timestamp
+        // To a busy phone many moves come as one, with those in between beside it.
+        for step in (event.coalescedTouches(for: finger) ?? []) + [finger] { lately.append((step.location(in: nil).x, step.timestamp)) }
+        while lately.count > 2, latest - lately[1].at >= 0.1 { lately.removeFirst() }
     }
 
     /// The way is kept until the next finger, for whoever still reads it as the swipe ends.

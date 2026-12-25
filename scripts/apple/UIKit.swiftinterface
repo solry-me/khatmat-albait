@@ -237,7 +237,7 @@ public struct UIEdgeInsets: Equatable, Sendable {
   open func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?)
   open func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?)
 }
-@preconcurrency @MainActor open class UIEvent: NSObject { open var timestamp: TimeInterval { get } ; open var allTouches: Set<UITouch>? { get } }
+@preconcurrency @MainActor open class UIEvent: NSObject { open var timestamp: TimeInterval { get } ; open var allTouches: Set<UITouch>? { get } ; open func coalescedTouches(for touch: UITouch) -> [UITouch]? }
 @preconcurrency @MainActor open class UITouch: NSObject {
   public enum Phase: Int, Sendable { case began, moved, stationary, ended, cancelled }
   open var phase: Phase { get }
