@@ -146,7 +146,8 @@ struct PausePanes: View {
         return VStack(spacing: 0) {
             Text(Copy.Pause.steps[i]).font(Typo.display(17))
                 .foregroundStyle(reached ? Palette.ink : Palette.ink2)
-            Text(Copy.Pause.minutes(minutes[i])).font(Typo.caption)
+            // «دقيقة» says one as well, and in the narrowest card the two words were cut at the largest text.
+            Text(minutes[i] == 1 ? Copy.Pause.oneMinute : Copy.Pause.minutes(minutes[i])).font(Typo.caption)
                 .foregroundStyle(Palette.ink2)
                 .contentTransition(.numericText())
         }

@@ -215,6 +215,7 @@ enum Copy {
         static let dismissConfirmation = "إغلاق بلا تسجيل"
         static let running = "وقفتك مستمرة"
         static let howLong = "ما مدّة الوقفة؟"
+        static let oneMinute = "دقيقة"
         static func minutes(_ n: Int) -> String {
             Common.counted(n, one: "دقيقة واحدة", two: "دقيقتان", plural: "دقائق", singular: "دقيقة")
         }

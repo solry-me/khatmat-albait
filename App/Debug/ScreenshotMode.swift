@@ -214,7 +214,8 @@ struct DemoScenario {
             // Only prayers whose time has come are logged (Riyadh, 19 Feb 2027: 5:06, 12:07, 3:24 pm, 5:50 pm).
             let mins = hour * 60 + minute
             for (slot, at) in [(PrayerSlot.fajr, 5 * 60 + 6), (.dhuhr, 12 * 60 + 7), (.asr, 15 * 60 + 24), (.maghrib, 17 * 60 + 50)]
-            where mins >= at { state.togglePrayer(slot, day: day) }
+            // The one "pause-done" asks about isn't, or there is nothing to ask.
+            where mins >= at && !(screen == "pause-done" && slot == .asr) { state.togglePrayer(slot, day: day) }
         }
         // "year": the year, free, after two months of reading; "year-plus": the same with Plus, on 27 Ramadan. Rajab was read whole, Sha'ban with too many gaps.
         if screen.hasPrefix("year") {
