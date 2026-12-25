@@ -53,6 +53,27 @@ final class WidgetTimelineTests: XCTestCase {
         XCTAssertFalse(WidgetTimeline.moment(s, at: date(day.adding(days: 2), 9)).doorOpen)
     }
 
+    func testTheDoorIsHomesOnADayThatEndsAnotherWay() {
+        // The last pages confirmed as read on paper finish the khatmah and leave today's own count where it was.
+        let plan = WirdGoal.khatmah(count: 1, start: day.adding(days: -29), end: day)
+        var state = WirdState(goal: plan)
+        for page in 1...604 where page != 300 { state.markRead(page: page, day: page <= 590 ? day.previous : day) }
+        state.days[day]?.target = 21
+        XCTAssertEqual(state.confirmPaperReading(on: day), .completedKhatmah(wirdAlsoCompleted: false))
+        XCTAssertTrue(state.isKhatmahGoalFinished)
+        XCTAssertEqual(state.days[day]?.isComplete, false)
+        var s = snapshot(read: 14)
+        s.finished = true
+        s.upcoming = state.plannedTargets(after: day, days: 2)
+        XCTAssertTrue(WidgetTimeline.moment(s, at: date(day, 17)).doorOpen)
+        XCTAssertTrue(WidgetTimeline.moment(s, at: date(day.next, 9)).doorOpen)
+        // A day off set once its pages were read: Home's door stays open and its windows lit.
+        let rest = WidgetTimeline.moment(snapshot(read: 21, paused: true), at: date(day, 17))
+        XCTAssertTrue(rest.doorOpen)
+        XCTAssertEqual(rest.litWindows, DayRecord.windows)
+        XCTAssertFalse(WidgetTimeline.moment(snapshot(paused: true), at: date(day, 17)).doorOpen)
+    }
+
     func testMidnightReset() {
         let s = snapshot(read: 21, resetsAtFajr: false)
         XCTAssertEqual(WidgetTimeline.moment(s, at: date(day.next, 1)).pagesLeft, 22)
