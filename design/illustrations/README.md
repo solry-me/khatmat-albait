@@ -8,7 +8,7 @@ CODEX_HOME=~/.codex-images codex exec --skip-git-repo-check "Follow the brief in
 
 The `~/.codex-images` folder is signed into the paid plan. The default `~/.codex` is a free account, which has no image tool.
 
-`scripts/build_illustrations.py` cuts and compresses them into `App/Resources/Assets.xcassets/Illustrations` and writes the app icon. Keep the originals, so the assets can be rebuilt. `raw/` is the first set of all (FLUX.1 schnell, `scripts/gen_art.sh`), only a fallback for a name missing from `gpt/`.
+`scripts/build_illustrations.py` cuts and compresses them into `App/Resources/Assets.xcassets/Illustrations` and writes the app icon. Keep the originals, so the assets can be rebuilt. `raw/` holds what is left of the first set of all (FLUX.1 schnell, `scripts/gen_art.sh`): nothing is built from it any more.
 
 ## Rules
 - **Never show readable or fake text on a mushaf.** The model draws gibberish "Arabic" on open books, so mushaf scenes always use a **closed** book. Check every new image for this.

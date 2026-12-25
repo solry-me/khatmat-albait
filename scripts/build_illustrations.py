@@ -1,19 +1,15 @@
 #!/usr/bin/env python3
-"""Turns the generated illustrations into asset-catalog imagesets.
+"""Turns the paintings in design/illustrations/gpt into the app's catalog: the faces, the sun, the last ten nights, the
+lane on the pages about Plus and the app's icon. Home's house and its majlis are scripts/build_village.py's, run first.
 
-Prefers design/illustrations/gpt/<name>.png (gpt-image via Codex, see gpt-brief.md) and falls back
-to design/illustrations/raw/ (FLUX.1 schnell). Run: python3 -I scripts/build_illustrations.py
+    ~/.venvs/cv/bin/python -I scripts/build_illustrations.py
 """
 import json, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RAW = os.path.join(ROOT, "design", "illustrations", "raw")
 GPT = os.path.join(ROOT, "design", "illustrations", "gpt")
-# FLUX file names for the few assets whose raw names differ.
-FLUX_NAMES = {"door-closed": "door-closed-a", "door-open": "door-open-b", "window": "window-lit-a",
-              "scene-night": "scene-night-lantern"}
 ASSETS = os.path.join(ROOT, "App", "Resources", "Assets.xcassets", "Illustrations")
 
 def imageset(name, img, fmt="png", quality=86):
@@ -28,15 +24,9 @@ def imageset(name, img, fmt="png", quality=86):
     json.dump({"images": [{"idiom": "universal", "filename": fn, "scale": "3x"}],
                "info": {"author": "xcode", "version": 1}}, open(os.path.join(d, "Contents.json"), "w"), indent=2)
 
-def source(n):
-    g = os.path.join(GPT, n + ".png")
-    if os.path.exists(g):
-        return g
-    return os.path.join(RAW, FLUX_NAMES.get(n, n) + ".png")
-
-def load(n, keep_alpha=False):
-    img = Image.open(source(n))
-    if keep_alpha and img.mode in ("RGBA", "LA") and img.getextrema()[-1][0] < 250:
+def load(n):
+    img = Image.open(os.path.join(GPT, n + ".png"))
+    if img.mode in ("RGBA", "LA") and img.getextrema()[-1][0] < 250:
         return img.convert("RGBA")
     return img.convert("RGB")
 
@@ -59,7 +49,7 @@ def bg_mask(img, tol=28):
     return m
 
 def avatar(name, size=216):
-    img = load(name, keep_alpha=True)
+    img = load(name)
     if img.mode == "RGBA":                      # true transparency: crop to the disc
         img = center_square(img.crop(img.getchannel("A").getbbox()))
         img = img.resize((size, size), Image.LANCZOS)
@@ -93,156 +83,33 @@ def avatar(name, size=216):
     out = crop.convert("RGBA"); out.putalpha(mask.resize((size, size), Image.LANCZOS))
     imageset(name, out)
 
-def window(name, size=240):
-    img = load(name, keep_alpha=True)
-    if img.mode == "RGBA":
-        out = img.crop(img.getchannel("A").getbbox())
-    else:
-        m = bg_mask(img, tol=40).filter(ImageFilter.MaxFilter(3))
-        out = img.convert("RGBA"); out.putalpha(m)
-        out = out.crop(m.getbbox())
-    w, h = out.size
-    sc = size / max(w, h)
-    out = out.resize((max(1, int(w * sc)), max(1, int(h * sc))), Image.LANCZOS)
-    imageset("window", out)
-
-def square(name, size, fmt="jpg", inset=0.0):
-    img = center_square(load(name))
-    if inset:
-        w = img.size[0]; d = int(w * inset)
-        img = img.crop((d, d, w - d, w - d))
-    imageset(name, img.resize((size, size), Image.LANCZOS), fmt=fmt)
-
-def imageset_variants(name, entries):
-    """entries: list of (PIL image, fmt, appearance or None). Writes one imageset with a dark variant."""
-    d = os.path.join(ASSETS, f"{name}.imageset")
-    os.makedirs(d, exist_ok=True)
-    images = []
-    for img, fmt, appearance in entries:
-        fn = f"{name}{'-dark' if appearance == 'dark' else ''}.{'jpg' if fmt == 'jpg' else 'png'}"
-        path = os.path.join(d, fn)
-        if fmt == "jpg":
-            img.convert("RGB").save(path, "JPEG", quality=84, optimize=True, progressive=True)
-        else:
-            img.save(path, "PNG", optimize=True)
-        entry = {"idiom": "universal", "filename": fn, "scale": "3x"}
-        if appearance:
-            entry["appearances"] = [{"appearance": "luminosity", "value": appearance}]
-        images.append(entry)
-    json.dump({"images": images, "info": {"author": "xcode", "version": 1}},
-              open(os.path.join(d, "Contents.json"), "w"), indent=2)
-
-def blend_bottom(img, color, start=0.84):
-    """Fades the bottom of a full-bleed scene into the app's exact page colour, so it melts into the UI."""
-    img = img.convert("RGB")
-    w, h = img.size
-    solid = Image.new("RGB", (w, h), color)
-    mask = Image.new("L", (1, h), 0)
-    for y in range(h):
-        t = (y / h - start) / (1 - start)
-        mask.putpixel((0, y), int(255 * max(0, min(1, t)) ** 1.3))
-    return Image.composite(solid, img, mask.resize((w, h)))
-
-def hero(name, day, night):
-    if not (os.path.exists(os.path.join(GPT, day + ".png")) and os.path.exists(os.path.join(GPT, night + ".png"))):
-        return
-    d = blend_bottom(Image.open(os.path.join(GPT, day + ".png")), (0xFB, 0xF4, 0xE6))
-    n = blend_bottom(Image.open(os.path.join(GPT, night + ".png")), (0x13, 0x15, 0x24))
-    imageset_variants(name, [(d, "jpg", None), (n, "jpg", "dark")])
-
-def cutout(name, max_side=600):
-    g = os.path.join(GPT, name + ".png")
-    if not os.path.exists(g):
-        return
-    img = Image.open(g).convert("RGBA")
-    box = img.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
-    pad = int(max(img.size) * 0.01)
-    box = (max(0, box[0] - pad), max(0, box[1] - pad), min(img.width, box[2] + pad), min(img.height, box[3] + pad))
-    img = img.crop(box)
-    sc = max_side / max(img.size)
-    if sc < 1:
-        img = img.resize((round(img.width * sc), round(img.height * sc)), Image.LANCZOS)
-    imageset(name, img)
-
-def door_cutout(img, box=(330, 712, 692, 1294), feather=14, height=360):
-    """The Today door (lintel to doorstep) cut from a 1024x1536 Today painting, edges feathered
-    except at the bottom, where the doorstep stands on the house's base line."""
-    from PIL import ImageDraw, ImageFilter
-    door = img.convert("RGBA").crop(box)
-    w, h = door.size
-    mask = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(mask).rectangle((feather, feather, w - feather, h + feather), fill=255)
-    mask = mask.filter(ImageFilter.GaussianBlur(feather / 2))
-    door.putalpha(mask)
-    return door.resize((round(w * height / h), height), Image.LANCZOS)
-
-def home_door(img, height=360):
-    """Home's main door (v10/v14): the wooden lintel and the door below it, cut exactly along their
-    edges so the family house shows the very door Home shows, closed or open, in the same light."""
-    from PIL import ImageDraw, ImageFilter
-    lintel, door = (240, 661, 378, 681), (251, 676, 365, 892)
-    box = (lintel[0], lintel[1], lintel[2], door[3])
-    cut = img.convert("RGBA").crop(box)
-    mask = Image.new("L", cut.size, 0)
-    d = ImageDraw.Draw(mask)
-    d.rectangle((0, 0, lintel[2] - box[0], lintel[3] - box[1]), fill=255)
-    d.rectangle((door[0] - box[0], door[1] - box[1], door[2] - box[0], door[3] - box[1]), fill=255)
-    cut.putalpha(mask.filter(ImageFilter.GaussianBlur(0.6)))
-    w, h = cut.size
-    return cut.resize((round(w * height / h), height), Image.LANCZOS)
-
-def window_pair(names=("window-dark", "window-lit"), height=180):
-    paths = [os.path.join(GPT, n + ".png") for n in names]
-    if not all(os.path.exists(p) for p in paths):
-        return
-    imgs = [Image.open(p).convert("RGBA") for p in paths]
-    boxes = [i.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox() for i in imgs]
-    box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
-    for n, i in zip(names, imgs):
-        c = i.crop(box)
-        imageset(n, c.resize((round(c.width * height / c.height), height), Image.LANCZOS))
-
-def texture(name, size=1024):
-    g = os.path.join(GPT, name + ".png")
-    if os.path.exists(g):
-        imageset(name, center_square(Image.open(g).convert("RGB")).resize((size, size), Image.LANCZOS), fmt="jpg")
-
 def app_icon():
-    """v30 (23 Dec 2026): the house's door tower drawn flat, with hard, simple edges: five shapes (sky, tower,
-    vents, door, its light on the ground), so it reads at the size of a thumbnail. It replaced v27, a cut from
-    Home's own painting ("it seems to be using the high fidelity painting ... make it a bit more simple edged",
-    owner). Light: clay at dusk. Dark appearance: the same tower at Isha. Tinted: a greyscale of the dark one,
-    levels stretched so the lit door leads."""
+    """v30: the house's door tower drawn flat, with hard, simple edges: five shapes (sky, tower, vents, door, its light
+    on the ground), so it reads at the size of a thumbnail. Light: clay at dusk. Dark appearance: the same tower at Isha.
+    Tinted: a greyscale of the dark one, levels stretched so the lit door leads."""
     icon_dir = os.path.join(ROOT, "App", "Resources", "Assets.xcassets", "AppIcon.appiconset")
     light, dark = os.path.join(GPT, "v30", "raw", "icon2-clay.png"), os.path.join(GPT, "v30", "raw", "icon2-night.png")
-    if os.path.exists(light) and os.path.exists(dark):
-        g = light
-        night = Image.open(dark).convert("RGB").resize((1024, 1024), Image.LANCZOS)
-        night.save(os.path.join(icon_dir, "AppIcon-dark.png"), "PNG", optimize=True)
-        # Levels stretched, and a gamma that sinks the sky so the tower stands light on dark.
-        grey = night.convert("L").filter(ImageFilter.MedianFilter(5))
-        hist, total = grey.histogram(), 1024 * 1024
-        cum = [sum(hist[:i + 1]) for i in range(256)]
-        lo = next(i for i in range(256) if cum[i] >= total * 0.02)
-        hi = next(i for i in range(256) if cum[i] >= total * 0.995)
-        grey = grey.point(lambda v: round(255 * max(0.0, min(1.0, (v - lo) / max(1, hi - lo))) ** 1.35))
-        grey.convert("RGB").save(os.path.join(icon_dir, "AppIcon-tinted.png"), "PNG", optimize=True)
-    else:
-        g = os.path.join(GPT, "app-icon.png")
-    if not os.path.exists(g):
-        return
-    img = center_square(Image.open(g).convert("RGB")).resize((1024, 1024), Image.LANCZOS)
+    night = Image.open(dark).convert("RGB").resize((1024, 1024), Image.LANCZOS)
+    night.save(os.path.join(icon_dir, "AppIcon-dark.png"), "PNG", optimize=True)
+    # Levels stretched, and a gamma that sinks the sky so the tower stands light on dark.
+    grey = night.convert("L").filter(ImageFilter.MedianFilter(5))
+    hist, total = grey.histogram(), 1024 * 1024
+    cum = [sum(hist[:i + 1]) for i in range(256)]
+    lo = next(i for i in range(256) if cum[i] >= total * 0.02)
+    hi = next(i for i in range(256) if cum[i] >= total * 0.995)
+    grey = grey.point(lambda v: round(255 * max(0.0, min(1.0, (v - lo) / max(1, hi - lo))) ** 1.35))
+    grey.convert("RGB").save(os.path.join(icon_dir, "AppIcon-tinted.png"), "PNG", optimize=True)
+    img = center_square(Image.open(light).convert("RGB")).resize((1024, 1024), Image.LANCZOS)
     img.save(os.path.join(icon_dir, "AppIcon.png"), "PNG", optimize=True)
-    img.resize((1024, 1024)).save(os.path.join(ROOT, "design", "icon-1024.png"), "PNG", optimize=True)
+    img.save(os.path.join(ROOT, "design", "icon-1024.png"), "PNG", optimize=True)
     # The locked apps' screen wears the night one.
-    if os.path.exists(dark):
-        shield = os.path.join(ROOT, "Extensions", "LockScreen", "Assets.xcassets", "ShieldIcon.imageset")
-        for scale, side in ((2, 120), (3, 180)):
-            mask = Image.new("L", (side * 4, side * 4), 0)
-            ImageDraw.Draw(mask).rounded_rectangle((0, 0, side * 4 - 1, side * 4 - 1), radius=side * 0.9, fill=255)
-            face = Image.open(dark).convert("RGB").resize((side, side), Image.LANCZOS)
-            face.putalpha(mask.resize((side, side), Image.LANCZOS))
-            face.save(os.path.join(shield, f"shield-icon@{scale}x.png"), "PNG", optimize=True)
+    shield = os.path.join(ROOT, "Extensions", "LockScreen", "Assets.xcassets", "ShieldIcon.imageset")
+    for scale, side in ((2, 120), (3, 180)):
+        mask = Image.new("L", (side * 4, side * 4), 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, side * 4 - 1, side * 4 - 1), radius=side * 0.9, fill=255)
+        face = Image.open(dark).convert("RGB").resize((side, side), Image.LANCZOS)
+        face.putalpha(mask.resize((side, side), Image.LANCZOS))
+        face.save(os.path.join(shield, f"shield-icon@{scale}x.png"), "PNG", optimize=True)
     imageset("AppIconPreview", img.resize((120, 120), Image.LANCZOS))
 
 def sun():
@@ -363,8 +230,7 @@ def lane():
         y, x = np.mgrid[0:base.shape[0], 0:w]
         foot = np.interp(x, [0, 226, 482, 732, 782, 1062, 1110, 1126, w], [424, 474, 510, 532, 548, 566, 560, 452, 440])
         own = np.clip((y - foot) / 8, 0, 1) * np.clip((y - 484) / 44, 0, 1)
-        # With its strokes from the first row on: a strip without them lay across the lane (owner, 25 Dec 2026: "don't
-        # match the texture of the painting").
+        # With its strokes from the first row on: a strip without them lies across the lane.
         least = (tone + laid) * own[..., None]
         base = np.where((least.sum(axis=2) > base.sum(axis=2))[..., None], least, base).astype(np.float32)
         for y in range(step, base.shape[0]):
@@ -393,9 +259,7 @@ def main():
     lastten_scene()
     lane()
     # Home's house and its majlis: scripts/build_village.py.
-    # Retired pictures (the doors, the cut-outs, the cartoon icons, the old scenes) are no longer
-    # built: no screen draws them, and they were half the app's size (23 Dec 2026). Their sources
-    # stay in design/illustrations.
+    # design/illustrations holds many more, no longer drawn by any screen.
     app_icon()
     print("done:", sorted(os.listdir(ASSETS)))
 
