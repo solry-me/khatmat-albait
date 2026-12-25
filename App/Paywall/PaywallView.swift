@@ -93,6 +93,9 @@ struct PaywallView: View {
             let along = ScreenshotMode.held ?? (priced ? 1 : 0)
             ZStack(alignment: .top) {
                 PlusScene(dark: dark, width: width).modifier(GoesWith(run: run)).offset(y: top - slide * along)
+                    // Its ground goes on past the foot of a short phone, and the button went down with it: on an SE, and in
+                    // the window an iPad gives an iPhone app, the links Apple asks for were cut off (25 Dec 2026).
+                    .frame(height: tall, alignment: .top)
                 ZStack(alignment: .top) {
                     step(prices: false, above: bar + room, tall: tall, short: short)
                         .offset(y: -tall * along)
