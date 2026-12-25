@@ -64,6 +64,9 @@ struct KhatmatAlBaitApp: App {
             Analytics.enabled = false
             _model = State(initialValue: AppModel(storage: .scratch, demo: DemoScenario.make(for: screen)))
         } else {
+            #if DEBUG
+            LiveTest.startFresh()
+            #endif
             let model = AppModel()
             _model = State(initialValue: model)
             AppDelegate.logPrayer = { slot, day in await model.logPrayer(slot, day: day) }
@@ -74,6 +77,9 @@ struct KhatmatAlBaitApp: App {
             // Before the first sync, which runs once this is done.
             model.circles.dayEnds = { [weak model] day in model?.clock.sharedEnd(of: day) }
             model.circles.finished = { [weak model] house in model?.tellFinished(house) }
+            #if DEBUG
+            LiveTest.forget(model)
+            #endif
         }
     }
 

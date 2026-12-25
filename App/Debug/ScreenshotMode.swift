@@ -14,7 +14,12 @@ enum ScreenshotMode {
         return Double(screen[at].dropFirst(5)).map { CGFloat($0 / 100) }
     }
     /// Nothing moves by itself, so every shot of a screen is the same; measuring the app's smoothness is the exception.
-    static var still: Bool { screen != nil && !Smoothness.isOn }
+    static var still: Bool {
+        #if DEBUG
+        if LiveTest.mode != nil { return true }
+        #endif
+        return screen != nil && !Smoothness.isOn
+    }
     /// "home+ship": the screen as the shipping app shows it. Screenshot builds otherwise always
     /// show the lock for design review; App Store captures must not until Family Controls is
     /// granted (FeatureFlags.lockEntitled).
