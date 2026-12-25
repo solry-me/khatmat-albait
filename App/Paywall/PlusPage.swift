@@ -160,6 +160,7 @@ private struct AppsWaiting: View {
 
     var body: some View {
         Color.clear.aspectRatio(1 / Self.strip, contentMode: .fit)
+            .fixedSize(horizontal: false, vertical: true)       // as wide as the card, whatever height the page has over
             .overlay {
                 GeometryReader { g in
                     let side = g.size.width, tall = g.size.height
