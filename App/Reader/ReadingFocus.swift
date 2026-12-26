@@ -179,9 +179,9 @@ struct ReaderStage<Card: View, Words: View>: View {
 extension View {
     /// The mushaf's scroll, under its card and the tab bar: it goes out of sight softly at both ends, and tells the
     /// focus how it is read. `hand`: that scroll (`ScrollFinder` inside it). `inView`: false for a page on its way out,
-    /// or waiting to come.
-    func readsUnder(_ focus: ReadingFocus, hand: ScrollHand, night: Bool, inView: Bool = true) -> some View {
-        modifier(ReadsUnder(focus: focus, hand: hand, night: night, inView: inView)).softEdges()
+    /// or waiting to come. `blursTop`: false where another page comes down over its top (`softEdges`).
+    func readsUnder(_ focus: ReadingFocus, hand: ScrollHand, night: Bool, inView: Bool = true, blursTop: Bool = true) -> some View {
+        modifier(ReadsUnder(focus: focus, hand: hand, night: night, inView: inView, blursTop: blursTop)).softEdges(top: blursTop)
     }
 }
 
@@ -190,6 +190,7 @@ private struct ReadsUnder: ViewModifier {
     let hand: ScrollHand
     let night: Bool
     let inView: Bool
+    let blursTop: Bool
     @State private var reading = false
     /// What has gone by: nothing yet, something under the card, or something under the clock as well. At rest, in
     /// either place, the first line's card stands whole.
@@ -221,9 +222,8 @@ private struct ReadsUnder: ViewModifier {
             .onChange(of: gone > 0) { _, now in held = now ? focus.card : nil }
             .contentMargins(.bottom, focus.bar, for: .scrollContent)
             .ignoresSafeArea(.container, edges: .bottom)
-            .softTop(under)
             .overlay(alignment: .top) {
-                SoftEdge(edge: .top, dark: night, solid: max(1, focus.card - 6), blurs: true)
+                SoftEdge(edge: .top, dark: night, solid: max(1, focus.card - 6), blurs: blursTop)
                     // With the card away, just under the clock.
                     .offset(y: focus.on ? -focus.card - 2 : 0)
                     .opacity(under ? 1 : 0)

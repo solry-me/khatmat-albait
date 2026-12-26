@@ -38,14 +38,12 @@ struct SoftEdge: View {
 extension View {
     /// The soft style for the edges of the scroll views in here. Without it iOS 27 draws its hard one over a
     /// `ScrollView`, whatever `SystemEdge` asks for: a line straight through the words.
-    @ViewBuilder func softEdges() -> some View {
-        if #available(iOS 26.0, *) { scrollEdgeEffectStyle(.soft, for: .all) } else { self }
-    }
-
-    /// The top one only while words go under it. It belongs to the page, and moves with it: a page of the mushaf pulled
-    /// down at its top laid iOS 27's blur across the one coming back over it (his phone, 26 Dec 2026).
-    @ViewBuilder func softTop(_ shown: Bool) -> some View {
-        if #available(iOS 26.0, *) { scrollEdgeEffectHidden(!shown, for: .top) } else { self }
+    ///
+    /// `top`: false for a page that is pulled down for the one before it. iOS 27 keeps its blur to the page and not to the
+    /// screen, so it came down with it, a band across the page coming back (his phone, 26 Dec 2026). It has to be off from
+    /// the start and stay off: turned off as the page reaches its top, it is still there a second or two later.
+    @ViewBuilder func softEdges(top: Bool = true) -> some View {
+        if #available(iOS 26.0, *) { scrollEdgeEffectStyle(.soft, for: .all).scrollEdgeEffectHidden(!top, for: .top) } else { self }
     }
 }
 

@@ -161,7 +161,7 @@ struct PageReader: View {
             heading = nil
             turning = nil
             focus.turning = false
-            // At once, not faded: half transparent, a page loses the soft edge its words go under (iOS's own), and for a
+            // At once, not faded: half transparent, a page loses the soft edge its words go under, and for a
             // tenth of a second they lay over the clock.
             seen = []
         }
@@ -377,7 +377,7 @@ private struct SheetPage<Page: View, Foot: View>: View {
             .background(alignment: .top) { ScrollFinder(hand: hand) }
         }
         .scrollIndicators(.hidden)
-        .readsUnder(focus, hand: hand, night: night, inView: inView)
+        .readsUnder(focus, hand: hand, night: night, inView: inView, blursTop: false)
         .scrollBounceBehavior(.always, axes: .vertical)
         .onScrollGeometryChange(for: CGFloat.self) { g in
             let beyond = g.contentOffset.y - ReadingFocus.end(g, screen: screen)
