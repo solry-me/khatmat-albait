@@ -171,8 +171,16 @@ final class ButtonTests: XCTestCase {
             let was = toggle.value as? String
             // Should its words be part of it, only the knob answers, at the left end of the row.
             let wide = toggle.frame.width
-            toggle.coordinate(withNormalizedOffset: CGVector(dx: wide > 90 ? 32 / wide : 0.5, dy: 0.5)).tap()
-            XCTAssertTrue(soon { toggle.exists && toggle.value as? String != was }, "\(name) doesn't turn", file: file, line: line)
+            let knob = toggle.coordinate(withNormalizedOffset: CGVector(dx: wide > 90 ? 32 / wide : 0.5, dy: 0.5))
+            let turned = { toggle.exists && toggle.value as? String != was }
+            knob.tap()
+            // One press in a hundred or so never reaches a switch on these simulators, a plain one of iOS's in the same page
+            // as well (r402, 26 Dec 2026: 2 of 360, and the app was told of neither). It is pressed once more, and said.
+            if !soon(turned) {
+                print("PRESS LOST on \(name), pressed again")
+                knob.tap()
+            }
+            XCTAssertTrue(soon(turned), "\(name) doesn't turn", file: file, line: line)
             if was == before { over() }
         }
         XCTAssertEqual(toggle.value as? String, before, "\(name) is back as it was", file: file, line: line)
