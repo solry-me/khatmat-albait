@@ -57,7 +57,9 @@ TRAP=$!
 xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$UDID" $ONLY $AGAIN > gestures/test.log 2>&1
 CODE=$?
 kill $TRAP $SLOWS
-if [ "$SLOW" = true ]; then kill -INT $FILM; wait $FILM; else kill $FILM; fi      # stopped any harder, a film has no end and won't open
+# Stopped any harder, a film has no end and won't open. But it has a minute: once the recorder never came back, and the machine
+# stood an hour with the tests long done. What it had written (`film.mp4.sb-…`) can still be read, with the head of another film.
+if [ "$SLOW" = true ]; then kill -INT $FILM; ( sleep 60; kill -9 $FILM 2> /dev/null ) & wait $FILM; else kill $FILM; fi
 sudo chmod a+r gestures/stall-*.txt 2> /dev/null
 xcrun simctl spawn "$UDID" log show --last 2h --style compact --predicate 'category == "swipe"' > gestures/app.log 2>&1 || true
 RAN=$(grep -cE "Test Case .*started" gestures/test.log); WANT=$(echo "$ONLY" | wc -l)
