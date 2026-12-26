@@ -203,8 +203,11 @@ struct LockView: View {
             if lock.chosenCount > 0 {
                 Button(action: choose) {
                     ListRow(symbol: "square.grid.2x2.fill", title: Copy.Lock.appsTitle, stacksAtLargeText: true) {
-                        icons
-                        Chevron()
+                        // One piece: at the largest text it goes under the name, and the arrow went under the icons.
+                        HStack(spacing: 12) {
+                            icons
+                            Chevron()
+                        }
                     }
                 }
                 .buttonStyle(FlatPressStyle())
