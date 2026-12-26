@@ -474,6 +474,22 @@ final class ButtonTests: XCTestCase {
         flip("استراحة اليوم")
     }
 
+    func testTrialSwitches() {
+        openSettings()
+        let names = ["trial styled", "trial plain", "تذكير بالصلوات"]
+        for n in names { bring(app.switches[n].firstMatch, n) }
+        for round in 1...60 {
+            for n in names {
+                let toggle = app.switches[n].firstMatch, was = toggle.value as? String, wide = toggle.frame.width
+                print("PRESS \(round) \(n) was \(was ?? "-") at \(Date().timeIntervalSince1970)")
+                toggle.coordinate(withNormalizedOffset: CGVector(dx: wide > 90 ? 32 / wide : 0.5, dy: 0.5)).tap()
+                var now = toggle.value as? String; let until = Date().addingTimeInterval(5)
+                while now == was, Date() < until { usleep(200_000); now = toggle.value as? String }
+                if now == was { print("MISS \(round) \(n) at \(Date().timeIntervalSince1970)") }
+            }
+        }
+    }
+
     /// In a demo the reminders' switches never ask iOS for its permission.
     func testPressingTheReminders() {
         openSettings()

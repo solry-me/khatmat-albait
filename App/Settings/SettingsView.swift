@@ -89,6 +89,7 @@ struct SettingsView: View {
                 }
 
                 GroupCard(title: Copy.Settings.remindersTitle) {
+                    TrialSwitches()
                     ListRow(symbol: "bell.fill", title: Copy.Settings.reminders, controlSpeaks: true) {
                         Toggle(Copy.Settings.reminders, isOn: model.reminderBinding(\.prayerReminders)).labelsHidden()
                     }
@@ -409,5 +410,23 @@ struct GoalEditor: View {
     /// The goal in force (or waiting for Ramadan) matches this one: the same kind and amount.
     private func isCurrent(_ goal: WirdGoal) -> Bool {
         model.state.follows(goal, waiting: model.settings.scheduledGoal, hijri: model.hijri)
+    }
+}
+
+/// Trial, never merged.
+private struct TrialSwitches: View {
+    @State private var one = false
+    @State private var two = false
+    private func told(_ name: String, _ state: Binding<Bool>) -> Binding<Bool> {
+        Binding(get: { state.wrappedValue }, set: { SwipeLog.note("SET \(name) \($0)"); state.wrappedValue = $0 })
+    }
+    var body: some View {
+        ListRow(symbol: "1.circle", title: "trial styled", controlSpeaks: true) {
+            Toggle("trial styled", isOn: told("styled", $one)).toggleStyle(SwitchStyle())
+        }
+        RowDivider()
+        HStack { Text("plain"); Spacer(); Toggle("trial plain", isOn: told("plain", $two)).labelsHidden().toggleStyle(.switch) }
+            .frame(minHeight: 60)
+        RowDivider()
     }
 }

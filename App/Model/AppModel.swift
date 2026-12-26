@@ -887,6 +887,7 @@ final class AppModel {
 
     func reminderBinding(_ key: WritableKeyPath<AppSettings, Bool>) -> Binding<Bool> {
         Binding(get: { self.pressedReminders[key] ?? (self.remindersAllowed && self.settings[keyPath: key]) }, set: { enabled in
+            SwipeLog.note("SET real \(enabled)")
             self.pressedReminders[key] = enabled
             Task {
                 if enabled { await self.updateNotificationPermission(request: true) }
