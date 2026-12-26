@@ -23,6 +23,8 @@ if [ -n "$PICK" ]; then
   esac
 fi
 [ -n "$ONLY" ] || { echo "no tests found"; exit 1; }
+# Started long ago by ci-pick-sim.sh, but not always done with it on a slow machine.
+xcrun simctl bootstatus "$UDID" -b
 echo "$ONLY"
 # xcodebuild refuses "once" as a number of repetitions.
 AGAIN=""; [ "${TIMES:-1}" -gt 1 ] && AGAIN="-test-iterations $TIMES"
@@ -54,8 +56,19 @@ FILM=$!
     sleep 1
   done ) &
 TRAP=$!
-xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$UDID" $ONLY $AGAIN > gestures/test.log 2>&1
+press() { xcodebuild test-without-building -xctestrun products/*.xctestrun -destination "id=$UDID" $ONLY $AGAIN > gestures/test.log 2>&1; }
+press
 CODE=$?
+# Sometimes the finger itself never starts («Timed out waiting for AX loaded»; three machines within an hour, 26 Dec 2026), and
+# nothing has been tested: the phone is started afresh, and once more. A test that ran and failed is never pressed again here.
+if [ "$SLOW" != true ] && ! grep -q "Test Case .*started" gestures/test.log; then
+  echo "::warning::the finger never started; the phone is started afresh for one more try"
+  mv gestures/test.log gestures/test-never-started.log
+  xcrun simctl shutdown "$UDID"
+  xcrun simctl bootstatus "$UDID" -b
+  press
+  CODE=$?
+fi
 kill $TRAP $SLOWS
 # Stopped any harder, a film has no end and won't open. But it has a minute: once the recorder never came back, and the machine
 # stood an hour with the tests long done. What it had written (`film.mp4.sb-…`) can still be read, with the head of another film.
